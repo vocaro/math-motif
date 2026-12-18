@@ -53,9 +53,9 @@ spend time on it. Then open a pull request as usual, having run the commands abo
 
 This repository lands on `main` through Queuekeeper's merge queue, not by merging pull requests. Once a
 pull request is accepted, a maintainer lands its commits through the queue, with your authorship kept,
-and closes the pull request. No hosted CI runs on pull requests: GitHub's runners do not have the macOS
-and Xcode versions the suites need, so the gate tests your commits on the maintainer's Macs when they
-land.
+and closes the pull request. On each pull request, GitHub's runners build the Rust core for WebAssembly.
+They do not have the macOS and Xcode versions the Swift suites need, so the gate tests your commits on
+the maintainer's Macs when they land.
 
 ## Style
 

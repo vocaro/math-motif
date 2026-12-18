@@ -1,0 +1,48 @@
+# Builds the Rust core and its C interface for WebAssembly, where the host supplies font bytes, so
+# without the `system-fonts` feature. Nothing runs the result yet: this checks that it builds.
+name: WebAssembly
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The Rust that scripts/build-rust-core.sh builds the Apple core with.
+  TOOLCHAIN: 1.95.0
+  TARGET: wasm32-unknown-unknown
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$TOOLCHAIN" --profile minimal --target "$TARGET"
+          rustup default "$TOOLCHAIN"
+
+      - name: Build with encodings
+        run: cargo build --locked --workspace --target "$TARGET" --no-default-features --features encodings
+
+      # A host that has encoding tables of its own leaves these out and hands over UTF-8.
+      - name: Build without encodings
+        run: cargo build --locked --workspace --target "$TARGET" --no-default-features
+
+      - name: Build the C interface for release
+        run: |
+          cargo build --locked --release --package mathml-motif-c --target "$TARGET" --no-default-features --features encodings
+          ls -l "target/$TARGET/release/mathml_motif_c.wasm"
