@@ -1,6 +1,6 @@
 # Release notes
 
-## 1.0.0 — unreleased
+## 1.0.0 — 2026-12-17
 
 MathML Motif was developed privately as MathMLLayout before its first public release.
 
