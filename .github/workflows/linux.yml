@@ -1,0 +1,51 @@
+# Runs the Rust core's tests on Linux, with the STIX Two fonts the tests take from macOS fetched at
+# a pinned release and checked by hash. A test that needs them fails rather than return early. Tests
+# and shaping cases that need Apple's own fonts (Arial, SF Arabic, SF Hebrew) still return early or
+# are skipped here.
+name: Linux
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The Rust that scripts/build-rust-core.sh builds the Apple core with.
+  TOOLCHAIN: 1.95.0
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$TOOLCHAIN" --profile minimal
+          rustup default "$TOOLCHAIN"
+
+      # Text that STIX Two Math lacks, as 数, falls back to a system font, which CoreText finds in
+      # PingFang: any Chinese font will do.
+      - name: Install a fallback font
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends fonts-wqy-microhei
+
+      - name: Fetch the STIX Two fonts
+        run: scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
+
+      - name: Test
+        env:
+          MATHML_FONT_DIRECTORY: ${{ runner.temp }}/fonts
+          MATHML_REQUIRE_FONTS: STIXTwoMath.otf STIXTwoText.ttf
+          MATHML_REQUIRE_FONT_ORACLE: "1"
+        run: cargo test --manifest-path rust/Cargo.toml --locked

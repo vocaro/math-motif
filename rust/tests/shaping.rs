@@ -21,11 +21,11 @@ fn fixture() -> Value {
     serde_json::from_str(include_str!("fixtures/coretext-shaping.json")).expect("fixture parses")
 }
 
+mod common;
+
+/// A project font, by its path in the repository.
 fn path(font: &str) -> PathBuf {
-    match font.strip_prefix("system:") {
-        Some(name) => PathBuf::from("/System/Library/Fonts").join(name),
-        None => PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join(font),
-    }
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join(font)
 }
 
 fn load(font: &str) -> Option<Arc<Face>> {
@@ -33,7 +33,10 @@ fn load(font: &str) -> Option<Arc<Face>> {
 }
 
 fn load_at(font: &str, variations: &[(Tag, f64)]) -> Option<Arc<Face>> {
-    let data = std::fs::read(path(font)).ok()?;
+    let data = match font.strip_prefix("system:") {
+        Some(name) => common::read_system_font(name)?,
+        None => std::fs::read(path(font)).ok()?,
+    };
     Face::new(Arc::from(data), 0, variations).map(Arc::new)
 }
 

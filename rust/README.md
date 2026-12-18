@@ -39,7 +39,9 @@ has PingFang's: for such a font, and for one of pictures, the host measures the 
 
 `tests/face.rs` checks every face against CoreText's measurements in
 `tests/fixtures/coretext-metrics.json`, for the project's test fonts and, when installed, the
-system's STIX Two Math. It also checks every MATH record of STIX Two Math against fontTools's
+system's STIX Two Math. Tests take STIX Two Math and STIX Two Text from the folder that
+`MATHML_FONT_DIRECTORY` names when it is set, as on Linux, where `scripts/fetch-test-fonts.sh`
+fetches release v2.13 b171: the same files as macOS 27's, byte for byte. It also checks every MATH record of STIX Two Math against fontTools's
 ([external validation](../doc/external-validation.md#independently-decoded-font-data)). Regenerate the fixture on a Mac with
 `qk admit --here -- swift rust/tests/fixtures/coretext_metrics.swift > rust/tests/fixtures/coretext-metrics.json`.
 

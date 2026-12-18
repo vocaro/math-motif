@@ -20,7 +20,9 @@ use mathml_motif_c::speech::*;
 use serde_json::Value;
 
 const FONT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../Tests/MathMLMotifTests/ExternalFixtures/fonts/MathMLBidiTest.ttf");
-const STIX: &str = "/System/Library/Fonts/Supplemental/STIXTwoMath.otf";
+
+#[path = "../../tests/common/mod.rs"]
+mod common;
 
 fn string(text: &str) -> MMLString {
     MMLString { data: text.as_ptr().cast(), length: text.len() }
@@ -108,7 +110,8 @@ fn face(path: &str) -> Option<*const MMLFace> {
 
 /// STIX Two Math, where it is installed, then the test font, for the interface and for the core.
 fn fonts() -> (*mut MMLFonts, FontStack) {
-    let paths = [STIX, FONT].into_iter().filter(|path| std::path::Path::new(path).exists());
+    let stix = common::system_font("Supplemental/STIXTwoMath.otf");
+    let paths = stix.iter().map(|path| path.to_str().unwrap()).chain([FONT]);
     let faces: Vec<*const MMLFace> = paths.clone().map(|path| face(path).unwrap()).collect();
     let fonts = unsafe { mml_fonts_new(faces.as_ptr(), faces.len(), null()) };
     faces.iter().for_each(|&face| unsafe { mml_face_release(face) });

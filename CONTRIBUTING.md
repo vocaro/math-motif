@@ -40,6 +40,18 @@ Run the Rust tests:
 cargo test --manifest-path rust/Cargo.toml --locked
 ```
 
+Many of them use STIX Two Math and STIX Two Text from macOS's font folder and return early without
+them. Elsewhere, fetch the same fonts, pinned and checked by hash, and name their folder:
+
+```sh
+scripts/fetch-test-fonts.sh /tmp/stix
+MATHML_FONT_DIRECTORY=/tmp/stix MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoText.ttf" \
+    cargo test --manifest-path rust/Cargo.toml --locked
+```
+
+`MATHML_REQUIRE_FONTS` makes a test that is missing one of those fonts fail instead. One shaping
+case also needs an installed Chinese font to fall back to, such as Debian's `fonts-wqy-microhei`.
+
 That is all a contributor needs. Maintainers also run the full release gate, `python3 scripts/gate.py`,
 whose lanes are in [queuekeeper.json](queuekeeper.json), through
 [Queuekeeper](https://github.com/vocaro/queuekeeper). It adds an iOS simulator run, the external
@@ -53,7 +65,7 @@ spend time on it. Then open a pull request as usual, having run the commands abo
 
 This repository lands on `main` through Queuekeeper's merge queue, not by merging pull requests. Once a
 pull request is accepted, a maintainer lands its commits through the queue, with your authorship kept,
-and closes the pull request. On each pull request, GitHub's runners build the Rust core for WebAssembly.
+and closes the pull request. On each pull request, GitHub's runners test the Rust core on Linux and build it for WebAssembly.
 They do not have the macOS and Xcode versions the Swift suites need, so the gate tests your commits on
 the maintainer's Macs when they land.
 

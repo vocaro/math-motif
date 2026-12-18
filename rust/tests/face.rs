@@ -13,8 +13,9 @@ use read_fonts::types::Tag;
 use read_fonts::{FontRef, TableProvider};
 use serde_json::{Value, json};
 
+mod common;
+
 const FONT_DIRECTORY: &str = "../Tests/MathMLMotifTests/ExternalFixtures/fonts";
-const SYSTEM_DIRECTORY: &str = "/System/Library/Fonts/Supplemental";
 
 /// CoreText reports vertical metrics through a point-size conversion that is off by a few
 /// thousandths of a design unit.
@@ -26,15 +27,16 @@ fn fixture() -> Value {
     serde_json::from_str(include_str!("fixtures/coretext-metrics.json")).expect("fixture parses")
 }
 
-fn path(file: &str) -> PathBuf {
+/// A project font, or with `system:`, a system font, which may be missing.
+fn read(file: &str) -> Option<Vec<u8>> {
     match file.strip_prefix("system:") {
-        Some(name) => PathBuf::from(SYSTEM_DIRECTORY).join(name),
-        None => PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(FONT_DIRECTORY).join(file),
+        Some(name) => common::read_system_font(&format!("Supplemental/{name}")),
+        None => Some(std::fs::read(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(FONT_DIRECTORY).join(file)).unwrap()),
     }
 }
 
 fn load(record: &Value) -> Option<Face> {
-    let data = std::fs::read(path(record["file"].as_str()?)).ok()?;
+    let data = read(record["file"].as_str()?)?;
     let variations: Vec<(Tag, f64)> = record["variation"]
         .as_object()?
         .iter()
@@ -104,21 +106,21 @@ fn faces_match_coretext() {
 
 #[test]
 fn math_tables_load_from_faces() {
-    let data = std::fs::read(path("fraction-axisheight7000-rulethickness1000.otf")).unwrap();
+    let data = read("fraction-axisheight7000-rulethickness1000.otf").unwrap();
     let face = Face::new(Arc::from(data), 0, &[]).unwrap();
     let table = face.math_table(None).expect("a MATH table");
     // The WPT font's name gives its constants in design units.
     assert_eq!(table.constants().axis_height * face.units_per_em(), 7000.0);
     assert_eq!(table.constants().fraction_rule_thickness * face.units_per_em(), 1000.0);
 
-    let ahem = std::fs::read(path("Ahem.ttf")).unwrap();
+    let ahem = read("Ahem.ttf").unwrap();
     assert!(Face::new(Arc::from(ahem), 0, &[]).unwrap().math_table(None).is_none());
     assert!(Face::new(Arc::from(vec![0u8; 12]), 0, &[]).is_none());
 }
 
 #[test]
 fn variations_reach_the_math_table() {
-    let data: Arc<[u8]> = Arc::from(std::fs::read(path("MathMLVariationTest.ttf")).unwrap());
+    let data: Arc<[u8]> = Arc::from(read("MathMLVariationTest.ttf").unwrap());
     let regular = Face::new(data.clone(), 0, &[]).unwrap().math_table(None).unwrap();
     let heavy = Face::new(data.clone(), 0, &[(Tag::new(b"wght"), 900.0)]).unwrap().math_table(None).unwrap();
     // The project's variable test font varies its MATH values with weight.
@@ -135,7 +137,7 @@ fn variations_reach_the_math_table() {
 
 #[test]
 fn installed_stix_two_math_has_its_math_table() {
-    let Ok(data) = std::fs::read(path("system:STIXTwoMath.otf")) else {
+    let Some(data) = read("system:STIXTwoMath.otf") else {
         eprintln!("STIX Two Math is not installed here");
         return;
     };
@@ -166,7 +168,7 @@ fn sha256(data: &[u8]) -> Option<String> {
 /// names another oracle.
 #[test]
 fn the_math_table_agrees_with_fonttools() {
-    let Ok(data) = std::fs::read(path("system:STIXTwoMath.otf")) else {
+    let Some(data) = read("system:STIXTwoMath.otf") else {
         eprintln!("STIX Two Math is not installed here");
         return;
     };

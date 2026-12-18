@@ -14,10 +14,10 @@ use mathml_motif::layout::{Formula, Image, Images, Lines, MathBox, StretchDirect
 use mathml_motif::mathml::parse;
 use serde_json::Value;
 
-const STIX: &str = "/System/Library/Fonts/Supplemental/STIXTwoMath.otf";
+mod common;
 
 fn stix() -> Option<FontStack> {
-    let data = std::fs::read(STIX).ok()?;
+    let data = common::read_system_font("Supplemental/STIXTwoMath.otf")?;
     let face = Arc::new(Face::new(Arc::from(data), 0, &[])?);
     Some(FontStack::new(face))
 }
@@ -30,7 +30,7 @@ fn bidi_font() -> FontStack {
 
 /// A font with no MATH table, whose fences are drawn.
 fn arial() -> Option<FontStack> {
-    let data = std::fs::read("/System/Library/Fonts/Supplemental/Arial.ttf").ok()?;
+    let data = common::read_system_font("Supplemental/Arial.ttf")?;
     Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[])?)))
 }
 
