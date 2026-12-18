@@ -23,6 +23,10 @@ stacker = "0.1"
 # 0.14 needs Rust 1.96; 0.13 reads fonts with read-fonts 0.46, which is only handed bytes.
 fontique = { version = "0.13.0", optional = true }
 
+# For where an Android thread's stack is (`limits::with_stack`). stacker links it everywhere but Windows.
+[target.'cfg(target_os = "android")'.dependencies]
+libc = "0.2"
+
 [features]
 default = ["encodings", "system-fonts"]
 # Markup in encodings other than UTF-8 and UTF-16, by the tables of encoding_rs. Where the system has

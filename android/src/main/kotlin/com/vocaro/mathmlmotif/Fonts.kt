@@ -1,0 +1,224 @@
+package com.vocaro.mathmlmotif
+
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.graphics.fonts.Font
+import android.graphics.fonts.SystemFonts
+import android.graphics.text.TextRunShaper
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+/**
+ * One font as both sides have it: Android's, which finds and draws it, and the core's, which shapes
+ * and measures with the same bytes. `pointer` is a reference to the core's face.
+ */
+internal class Face(val font: Font, val pointer: Long)
+
+/** What tells one font from another: where its bytes are from, which face of them it is, and its variation settings. */
+internal data class FontKey(val source: Int, val index: Int, val axes: String) {
+    constructor(font: Font) : this(font.sourceIdentifier, font.ttcIndex, font.axes.orEmpty().joinToString { "${it.tag}=${it.styleValue}" })
+}
+
+/** Where the tables of one face of a font file are. */
+internal class FontTables private constructor(private val buffer: ByteBuffer, private val offsets: Map<Int, Int>) {
+    fun has(name: String): Boolean = offsets.containsKey(tag(name))
+
+    /** The `head` table's, or 1000 for a font that does not say. */
+    val unitsPerEm: Int
+        get() = try {
+            offsets[tag("head")]?.let { buffer.getShort(it + 18).toInt() and 0xFFFF }?.takeIf { it in 16..16384 } ?: 1000
+        } catch (_: IndexOutOfBoundsException) {
+            1000
+        }
+
+    companion object {
+        /** A table's or an axis's tag as a big-endian number. */
+        fun tag(name: String): Int = name.fold(0) { tag, character -> tag shl 8 or (character.code and 0xFF) }
+
+        /** `null` for bytes that are no font file. */
+        fun of(font: Font): FontTables? {
+            try {
+                val buffer = font.buffer.duplicate().order(ByteOrder.BIG_ENDIAN)
+                var start = 0
+                if (buffer.getInt(0) == tag("ttcf")) {
+                    if (font.ttcIndex !in 0 until buffer.getInt(8)) return null
+                    start = buffer.getInt(12 + 4 * font.ttcIndex)
+                }
+                val count = buffer.getShort(start + 4).toInt() and 0xFFFF
+                val offsets = HashMap<Int, Int>()
+                for (index in 0 until count) offsets[buffer.getInt(start + 12 + 16 * index)] = buffer.getInt(start + 20 + 16 * index)
+                return FontTables(buffer, offsets)
+            } catch (_: IndexOutOfBoundsException) {
+                return null
+            }
+        }
+    }
+}
+
+/**
+ * Measures the glyphs of a font that has pictures in place of outlines, or layers of color, which the
+ * core does not read: Android draws them, so Android says what they cover.
+ */
+internal class InkMeasurer(private val font: Font, private val unitsPerEm: Float) {
+    /** What `glyph` covers in design units with y up: x, y, width and height. `null` for nothing. */
+    fun ink(glyph: Int): FloatArray? {
+        val paint = Paint()
+        paint.textSize = unitsPerEm
+        paint.hinting = Paint.HINTING_OFF
+        val box = RectF()
+        font.getGlyphBounds(glyph, paint, box)
+        if (box.isEmpty) return null
+        return floatArrayOf(box.left, -box.bottom, box.width(), box.height())
+    }
+}
+
+/**
+ * The system's fonts: its math font, and those it falls back to for characters a formula's math font
+ * lacks. The core asks through `Native.faceFor` and `Native.faceNamed`, from any thread that lays out.
+ */
+internal object FontLibrary {
+    /** Tables of glyphs that the core cannot measure. */
+    private val unread = listOf("CBDT", "sbix", "COLR", "SVG ")
+
+    private val lock = Any()
+
+    /** One face for each font, kept: there are no more than the system has installed. */
+    private val faces = HashMap<FontKey, Face?>()
+    private val fonts = HashMap<Long, Font>()
+    private val characters = HashMap<Int, Face?>()
+    private val named = HashMap<String, Face?>()
+
+    /** Shapes with the system's default font and what follows it. Its own lock guards it. */
+    private val paint = Paint()
+
+    /**
+     * The font formulas are laid out with when a style names none: the system's math font, which is
+     * Noto Sans Math, and where a device has none, its serif.
+     */
+    val mathFont: Font? by lazy {
+        val installed = SystemFonts.getAvailableFonts()
+        // Most devices name the file for what it is, which saves reading every font's tables.
+        val likely = installed.filter { it.file?.name?.contains("Math", ignoreCase = true) == true }
+        (likely.asSequence() + installed.asSequence()).firstOrNull { FontTables.of(it)?.has("MATH") == true } ?: serif()
+    }
+
+    private fun serif(): Font? {
+        val serif = Paint()
+        serif.typeface = Typeface.SERIF
+        val glyphs = TextRunShaper.shapeTextRun("x", 0, 1, 0, 1, 0f, 0f, false, serif)
+        return if (glyphs.glyphCount() > 0) glyphs.getFont(0) else null
+    }
+
+    /** The core's face of `font`, with a reference for the caller to release. `null` when the core cannot read it. */
+    fun make(font: Font): Face? {
+        val tables = FontTables.of(font) ?: return null
+        val axes = font.axes.orEmpty()
+        val tags = IntArray(axes.size) { FontTables.tag(axes[it].tag) }
+        val values = DoubleArray(axes.size) { axes[it].styleValue.toDouble() }
+        val measurer = if (unread.any(tables::has)) InkMeasurer(font, tables.unitsPerEm.toFloat()) else null
+        val pointer = Native.faceNew(font.buffer, font.ttcIndex, tags, values, measurer)
+        return if (pointer == 0L) null else Face(font, pointer)
+    }
+
+    /** Android's font for a face that this library answered with. */
+    fun font(face: Long): Font? = synchronized(lock) { fonts[face] }
+
+    /** The core's face of the system's font for `character`, or zero when no font has it. */
+    fun faceFor(character: Int): Long {
+        synchronized(lock) {
+            if (characters.containsKey(character)) return characters[character]?.pointer ?: 0
+        }
+        val isScalar = Character.isValidCodePoint(character) && character !in 0xD800..0xDFFF
+        val face = if (isScalar) fallback(String(Character.toChars(character)))?.let(::face) else null
+        synchronized(lock) {
+            if (characters.size >= 4_096) characters.clear()
+            characters[character] = face
+        }
+        return face?.pointer ?: 0
+    }
+
+    /** The font the system draws `text` with. Glyph zero is the box it draws for a character no font has, as the core does without a face. */
+    private fun fallback(text: String): Font? = synchronized(paint) {
+        val glyphs = TextRunShaper.shapeTextRun(text, 0, text.length, 0, text.length, 0f, 0f, false, paint)
+        if (glyphs.glyphCount() == 0 || glyphs.getGlyphId(0) == 0) null else glyphs.getFont(0)
+    }
+
+    /**
+     * The core's face of the installed font with exactly this PostScript name, for an `mglyph` with
+     * `fontfamily` and `index`, or zero. Android knows its fonts by their files, so each is asked for
+     * its name. One name only: CSS lists, generic families and escaped CSS strings are unsupported.
+     */
+    fun faceNamed(name: String): Long {
+        if (name.length > 256) return 0
+        var wanted = name.trim()
+        if (wanted.length >= 2 && (wanted[0] == '"' || wanted[0] == '\'') && wanted.last() == wanted[0]) wanted = wanted.substring(1, wanted.length - 1)
+        if (wanted.isEmpty() || ',' in wanted || '\\' in wanted) return 0
+        synchronized(lock) {
+            if (named.containsKey(wanted)) return named[wanted]?.pointer ?: 0
+        }
+        val face = SystemFonts.getAvailableFonts().firstOrNull { Native.fontIndexNamed(it.buffer, wanted) == it.ttcIndex }?.let(::face)
+        synchronized(lock) {
+            if (named.size >= 128) named.clear()
+            named[wanted] = face
+        }
+        return face?.pointer ?: 0
+    }
+
+    private fun face(font: Font): Face? {
+        val key = FontKey(font)
+        synchronized(lock) {
+            if (faces.containsKey(key)) return faces[key]
+        }
+        val made = make(font)
+        synchronized(lock) {
+            // Another thread may have been first.
+            if (faces.containsKey(key)) {
+                made?.let { Native.faceRelease(it.pointer) }
+                return faces[key]
+            }
+            faces[key] = made
+            if (made != null) fonts[made.pointer] = made.font
+            return made
+        }
+    }
+}
+
+/**
+ * The fonts a formula is laid out with: the math font, and those Android falls back to for characters
+ * it lacks. `pointer` is the core's `MMLFonts`, freed after this object is.
+ */
+internal class Fonts private constructor(private val primary: Face, val pointer: Long) {
+    /** Android's font for a face of a layout with these fonts. */
+    fun font(face: Long): Font? = if (face == primary.pointer) primary.font else FontLibrary.font(face)
+
+    companion object {
+        private val cache = HashMap<FontKey, Fonts>()
+
+        /** The fonts whose math font is `font`, or the system's for `null`. `null` when the core cannot read it. */
+        fun with(font: Font?): Fonts? {
+            val chosen = font ?: FontLibrary.mathFont ?: return null
+            val key = FontKey(chosen)
+            synchronized(cache) { cache[key] }?.let { return it }
+            val primary = FontLibrary.make(chosen) ?: return null
+            val face = primary.pointer
+            val pointer = Native.fontsNew(face, FontLibrary)
+            if (pointer == 0L) {
+                Native.faceRelease(face)
+                return null
+            }
+            val fonts = Fonts(primary, pointer)
+            Native.own(fonts) {
+                Native.fontsFree(pointer)
+                Native.faceRelease(face)
+            }
+            return synchronized(cache) {
+                // Another thread may have been first; then these are freed once nothing uses them.
+                cache[key] ?: fonts.also {
+                    if (cache.size >= 16) cache.clear()
+                    cache[key] = it
+                }
+            }
+        }
+    }
+}

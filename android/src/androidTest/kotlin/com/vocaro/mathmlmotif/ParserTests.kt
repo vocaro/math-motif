@@ -1,0 +1,104 @@
+package com.vocaro.mathmlmotif
+
+import com.vocaro.mathmlmotif.Support.math
+import com.vocaro.mathmlmotif.Support.refused
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class ParserTests {
+    @Test
+    fun aDocumentBecomesATree() {
+        val root = math("""<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>""")
+        assertEquals("math", root.name)
+        assertEquals(mapOf("display" to "block"), root.attributes)
+        val fraction = root.children.single()
+        assertEquals("mfrac", fraction.name)
+        assertEquals(listOf("mi", "msup"), fraction.children.map { it.name })
+        assertEquals("a", fraction.children[0].text)
+        assertEquals("2", fraction.children[1].children[1].text)
+        assertNull(fraction.tokenTextOffset)
+    }
+
+    @Test
+    fun aPrefixedDocumentReadsTheSame() {
+        val plain = math("""<math><mi mathvariant="bold">x</mi></math>""")
+        val prefixed = math("""<m:math xmlns:m="http://www.w3.org/1998/Math/MathML"><m:mi mathvariant="bold">x</m:mi></m:math>""")
+        assertEquals(plain, prefixed)
+        assertEquals(plain.hashCode(), prefixed.hashCode())
+        assertNotEquals(plain, math("<math><mi>x</mi></math>"))
+    }
+
+    @Test
+    fun anImageMarksItsPlaceInItsToken() {
+        val token = math("""<math><mi>a<mglyph src="s" alt="t"/>b</mi></math>""").children.single()
+        assertEquals("a\uFFFCb", token.text)
+        assertEquals("mglyph", token.children.single().name)
+        assertEquals(mapOf("src" to "s", "alt" to "t"), token.children.single().attributes)
+    }
+
+    /** The core counts in bytes of UTF-8: 𝟏 is four of them and two units of UTF-16. */
+    @Test
+    fun anAlignmentMarkIsPlacedInUnitsOfUTF16() {
+        val token = math("<math><mtable><mtr><mtd><mn>𝟏é<malignmark/>2</mn></mtd></mtr></mtable></math>")
+            .children.single().children.single().children.single().children.single()
+        assertEquals("𝟏é2", token.text)
+        assertEquals(3, token.children.single().tokenTextOffset)
+    }
+
+    @Test
+    fun textPastTheBasicPlaneCrossesWhole() {
+        val text = "𝑥 ≠ 😀 שלום"
+        assertEquals(text, math("<math><mtext>$text</mtext></math>").children.single().text)
+    }
+
+    @Test
+    fun whatIsNotXMLIsRefused() {
+        refused<MathLayoutException.InvalidMarkup> { math("<math><mi>x</math>") }
+        refused<MathLayoutException.InvalidMarkup> { MathMLNode.parse(ByteArray(0)) }
+    }
+
+    @Test
+    fun aDocumentTypeIsRefused() {
+        refused<MathLayoutException.InvalidMarkup> { math("""<!DOCTYPE math [<!ENTITY e "x">]><math><mi>&e;</mi></math>""") }
+    }
+
+    @Test
+    fun deepMarkupIsRefused() {
+        val deep = "<math>" + "<mrow>".repeat(100) + "<mi>x</mi>" + "</mrow>".repeat(100) + "</math>"
+        refused<MathLayoutException.LimitExceeded> { math(deep) }
+    }
+
+    @Test
+    fun encodingsAreDecodedByAndroid() {
+        val latin = """<?xml version="1.0" encoding="ISO-8859-1"?><math><mtext>é×</mtext></math>""".toByteArray(Charsets.ISO_8859_1)
+        assertEquals("é×", MathMLNode.parse(latin).children.single().text)
+        val japanese = """<?xml version="1.0" encoding="Shift_JIS"?><math><mtext>数学</mtext></math>""".toByteArray(charset("Shift_JIS"))
+        assertEquals("数学", MathMLNode.parse(japanese).children.single().text)
+        val wide = "<math><mtext>数𝑥</mtext></math>".toByteArray(Charsets.UTF_16)
+        assertEquals("数𝑥", MathMLNode.parse(wide).children.single().text)
+    }
+
+    @Test
+    fun anEncodingThatIsNotOneIsRefused() {
+        val unknown = refused<MathLayoutException.InvalidMarkup> { math("""<?xml version="1.0" encoding="no-such-encoding"?><math/>""") }
+        assertEquals("encoding", unknown.reason)
+        // 0x81 is no character of Shift_JIS's on its own.
+        val malformed = """<?xml version="1.0" encoding="Shift_JIS"?><math><mtext>""".toByteArray() + byteArrayOf(0x81.toByte()) + "</mtext></math>".toByteArray()
+        assertEquals("encoding", refused<MathLayoutException.InvalidMarkup> { MathMLNode.parse(malformed) }.reason)
+    }
+
+    @Test
+    fun treesOfAnyDepthCompare() {
+        fun chain(): MathMLNode {
+            var node = MathMLNode("mi", text = "x")
+            repeat(200_000) { node = MathMLNode("mrow", children = listOf(node)) }
+            return node
+        }
+        val first = chain()
+        assertEquals(first, chain())
+        assertEquals(first.hashCode(), chain().hashCode())
+        assertNotEquals(first, MathMLNode("mrow", children = listOf(first)))
+    }
+}

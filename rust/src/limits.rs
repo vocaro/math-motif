@@ -11,7 +11,82 @@ const STACK_SEGMENT: usize = 2 << 20;
 /// [`DEPTH`] can need more than the 512 KB of a worker thread on Apple systems: running out would end
 /// the process.
 pub(crate) fn with_stack<R>(work: impl FnOnce() -> R) -> R {
+    #[cfg(target_os = "android")]
+    if android::has_reserve() {
+        return work();
+    }
     stacker::maybe_grow(STACK_RESERVE, STACK_SEGMENT, work)
+}
+
+/// stacker does not know where an Android thread's stack ends, and without that it leaves the thread's
+/// stack at once, for every formula. A host's callbacks then run where ART does not look for the thread,
+/// and ART refuses a call into Java from there. So the thread's own stack is asked first, and stacker
+/// only once that has less than the reserve.
+#[cfg(target_os = "android")]
+mod android {
+    use std::cell::Cell;
+    use std::mem::MaybeUninit;
+
+    thread_local! {
+        /// The thread's own stack, from its least address: unset until it is asked for, then `None` if
+        /// the system does not say.
+        static OWN: Cell<Option<Option<(usize, usize)>>> = const { Cell::new(None) };
+    }
+
+    fn own_stack() -> Option<(usize, usize)> {
+        let mut attributes = MaybeUninit::<libc::pthread_attr_t>::uninit();
+        let mut base = std::ptr::null_mut();
+        let mut size = 0;
+        unsafe {
+            if libc::pthread_getattr_np(libc::pthread_self(), attributes.as_mut_ptr()) != 0 {
+                return None;
+            }
+            let found = libc::pthread_attr_getstack(attributes.as_ptr(), &mut base, &mut size) == 0;
+            libc::pthread_attr_destroy(attributes.as_mut_ptr());
+            found.then_some((base as usize, base as usize + size))
+        }
+    }
+
+    /// Whether this is the thread's own stack with the reserve left on it.
+    pub(super) fn has_reserve() -> bool {
+        let marker = 0u8;
+        let here = std::ptr::from_ref(&marker) as usize;
+        let own = OWN.with(|own| {
+            own.get().unwrap_or_else(|| {
+                let found = own_stack();
+                own.set(Some(found));
+                found
+            })
+        });
+        own.is_some_and(|(least, end)| here < end && here.checked_sub(least).is_some_and(|left| left >= super::STACK_RESERVE))
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::super::with_stack;
+
+        fn place() -> usize {
+            let marker = 0u8;
+            std::hint::black_box(std::ptr::from_ref(&marker) as usize)
+        }
+
+        #[test]
+        fn a_thread_with_room_stays_on_its_own_stack() {
+            let run = || place().abs_diff(with_stack(place));
+            let apart = std::thread::Builder::new().stack_size(2 << 20).spawn(run).unwrap().join().unwrap();
+            assert!(apart < 64 << 10, "{apart} bytes apart");
+        }
+
+        #[test]
+        fn a_thread_with_little_room_goes_on_elsewhere() {
+            let run = || {
+                let (least, end) = super::own_stack().unwrap();
+                let inside = with_stack(place);
+                inside < least || inside >= end
+            };
+            assert!(std::thread::Builder::new().stack_size(128 << 10).spawn(run).unwrap().join().unwrap());
+        }
+    }
 }
 /// Elements in one formula, those inside tokens included.
 pub const NODES: usize = 20_000;
