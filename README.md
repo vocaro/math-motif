@@ -18,6 +18,10 @@ It uses the system's STIX Two Math font and draws into any `CGContext`.
 Its [cross-platform Rust core](rust/README.md) lays out formulas and generates descriptions for screen readers.
 Layouts are immutable and thread-safe, so you can prepare formulas off the main thread.
 
+The same core is packaged for [Android](doc/android.md), as a Kotlin library that draws into any
+`Canvas`, and for [Windows](doc/windows.md), as a C++ header and a C# library that draw with Direct2D.
+Nothing is released for them yet: build them from a checkout.
+
 Requires iOS/iPadOS or macOS 27+, Swift 6.2 and Xcode 27. Add the package to your app with Swift
 Package Manager:
 
@@ -119,6 +123,8 @@ are included; see [how to regenerate the images](doc/usage.md#regenerating-the-r
 ## Documentation
 
 - [Usage](doc/usage.md): parsing, layout and drawing.
+- [Android](doc/android.md): the Kotlin package, its fonts and how to build it.
+- [Windows](doc/windows.md): the C++ and C# packages and the library they load.
 - [Line breaking](doc/line-breaking.md): wrapping formulas and placing rows.
 - [Table alignment groups](doc/alignment-groups.md): internal alignment points and staged interactions.
 - [Images](doc/images.md): supplying images for `mglyph`.
