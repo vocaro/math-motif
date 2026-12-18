@@ -1,0 +1,92 @@
+package com.vocaro.mathmlmotif
+
+import java.lang.ref.PhantomReference
+import java.lang.ref.ReferenceQueue
+import java.nio.ByteBuffer
+
+/**
+ * The Rust core that does the package's work, through the JNI layer in `src/main/jni`, which says what
+ * each function takes and gives. A pointer of the core's is a `Long`, zero for none.
+ */
+internal object Native {
+    init {
+        System.loadLibrary("mathml_motif")
+    }
+
+    /** The parsed tree as [Tree.decode] reads it. Throws a [MathLayoutException]. */
+    @JvmStatic external fun parse(data: ByteArray): ByteArray
+
+    /** Which face of the font file in `buffer` has this PostScript name, or -1. */
+    @JvmStatic external fun fontIndexNamed(buffer: ByteBuffer, name: String): Int
+
+    @JvmStatic external fun faceNew(buffer: ByteBuffer, index: Int, tags: IntArray, values: DoubleArray, measurer: Any?): Long
+
+    @JvmStatic external fun faceRelease(face: Long)
+
+    @JvmStatic external fun fontsNew(face: Long, fallback: Any): Long
+
+    @JvmStatic external fun fontsFree(fonts: Long)
+
+    /** The layout as [Drawing] reads it. Throws a [MathLayoutException]. */
+    @JvmStatic external fun layout(
+        tree: ByteArray, fonts: Long, fontSize: Double, color: Int, isDisplay: Boolean, hasScriptForms: Boolean, deviceScale: Double,
+        sources: Array<String>, images: DoubleArray, maximumWidth: Double, firstRowMaximumWidth: Double,
+    ): ByteArray
+
+    @JvmStatic external fun catalogNew(
+        vocabularies: Array<Any>, languages: Array<String>, words: Array<String>, accentsBefore: IntArray, ordinals: Array<Array<String>>,
+    ): Long
+
+    @JvmStatic external fun catalogFree(catalog: Long)
+
+    @JvmStatic external fun languages(catalog: Long): Array<String>?
+
+    /** The reading, then the tag of the vocabulary it is in. */
+    @JvmStatic external fun read(tree: ByteArray, locale: String, catalog: Long): Array<String>?
+
+    // What the JNI layer calls. Any thread may, and several at once.
+
+    /** The exception for an `MMLStatus`. */
+    @JvmStatic
+    fun failure(status: Int, detail: String?): Throwable = when (status) {
+        1 -> MathLayoutException.Unsupported(detail ?: "")
+        2 -> MathLayoutException.LimitExceeded()
+        3 -> MathLayoutException.InvalidMarkup(detail ?: "")
+        else -> MathLayoutException.InvalidMarkup("internal error")
+    }
+
+    @JvmStatic
+    fun faceFor(source: Any, character: Int): Long = (source as FontLibrary).faceFor(character)
+
+    @JvmStatic
+    fun faceNamed(source: Any, name: String, isBold: Boolean, isItalic: Boolean): Long = (source as FontLibrary).faceNamed(name)
+
+    @JvmStatic
+    fun ink(measurer: Any, glyph: Int): FloatArray? = (measurer as InkMeasurer).ink(glyph)
+
+    @JvmStatic
+    fun compose(vocabulary: Any, phrase: Int, parts: Array<String>, number: Long, flag: Boolean): String {
+        val phrases = MathPhrase.entries
+        return (vocabulary as MathVocabulary).compose(phrases[phrase.coerceIn(0, phrases.size - 1)], parts.asList(), number, flag)
+    }
+
+    /**
+     * Frees what the core made for `owner` once nothing refers to `owner` any more. `free` must not refer
+     * to it. Nothing here has a thread: what is owed is freed when the next owner comes.
+     */
+    fun own(owner: Any, free: () -> Unit) {
+        synchronized(owed) {
+            while (true) {
+                val gone = queue.poll() as Owed? ?: break
+                owed.remove(gone)
+                gone.free()
+            }
+            owed.add(Owed(owner, free))
+        }
+    }
+
+    private class Owed(owner: Any, val free: () -> Unit) : PhantomReference<Any>(owner, queue)
+
+    private val queue = ReferenceQueue<Any>()
+    private val owed = HashSet<Owed>()
+}
