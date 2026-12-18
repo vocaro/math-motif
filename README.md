@@ -128,6 +128,3 @@ are included; see [how to regenerate the images](doc/usage.md#regenerating-the-r
 
 Copyright 2026 Vocaro Technologies LLC\
 [MIT License](LICENSE)
-
-MathCAT's MIT and Speech Rule Engine's Apache-2.0 notices apply to the material adapted from them; see
-[third-party notices](doc/licenses/THIRD_PARTY_NOTICES.md).
