@@ -354,6 +354,24 @@ own font and text services.
 In a tree that a host builds, one list of children may be under many parents. The core has every
 element apart, so the wrapper hands over at most four times the node bound, and refuses to lay out more.
 
+## The Android and Windows packages
+
+Both are built on the C interface as the Swift package is, with the core built without its search of
+the system's fonts and its encoding tables, and each system doing what it can in the core's place.
+
+- **Android** ([guide](../doc/android.md)): a Kotlin library in `android/`, with a JNI layer in C that
+  `scripts/build-android.sh` links with the core into `libmathml_motif.so`. Kotlin asks Android for
+  fonts, encodings and the ink of pictures, and draws on a `Canvas`.
+- **Windows** ([guide](../doc/windows.md)): the crate in `windows/` here is the library apps load,
+  `mathml_motif_windows.dll`: the C interface and, in Rust on Microsoft's `windows` crate, DirectWrite
+  for fonts and Direct2D for drawing. A C++ header and a C# library in the repository's `windows/` call
+  it. On other systems the crate is the C interface alone, which those packages' tests run on.
+
+stacker does not know where the stack of an Android thread ends, nor of an iOS one, and without that it
+goes on with a stack of its own at once, for every formula. ART refuses a call into Java from a stack
+that is not the thread's, so on Android `limits::with_stack` asks for the thread's own stack first, and
+the JNI layer makes a call from any other stack on a thread of its own.
+
 ## Building and testing
 
 Run the tests through Queuekeeper from the checkout root:

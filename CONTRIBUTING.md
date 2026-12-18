@@ -67,6 +67,10 @@ ANDROID_NDK_HOME=/path/to/ndk MATHML_FONT_DIRECTORY=/tmp/fonts \
     scripts/android-cargo.sh test --manifest-path rust/Cargo.toml --locked --target aarch64-linux-android
 ```
 
+The Android package (`android/`) has tests of its own, which run on a device or emulator too, and the
+Windows packages (`windows/`) have tests that run on any system for what needs no Windows:
+[Android](doc/android.md#building) and [Windows](doc/windows.md#building-and-testing) say how.
+
 That is all a contributor needs. Maintainers also run the full release gate, `python3 scripts/gate.py`,
 whose lanes are in [queuekeeper.json](queuekeeper.json), through
 [Queuekeeper](https://github.com/vocaro/queuekeeper). It adds an iOS simulator run, the external
@@ -80,8 +84,8 @@ spend time on it. Then open a pull request as usual, having run the commands abo
 
 This repository lands on `main` through Queuekeeper's merge queue, not by merging pull requests. Once a
 pull request is accepted, a maintainer lands its commits through the queue, with your authorship kept,
-and closes the pull request. On each pull request, GitHub's runners test the Rust core on Linux and on an Android emulator, and
-build it for WebAssembly.
+and closes the pull request. On each pull request, GitHub's runners test the Rust core on Linux, on an Android emulator and on
+Windows, with the Android and Windows packages, and build it for WebAssembly.
 They do not have the macOS and Xcode versions the Swift suites need, so the gate tests your commits on
 the maintainer's Macs when they land.
 

@@ -3,7 +3,8 @@
 A static and a dynamic library, `mathml_motif_c`, with one header,
 [`include/mathml_motif.h`](include/mathml_motif.h), which documents every function. It is for hosts
 in any language that can call C. The Swift package is built on it (see
-[the core's README](../README.md#the-swift-package)).
+[the core's README](../README.md#the-swift-package)), and so are the packages for
+[Android](../../doc/android.md), through a JNI layer, and for [Windows](../../doc/windows.md).
 
 A host:
 
