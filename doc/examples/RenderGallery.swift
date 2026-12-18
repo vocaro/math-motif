@@ -14,17 +14,16 @@ enum RenderGallery {
         try FileManager.default.createDirectory(at: outputs, withIntermediateDirectories: true)
 
         let scale: CGFloat = 2
-        // The gallery uses 28 points; the quick start's result uses the README code's 17 points.
-        let examples: [(name: String, fontSize: CGFloat, width: CGFloat, height: CGFloat)] = [
-            ("quadratic", 28, 320, 120),
-            ("matrix", 28, 320, 120),
-            ("annotated-arrow", 28, 320, 120),
-            ("quick-start", 17, 120, 80),
+        let style = MathStyle(fontSize: 28, color: CGColor(gray: 0, alpha: 1),
+                              isDisplay: true, fontName: "STIXTwoMath-Regular")
+        let examples: [(name: String, width: CGFloat, height: CGFloat)] = [
+            ("quadratic", 320, 120),
+            ("matrix", 320, 120),
+            ("annotated-arrow", 320, 120),
+            ("quick-start", 160, 120),
         ]
 
-        for (name, fontSize, width, height) in examples {
-            let style = MathStyle(fontSize: fontSize, color: CGColor(gray: 0, alpha: 1),
-                                  isDisplay: true, fontName: "STIXTwoMath-Regular")
+        for (name, width, height) in examples {
             let input = inputs.appendingPathComponent(name).appendingPathExtension("mathml")
             let formula = try MathMLNode.parse(xml: Data(contentsOf: input))
             let layout = try MathLayout(formula, style: style)

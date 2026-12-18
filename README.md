@@ -52,13 +52,11 @@ import MathMLMotif
 let markup = #"<math display="block"><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>"#
 let formula = try MathMLNode.parse(xml: Data(markup.utf8))
 let layout = try MathLayout(formula, style: MathStyle(
-    fontSize: 17, color: CGColor(gray: 0, alpha: 1), isDisplay: true))
+    fontSize: 28, color: CGColor(gray: 0, alpha: 1), isDisplay: true))
 layout.draw(in: context, baselineOrigin: CGPoint(x: 0, y: layout.descent))
 ```
 
-The result, drawn at 17 points on a white background:
-
-<p align="center"><img src="doc/renderings/quick-start.png" width="120" height="80" alt="The fraction a over b squared"></p>
+<p align="center"><img src="doc/renderings/quick-start.png" width="160" height="120" alt="The fraction a over b squared"></p>
 
 See the [usage guide](doc/usage.md) and [complete drawing example](doc/examples/Drawing.swift)
 for layout bounds, parsing and spoken readings.

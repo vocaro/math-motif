@@ -25,9 +25,8 @@ swiftc -swift-version 6 -target "$(uname -m)-apple-macosx27.0" -parse-as-library
 .build/render-gallery
 ```
 
-This writes four PNGs to `doc/renderings/`, each centered on a white canvas at 2× resolution.
-The gallery's three use STIX Two Math at 28 points on a 320 × 120-point canvas; the quick start's
-result uses 17 points, as its code does, on a 120 × 80-point canvas. If you change a MathML
-example, update the corresponding markup in the README as well.
+This writes four PNGs to `doc/renderings/`. Each uses STIX Two Math at 28 points, centered on a
+white canvas at 2× resolution: 320 × 120 points for the gallery and 160 × 120 points for the quick
+start's result. If you change a MathML example, update the corresponding markup in the README as well.
 
 [Documentation index](../README.md#documentation)
