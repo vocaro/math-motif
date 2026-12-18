@@ -1,8 +1,8 @@
 //! `examples/describe.c` built by the system's C compiler against the header and the dynamic library,
-//! as a host builds it. The header also has to read as C++. Not on Android, which has no C compiler,
-//! nor on Windows, where MSVC's `cl` takes none of these options and links an import library rather
-//! than the DLL: the header is the same there, and `header.rs` checks it against the sources.
-#![cfg(all(unix, not(target_os = "android")))]
+//! as a host builds it. The header also has to read as C++. Not on Android, which has no C compiler.
+//! On Windows the compiler is MSVC's `cl`, found where Visual Studio installed it, and the program
+//! links the DLL's import library.
+#![cfg(any(all(unix, not(target_os = "android")), windows))]
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -30,6 +30,7 @@ fn library_directory() -> PathBuf {
     found.max().unwrap_or_else(|| panic!("no {name} near {}", beside.display())).1
 }
 
+#[cfg(unix)]
 #[test]
 fn the_header_reads_as_c_and_cpp() {
     for (compiler, language, standard) in [("cc", "c", "c99"), ("cc", "c", "c17"), ("c++", "c++", "c++11")] {
@@ -39,15 +40,51 @@ fn the_header_reads_as_c_and_cpp() {
     }
 }
 
+/// MSVC's `cl`, with the environment Visual Studio gives it, for the target these tests are built for.
+#[cfg(windows)]
+fn cl() -> Command {
+    let target = format!("{}-pc-windows-msvc", std::env::consts::ARCH);
+    let mut command = cc::windows_registry::find(&target, "cl.exe").unwrap_or_else(|| panic!("no cl.exe for {target}"));
+    command.args(["/nologo", "/W4", "/WX"]);
+    command
+}
+
+/// As C at MSVC's oldest and newest standards, and as C++ at its oldest: it has no C99 or C++11.
+#[cfg(windows)]
+#[test]
+fn the_header_reads_as_c_and_cpp() {
+    for (language, standard) in [("/TC", "c11"), ("/TC", "c17"), ("/TP", "c++14")] {
+        let mut command = cl();
+        command.args([language, &format!("/std:{standard}"), "/permissive-", "/Zs"]);
+        succeed(command.arg(Path::new(ROOT).join("tests/header_only.h")));
+    }
+}
+
 #[test]
 fn a_c_program_uses_the_library() {
     let libraries = library_directory();
     let directory = Path::new(env!("CARGO_TARGET_TMPDIR"));
     let program = directory.join("describe");
-    let mut compile = Command::new("cc");
-    compile.args(["-std=c99", "-Wall", "-Wextra", "-pedantic", "-Werror", "-I"]).arg(Path::new(ROOT).join("include"));
-    compile.arg(Path::new(ROOT).join("examples/describe.c")).arg("-L").arg(&libraries).args(["-lmathml_motif_c", "-lm"]);
-    succeed(compile.arg(format!("-Wl,-rpath,{}", libraries.display())).arg("-o").arg(&program));
+    #[cfg(unix)]
+    {
+        let mut compile = Command::new("cc");
+        compile.args(["-std=c99", "-Wall", "-Wextra", "-pedantic", "-Werror", "-I"]).arg(Path::new(ROOT).join("include"));
+        compile.arg(Path::new(ROOT).join("examples/describe.c")).arg("-L").arg(&libraries).args(["-lmathml_motif_c", "-lm"]);
+        succeed(compile.arg(format!("-Wl,-rpath,{}", libraries.display())).arg("-o").arg(&program));
+    }
+    // The C runtime's `fopen` warns that it is unsafe; the example uses it as portable C does.
+    #[cfg(windows)]
+    let program = {
+        let mut compile = cl();
+        compile.args(["/std:c11", "/D_CRT_SECURE_NO_WARNINGS", "/I"]).arg(Path::new(ROOT).join("include"));
+        compile.arg(Path::new(ROOT).join("examples/describe.c"));
+        compile.arg(format!("/Fo{}\\", directory.display())).arg(format!("/Fe{}", program.with_extension("exe").display()));
+        compile.arg("/link").arg(format!("/LIBPATH:{}", libraries.display())).arg("mathml_motif_c.dll.lib");
+        succeed(&mut compile);
+        // Windows looks for a DLL beside the program first.
+        std::fs::copy(libraries.join("mathml_motif_c.dll"), directory.join("mathml_motif_c.dll")).unwrap();
+        program.with_extension("exe")
+    };
 
     let font = Path::new(ROOT).join("../../Tests/MathMLMotifTests/ExternalFixtures/fonts/MathMLBidiTest.ttf");
     let formula = "<math><mi>A</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo linebreak='newline'>+</mo><mi>B</mi></math>";

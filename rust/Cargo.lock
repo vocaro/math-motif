@@ -331,6 +331,7 @@ name = "mathml-motif-c"
 version = "0.1.0"
 dependencies = [
  "cbindgen",
+ "cc",
  "mathml-motif",
  "read-fonts 0.47.0",
  "serde_json",

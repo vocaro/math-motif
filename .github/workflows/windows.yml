@@ -1,7 +1,6 @@
 # Builds the Rust core and its C interface on Windows, on x86_64 and on Arm, and runs the core's
 # tests there, with the STIX Two fonts the tests take from macOS fetched at a pinned release and
-# required. System fonts and fallback come through DirectWrite. The test that builds a C program
-# with `cc` does not run here.
+# required. System fonts and fallback come through DirectWrite, and the C example is built with MSVC.
 name: Windows
 
 on:
