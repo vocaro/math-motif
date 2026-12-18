@@ -50,6 +50,14 @@ pub unsafe extern "C" fn mml_string(text: *const c_char) -> MMLString {
 /// Text that the caller owns, or that a callback writes.
 pub struct MMLText(pub(crate) String);
 
+impl MMLText {
+    /// A text for Rust that adds to this interface to hand out, as `rust/windows` does. It is freed
+    /// as any other, with `mml_text_free`.
+    pub fn new(text: String) -> *mut MMLText {
+        own(Some(MMLText(text)))
+    }
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_text_string(text: *const MMLText) -> MMLString {
     unsafe { text.as_ref() }.map_or(MMLString::EMPTY, |text| MMLString::lend(&text.0))
