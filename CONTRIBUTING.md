@@ -49,8 +49,9 @@ MATHML_FONT_DIRECTORY=/tmp/stix MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoTex
     cargo test --manifest-path rust/Cargo.toml --locked
 ```
 
-`MATHML_REQUIRE_FONTS` makes a test that is missing one of those fonts fail instead. One shaping
-case also needs an installed Chinese font to fall back to, such as Debian's `fonts-wqy-microhei`.
+`MATHML_REQUIRE_FONTS` makes a test that is missing one of those fonts fail instead. On Linux the
+core needs fontconfig's headers to build (Debian's `libfontconfig-dev`), and one shaping case needs an
+installed Chinese font to fall back to, such as `fonts-wqy-microhei`.
 
 That is all a contributor needs. Maintainers also run the full release gate, `python3 scripts/gate.py`,
 whose lanes are in [queuekeeper.json](queuekeeper.json), through
