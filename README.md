@@ -1,8 +1,16 @@
-# MathML Motif
+<p align="center">
+  <img src="doc/brand/mathml-motif.svg" width="144" height="144" alt="">
+</p>
+
+<h1 align="center">MathML Motif</h1>
+
+<p align="center">
+  A portable engine for mathematical typography.
+</p>
 
 MathML Motif typesets and draws presentation MathML in native iOS, iPadOS and macOS apps.
-It uses the system's STIX Two Math font and draws into any `CGContext`. Layout and speech are done by
-a [cross-platform core written in Rust](rust/README.md).
+It uses the system's STIX Two Math font and draws into any `CGContext`.
+Its [cross-platform Rust core](rust/README.md) lays out formulas and generates descriptions for screen readers.
 Layouts are immutable and thread-safe, so you can prepare formulas off the main thread.
 
 Requires iOS/iPadOS or macOS 27+, Swift 6.2 and Xcode 27. Add the package to your app with Swift
