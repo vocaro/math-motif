@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 
 mod common;
 
-const FONT_DIRECTORY: &str = "../Tests/MathMLMotifTests/ExternalFixtures/fonts";
+const FONT_DIRECTORY: &str = "Tests/MathMLMotifTests/ExternalFixtures/fonts";
 
 /// CoreText reports vertical metrics through a point-size conversion that is off by a few
 /// thousandths of a design unit.
@@ -31,7 +31,7 @@ fn fixture() -> Value {
 fn read(file: &str) -> Option<Vec<u8>> {
     match file.strip_prefix("system:") {
         Some(name) => common::read_system_font(&format!("Supplemental/{name}")),
-        None => Some(std::fs::read(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(FONT_DIRECTORY).join(file)).unwrap()),
+        None => Some(std::fs::read(common::repository().join(FONT_DIRECTORY).join(file)).unwrap()),
     }
 }
 
@@ -152,11 +152,12 @@ fn installed_stix_two_math_has_its_math_table() {
     assert!(!construction.parts.is_empty());
 }
 
-/// The SHA-256 of `data`, by the system's tool.
+/// The SHA-256 of `data`, by the system's tool: `shasum`, or `sha256sum` where there is none, as on Android.
 fn sha256(data: &[u8]) -> Option<String> {
     use std::io::Write;
     use std::process::{Command, Stdio};
-    let mut tool = Command::new("shasum").args(["-a", "256"]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().ok()?;
+    let spawn = |tool: &str, arguments: &[&str]| Command::new(tool).args(arguments).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().ok();
+    let mut tool = spawn("shasum", &["-a", "256"]).or_else(|| spawn("sha256sum", &[]))?;
     tool.stdin.take()?.write_all(data).ok()?;
     let output = tool.wait_with_output().ok()?;
     String::from_utf8(output.stdout).ok()?.split_whitespace().next().map(str::to_string)
@@ -173,7 +174,7 @@ fn the_math_table_agrees_with_fonttools() {
         return;
     };
     let oracle = std::env::var("MATHML_FONT_ORACLE").map(PathBuf::from).unwrap_or_else(|_| {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../Tests/MathMLMotifTests/ExternalFixtures/stix-fonttools.json")
+        common::repository().join("Tests/MathMLMotifTests/ExternalFixtures/stix-fonttools.json")
     });
     let oracle: Value = serde_json::from_slice(&std::fs::read(oracle).unwrap()).unwrap();
     let math = FontRef::new(&data).unwrap().data_for_tag(Tag::new(b"MATH")).unwrap().as_bytes().to_vec();

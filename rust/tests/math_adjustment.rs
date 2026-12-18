@@ -6,6 +6,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::thread;
 
+mod common;
+
 use mathml_motif::font::{Face, FontStack, MathKernCorner::TopRight, MathTable, VariationStore};
 use mathml_motif::layout::{Style, lines};
 use mathml_motif::mathml::parse;
@@ -305,7 +307,7 @@ fn concurrent_size_caches_and_corner_queries_stay_deterministic() {
 
 /// The bidirectional test font with `math` for its MATH table.
 fn font_with(math: &[u8]) -> Arc<Face> {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../Tests/MathMLMotifTests/ExternalFixtures/fonts/MathMLBidiTest.ttf");
+    let path = common::repository().join("Tests/MathMLMotifTests/ExternalFixtures/fonts/MathMLBidiTest.ttf");
     let source = std::fs::read(path).unwrap();
     let long = |at: usize| u32::from_be_bytes(source[at..at + 4].try_into().unwrap()) as usize;
     let count = u16::from_be_bytes([source[4], source[5]]) as usize;

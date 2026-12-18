@@ -19,10 +19,14 @@ use mathml_motif_c::node::*;
 use mathml_motif_c::speech::*;
 use serde_json::Value;
 
-const FONT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../Tests/MathMLMotifTests/ExternalFixtures/fonts/MathMLBidiTest.ttf");
 
 #[path = "../../tests/common/mod.rs"]
 mod common;
+
+/// The project's bidirectional test font.
+fn font() -> String {
+    common::repository().join("Tests/MathMLMotifTests/ExternalFixtures/fonts/MathMLBidiTest.ttf").to_str().unwrap().into()
+}
 
 fn string(text: &str) -> MMLString {
     MMLString { data: text.as_ptr().cast(), length: text.len() }
@@ -57,7 +61,7 @@ fn formulas() -> Vec<Node> {
         node.children = value["children"].as_array().into_iter().flatten().map(tree).collect();
         node
     }
-    let fixture = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/fixtures/swift-speech.jsonl")).unwrap();
+    let fixture = std::fs::read_to_string(common::repository().join("rust/tests/fixtures/swift-speech.jsonl")).unwrap();
     // The deepest are past what serde_json reads; the core's own test has them.
     let trees: Vec<Node> = fixture.lines().filter_map(|line| serde_json::from_str::<Value>(line).ok()).map(|case| tree(&case["tree"])).collect();
     assert!(trees.len() > 500, "{}", trees.len());
@@ -111,8 +115,8 @@ fn face(path: &str) -> Option<*const MMLFace> {
 /// STIX Two Math, where it is installed, then the test font, for the interface and for the core.
 fn fonts() -> (*mut MMLFonts, FontStack) {
     let stix = common::system_font("Supplemental/STIXTwoMath.otf");
-    let paths = stix.iter().map(|path| path.to_str().unwrap()).chain([FONT]);
-    let faces: Vec<*const MMLFace> = paths.clone().map(|path| face(path).unwrap()).collect();
+    let paths = stix.iter().map(|path| path.to_str().unwrap().to_string()).chain([font()]);
+    let faces: Vec<*const MMLFace> = paths.clone().map(|path| face(&path).unwrap()).collect();
     let fonts = unsafe { mml_fonts_new(faces.as_ptr(), faces.len(), null()) };
     faces.iter().for_each(|&face| unsafe { mml_face_release(face) });
     let mut own = paths.map(|path| Arc::new(Face::new(Arc::from(std::fs::read(path).unwrap()), 0, &[]).unwrap()));
@@ -272,7 +276,7 @@ unsafe extern "C" fn count(context: *mut c_void) {
 fn faces_last_as_long_as_what_uses_them() {
     let released = AtomicUsize::new(0);
     let context = (&raw const released).cast_mut().cast::<c_void>();
-    let bytes = std::fs::read(FONT).unwrap();
+    let bytes = std::fs::read(font()).unwrap();
     let data = |bytes: &[u8]| MMLFontData { bytes: bytes.as_ptr(), length: bytes.len(), release: Some(count), ink: None, context };
     unsafe {
         assert!(mml_face_new(data(b"no font"), 0, null(), 0).is_null());
@@ -331,9 +335,9 @@ fn a_host_supplies_fallback_faces() {
     unsafe extern "C" fn release(context: *mut c_void) {
         unsafe { &*context.cast::<Host>() }.released.fetch_add(1, Ordering::SeqCst);
     }
-    let variations = concat!(env!("CARGO_MANIFEST_DIR"), "/../../Tests/MathMLMotifTests/ExternalFixtures/fonts/MathMLVariationTest.ttf");
-    let primary = face(variations).unwrap();
-    let host = Host { face: face(FONT).unwrap(), asked: Default::default(), released: AtomicUsize::new(0) };
+    let variations = common::repository().join("Tests/MathMLMotifTests/ExternalFixtures/fonts/MathMLVariationTest.ttf");
+    let primary = face(variations.to_str().unwrap()).unwrap();
+    let host = Host { face: face(&font()).unwrap(), asked: Default::default(), released: AtomicUsize::new(0) };
     let context = (&raw const host).cast_mut().cast();
     let fallback = MMLFallback { context, face_for: Some(face_for), face_named: Some(face_named), release: Some(release) };
     unsafe {
@@ -589,7 +593,7 @@ fn a_host_measures_the_glyphs_of_a_font_the_core_cannot() {
         unsafe { *ink = *context.cast::<MMLRect>() };
         true
     }
-    let bytes = std::fs::read(FONT).unwrap();
+    let bytes = std::fs::read(font()).unwrap();
     let mut tall = MMLRect { x: 0.0, y: -3000.0, width: 10.0, height: 8000.0 };
     let data = MMLFontData { bytes: bytes.as_ptr(), length: bytes.len(), release: None, ink: Some(ink), context: (&raw mut tall).cast() };
     unsafe {

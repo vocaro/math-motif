@@ -1,6 +1,6 @@
 //! `examples/describe.c` built by the system's C compiler against the header and the dynamic library,
-//! as a host builds it. The header also has to read as C++.
-#![cfg(unix)]
+//! as a host builds it. The header also has to read as C++. Not on Android, which has no C compiler.
+#![cfg(all(unix, not(target_os = "android")))]
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};

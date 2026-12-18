@@ -1,7 +1,8 @@
-//! Fonts the tests take from the system: from macOS's font folder, or from the folder that
-//! MATHML_FONT_DIRECTORY names, where other systems put copies of them (see
+//! Where the tests find their files. Fonts from the system come from macOS's font folder, or from
+//! the folder that MATHML_FONT_DIRECTORY names, where other systems put copies of them (see
 //! `scripts/fetch-test-fonts.sh`). A test whose font is missing returns early, unless the font's
-//! file name is in MATHML_REQUIRE_FONTS, separated by spaces: then it fails.
+//! file name is in MATHML_REQUIRE_FONTS, separated by spaces: then it fails. The repository's own
+//! files come from this checkout, or from MATHML_REPOSITORY, as on a device.
 
 #![allow(dead_code)]
 
@@ -23,6 +24,16 @@ pub fn system_font(relative: &str) -> Option<PathBuf> {
     let required = std::env::var("MATHML_REQUIRE_FONTS").unwrap_or_default();
     assert!(!required.split_whitespace().any(|font| font == name), "{name} is required but is not at {}", path.display());
     None
+}
+
+/// The repository's root: MATHML_REPOSITORY when set, as where a device has a copy of the files the
+/// tests read, or else this checkout.
+pub fn repository() -> PathBuf {
+    if let Some(root) = std::env::var_os("MATHML_REPOSITORY") {
+        return PathBuf::from(root);
+    }
+    let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    manifest.ancestors().find(|directory| directory.join("rust/Cargo.toml").is_file()).expect("the repository's root").into()
 }
 
 /// The bytes of the system font at `relative`, as `system_font` finds it.

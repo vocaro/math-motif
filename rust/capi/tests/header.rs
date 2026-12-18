@@ -1,6 +1,9 @@
 //! `include/mathml_motif.h` is what cbindgen makes of the sources. To write it again:
 //!
 //!     UPDATE_HEADER=1 cargo test --package mathml-motif-c --test header
+//!
+//! It checks the sources, which are the same for every platform, so it does not run on Android.
+#![cfg(not(target_os = "android"))]
 
 #[test]
 fn the_header_is_current() {

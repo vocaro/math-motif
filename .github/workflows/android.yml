@@ -1,0 +1,75 @@
+# Builds the Rust core and its C interface for the four Android targets with the NDK, and runs the
+# core's tests on an x86_64 Android emulator, with the STIX Two fonts the tests take from macOS
+# fetched at a pinned release and required. The tests that compile C or check the header against
+# the sources do not run there.
+name: Android
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The Rust that scripts/build-rust-core.sh builds the Apple core with.
+  TOOLCHAIN: 1.95.0
+  NDK_VERSION: 29.0.14206865
+  API_LEVEL: 35
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$TOOLCHAIN" --profile minimal \
+              --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
+          rustup default "$TOOLCHAIN"
+
+      - name: Install the NDK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Build for each target
+        run: |
+          for target in aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android; do
+              scripts/android-cargo.sh build --manifest-path rust/Cargo.toml --locked --workspace --release --target "$target"
+              ls -l "rust/target/$target/release/libmathml_motif_c.so"
+          done
+
+      - name: Fetch the STIX Two fonts
+        run: scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
+
+      - name: Build the tests
+        run: scripts/android-cargo.sh test --manifest-path rust/Cargo.toml --locked --target x86_64-linux-android --no-run
+
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Test on the emulator
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        env:
+          MATHML_FONT_DIRECTORY: ${{ runner.temp }}/fonts
+          MATHML_REQUIRE_FONTS: STIXTwoMath.otf STIXTwoText.ttf
+          MATHML_REQUIRE_FONT_ORACLE: "1"
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect
+          script: scripts/android-cargo.sh test --manifest-path rust/Cargo.toml --locked --target x86_64-linux-android

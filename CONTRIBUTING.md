@@ -53,6 +53,14 @@ MATHML_FONT_DIRECTORY=/tmp/stix MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoTex
 core needs fontconfig's headers to build (Debian's `libfontconfig-dev`), and one shaping case needs an
 installed Chinese font to fall back to, such as `fonts-wqy-microhei`.
 
+To run them on an Android device or emulator that `adb` reaches, name the NDK and build through
+`scripts/android-cargo.sh`, which copies each test and the files it reads to the device:
+
+```sh
+ANDROID_NDK_HOME=/path/to/ndk MATHML_FONT_DIRECTORY=/tmp/stix \
+    scripts/android-cargo.sh test --manifest-path rust/Cargo.toml --locked --target aarch64-linux-android
+```
+
 That is all a contributor needs. Maintainers also run the full release gate, `python3 scripts/gate.py`,
 whose lanes are in [queuekeeper.json](queuekeeper.json), through
 [Queuekeeper](https://github.com/vocaro/queuekeeper). It adds an iOS simulator run, the external
@@ -66,7 +74,8 @@ spend time on it. Then open a pull request as usual, having run the commands abo
 
 This repository lands on `main` through Queuekeeper's merge queue, not by merging pull requests. Once a
 pull request is accepted, a maintainer lands its commits through the queue, with your authorship kept,
-and closes the pull request. On each pull request, GitHub's runners test the Rust core on Linux and build it for WebAssembly.
+and closes the pull request. On each pull request, GitHub's runners test the Rust core on Linux and on an Android emulator, and
+build it for WebAssembly.
 They do not have the macOS and Xcode versions the Swift suites need, so the gate tests your commits on
 the maintainer's Macs when they land.
 

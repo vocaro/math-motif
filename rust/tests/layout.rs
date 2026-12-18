@@ -24,7 +24,7 @@ fn stix() -> Option<FontStack> {
 
 /// Hebrew and Arabic letters, with joining forms, 10 points wide at 20 points, and spaces of 5.
 fn bidi_font() -> FontStack {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../Tests/MathMLMotifTests/ExternalFixtures/fonts/MathMLBidiTest.ttf");
+    let path = common::repository().join("Tests/MathMLMotifTests/ExternalFixtures/fonts/MathMLBidiTest.ttf");
     FontStack::new(Arc::new(Face::new(Arc::from(std::fs::read(path).unwrap()), 0, &[]).unwrap()))
 }
 

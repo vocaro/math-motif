@@ -10,6 +10,8 @@ use mathml_motif::mathml::{Node, parse};
 use mathml_motif::speech::{Accents, Catalog, English, French, ScriptPosition, SpatialWords, Symbols, Vocabulary, read};
 use serde_json::Value;
 
+mod common;
+
 fn tree(value: &Value) -> Node {
     let mut node = Node::new(value["name"].as_str().unwrap()).with_text(value["text"].as_str().unwrap_or(""));
     for (name, value) in value["attributes"].as_object().into_iter().flatten() {
@@ -37,7 +39,7 @@ fn nested(levels: usize, name: &str) -> Node {
 
 #[test]
 fn readings_match_swift() {
-    let fixture = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/swift-speech.jsonl")).unwrap();
+    let fixture = std::fs::read_to_string(common::repository().join("rust/tests/fixtures/swift-speech.jsonl")).unwrap();
     let mut different = Vec::new();
     let mut count = 0;
     for line in fixture.lines() {

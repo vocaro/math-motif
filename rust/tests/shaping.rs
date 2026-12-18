@@ -25,7 +25,7 @@ mod common;
 
 /// A project font, by its path in the repository.
 fn path(font: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join(font)
+    common::repository().join(font)
 }
 
 fn load(font: &str) -> Option<Arc<Face>> {
