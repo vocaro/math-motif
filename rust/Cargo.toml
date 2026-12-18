@@ -41,6 +41,8 @@ opt-level = "s"
 [dev-dependencies]
 serde = "1"
 serde_json = { version = "1", features = ["unbounded_depth"] }
+# For the STIX oracle check, which no tool every system has can make: Windows lacks shasum and sha256sum.
+sha2 = "0.11"
 
 [target.'cfg(unix)'.dev-dependencies]
 libc = "0.2"

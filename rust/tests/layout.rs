@@ -741,10 +741,10 @@ fn images_are_sized_bounded_and_named() {
 fn system_fonts_are_found_by_their_exact_family_name() {
     use mathml_motif::font::SystemFonts;
     // A family each system has that is not a MATH font, and the PostScript names of its regular and
-    // bold faces: Arial on Apple systems, Roboto on Android, and Liberation Sans, from Debian's
-    // `fonts-liberation`, elsewhere. Android's Roboto is one variable font, so its bold face has
-    // its regular face's name, at another weight.
-    let (family, regular, bold) = if cfg!(any(target_os = "macos", target_os = "ios")) {
+    // bold faces: Arial on Apple systems and Windows, Roboto on Android, and Liberation Sans, from
+    // Debian's `fonts-liberation`, elsewhere. Android's Roboto is one variable font, so its bold face
+    // has its regular face's name, at another weight.
+    let (family, regular, bold) = if cfg!(any(target_os = "macos", target_os = "ios", windows)) {
         ("Arial", "ArialMT", "Arial-BoldMT")
     } else if cfg!(target_os = "android") {
         ("Roboto", "Roboto-Regular", "Roboto-Regular")

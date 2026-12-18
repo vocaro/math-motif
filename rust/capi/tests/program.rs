@@ -1,5 +1,7 @@
 //! `examples/describe.c` built by the system's C compiler against the header and the dynamic library,
-//! as a host builds it. The header also has to read as C++. Not on Android, which has no C compiler.
+//! as a host builds it. The header also has to read as C++. Not on Android, which has no C compiler,
+//! nor on Windows, where MSVC's `cl` takes none of these options and links an import library rather
+//! than the DLL: the header is the same there, and `header.rs` checks it against the sources.
 #![cfg(all(unix, not(target_os = "android")))]
 
 use std::path::{Path, PathBuf};

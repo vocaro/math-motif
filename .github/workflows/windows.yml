@@ -1,0 +1,66 @@
+# Builds the Rust core and its C interface on Windows, on x86_64 and on Arm, and runs the core's
+# tests there, with the STIX Two fonts the tests take from macOS fetched at a pinned release and
+# required. System fonts and fallback come through DirectWrite. The test that builds a C program
+# with `cc` does not run here.
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The Rust that scripts/build-rust-core.sh builds the Apple core with.
+  TOOLCHAIN: 1.95.0
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+defaults:
+  run:
+    # Git Bash, for scripts/fetch-test-fonts.sh and its tools.
+    shell: bash
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+          - runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+    runs-on: ${{ matrix.runner }}
+    steps:
+      # The fixtures are read as text: keep their line endings as committed.
+      - name: Check out with LF line endings
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v6
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$TOOLCHAIN" --profile minimal --target "${{ matrix.target }}"
+          rustup default "$TOOLCHAIN"
+
+      - name: Build for release
+        run: |
+          cargo build --manifest-path rust/Cargo.toml --locked --workspace --release --target "${{ matrix.target }}"
+          ls -l "rust/target/${{ matrix.target }}/release/mathml_motif_c.dll"
+
+      - name: Fetch the test fonts
+        run: scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
+
+      - name: Test
+        env:
+          MATHML_FONT_DIRECTORY: ${{ runner.temp }}/fonts
+          MATHML_REQUIRE_FONTS: STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf
+          MATHML_REQUIRE_FONT_ORACLE: "1"
+        run: cargo test --manifest-path rust/Cargo.toml --locked --target "${{ matrix.target }}"

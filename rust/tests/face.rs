@@ -152,15 +152,10 @@ fn installed_stix_two_math_has_its_math_table() {
     assert!(!construction.parts.is_empty());
 }
 
-/// The SHA-256 of `data`, by the system's tool: `shasum`, or `sha256sum` where there is none, as on Android.
-fn sha256(data: &[u8]) -> Option<String> {
-    use std::io::Write;
-    use std::process::{Command, Stdio};
-    let spawn = |tool: &str, arguments: &[&str]| Command::new(tool).args(arguments).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().ok();
-    let mut tool = spawn("shasum", &["-a", "256"]).or_else(|| spawn("sha256sum", &[]))?;
-    tool.stdin.take()?.write_all(data).ok()?;
-    let output = tool.wait_with_output().ok()?;
-    String::from_utf8(output.stdout).ok()?.split_whitespace().next().map(str::to_string)
+/// The SHA-256 of `data`, in lowercase hexadecimal.
+fn sha256(data: &[u8]) -> String {
+    use sha2::Digest;
+    sha2::Sha256::digest(data).iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 /// Every record of STIX Two Math's MATH table as fontTools decodes it
@@ -178,7 +173,7 @@ fn the_math_table_agrees_with_fonttools() {
     });
     let oracle: Value = serde_json::from_slice(&std::fs::read(oracle).unwrap()).unwrap();
     let math = FontRef::new(&data).unwrap().data_for_tag(Tag::new(b"MATH")).unwrap().as_bytes().to_vec();
-    if sha256(&math).as_deref() != oracle["mathSHA256"].as_str() {
+    if Some(sha256(&math).as_str()) != oracle["mathSHA256"].as_str() {
         let message = "the installed STIX Two Math is not the oracle's: make a new one with font_oracle.py and name it in MATHML_FONT_ORACLE";
         assert!(std::env::var("MATHML_REQUIRE_FONT_ORACLE").as_deref() != Ok("1"), "{message}");
         eprintln!("{message}");
