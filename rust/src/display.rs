@@ -1,0 +1,197 @@
+//! What a layout draws: the display list the core hands to a renderer.
+//!
+//! The Swift wrapper draws it into a `CGContext`, as `MathBox.draw` does today. Geometry is in
+//! points, y up, relative to each row's baseline origin. Items nest in groups with an offset,
+//! as boxes do in the engine; [`DisplayList::draw_commands`] flattens them for a renderer.
+//!
+//! Glyph runs name their face by index into [`DisplayList::fonts`], so a renderer draws with
+//! exactly the bytes and variations the core shaped with, fallback faces included. Images are
+//! placeholders keyed by the `mglyph` source; the host resolves and draws them.
+
+use std::sync::Arc;
+
+use crate::font::Face;
+use crate::geometry::{Affine, Path, Point, Rect};
+
+/// A color with straight (not premultiplied) components from 0 through 1.
+#[derive(Clone, Copy, PartialEq, Debug)]
+#[repr(C)]
+pub struct Color {
+    pub red: f64,
+    pub green: f64,
+    pub blue: f64,
+    pub alpha: f64,
+}
+
+impl Color {
+    pub const BLACK: Color = Color { red: 0.0, green: 0.0, blue: 0.0, alpha: 1.0 };
+
+    const NAMES: [(&'static str, u32); 20] = [
+        ("black", 0x000000),
+        ("silver", 0xC0C0C0),
+        ("gray", 0x808080),
+        ("grey", 0x808080),
+        ("white", 0xFFFFFF),
+        ("maroon", 0x800000),
+        ("red", 0xFF0000),
+        ("purple", 0x800080),
+        ("fuchsia", 0xFF00FF),
+        ("magenta", 0xFF00FF),
+        ("green", 0x008000),
+        ("lime", 0x00FF00),
+        ("olive", 0x808000),
+        ("yellow", 0xFFFF00),
+        ("navy", 0x000080),
+        ("blue", 0x0000FF),
+        ("teal", 0x008080),
+        ("aqua", 0x00FFFF),
+        ("cyan", 0x00FFFF),
+        ("orange", 0xFFA500),
+    ];
+
+    /// A MathML color: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `transparent` and the HTML 4
+    /// color keywords, as the Swift engine's `MathColor` reads them.
+    pub fn parse(value: &str) -> Option<Color> {
+        let text = value.trim().to_ascii_lowercase();
+        if text == "transparent" {
+            return Some(Color { red: 0.0, green: 0.0, blue: 0.0, alpha: 0.0 });
+        }
+        if let Some(&(_, rgb)) = Color::NAMES.iter().find(|&&(name, _)| name == text) {
+            return Some(Color::rgba(rgb << 8 | 0xFF));
+        }
+        let digits = text.strip_prefix('#')?;
+        if digits.is_empty() || !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return None;
+        }
+        let number = u32::from_str_radix(digits, 16).ok()?;
+        match digits.len() {
+            3 | 4 => {
+                let count = digits.len() as u32;
+                let mut expanded = 0u32;
+                for index in 0..count {
+                    let nibble = number >> (4 * (count - 1 - index)) & 0xF;
+                    expanded = expanded << 8 | nibble << 4 | nibble;
+                }
+                Some(Color::rgba(if count == 3 { expanded << 8 | 0xFF } else { expanded }))
+            }
+            6 => Some(Color::rgba(number << 8 | 0xFF)),
+            8 => Some(Color::rgba(number)),
+            _ => None,
+        }
+    }
+
+    fn rgba(value: u32) -> Color {
+        let channel = |shift: u32| f64::from(value >> shift & 0xFF) / 255.0;
+        Color { red: channel(24), green: channel(16), blue: channel(8), alpha: channel(0) }
+    }
+}
+
+/// Glyphs of one face at one size and color.
+#[derive(Clone, PartialEq, Debug)]
+pub struct GlyphRun {
+    /// Index into [`DisplayList::fonts`].
+    pub font: usize,
+    /// Points per em.
+    pub size: f64,
+    pub glyphs: Vec<u16>,
+    /// Each glyph's origin, relative to the run's container.
+    pub positions: Vec<Point>,
+    pub color: Color,
+    /// Ink bounds, relative to the same origin as the positions.
+    pub ink: Rect,
+    /// Generated surds and beveled fraction slashes may be reflected: drawn mirrored about the
+    /// vertical line at this x. Token runs keep their shaped orientation. Ink is already
+    /// reflected.
+    pub reflection_width: Option<f64>,
+    /// A transform applied to each glyph about its origin, for scaled image-like tokens.
+    pub glyph_transform: Option<Affine>,
+}
+
+/// One drawing operation. Paths and dashes are stroked with round caps and joins.
+#[derive(Clone, PartialEq, Debug)]
+pub enum Item {
+    Glyphs(GlyphRun),
+    /// A filled rectangle.
+    Rect(Rect, Color),
+    /// Stroked with `line_width`, or filled when `fill` is set.
+    Path { path: Path, line_width: f64, color: Color, fill: bool },
+    /// Stroked in dashes of `lengths`, drawn and skipped in turn. The path is whole and the
+    /// renderer dashes it: a dashed path would have as many pieces as its length holds dashes.
+    /// A pattern with a length that is not finite and positive is drawn solid.
+    Dashes { path: Path, line_width: f64, color: Color, lengths: Vec<f64> },
+    /// An `mglyph` image scaled to fill `rect`. `color` fills an image mask, which has no color
+    /// of its own.
+    Image { source: String, rect: Rect, color: Color },
+    /// Nested items, offset by `at`.
+    Group { items: Arc<Vec<Item>>, at: Point },
+}
+
+/// One row of a layout: a whole formula, or one line of a broken one.
+#[derive(Clone, PartialEq, Debug, Default)]
+pub struct Row {
+    /// The baseline origin, relative to the layout's.
+    pub origin: Point,
+    pub width: f64,
+    pub ascent: f64,
+    pub descent: f64,
+    pub items: Vec<Item>,
+}
+
+/// A laid-out formula, ready to draw.
+#[derive(Clone, Default)]
+pub struct DisplayList {
+    pub width: f64,
+    pub ascent: f64,
+    pub descent: f64,
+    pub axis_height: f64,
+    /// The widest piece no break can divide.
+    pub widest_unbreakable_width: f64,
+    pub rows: Vec<Row>,
+    pub fonts: Vec<Arc<Face>>,
+}
+
+/// One item with its absolute origin, in drawing order.
+#[derive(Clone, Copy, Debug)]
+pub struct DrawCommand<'a> {
+    pub item: &'a Item,
+    pub origin: Point,
+}
+
+impl DisplayList {
+    /// Every item other than groups, with the absolute origin it is drawn at, in order. Rows are
+    /// placed at their origins plus `baseline_origin`. Nesting is walked without recursion.
+    pub fn draw_commands(&self, baseline_origin: Point) -> Vec<DrawCommand<'_>> {
+        let mut commands = Vec::new();
+        for row in &self.rows {
+            let origin = Point::new(baseline_origin.x + row.origin.x, baseline_origin.y + row.origin.y);
+            flatten(&row.items, origin, &mut commands);
+        }
+        commands
+    }
+}
+
+impl Row {
+    /// This row's items with absolute origins, the row's baseline at `baseline_origin`.
+    pub fn draw_commands(&self, baseline_origin: Point) -> Vec<DrawCommand<'_>> {
+        let mut commands = Vec::new();
+        flatten(&self.items, baseline_origin, &mut commands);
+        commands
+    }
+}
+
+/// Adds every item but groups to `commands`, in drawing order, for items placed at `origin`.
+pub fn flatten<'a>(items: &'a [Item], origin: Point, commands: &mut Vec<DrawCommand<'a>>) {
+    let mut stack: Vec<(std::slice::Iter<'a, Item>, Point)> = vec![(items.iter(), origin)];
+    while let Some((iter, origin)) = stack.last_mut() {
+        let origin = *origin;
+        match iter.next() {
+            None => {
+                stack.pop();
+            }
+            Some(Item::Group { items, at }) => {
+                stack.push((items.iter(), Point::new(origin.x + at.x, origin.y + at.y)));
+            }
+            Some(item) => commands.push(DrawCommand { item, origin }),
+        }
+    }
+}

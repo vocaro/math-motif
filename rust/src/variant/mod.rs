@@ -1,0 +1,83 @@
+//! `mathvariant`: a style drawn with the Mathematical Alphanumeric Symbols (U+1D400–U+1D7FF), the
+//! Letterlike Symbols that fill that block's holes, and the Arabic Mathematical Alphabetic Symbols
+//! (U+1EE00–U+1EEFF). The mappings are MathML Core's, generated into `core.rs` by
+//! `rust/tools/math_variants.py`.
+//!
+//! The Swift engine's `MathVariant` computes the same Latin, Greek and digit mappings; it leaves
+//! Arabic and the MathML 3 values `initial`, `tailed`, `looped` and `stretched` unchanged.
+
+mod core;
+
+/// A `mathvariant` value.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Variant {
+    Normal,
+    Bold,
+    Italic,
+    BoldItalic,
+    Script,
+    BoldScript,
+    Fraktur,
+    DoubleStruck,
+    BoldFraktur,
+    SansSerif,
+    BoldSansSerif,
+    SansSerifItalic,
+    SansSerifBoldItalic,
+    Monospace,
+    Initial,
+    Tailed,
+    Looped,
+    Stretched,
+}
+
+impl Variant {
+    const NAMES: [(&'static str, Variant); 18] = [
+        ("normal", Variant::Normal),
+        ("bold", Variant::Bold),
+        ("italic", Variant::Italic),
+        ("bold-italic", Variant::BoldItalic),
+        ("script", Variant::Script),
+        ("bold-script", Variant::BoldScript),
+        ("fraktur", Variant::Fraktur),
+        ("double-struck", Variant::DoubleStruck),
+        ("bold-fraktur", Variant::BoldFraktur),
+        ("sans-serif", Variant::SansSerif),
+        ("bold-sans-serif", Variant::BoldSansSerif),
+        ("sans-serif-italic", Variant::SansSerifItalic),
+        ("sans-serif-bold-italic", Variant::SansSerifBoldItalic),
+        ("monospace", Variant::Monospace),
+        ("initial", Variant::Initial),
+        ("tailed", Variant::Tailed),
+        ("looped", Variant::Looped),
+        ("stretched", Variant::Stretched),
+    ];
+
+    /// The variant an attribute names, ignoring case and surrounding white space.
+    pub fn from_attribute(value: &str) -> Option<Variant> {
+        let value = value.trim().to_ascii_lowercase();
+        Variant::NAMES.iter().find(|&&(name, _)| name == value).map(|&(_, variant)| variant)
+    }
+
+    pub fn name(self) -> &'static str {
+        Variant::NAMES.iter().find(|&&(_, variant)| variant == self).map(|&(name, _)| name).unwrap()
+    }
+
+    /// The character in this style, or the character itself when the style has none for it.
+    pub fn apply_char(self, character: char) -> char {
+        let index = self as usize;
+        if index == 0 {
+            return character;
+        }
+        let mapping = core::MAPPINGS[index - 1];
+        mapping.binary_search_by_key(&character, |&(original, _)| original).map_or(character, |found| mapping[found].1)
+    }
+
+    /// The text in this style.
+    pub fn apply(self, text: &str) -> String {
+        if self == Variant::Normal {
+            return text.to_string();
+        }
+        text.chars().map(|character| self.apply_char(character)).collect()
+    }
+}

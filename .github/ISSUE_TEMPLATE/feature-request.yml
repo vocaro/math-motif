@@ -1,0 +1,16 @@
+name: Feature request
+description: Markup, an API or a platform that MathML Motif does not support yet.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you need
+      description: What you are trying to do, and where MathML Motif falls short. Check doc/limits.md and doc/markup.md first.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example
+      description: Markup or code that would use it, if there is any.

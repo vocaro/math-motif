@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 1,
+  "name": "MathMLMotif",
+  "integration": "direct-main",
+  "plugins": [
+    "queuekeeper_apple"
+  ],
+  "lanes": {
+    "docs": {
+      "command": [
+        "qk",
+        "docs",
+        "check"
+      ],
+      "resource": "light",
+      "timeout": 10
+    },
+    "rust": {
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "rust/Cargo.toml",
+        "--locked"
+      ],
+      "resource": "light",
+      "timeout": 30
+    },
+    "provision": {
+      "command": [
+        "python3",
+        "scripts/gate.py",
+        "--setup"
+      ],
+      "resource": "light",
+      "timeout": 40
+    },
+    "gate": {
+      "command": [
+        "python3",
+        "scripts/gate.py"
+      ],
+      "resource": "heavy",
+      "timeout": 3000,
+      "budgetMinutes": 8
+    },
+    "gate-macos-debug": {
+      "command": [
+        "python3",
+        "scripts/gate.py",
+        "--suite",
+        "macos-debug"
+      ],
+      "resource": "heavy",
+      "timeout": 2400
+    },
+    "gate-macos-optimized": {
+      "command": [
+        "python3",
+        "scripts/gate.py",
+        "--suite",
+        "macos-optimized"
+      ],
+      "resource": "heavy",
+      "timeout": 2100
+    },
+    "gate-ios": {
+      "command": [
+        "env",
+        "MATHML_GATE_IOS_RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+        "MATHML_GATE_IOS_BUILD=24B8117",
+        "python3",
+        "scripts/gate.py",
+        "--suite",
+        "ios"
+      ],
+      "resource": "heavy",
+      "timeout": 3000
+    },
+    "gate-rust-core": {
+      "command": [
+        "python3",
+        "scripts/gate.py",
+        "--suite",
+        "rust-core"
+      ],
+      "resource": "heavy",
+      "timeout": 2100
+    },
+    "gate-corpus": {
+      "command": [
+        "python3",
+        "scripts/gate.py",
+        "--suite",
+        "corpus"
+      ],
+      "resource": "heavy",
+      "timeout": 310
+    },
+    "gate-suites": {
+      "parallel": [
+        "gate-macos-debug",
+        "gate-macos-optimized",
+        "gate-rust-core",
+        "gate-ios",
+        "gate-corpus"
+      ],
+      "jobs": 5,
+      "resource": "heavy"
+    },
+    "external-debug": {
+      "command": [
+        "env",
+        "MATHML_EXTERNAL_REPORT=.build/queuekeeper/external-debug/results/external-debug.json",
+        "MATHML_CORPUS_REPORT=.build/queuekeeper/external-debug/results/external-corpus-debug.json",
+        "scripts/build-rust-core.sh",
+        "macos",
+        "--",
+        "swift",
+        "test",
+        "--jobs",
+        "2",
+        "--no-parallel",
+        "--scratch-path",
+        ".build/external/debug",
+        "--filter",
+        "ExternalValidationTests|ExternalCorpusTests"
+      ],
+      "resource": "heavy",
+      "timeout": 5400
+    },
+    "external-release": {
+      "command": [
+        "env",
+        "MATHML_EXTERNAL_REPORT=.build/queuekeeper/external-release/results/external-release.json",
+        "MATHML_CORPUS_REPORT=.build/queuekeeper/external-release/results/external-corpus-release.json",
+        "scripts/build-rust-core.sh",
+        "macos",
+        "--",
+        "swift",
+        "test",
+        "--jobs",
+        "2",
+        "--no-parallel",
+        "--scratch-path",
+        ".build/external/release",
+        "-c",
+        "release",
+        "-Xswiftc",
+        "-enable-testing",
+        "--filter",
+        "ExternalValidationTests|ExternalCorpusTests"
+      ],
+      "resource": "heavy",
+      "timeout": 5400
+    },
+    "external-validation": {
+      "parallel": [
+        "external-debug",
+        "external-release"
+      ],
+      "jobs": 2,
+      "resource": "heavy"
+    }
+  },
+  "testLanes": {
+    "selects": {
+      "docs": [],
+      "rust": [
+        "rust/"
+      ],
+      "provision": [],
+      "gate": [
+        "scripts/tests/",
+        "Tests/MathMLMotifTests/",
+        "tools/externalvalidation/test_tools.py"
+      ],
+      "gate-macos-debug": [
+        "Tests/MathMLMotifTests/",
+        "tools/externalvalidation/test_tools.py"
+      ],
+      "gate-macos-optimized": [
+        "Tests/MathMLMotifTests/"
+      ],
+      "gate-rust-core": [
+        "Tests/MathMLMotifTests/",
+        "rust/"
+      ],
+      "gate-ios": [
+        "Tests/MathMLMotifTests/"
+      ],
+      "gate-corpus": []
+    },
+    "skip": {
+      "tools/layoutperformance/ContentionProbe.swift": "On-demand performance measurement built and run separately by tools/layoutperformance/benchmark.py."
+    }
+  },
+  "simulatorPool": "MathMLMotif"
+}

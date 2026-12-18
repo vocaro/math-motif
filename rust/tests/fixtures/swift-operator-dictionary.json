@@ -1,0 +1,4413 @@
+{
+ "source": "Sources/MathMLMotif/OperatorDictionary.swift",
+ "entries": [
+  {
+   "text": "!",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "%",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "'",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "(",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": ")",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "*",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "+",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "+",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "additive"
+  },
+  {
+   "text": ",",
+   "form": "infix",
+   "lspace": 0,
+   "rspace": 3,
+   "flags": [
+    "separator"
+   ],
+   "breakClass": "separator"
+  },
+  {
+   "text": ".",
+   "form": "infix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "/",
+   "form": "infix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": ":",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": ";",
+   "form": "infix",
+   "lspace": 0,
+   "rspace": 3,
+   "flags": [
+    "separator"
+   ],
+   "breakClass": "separator"
+  },
+  {
+   "text": "<",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "=",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": ">",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "Pr",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 3,
+   "flags": [
+    "movablelimits"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "[",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "\\",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "additive"
+  },
+  {
+   "text": "]",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "^",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "_",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "`",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "det",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 3,
+   "flags": [
+    "movablelimits"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "gcd",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 3,
+   "flags": [
+    "movablelimits"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "inf",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 3,
+   "flags": [
+    "movablelimits"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "inj lim",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 3,
+   "flags": [
+    "movablelimits"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "lim",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 3,
+   "flags": [
+    "movablelimits"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "lim inf",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 3,
+   "flags": [
+    "movablelimits"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "lim sup",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 3,
+   "flags": [
+    "movablelimits"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "liminf",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 3,
+   "flags": [
+    "movablelimits"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "limsup",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 3,
+   "flags": [
+    "movablelimits"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "max",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 3,
+   "flags": [
+    "movablelimits"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "min",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 3,
+   "flags": [
+    "movablelimits"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "proj lim",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 3,
+   "flags": [
+    "movablelimits"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "sup",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 3,
+   "flags": [
+    "movablelimits"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "{",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "|",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "|",
+   "form": "infix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "|",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "}",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "~",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "¦",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "¦",
+   "form": "infix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "¦",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "¨",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "¬",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "¯",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "°",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "±",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "±",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "additive"
+  },
+  {
+   "text": "´",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "·",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "¸",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "×",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "÷",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "ˆ",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "ˇ",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "˘",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "˙",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "˚",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "˜",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "˝",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "̀",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "́",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "̂",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "̃",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "̄",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "̅",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "̆",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "̇",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "̈",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "̊",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "̋",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "̌",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "̑",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "̲",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "‖",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "‖",
+   "form": "infix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "‖",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "†",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "‡",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "…",
+   "form": "infix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "′",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "″",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "‴",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "‵",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "‶",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "‷",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "‾",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⁅",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⁆",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⁗",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "⁡",
+   "form": "infix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "glue"
+  },
+  {
+   "text": "⁢",
+   "form": "infix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⁣",
+   "form": "infix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "separator"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⁤",
+   "form": "infix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "glue"
+  },
+  {
+   "text": "⃖",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⃗",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⃛",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⃜",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⃡",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⅀",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "movablelimits",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "←",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↑",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "→",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↓",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↔",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↕",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↖",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↗",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↘",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↙",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↚",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↛",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↜",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↝",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↞",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↠",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↢",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↣",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↤",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↥",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↦",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↧",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↩",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↪",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↫",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↬",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↭",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↮",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↰",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↱",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↲",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↳",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↶",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↷",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↺",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↻",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↼",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↽",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↾",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "↿",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇀",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇁",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇂",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇃",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇄",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇅",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇆",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇇",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇈",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇉",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇊",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇋",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇌",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇍",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇎",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇏",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇐",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇑",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇒",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇓",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇔",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇕",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇚",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⇛",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "∀",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "∁",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "∂",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "∃",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "∄",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "∆",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "∇",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "∈",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "∉",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "∊",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "∋",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "∌",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "∍",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "∏",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "movablelimits",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "∐",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "movablelimits",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "∑",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "movablelimits",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "−",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "−",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "additive"
+  },
+  {
+   "text": "∓",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "∓",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "additive"
+  },
+  {
+   "text": "∖",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "additive"
+  },
+  {
+   "text": "∗",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "∘",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "∙",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "√",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "∛",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "∜",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "∝",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "∣",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "∤",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "∥",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "∦",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "∧",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "∨",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "additive"
+  },
+  {
+   "text": "∩",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "∪",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "additive"
+  },
+  {
+   "text": "∫",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "∬",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "∭",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "∮",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "∯",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "∰",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "∱",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "∲",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "∳",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "∴",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "∵",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "∶",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "∷",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "∼",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≀",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "≁",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≃",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≄",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≅",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≆",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≇",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≈",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≉",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≊",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≋",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≍",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≎",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≏",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≐",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≑",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≒",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≓",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≔",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≕",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≖",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≗",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≘",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≙",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≚",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≛",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≜",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≝",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≞",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≟",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≠",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≡",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≢",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≣",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≤",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≥",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≦",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≧",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≨",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≩",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≪",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≫",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≬",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≮",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≯",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≰",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≱",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≺",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≻",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≼",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≽",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≾",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "≿",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊀",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊁",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊂",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊃",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊄",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊅",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊆",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊇",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊈",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊉",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊊",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊋",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊎",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "additive"
+  },
+  {
+   "text": "⊏",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊐",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊑",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊒",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊓",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⊔",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "additive"
+  },
+  {
+   "text": "⊕",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "additive"
+  },
+  {
+   "text": "⊖",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "additive"
+  },
+  {
+   "text": "⊗",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⊘",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⊙",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⊚",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⊛",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⊝",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "additive"
+  },
+  {
+   "text": "⊞",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "additive"
+  },
+  {
+   "text": "⊟",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "additive"
+  },
+  {
+   "text": "⊠",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⊡",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⊢",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊣",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊥",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊨",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊩",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊪",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊫",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊬",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊭",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⊲",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⊳",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⊴",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⊵",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⊸",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋀",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "movablelimits",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⋁",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "movablelimits",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⋂",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "movablelimits",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⋃",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "movablelimits",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⋄",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⋅",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⋆",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⋈",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋋",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⋌",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⋍",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋎",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "additive"
+  },
+  {
+   "text": "⋏",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⋐",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋑",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋒",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⋓",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "additive"
+  },
+  {
+   "text": "⋘",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋙",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋚",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋛",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋞",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋟",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋠",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋡",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋢",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋣",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋤",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋥",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋦",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋧",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋨",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋩",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋪",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋫",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋬",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋭",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⋮",
+   "form": "infix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "⋯",
+   "form": "infix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "⋰",
+   "form": "infix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "⋱",
+   "form": "infix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [],
+   "breakClass": "none"
+  },
+  {
+   "text": "⌈",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⌉",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⌊",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⌋",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⎴",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⎵",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⏜",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⏝",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⏞",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⏟",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⏠",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⏡",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "accent",
+    "stretchy"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "△",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "▷",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "▽",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "◁",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "◇",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "❲",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "❳",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⟂",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⟦",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⟧",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⟨",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⟩",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⟪",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⟫",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⟬",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⟭",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⟮",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⟯",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⟵",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⟶",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⟷",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⟸",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⟹",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⟺",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⟻",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⟼",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⟽",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⟾",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [
+    "stretchy"
+   ],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⦀",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦀",
+   "form": "infix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦀",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦃",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦄",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦅",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦆",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦇",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦈",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦉",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦊",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦋",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦌",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦍",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦎",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦏",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦐",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦑",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦒",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦓",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦔",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦕",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦖",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦗",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦘",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦙",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦙",
+   "form": "infix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⦙",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨀",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "movablelimits",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨁",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "movablelimits",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨂",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "movablelimits",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨃",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "movablelimits",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨄",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "movablelimits",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨅",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "movablelimits",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨆",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "movablelimits",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨉",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "movablelimits",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨋",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨌",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨍",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨎",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨏",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨐",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨑",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨒",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨓",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨔",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨕",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨖",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨗",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨘",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨙",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨚",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨛",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨜",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "⨯",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⨿",
+   "form": "infix",
+   "lspace": 4,
+   "rspace": 4,
+   "flags": [],
+   "breakClass": "multiplicative"
+  },
+  {
+   "text": "⩽",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⩾",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⪅",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⪆",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⪇",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⪈",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⪉",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⪊",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⪋",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⪌",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⪯",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⪰",
+   "form": "infix",
+   "lspace": 5,
+   "rspace": 5,
+   "flags": [],
+   "breakClass": "relation"
+  },
+  {
+   "text": "⫿",
+   "form": "prefix",
+   "lspace": 3,
+   "rspace": 3,
+   "flags": [
+    "largeop",
+    "movablelimits",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "〈",
+   "form": "prefix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  },
+  {
+   "text": "〉",
+   "form": "postfix",
+   "lspace": 0,
+   "rspace": 0,
+   "flags": [
+    "fence",
+    "stretchy",
+    "symmetric"
+   ],
+   "breakClass": "none"
+  }
+ ],
+ "horizontal": "^_~¯ˆˇ˘˜̲̂̃̅̌̑‾⃖⃗⃡←→↔↚↛↜↝↞↠↢↣↤↦↩↪↫↬↭↮↼↽⇀⇁⇄⇆⇇⇉⇋⇌⇍⇎⇏⇐⇒⇔⇚⇛⎴⎵⏜⏝⏞⏟⏠⏡⟵⟶⟷⟸⟹⟺⟻⟼⟽⟾"
+}

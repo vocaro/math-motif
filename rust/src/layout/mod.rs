@@ -1,0 +1,558 @@
+//! Layout: a MathML tree into nested boxes of positioned glyphs and rules, ported from the Swift
+//! engine (see rust/README.md).
+//!
+//! It lays out tokens, rows, fractions, radicals, scripts, under- and overscripts, `mpadded`,
+//! `menclose`, `merror`, tables and elementary math, with MathML's inherited attributes, operator forms and spacing,
+//! stretching, display-size large operators, images (`mglyph`) and `mathbackground`, and [`lines`] breaks a formula
+//! into rows, wrapping fractions, radicals, enclosures and table cells too wide for the line.
+//! [`align`] lines up the alignment groups of a table's cells. Any other element is
+//! [`Error::Unsupported`].
+//!
+//! Lengths are in points, y up, from the box's origin on its baseline at its left edge.
+
+mod align;
+mod context;
+mod enclose;
+mod fraction;
+pub(crate) mod image;
+mod lines;
+mod logical;
+mod paragraph;
+mod row;
+mod scripts;
+pub(crate) mod stack;
+mod stretch;
+mod table;
+pub(crate) mod token;
+mod wrap;
+
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use unicode_segmentation::UnicodeSegmentation;
+
+use crate::display::{Color, Item};
+use crate::error::Error;
+use crate::font::{Face, FontStack, MathConstants, MathTable};
+use crate::geometry::{Point, Rect};
+use crate::limits;
+use crate::mathml::Node;
+use crate::operator::{Flags, Form};
+
+pub use align::{AlignmentEvent, AlignmentKind};
+pub use context::Context;
+pub use image::{Image, Images, StretchDirection};
+pub use lines::{BreakPoint, BreakableRow, FenceLayout, FragmentKind, RowFragment, UnderOverParts, IndentAlign, LineLength, LineStyle, Linebreak, LinebreakStyle, RowChild, Word, Words};
+pub use paragraph::{Line, Lines, lines};
+pub use stack::{CarryLocation, LongDivision, StackAlignment};
+
+/// What the host asks of a formula.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Style<'a> {
+    /// Points; layout keeps it within 1 through 1000.
+    pub font_size: f64,
+    pub color: Color,
+    /// Display style for the whole formula, as `display="block"` asks.
+    pub display: bool,
+    /// Whether scripts take the font's `ssty` script forms, as OpenType intends. The Swift
+    /// engine's CoreText shaping never gets them from STIX Two Math, so comparisons with it
+    /// turn them off.
+    pub script_forms: bool,
+    /// The images `mglyph`s ask for by `src`. One that is not here is its `alt` text.
+    pub images: Option<&'a Images>,
+    /// Output pixels per point, from 1/64 through 64, to apply the MATH table's Device corrections
+    /// at. `None` or any other value ignores them, and a layout fits every resolution.
+    pub device_scale: Option<f64>,
+}
+
+impl Style<'_> {
+    pub fn new(font_size: f64) -> Self {
+        Style { font_size, color: Color::BLACK, display: false, script_forms: true, images: None, device_scale: None }
+    }
+}
+
+/// An operator's resolved spacing and behavior, after the dictionary and its attributes.
+#[derive(Clone, PartialEq, Debug)]
+pub struct OperatorProperties {
+    pub form: Form,
+    /// Points.
+    pub lspace: f64,
+    pub rspace: f64,
+    pub flags: Flags,
+    /// Stretches along the inline axis.
+    pub horizontal: bool,
+    /// A binary operator by the dictionary, which becomes unary where TeX's rule 5 says so.
+    pub binary: bool,
+    /// The `mo` says `form="infix"`, which its place in the row then does not change.
+    pub marked_infix: bool,
+    /// The dictionary's spacing, in eighteenths of an em, before attributes or script level.
+    pub dictionary_spacing: (u8, u8),
+    /// Whether each space is the `mo`'s own `lspace` or `rspace` attribute.
+    pub own_spacing: (bool, bool),
+    /// What a line may do at the operator.
+    pub break_point: Option<Arc<BreakPoint>>,
+}
+
+/// A laid-out element.
+#[derive(Clone, Debug, Default)]
+pub struct MathBox {
+    pub width: f64,
+    pub ascent: f64,
+    pub descent: f64,
+    /// Included in `width`; scripts use it to place a superscript.
+    pub italic_correction: f64,
+    /// Where an accent centers over this box, from its left edge.
+    pub top_accent_attachment: Option<f64>,
+    /// Set when the box is an embellished operator: what an enclosing row spaces it by.
+    pub op: Option<OperatorProperties>,
+    /// Takes space but draws nothing (`mphantom`).
+    pub phantom: bool,
+    pub items: Vec<Item>,
+    /// The ink of phantoms within, which is not drawn but counts where ink is covered, as the
+    /// ink they stand in for would.
+    pub hidden_ink: Option<Rect>,
+    /// A row's children, apart, for whoever may still break it. Nothing that draws the box uses it.
+    pub row: Option<Arc<BreakableRow>>,
+    /// A stretched fence's recipe, to size it to the one row its pair ends up on.
+    pub fence_layout: Option<Arc<FenceLayout>>,
+    /// An `mtext`'s words, which a row it is in may break between.
+    pub words: Option<Arc<Words>>,
+    /// A table's width with its columns as narrow as wrapping makes them.
+    pub table_minimum_width: Option<f64>,
+    /// What aligning the groups of a table's cells needs of it, in source order.
+    pub alignment: Vec<AlignmentEvent>,
+    /// The marks that take an edge of it, for whoever lays out a row it is broken from.
+    pub alignment_targets: Vec<usize>,
+    /// The `id`s within, where an `indenttarget` of the paragraph around it finds them.
+    pub anchors: Option<Arc<Anchors>>,
+    /// The `id`s of the box itself, inner first: a `semantics` and its child are one box.
+    pub local_ids: Vec<String>,
+}
+
+/// Elements' `id`s, each with its element's origin, and those of the boxes placed within. Boxes
+/// share them, so that nesting copies none.
+#[derive(Clone, Debug, Default)]
+pub struct Anchors {
+    ids: Vec<(String, Point)>,
+    within: Vec<(Arc<Anchors>, Point)>,
+}
+
+impl Anchors {
+    /// Calls `visit` with each `id` and its place.
+    pub(crate) fn each(&self, visit: &mut impl FnMut(&String, Point)) {
+        let mut pending = vec![(self, Point::new(0.0, 0.0))];
+        while let Some((anchors, origin)) = pending.pop() {
+            for (id, at) in &anchors.ids {
+                visit(id, Point::new(origin.x + at.x, origin.y + at.y));
+            }
+            pending.extend(anchors.within.iter().map(|(inner, at)| (&**inner, Point::new(origin.x + at.x, origin.y + at.y))));
+        }
+    }
+}
+
+impl MathBox {
+    pub fn new(width: f64, ascent: f64, descent: f64) -> Self {
+        MathBox { width, ascent, descent, ..MathBox::default() }
+    }
+
+    pub fn height(&self) -> f64 {
+        self.ascent + self.descent
+    }
+
+    /// Places `child`'s drawing at `at`; a phantom child draws nothing.
+    pub fn add(&mut self, child: &MathBox, at: Point) {
+        if let Some(anchors) = &child.anchors {
+            Arc::make_mut(self.anchors.get_or_insert_default()).within.push((anchors.clone(), at));
+        }
+        let index = self.items.len();
+        let draws = !child.phantom && !child.items.is_empty();
+        for event in &child.alignment {
+            let mut event = event.clone();
+            event.x += at.x;
+            // What is not drawn has no items to lead to: the next item is at its place.
+            if draws { event.path.insert(0, index) } else { event.path = vec![index] }
+            self.alignment.push(event);
+        }
+        if !child.alignment_targets.is_empty() {
+            let (left, right) = child.alignment_edges();
+            for &target in &child.alignment_targets {
+                let kind = AlignmentKind::TargetExtent(target, right - left);
+                self.alignment.push(AlignmentEvent { path: vec![index], ..AlignmentEvent::new(kind, at.x + left) });
+            }
+        }
+        let hidden = if child.phantom { child.spacing_ink() } else { child.hidden_ink };
+        if let Some(hidden) = hidden {
+            let hidden = hidden.offset(at.x, at.y);
+            self.hidden_ink = Some(self.hidden_ink.map_or(hidden, |ink| ink.union(&hidden)));
+        }
+        if !draws {
+            return;
+        }
+        self.items.push(Item::Group { items: Arc::new(child.items.clone()), at });
+    }
+
+    /// Keeps the place of an element's `id`.
+    pub(crate) fn retain_anchor(&mut self, id: &str, at: Point) {
+        if !id.is_empty() {
+            Arc::make_mut(self.anchors.get_or_insert_default()).ids.push((id.to_string(), at));
+        }
+    }
+
+    /// The union of everything drawn, from the origin; `None` when nothing is.
+    pub fn ink(&self) -> Option<Rect> {
+        if self.phantom { None } else { items_ink(&self.items) }
+    }
+
+    /// The ink, with that of phantoms: what spacing and coverage go by.
+    pub fn spacing_ink(&self) -> Option<Rect> {
+        match (items_ink(&self.items), self.hidden_ink) {
+            (Some(ink), Some(hidden)) => Some(ink.union(&hidden)),
+            (ink, hidden) => ink.or(hidden),
+        }
+    }
+
+    /// The box made larger to cover its ink, as every row of a formula is so that a host may clip
+    /// to it, with the content moved right by however far its ink overhung the left edge.
+    pub fn covering_ink(self) -> MathBox {
+        let ink = self.spacing_ink().unwrap_or_default();
+        let left = (-ink.x).max(0.0);
+        let mut result = MathBox::new(
+            0f64.max(self.width + left).max(ink.max_x() + left),
+            0f64.max(self.ascent).max(ink.max_y()),
+            0f64.max(self.descent).max(-ink.y),
+        );
+        result.add(&self, Point::new(left, 0.0));
+        result
+    }
+
+    /// `self` moved up by `dy`.
+    fn shifted(self, dy: f64) -> MathBox {
+        if dy == 0.0 {
+            return self;
+        }
+        let mut result = MathBox::new(self.width, self.ascent + dy, self.descent - dy);
+        result.italic_correction = self.italic_correction;
+        result.top_accent_attachment = self.top_accent_attachment;
+        result.op = self.op.clone();
+        result.phantom = self.phantom;
+        result.add(&self, Point::new(0.0, dy));
+        result
+    }
+}
+
+/// The union of what `items` draw, from their origin.
+fn items_ink(items: &[Item]) -> Option<Rect> {
+    let mut ink: Option<Rect> = None;
+    let mut pending: Vec<(&[Item], Point)> = vec![(items, Point::new(0.0, 0.0))];
+    while let Some((items, origin)) = pending.pop() {
+        for item in items {
+            let rect = match item {
+                // A run with no ink, such as a space, has an empty rectangle.
+                Item::Glyphs(run) if run.ink.width == 0.0 && run.ink.height == 0.0 => continue,
+                Item::Glyphs(run) => run.ink,
+                Item::Rect(rect, _) => *rect,
+                Item::Image { rect, .. } => *rect,
+                Item::Path { path, line_width, .. } | Item::Dashes { path, line_width, .. } => match path.bounds() {
+                    Some(bounds) => Rect::new(bounds.x - line_width / 2.0, bounds.y - line_width / 2.0, bounds.width + line_width, bounds.height + line_width),
+                    None => continue,
+                },
+                Item::Group { items, at } => {
+                    pending.push((items, Point::new(origin.x + at.x, origin.y + at.y)));
+                    continue;
+                }
+            };
+            let rect = rect.offset(origin.x, origin.y);
+            ink = Some(ink.map_or(rect, |ink| ink.union(&rect)));
+        }
+    }
+    ink
+}
+
+/// A laid-out formula: its box, which covers its ink, and the faces its glyph runs index.
+pub struct Formula {
+    pub root: MathBox,
+    pub fonts: Vec<Arc<Face>>,
+}
+
+/// Lays out a formula with `fonts`, whose primary face is the math font.
+pub fn layout<'a>(root: &Node, fonts: &'a FontStack, style: &Style<'a>) -> Result<Formula, Error> {
+    let mut engine = Engine::new(fonts, style, root);
+    let context = engine.root_context(root, style);
+    let root = engine.layout(root, &context, Embellishment::NONE, 0)?.covering_ink();
+    if engine.text_work.is_exhausted() {
+        return Err(Error::LimitExceeded);
+    }
+    Ok(Formula { root, fonts: engine.faces })
+}
+
+/// What an embellished operator learns from where it sits: its form from its place in a row,
+/// and the size to stretch to.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(crate) struct Embellishment {
+    pub form: Option<Form>,
+    pub stretch: Option<Stretch>,
+}
+
+/// The size a stretchy operator covers.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(crate) enum Stretch {
+    /// These extents around the baseline: fences, bars, vertical arrows.
+    Vertical { ascent: f64, descent: f64 },
+    /// This width: arrows, bars and braces over or under a base.
+    Horizontal { width: f64 },
+}
+
+impl Embellishment {
+    pub const NONE: Embellishment = Embellishment { form: None, stretch: None };
+
+    pub fn form(form: Form) -> Self {
+        Embellishment { form: Some(form), stretch: None }
+    }
+}
+
+pub(crate) struct Engine<'a> {
+    fonts: &'a FontStack,
+    primary: Arc<Face>,
+    table: Option<MathTable>,
+    /// The constants without device corrections, for script sizes.
+    constants: MathConstants,
+    units_per_em: f64,
+    /// The faces glyph runs use, in the order they were first used.
+    faces: Vec<Arc<Face>>,
+    nodes: usize,
+    /// What the rows of the formula are.
+    rows: row::Rows,
+    /// UTF-16 units of token text, as the Swift engine counts them.
+    text_length: usize,
+    /// Whether script levels shape with `ssty`.
+    script_forms: bool,
+    images: Option<&'a Images>,
+    /// The fonts `mglyph`s have asked for by name, bold and italic.
+    named_faces: HashMap<(String, bool, bool), Option<Arc<Face>>>,
+    /// What this pass has spent on breaking text into lines, and the parts of texts any has shaped.
+    text_work: Arc<logical::TextWork>,
+    text_cache: logical::TextCache,
+    /// What tables have taken of [`limits::TABLE_WORK`].
+    table_work: usize,
+    measured_tables: table::MeasuredTables,
+    /// The last alignment mark's place in source order, and its identity.
+    alignment_sequence: usize,
+    /// The widths things wrap to, and what wrapping found.
+    wrap: wrap::WrapState,
+}
+
+/// Elements that draw nothing.
+const EMPTY: [&str; 4] = ["none", "mprescripts", "annotation", "annotation-xml"];
+
+/// UTF-16 units of token text in one formula.
+pub const TEXT_LENGTH: usize = 50_000;
+
+impl<'a> Engine<'a> {
+    fn new(fonts: &'a FontStack, style: &Style<'a>, root: &'a Node) -> Self {
+        let primary = fonts.primary().clone();
+        let table = primary.math_table(style.device_scale);
+        let constants = table.as_ref().map_or(MathConstants::FALLBACK, |table| *table.constants());
+        let units_per_em = primary.units_per_em();
+        Engine { fonts, primary, table, constants, units_per_em, faces: Vec::new(), nodes: 0, rows: row::Rows::new(root), text_length: 0, script_forms: style.script_forms, images: style.images, named_faces: HashMap::new(), text_work: Default::default(), text_cache: Default::default(), table_work: 0, measured_tables: Default::default(), alignment_sequence: 0, wrap: wrap::WrapState::default() }
+    }
+
+    /// The index of `face` among the faces glyph runs use.
+    fn face_index(&mut self, face: &Arc<Face>) -> usize {
+        match self.faces.iter().position(|known| Arc::ptr_eq(known, face)) {
+            Some(index) => index,
+            None => {
+                self.faces.push(face.clone());
+                self.faces.len() - 1
+            }
+        }
+    }
+
+    /// Design units of the math font in points at `size`.
+    fn points(&self, design_units: f64, size: f64) -> f64 {
+        design_units * size / self.units_per_em
+    }
+
+    /// A MATH constant in points at the context's size.
+    fn constant(&self, value: impl Fn(&MathConstants) -> f64, context: &Context) -> f64 {
+        let constants = self.table.as_ref().map_or(MathConstants::FALLBACK, |table| table.constants_at(context.font_size));
+        value(&constants) * context.font_size
+    }
+
+    fn count_nodes(&mut self, count: usize) -> Result<(), Error> {
+        self.nodes += count;
+        if self.nodes > limits::NODES { Err(Error::LimitExceeded) } else { Ok(()) }
+    }
+
+    fn count_text(&mut self, text: &str) -> Result<(), Error> {
+        self.text_length += text.encode_utf16().count();
+        if self.text_length > TEXT_LENGTH { Err(Error::LimitExceeded) } else { Ok(()) }
+    }
+
+    pub(crate) fn layout(&mut self, node: &Node, outer: &Context, embellishment: Embellishment, depth: usize) -> Result<MathBox, Error> {
+        if depth >= limits::DEPTH {
+            return Err(Error::LimitExceeded);
+        }
+        limits::with_stack(|| self.layout_node(node, outer, embellishment, depth))
+    }
+
+    fn layout_node(&mut self, node: &Node, outer: &Context, embellishment: Embellishment, depth: usize) -> Result<MathBox, Error> {
+        self.count_nodes(1)?;
+        let context = self.inherit(node, outer);
+        // The wrapping parts this node lays out, which a stretched fence lays out again.
+        let wrap_start = self.wrap.parts.len();
+        let mut result = match node.name.as_str() {
+            "math" | "mrow" | "mstyle" | "mtd" => self.row(&node.children, &context, embellishment, depth)?,
+            "mphantom" => {
+                let mut row = self.row(&node.children, &context, embellishment, depth)?;
+                row.phantom = true;
+                row
+            }
+            "mfenced" => self.row(&fenced(node), &context, embellishment, depth)?,
+            "semantics" | "maction" => {
+                if node.name == "semantics" {
+                    // The annotations before the child, or all of them when there is none.
+                    self.count_nodes(shown_index(node).unwrap_or(node.children.len()))?;
+                }
+                match shown_index(node) {
+                    Some(index) => self.layout(&node.children[index], &context, embellishment, depth + 1)?,
+                    None => MathBox::default(),
+                }
+            }
+            "mfrac" => self.fraction(node, &context, embellishment, depth)?,
+            "msqrt" => self.square_root(node, &context, depth)?,
+            "mroot" => self.root(node, &context, depth)?,
+            "msub" | "msup" | "msubsup" | "mmultiscripts" => self.scripts(node, &context, embellishment, depth)?,
+            "munder" | "mover" | "munderover" => self.under_over(node, &context, embellishment, depth)?,
+            "mpadded" => self.padded(node, &context, embellishment, depth)?,
+            "menclose" => self.enclose(node, &context, depth)?,
+            "merror" => self.error_box(node, &context, depth)?,
+            "mtable" => self.table(node, node, &context, depth)?,
+            // A row outside a table is a table of one row.
+            "mtr" | "mlabeledtr" => self.table(&Node::new("mtable").with_children(vec![node.clone()]), node, outer, depth)?,
+            "mstack" | "mlongdiv" | "msgroup" | "msrow" | "mscarries" | "mscarry" | "msline" => self.elementary_math(node, &context, depth)?,
+            "mi" | "mn" | "mtext" | "ms" => self.token(node, &context, true)?,
+            // One outside a token is the `mtext` it would now be in (MathML 2 had it among the tokens).
+            // That is no element of the formula, and hands no style of the `mglyph`'s down.
+            "mglyph" => return self.token(&Node::new("mtext").with_children(vec![node.clone()]), outer, false),
+            "mo" => self.operator(node, &context, embellishment)?,
+            "mspace" => MathBox::new(
+                self.length(node.attributes.get("width"), &context, None).unwrap_or(0.0),
+                self.length(node.attributes.get("height"), &context, None).unwrap_or(0.0),
+                self.length(node.attributes.get("depth"), &context, None).unwrap_or(0.0),
+            ),
+            "maligngroup" | "malignmark" => self.alignment_element(node, &context),
+            name if EMPTY.contains(&name) => MathBox::default(),
+            name => return Err(Error::Unsupported(name.to_string())),
+        };
+        // A row of the other direction is one unit of the row around it, its own breaks, forced
+        // or for the line, resolved first.
+        if node.name != "math" && context.right_to_left != outer.right_to_left && result.row.is_some() {
+            if let Some(stacked) = self.wrapped(&result, 0.0, IndentAlign::Left) {
+                result = stacked;
+            }
+            result.row = None;
+        }
+        self.finish_alignment(&mut result, node, outer, &context);
+        if let (Some(op), Some(Stretch::Vertical { .. })) = (&result.op, embellishment.stretch) {
+            if op.flags.contains(Flags::FENCE) && self.is_stretchy(node, embellishment.form, false) {
+                result.fence_layout = Some(Arc::new(FenceLayout {
+                    node: node.clone(),
+                    context: outer.clone(),
+                    form: embellishment.form,
+                    wrap_parts: wrap_start..self.wrap.parts.len(),
+                    wrap_overrides: self.wrap.overrides.clone(),
+                    line_width: self.wrap.line_width,
+                    wrap_width: self.wrap.wrap_width,
+                }));
+            }
+        }
+        if !matches!(node.name.as_str(), "maligngroup" | "malignmark") {
+            if let Some(color) = node.attributes.get("mathbackground").and_then(|value| Color::parse(value)) {
+                // A token's words are exposed before the background makes it one unit.
+                if node.name == "mtext" && result.row.is_none() {
+                    if let Some(words) = result.words.clone() {
+                        let mut word_context = context.clone();
+                        word_context.right_to_left = outer.right_to_left;
+                        result.row = lines::words_row(&result, &words, &word_context).map(Arc::new);
+                    }
+                }
+                let content = result.clone();
+                if result.phantom {
+                    // The background shows; what the phantom holds does not.
+                    result.hidden_ink = result.spacing_ink();
+                    result.phantom = false;
+                    result.items.clear();
+                    for event in &mut result.alignment {
+                        event.path = vec![0];
+                    }
+                }
+                lines::background(&mut result, color);
+                // The background follows its content onto each row.
+                self.retain_fragments(&mut result, &content, 0.0, &context, FragmentKind::Background(color));
+            }
+        }
+        // The parts of these do not share the indentation of the paragraph around them.
+        if ["mfrac", "msqrt", "mroot", "mtable", "mtr", "mlabeledtr", "mtd", "munder", "mover", "munderover", "mstack", "mlongdiv"].contains(&node.name.as_str()) {
+            result.anchors = None;
+        }
+        if let Some(id) = node.attributes.get("id").filter(|id| !id.is_empty()) {
+            result.retain_anchor(id, Point::new(0.0, 0.0));
+            result.local_ids.push(id.clone());
+        }
+        Ok(result)
+    }
+}
+
+/// Where among its children the child that stands for a `semantics` or an `maction` is: the first
+/// child of `semantics` that is no annotation, and the child of `maction` that `selection` names,
+/// counted from 1, or its first.
+pub(crate) fn shown_index(node: &Node) -> Option<usize> {
+    let children = &node.children;
+    match node.name.as_str() {
+        "semantics" => children.iter().position(|child| child.name != "annotation" && child.name != "annotation-xml"),
+        "maction" => {
+            let selection = node.attributes.get("selection").and_then(|value| value.trim().parse::<i64>().ok()).unwrap_or(1);
+            if selection >= 1 && selection <= children.len() as i64 {
+                Some(selection as usize - 1)
+            } else if children.is_empty() {
+                None
+            } else {
+                Some(0)
+            }
+        }
+        _ => None,
+    }
+}
+
+/// An `mfenced`'s separators: each is what reads as one character, with any accents.
+pub(crate) fn separators(text: &str) -> Vec<&str> {
+    text.graphemes(true).filter(|character| !character.starts_with(char::is_whitespace)).collect()
+}
+
+/// `mfenced` as the row it abbreviates (MathML 3, 3.3.8).
+fn fenced(node: &Node) -> Vec<Node> {
+    let open = node.attributes.get("open").map_or("(", String::as_str);
+    let close = node.attributes.get("close").map_or(")", String::as_str);
+    let separators = separators(node.attributes.get("separators").map_or(",", String::as_str));
+    let mut inner = Vec::new();
+    for (index, child) in node.children.iter().enumerate() {
+        if index > 0 && !separators.is_empty() {
+            let separator = separators[(index - 1).min(separators.len() - 1)];
+            inner.push(Node::new("mo").with_attribute("separator", "true").with_text(separator.to_string()));
+        }
+        inner.push(child.clone());
+    }
+    let mut row = Vec::new();
+    if !open.is_empty() {
+        row.push(Node::new("mo").with_attribute("fence", "true").with_attribute("form", "prefix").with_text(open));
+    }
+    if inner.len() == 1 {
+        row.extend(inner);
+    } else {
+        row.push(Node::new("mrow").with_children(inner));
+    }
+    if !close.is_empty() {
+        row.push(Node::new("mo").with_attribute("fence", "true").with_attribute("form", "postfix").with_text(close));
+    }
+    row
+}

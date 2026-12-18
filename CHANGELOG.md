@@ -1,0 +1,31 @@
+# Release notes
+
+## 1.0.0 — unreleased
+
+MathML Motif was developed privately as MathMLLayout before its first public release.
+
+- Typesets presentation MathML in native iOS, iPadOS and macOS apps and draws it into any `CGContext`,
+  using the system's STIX Two Math font and CoreText for glyph drawing.
+- Layout, parsing and speech are done by a cross-platform core written in Rust, which the Swift
+  package links; the API is Swift, and an app needs no Rust toolchain.
+- Parses MathML with `MathMLNode.parse(xml:)` and builds immutable, thread-safe `MathLayout` values
+  that can be prepared on any thread.
+- Lays out fractions, radicals, scripts and multiscripts, limits, stretchy operators and fences,
+  accents, tables, and MathML 3 elementary math (stacks, carries, long division).
+- Uses the font's OpenType MATH table, including its variants, assemblies, italic corrections and
+  kerning, with the adjustments of variable fonts.
+- Breaks long formulas into lines at a given width and offers individual rows for inline placement.
+- Supports right-to-left layout: inherited direction, mixed-direction token shaping with bidi
+  wrapping, and local overrides.
+- Draws host-supplied images for `mglyph`.
+- Produces spoken readings in English, French, German, Spanish and Italian, with a regional
+  extension for British English and a contract for adding vocabularies of your own.
+- Takes untrusted input: bounded depth, node count, text, dimensions, drawing items, table work and
+  line-breaking work, with documented limits and no external entity loading.
+- Is checked against a pinned subset of the web-platform-tests MathML suite, independently decoded
+  font tables, a bundled corpus of textbook and speech-test formulas, and a Chromium reference.
+- Includes attribution for the MathCAT and Speech Rule Engine material that the speech wording adapts,
+  and a wording audit that records its sources and what native speakers still need to review.
+- Is licensed under the MIT License.
+- Is built and tested with `swift test` and `cargo test`, and a release gate that maintainers run
+  through Queuekeeper.

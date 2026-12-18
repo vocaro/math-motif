@@ -1,0 +1,32 @@
+name: Bug report
+description: A formula lays out, draws or reads wrongly, or the library crashes or hangs.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report a security problem, such as markup that crashes, hangs or exhausts memory, privately
+        instead: see [SECURITY.md](https://github.com/vocaro/mathml-motif/blob/main/SECURITY.md).
+  - type: textarea
+    id: markup
+    attributes:
+      label: MathML
+      description: The smallest markup that shows the problem.
+      render: xml
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected and what happened
+      description: For layout, a screenshot of MathML Motif's rendering beside a browser's helps.
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Setup
+      description: MathML Motif version, platform and OS version, font and size, and the speech locale if it is about readings.
+      placeholder: "1.0.0, iOS 27.2, STIX Two Math 17 pt"
+    validations:
+      required: true

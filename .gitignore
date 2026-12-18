@@ -1,0 +1,16 @@
+.build/
+.swiftpm/
+*.xcodeproj/
+DerivedData/
+.DS_Store
+tools/externalvalidation/node_modules/
+tools/externalvalidation/__pycache__/
+external-validation-output/
+
+__pycache__/
+*.pyc
+.claude/launch.json
+
+# Rust core
+rust/target/
+rust/apple/

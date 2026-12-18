@@ -1,0 +1,449 @@
+//! Laying out, and what there is to draw.
+
+use std::sync::Arc;
+
+use mathml_motif::display::{Color, Item, flatten};
+use mathml_motif::font::Face;
+use mathml_motif::geometry::{Affine, PathElement, Point, Rect};
+use mathml_motif::layout::{Image, Images, StretchDirection, Style, lines};
+
+use crate::common::{MMLStatus, MMLString, MMLText, finish, free, slice};
+use crate::font::{MMLFace, MMLFonts};
+use crate::node::{MMLNode, node};
+
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct MMLPoint {
+    pub x: f64,
+    pub y: f64,
+}
+
+/// A rectangle from its least corner.
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct MMLRect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// Maps (x, y) to (ax + cy + tx, bx + dy + ty).
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct MMLTransform {
+    pub a: f64,
+    pub b: f64,
+    pub c: f64,
+    pub d: f64,
+    pub tx: f64,
+    pub ty: f64,
+}
+
+/// sRGB components from 0 through 1, not premultiplied.
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct MMLColor {
+    pub red: f64,
+    pub green: f64,
+    pub blue: f64,
+    pub alpha: f64,
+}
+
+// Arrays of points are lent as the core has them.
+const _: () = assert!(size_of::<MMLPoint>() == size_of::<Point>() && align_of::<MMLPoint>() == align_of::<Point>());
+
+impl From<Point> for MMLPoint {
+    fn from(Point { x, y }: Point) -> Self {
+        MMLPoint { x, y }
+    }
+}
+
+impl From<Rect> for MMLRect {
+    fn from(Rect { x, y, width, height }: Rect) -> Self {
+        MMLRect { x, y, width, height }
+    }
+}
+
+impl From<Affine> for MMLTransform {
+    fn from(Affine { a, b, c, d, tx, ty }: Affine) -> Self {
+        MMLTransform { a, b, c, d, tx, ty }
+    }
+}
+
+impl From<Color> for MMLColor {
+    fn from(Color { red, green, blue, alpha }: Color) -> Self {
+        MMLColor { red, green, blue, alpha }
+    }
+}
+
+/// The axis along which an `mo` that is an image stretches.
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum MMLStretch {
+    None,
+    Horizontal,
+    Vertical,
+}
+
+/// What layout needs to know of an `mglyph`'s image, in points. Start from `mml_image`.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MMLImage {
+    /// The `mglyph`'s `src`, exactly as the markup has it.
+    pub source: MMLString,
+    pub width: f64,
+    pub height: f64,
+    /// An `MMLStretch`. Any other number is `MML_STRETCH_NONE`.
+    pub stretch: u32,
+    /// Added after the image, and where a superscript starts. Ignored, as is the accent's place,
+    /// unless it is from zero through the width: NaN for none.
+    pub italic_correction: f64,
+    /// Where an accent centers over the image, from its left edge.
+    pub top_accent_attachment: f64,
+}
+
+/// An image that does not stretch, without corrections.
+#[unsafe(no_mangle)]
+pub extern "C" fn mml_image(source: MMLString, width: f64, height: f64) -> MMLImage {
+    MMLImage { source, width, height, stretch: MMLStretch::None as u32, italic_correction: f64::NAN, top_accent_attachment: f64::NAN }
+}
+
+/// What a host asks of a formula. Start from `mml_style`.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MMLStyle {
+    /// Points; kept within 1 through 1000.
+    pub font_size: f64,
+    pub color: MMLColor,
+    /// Display style for the whole formula, as `display="block"` asks.
+    pub display: bool,
+    /// Whether scripts take the font's script forms (OpenType's `ssty`).
+    pub script_forms: bool,
+    /// Output pixels per point, from 1/64 through 64, to apply the MATH table's Device corrections
+    /// at. Any other value, such as 0, ignores them.
+    pub device_scale: f64,
+    /// The images that `mglyph`s name by `src`. One that is not here is its `alt` text.
+    pub images: *const MMLImage,
+    pub image_count: usize,
+}
+
+/// Black inline math at `font_size` points, with script forms, without images.
+#[unsafe(no_mangle)]
+pub extern "C" fn mml_style(font_size: f64) -> MMLStyle {
+    let style = Style::new(font_size);
+    MMLStyle { font_size, color: style.color.into(), display: style.display, script_forms: style.script_forms, device_scale: 0.0, images: std::ptr::null(), image_count: 0 }
+}
+
+/// A formula laid out in rows, with what to draw for each. It never changes.
+pub struct MMLLayout {
+    metrics: MMLMetrics,
+    rows: Vec<(MMLRow, Vec<MMLCommand>)>,
+    fonts: Vec<Arc<Face>>,
+    /// What the commands point into.
+    _items: Vec<Vec<Item>>,
+    _paths: Vec<Vec<MMLPathElement>>,
+}
+
+/// The size of a layout, from the left end of its first row's baseline.
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct MMLMetrics {
+    pub width: f64,
+    pub ascent: f64,
+    /// Down through the last row.
+    pub descent: f64,
+    /// How far the math axis is above the baseline.
+    pub axis_height: f64,
+    /// The width of the widest unit that cannot break: the least maximum width at which no row
+    /// overflows.
+    pub widest_unbreakable_width: f64,
+}
+
+/// One row of a layout.
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct MMLRow {
+    /// The left end of its baseline, from the layout's.
+    pub origin: MMLPoint,
+    pub width: f64,
+    pub ascent: f64,
+    pub descent: f64,
+}
+
+/// Glyphs of one face at one size.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MMLGlyphs {
+    /// For `mml_layout_face`.
+    pub face: usize,
+    /// Points per em.
+    pub size: f64,
+    pub glyphs: *const u16,
+    /// Each glyph's origin, from the command's.
+    pub positions: *const MMLPoint,
+    pub count: usize,
+    /// Whether to draw the run mirrored, each x becoming `reflection_width` - x.
+    pub is_reflected: bool,
+    pub reflection_width: f64,
+    /// Applied to each glyph about its own origin; the identity for most runs.
+    pub transform: MMLTransform,
+    /// What the glyphs cover as drawn, reflected where the run is, from the command's origin. Empty
+    /// without ink, as for a space.
+    pub ink: MMLRect,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum MMLPathVerb {
+    /// To `points[0]`.
+    Move,
+    /// To `points[0]`.
+    Line,
+    /// A quadratic Bézier by `points[0]` to `points[1]`.
+    Quad,
+    /// A cubic Bézier by `points[0]` and `points[1]` to `points[2]`.
+    Curve,
+    /// Back to where the last move went.
+    Close,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct MMLPathElement {
+    pub verb: MMLPathVerb,
+    /// Those the verb does not name are zero.
+    pub points: [MMLPoint; 3],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MMLPath {
+    pub elements: *const MMLPathElement,
+    pub count: usize,
+    /// Whether to fill the path, by the nonzero rule, rather than stroke it.
+    pub is_filled: bool,
+    /// For strokes, which have round caps and joins.
+    pub line_width: f64,
+    /// Lengths to stroke and skip in turn; none for a solid line.
+    pub dashes: *const f64,
+    pub dash_count: usize,
+}
+
+/// An image to scale to `rect`. The command's color fills an image that is a mask.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MMLImagePlace {
+    /// The `mglyph`'s `src`.
+    pub source: MMLString,
+    pub rect: MMLRect,
+}
+
+/// Which member of `MMLContent` a command has.
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum MMLCommandKind {
+    Glyphs,
+    /// A rectangle to fill.
+    Rect,
+    Path,
+    Image,
+}
+
+/// What to draw: the member that the command's `kind` names.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub union MMLContent {
+    pub glyphs: MMLGlyphs,
+    pub rect: MMLRect,
+    pub path: MMLPath,
+    pub image: MMLImagePlace,
+}
+
+/// One thing to draw.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MMLCommand {
+    /// What the coordinates in `content` are from, itself from the left end of the row's baseline.
+    pub origin: MMLPoint,
+    pub color: MMLColor,
+    pub kind: MMLCommandKind,
+    pub content: MMLContent,
+}
+
+/// Lays out a formula, usually a `math` element, and breaks it into rows no wider than
+/// `maximum_width` (INFINITY for no limit), the first no wider than `first_row_maximum_width` (NaN
+/// for the same). On success `*result` is a layout to free with `mml_layout_free`; otherwise it is
+/// NULL, and `*detail`, unless `detail` is NULL, may be a text to free with `mml_text_free`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_layout_new(
+    node: *const MMLNode,
+    fonts: *const MMLFonts,
+    style: *const MMLStyle,
+    maximum_width: f64,
+    first_row_maximum_width: f64,
+    result: *mut *mut MMLLayout,
+    detail: *mut *mut MMLText,
+) -> MMLStatus {
+    let (Some(root), Some(fonts), Some(style)) = (unsafe { self::node(node) }, unsafe { fonts.as_ref() }, unsafe { style.as_ref() }) else {
+        // Without work to do, the results are NULL.
+        unsafe { finish(result, detail, || Err(mathml_motif::Error::LimitExceeded)) };
+        return MMLStatus::InvalidArgument;
+    };
+    unsafe {
+        finish(result, detail, || {
+            let images: Images = slice(style.images, style.image_count).iter().map(|image| (image.source.text().into_owned(), core_image(image))).collect();
+            let MMLColor { red, green, blue, alpha } = style.color;
+            let style = Style {
+                font_size: style.font_size,
+                color: Color { red, green, blue, alpha },
+                display: style.display,
+                script_forms: style.script_forms,
+                images: Some(&images),
+                device_scale: Some(style.device_scale),
+            };
+            let first = (!first_row_maximum_width.is_nan()).then_some(first_row_maximum_width);
+            lines(root, &fonts.0, &style, maximum_width, first).map(MMLLayout::new)
+        })
+    }
+}
+
+fn core_image(image: &MMLImage) -> Image {
+    let present = |value: f64| (!value.is_nan()).then_some(value);
+    Image {
+        width: image.width,
+        height: image.height,
+        stretch_direction: match image.stretch {
+            direction if direction == MMLStretch::Horizontal as u32 => Some(StretchDirection::Horizontal),
+            direction if direction == MMLStretch::Vertical as u32 => Some(StretchDirection::Vertical),
+            _ => None,
+        },
+        italic_correction: present(image.italic_correction),
+        top_accent_attachment: present(image.top_accent_attachment),
+    }
+}
+
+impl MMLLayout {
+    fn new(lines: mathml_motif::layout::Lines) -> Self {
+        let metrics = MMLMetrics {
+            width: lines.width,
+            ascent: lines.ascent,
+            descent: lines.descent,
+            axis_height: lines.axis_height,
+            widest_unbreakable_width: lines.widest_unbreakable,
+        };
+        let (mut rows, mut items, mut paths) = (Vec::new(), Vec::new(), Vec::new());
+        for line in lines.rows {
+            let row = MMLRow { origin: line.origin.into(), width: line.content.width, ascent: line.content.ascent, descent: line.content.descent };
+            // Moving the vectors later leaves what they hold where it is.
+            let drawn = line.content.items;
+            rows.push((row, commands(&drawn, &mut paths)));
+            items.push(drawn);
+        }
+        MMLLayout { metrics, rows, fonts: lines.fonts, _items: items, _paths: paths }
+    }
+}
+
+/// `items` without their groups, pointing into them and into what is added to `paths`.
+fn commands(items: &[Item], paths: &mut Vec<Vec<MMLPathElement>>) -> Vec<MMLCommand> {
+    let mut drawn = Vec::new();
+    flatten(items, Point::default(), &mut drawn);
+    let mut path = |path: &mathml_motif::geometry::Path, line_width: f64, is_filled: bool, dashes: &[f64]| {
+        let elements: Vec<MMLPathElement> = path.elements.iter().map(path_element).collect();
+        let content = MMLPath { elements: elements.as_ptr(), count: elements.len(), is_filled, line_width, dashes: dashes.as_ptr(), dash_count: dashes.len() };
+        paths.push(elements);
+        (MMLCommandKind::Path, MMLContent { path: content })
+    };
+    drawn
+        .into_iter()
+        .filter_map(|command| {
+            let (color, (kind, content)) = match command.item {
+                Item::Glyphs(run) => {
+                    let glyphs = MMLGlyphs {
+                        face: run.font,
+                        size: run.size,
+                        glyphs: run.glyphs.as_ptr(),
+                        positions: run.positions.as_ptr().cast(),
+                        count: run.glyphs.len().min(run.positions.len()),
+                        is_reflected: run.reflection_width.is_some(),
+                        reflection_width: run.reflection_width.unwrap_or(0.0),
+                        transform: run.glyph_transform.unwrap_or(Affine::IDENTITY).into(),
+                        ink: run.ink.into(),
+                    };
+                    (run.color, (MMLCommandKind::Glyphs, MMLContent { glyphs }))
+                }
+                Item::Rect(rect, color) => (*color, (MMLCommandKind::Rect, MMLContent { rect: (*rect).into() })),
+                Item::Path { path: shape, line_width, color, fill } => (*color, path(shape, *line_width, *fill, &[])),
+                Item::Dashes { path: shape, line_width, color, lengths } => {
+                    let is_pattern = lengths.iter().all(|length| length.is_finite() && *length > 0.0);
+                    (*color, path(shape, *line_width, false, if is_pattern { lengths } else { &[] }))
+                }
+                Item::Image { source, rect, color } => (*color, (MMLCommandKind::Image, MMLContent { image: MMLImagePlace { source: MMLString::lend(source), rect: (*rect).into() } })),
+                Item::Group { .. } => return None,
+            };
+            Some(MMLCommand { origin: command.origin.into(), color: color.into(), kind, content })
+        })
+        .collect()
+}
+
+fn path_element(element: &PathElement) -> MMLPathElement {
+    let zero = Point::default();
+    let (verb, points) = match *element {
+        PathElement::MoveTo(p) => (MMLPathVerb::Move, [p, zero, zero]),
+        PathElement::LineTo(p) => (MMLPathVerb::Line, [p, zero, zero]),
+        PathElement::QuadTo(c, p) => (MMLPathVerb::Quad, [c, p, zero]),
+        PathElement::CurveTo(c0, c1, p) => (MMLPathVerb::Curve, [c0, c1, p]),
+        PathElement::Close => (MMLPathVerb::Close, [zero; 3]),
+    };
+    MMLPathElement { verb, points: points.map(MMLPoint::from) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_layout_free(layout: *mut MMLLayout) {
+    unsafe { free(layout) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_layout_metrics(layout: *const MMLLayout) -> MMLMetrics {
+    const NONE: MMLMetrics = MMLMetrics { width: 0.0, ascent: 0.0, descent: 0.0, axis_height: 0.0, widest_unbreakable_width: 0.0 };
+    unsafe { layout.as_ref() }.map_or(NONE, |layout| layout.metrics)
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_layout_row_count(layout: *const MMLLayout) -> usize {
+    unsafe { layout.as_ref() }.map_or(0, |layout| layout.rows.len())
+}
+
+/// The row at `index`, zero past the last.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_layout_row(layout: *const MMLLayout, index: usize) -> MMLRow {
+    const NONE: MMLRow = MMLRow { origin: MMLPoint { x: 0.0, y: 0.0 }, width: 0.0, ascent: 0.0, descent: 0.0 };
+    unsafe { layout.as_ref() }.and_then(|layout| layout.rows.get(index)).map_or(NONE, |(row, _)| *row)
+}
+
+/// What to draw for the row at `index`, in order, and in `*count` how many there are.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_layout_commands(layout: *const MMLLayout, index: usize, count: *mut usize) -> *const MMLCommand {
+    let commands = unsafe { layout.as_ref() }.and_then(|layout| layout.rows.get(index)).map_or(&[][..], |(_, commands)| commands);
+    if let Some(count) = unsafe { count.as_mut() } {
+        *count = commands.len();
+    }
+    if commands.is_empty() { std::ptr::null() } else { commands.as_ptr() }
+}
+
+/// How many faces the layout's glyphs are of.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_layout_face_count(layout: *const MMLLayout) -> usize {
+    unsafe { layout.as_ref() }.map_or(0, |layout| layout.fonts.len())
+}
+
+/// The face that `MMLGlyphs.face` numbers, NULL past the last: the very one the host made, where it
+/// did. It belongs to the layout, unless retained.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_layout_face(layout: *const MMLLayout, index: usize) -> *const MMLFace {
+    unsafe { layout.as_ref() }.and_then(|layout| layout.fonts.get(index)).map_or(std::ptr::null(), |face| Arc::as_ptr(face).cast())
+}
+
+// A layout is read by several threads at once.
+const fn shared<T: Send + Sync>() {}
+const _: () = shared::<(Vec<Vec<Item>>, Vec<Arc<Face>>)>();

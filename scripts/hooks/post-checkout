@@ -1,0 +1,4 @@
+#!/bin/sh
+# Says when the Rust core that the package links is older than the sources now checked out. Git does
+# not have it (scripts/build-rust-core.sh). It only warns: Git's command has already done its work.
+"$(git rev-parse --show-toplevel)/scripts/build-rust-core.sh" --check || true

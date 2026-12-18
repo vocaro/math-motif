@@ -1,0 +1,322 @@
+//! A font face loaded from its bytes: glyph lookup, metrics, ink bounds and its MATH table.
+//!
+//! skrifa reads the cmap, metrics and outlines, applying the instance's variations. On Apple
+//! platforms the Swift wrapper finds installed fonts with CoreText and passes their bytes;
+//! elsewhere the host supplies them.
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+
+use harfrust::{Direction, Feature, Script, ShapePlan, ShapePlanKey};
+use read_fonts::types::{F2Dot14, Tag};
+use read_fonts::{FontRef, TableProvider};
+use skrifa::instance::{LocationRef, Size};
+use skrifa::outline::{DrawSettings, OutlinePen};
+use skrifa::string::StringId;
+use skrifa::{GlyphId, MetadataProvider};
+
+use crate::geometry::{Extent, Point};
+
+use super::table::MathTable;
+use super::variation::{VariationStore, normalized_coordinates};
+
+/// The most variation settings read for one instance.
+pub const MAX_VARIATIONS: usize = 64;
+
+/// A rectangle in design units, y up.
+#[derive(Clone, Copy, PartialEq, Debug, Default)]
+pub struct Bounds {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// A font file's bytes, shared without copying: a `Vec`, an `Arc<[u8]>`, or a mapped file.
+pub type FontBytes = Arc<dyn AsRef<[u8]> + Send + Sync>;
+
+/// Measures a glyph's ink, for a font whose glyphs skrifa cannot.
+pub type MeasureInk = Box<dyn Fn(u16) -> Option<Bounds> + Send + Sync>;
+
+/// One instance of a font: its bytes, face index and variation settings.
+///
+/// Faces are immutable and can be shared between threads.
+pub struct Face {
+    data: FontBytes,
+    index: u32,
+    /// The same instance for harfrust, which keeps its shaping caches with it.
+    shaping: harfrust::Font,
+    variations: Vec<(Tag, f64)>,
+    /// skrifa's location, with avar 1 and 2, for outlines and metrics.
+    location: Vec<F2Dot14>,
+    /// Our `fvar`/`avar` 1.0 coordinates for the MATH variation store; `None` without variations
+    /// or with tables the store does not support.
+    math_coordinates: Option<Vec<f64>>,
+    /// Ink already measured: shaping asks for the same glyphs again and again.
+    inks: Mutex<HashMap<u16, Option<Bounds>>>,
+    /// How to shape with each script, direction and feature seen: reading that from the font's tables
+    /// takes longer than shaping a word does.
+    plans: Mutex<Vec<Arc<ShapePlan>>>,
+    host_ink: Option<MeasureInk>,
+}
+
+/// The most glyphs whose ink a face remembers.
+const REMEMBERED_INKS: usize = 16_384;
+/// The most shaping plans a face remembers.
+const REMEMBERED_PLANS: usize = 16;
+
+impl Face {
+    /// Loads face `index` of a font file or collection. Settings with values that are not
+    /// finite are dropped, as are settings past the 64th; axes the font lacks have no effect.
+    pub fn new(data: Arc<[u8]>, index: u32, variations: &[(Tag, f64)]) -> Option<Self> {
+        Self::from_bytes(Arc::new(data), index, variations)
+    }
+
+    /// [`Face::new`] for bytes held some other way, such as a font the system mapped.
+    pub fn from_bytes(data: FontBytes, index: u32, variations: &[(Tag, f64)]) -> Option<Self> {
+        let font = FontRef::from_index((*data).as_ref(), index).ok()?;
+        let variations: Vec<(Tag, f64)> =
+            variations.iter().filter(|(_, value)| value.is_finite()).take(MAX_VARIATIONS).copied().collect();
+        let axes = font.axes();
+        let location = if axes.is_empty() {
+            Vec::new()
+        } else {
+            axes.location(variations.iter().map(|&(tag, value)| (tag, value as f32))).coords().to_vec()
+        };
+        let math_coordinates = font.fvar().ok().and_then(|_| {
+            let fvar = font.table_data(Tag::new(b"fvar"))?;
+            let avar = font.table_data(Tag::new(b"avar"));
+            normalized_coordinates(fvar.as_bytes(), avar.as_ref().map(|a| a.as_bytes()), &variations)
+        });
+        let shaping = match without_tracking(&font) {
+            Some(untracked) => harfrust::Font::new(harfrust::font::Blob::from(Arc::new(untracked) as FontBytes), 0)?,
+            None => harfrust::Font::new(harfrust::font::Blob::from(data.clone()), index)?,
+        };
+        let shaping = shaping
+            .instance_builder()
+            .normalized_coords(location.iter().copied())
+            .build();
+        Some(Self { data, index, shaping, variations, location, math_coordinates, inks: Mutex::new(HashMap::new()), plans: Mutex::new(Vec::new()), host_ink: None })
+    }
+
+    /// The same face, with its glyphs' ink from `measure`: for pictures, and for outlines in a table that
+    /// skrifa does not read, as PingFang's are in Apple's `hvgl`. Without it such glyphs have no ink, and
+    /// nothing keeps room for what they draw outside their line's ascent and descent.
+    pub fn with_ink(mut self, measure: MeasureInk) -> Self {
+        self.host_ink = Some(measure);
+        self
+    }
+
+    /// Where in a font file or collection the face with this PostScript name is.
+    pub fn index_named(data: &[u8], name: &str) -> Option<u32> {
+        let is_named = |font: &FontRef| font.localized_strings(StringId::POSTSCRIPT_NAME).any(|known| known.chars().eq(name.chars()));
+        FontRef::fonts(data).position(|font| font.is_ok_and(|font| is_named(&font))).map(|index| index as u32)
+    }
+
+    fn font(&self) -> FontRef<'_> {
+        FontRef::from_index((*self.data).as_ref(), self.index).expect("validated in Face::new")
+    }
+
+    fn location(&self) -> LocationRef<'_> {
+        LocationRef::new(&self.location)
+    }
+
+    /// The font file's bytes, for drawing with exactly the face this was shaped with.
+    pub fn data(&self) -> &[u8] {
+        (*self.data).as_ref()
+    }
+
+    /// This instance as harfrust shapes with it.
+    pub(crate) fn shaping_font(&self) -> &harfrust::Font {
+        &self.shaping
+    }
+
+    pub(crate) fn shaping_plan(&self, script: Option<Script>, direction: Direction, features: &[Feature]) -> Arc<ShapePlan> {
+        let key = ShapePlanKey::new(&self.shaping, script, direction).features(features);
+        let mut plans = self.plans.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(known) = plans.iter().find(|plan| key.matches(plan)) {
+            return known.clone();
+        }
+        let plan = Arc::new(ShapePlan::new(&self.shaping, direction, script, None, features));
+        if plans.len() >= REMEMBERED_PLANS {
+            plans.clear();
+        }
+        plans.push(plan.clone());
+        plan
+    }
+
+    pub fn index(&self) -> u32 {
+        self.index
+    }
+
+    /// The variation settings the face was loaded with, in user coordinates.
+    pub fn variations(&self) -> &[(Tag, f64)] {
+        &self.variations
+    }
+
+    /// The normalized coordinates of this instance, in `fvar` axis order.
+    pub fn normalized_location(&self) -> &[F2Dot14] {
+        &self.location
+    }
+
+    pub fn postscript_name(&self) -> Option<String> {
+        let name = self.font().localized_strings(StringId::POSTSCRIPT_NAME).english_or_first()?;
+        Some(name.chars().collect())
+    }
+
+    /// Whether `name` is the font's PostScript, full or family name.
+    pub fn is_named(&self, name: &str) -> bool {
+        let font = self.font();
+        [StringId::POSTSCRIPT_NAME, StringId::FULL_NAME, StringId::FAMILY_NAME, StringId::TYPOGRAPHIC_FAMILY_NAME]
+            .into_iter()
+            .any(|id| font.localized_strings(id).any(|known| known.chars().eq(name.chars())))
+    }
+
+    pub fn units_per_em(&self) -> f64 {
+        self.font().head().map_or(1000.0, |head| head.units_per_em() as f64)
+    }
+
+    pub fn glyph_count(&self) -> u32 {
+        self.font().maxp().map_or(0, |maxp| maxp.num_glyphs() as u32)
+    }
+
+    /// Ascent and descent in design units, descent positive below the baseline.
+    pub fn vertical_metrics(&self) -> (f64, f64) {
+        let metrics = self.font().metrics(Size::unscaled(), self.location());
+        (metrics.ascent as f64, -metrics.descent as f64)
+    }
+
+    /// The x-height in design units, as CoreText reports it: the font's own when positive,
+    /// else the top of the ink of its `x`, else two thirds of the ascent, truncated.
+    pub fn x_height(&self) -> f64 {
+        let metrics = self.font().metrics(Size::unscaled(), self.location());
+        if let Some(height) = metrics.x_height.filter(|&height| height > 0.0) {
+            return height as f64;
+        }
+        if let Some(ink) = self.glyph('x').and_then(|glyph| self.ink(glyph)) {
+            return ink.y + ink.height;
+        }
+        (2.0 * (metrics.ascent as f64).round() / 3.0).trunc()
+    }
+
+    /// The font's glyph for a character, or `None` when the font lacks it.
+    pub fn glyph(&self, character: char) -> Option<u16> {
+        let glyph = self.font().charmap().map(character)?.to_u32();
+        (glyph != 0).then_some(glyph as u16)
+    }
+
+    /// The horizontal advance of a glyph in design units.
+    pub fn advance(&self, glyph: u16) -> Option<f64> {
+        let metrics = self.font().glyph_metrics(Size::unscaled(), self.location());
+        metrics.advance_width(GlyphId::new(glyph as u32)).map(f64::from)
+    }
+
+    /// The tight bounds of a glyph's outline in design units, y up; zero-sized at the origin
+    /// for an empty glyph and `None` for a missing one.
+    pub fn ink(&self, glyph: u16) -> Option<Bounds> {
+        let mut inks = self.inks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(known) = inks.get(&glyph) {
+            return *known;
+        }
+        let ink = self.measure_ink(glyph);
+        if inks.len() >= REMEMBERED_INKS {
+            inks.clear();
+        }
+        inks.insert(glyph, ink);
+        ink
+    }
+
+    fn measure_ink(&self, glyph: u16) -> Option<Bounds> {
+        if let Some(measure) = &self.host_ink {
+            return measure(glyph).filter(|ink| [ink.x, ink.y, ink.width, ink.height].iter().all(|value| value.is_finite()));
+        }
+        let font = self.font();
+        let outlines = font.outline_glyphs();
+        let outline = outlines.get(GlyphId::new(glyph as u32))?;
+        let mut pen = BoundsPen::default();
+        outline.draw(DrawSettings::unhinted(Size::unscaled(), self.location()), &mut pen).ok()?;
+        Some(pen.bounds())
+    }
+
+    /// The face's MATH table at this instance, if it has a usable one. `device_scale` opts into
+    /// Device corrections as for [`MathTable::new`].
+    pub fn math_table(&self, device_scale: Option<f64>) -> Option<MathTable> {
+        let font = self.font();
+        let math = font.table_data(Tag::new(b"MATH"))?;
+        let variation = self.math_coordinates.as_ref().and_then(|coordinates| {
+            let gdef = font.table_data(Tag::new(b"GDEF"))?;
+            VariationStore::new(gdef.as_bytes(), coordinates)
+        });
+        MathTable::new(math.as_bytes(), self.units_per_em(), variation, device_scale)
+    }
+}
+
+/// The font to shape with, for one whose text harfrust would space by its `trak` table, as it does with
+/// every font that has a `STAT` too, and has no switch for. CoreText leaves such text as it is. This is a
+/// copy without that table, and without the outlines in `hvgl`, 50 MB of them in PingFang, which
+/// harfrust does not read.
+fn without_tracking(font: &FontRef) -> Option<Vec<u8>> {
+    font.table_data(Tag::new(b"trak")).and(font.table_data(Tag::new(b"STAT")))?;
+    let tags = font.table_directory().table_records().iter().map(|record| record.tag());
+    let tables: Vec<_> = tags.filter(|tag| ![b"trak", b"hvgl"].contains(&&tag.to_be_bytes())).filter_map(|tag| Some((tag, font.table_data(tag)?))).collect();
+    let mut file = Vec::new();
+    file.extend(font.table_directory().sfnt_version().to_be_bytes());
+    file.extend((tables.len() as u16).to_be_bytes());
+    file.extend([0; 6]);
+    let mut offset = 12 + 16 * tables.len();
+    for (tag, data) in &tables {
+        file.extend(tag.to_be_bytes());
+        file.extend([0; 4]);
+        file.extend((offset as u32).to_be_bytes());
+        file.extend((data.len() as u32).to_be_bytes());
+        offset += data.len().next_multiple_of(4);
+    }
+    for (_, data) in &tables {
+        file.extend(data.as_bytes());
+        file.resize(file.len().next_multiple_of(4), 0);
+    }
+    Some(file)
+}
+
+/// Collects the exact extent of an outline: on-curve points and the extrema of each curve.
+#[derive(Default)]
+struct BoundsPen {
+    current: Point,
+    extent: Extent,
+}
+
+impl BoundsPen {
+    fn bounds(&self) -> Bounds {
+        self.extent.rect().map_or(Bounds::default(), |r| Bounds { x: r.x, y: r.y, width: r.width, height: r.height })
+    }
+}
+
+fn point(x: f32, y: f32) -> Point {
+    Point::new(x as f64, y as f64)
+}
+
+impl OutlinePen for BoundsPen {
+    fn move_to(&mut self, x: f32, y: f32) {
+        self.current = point(x, y);
+        self.extent.include(self.current);
+    }
+
+    fn line_to(&mut self, x: f32, y: f32) {
+        self.current = point(x, y);
+        self.extent.include(self.current);
+    }
+
+    fn quad_to(&mut self, cx: f32, cy: f32, x: f32, y: f32) {
+        let end = point(x, y);
+        self.extent.quad(self.current, point(cx, cy), end);
+        self.current = end;
+    }
+
+    fn curve_to(&mut self, cx0: f32, cy0: f32, cx1: f32, cy1: f32, x: f32, y: f32) {
+        let end = point(x, y);
+        self.extent.cubic(self.current, point(cx0, cy0), point(cx1, cy1), end);
+        self.current = end;
+    }
+
+    fn close(&mut self) {}
+}

@@ -1,0 +1,26 @@
+[package]
+name = "mathml-motif-c"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "C interface to the MathML Motif core."
+license = "MIT"
+publish = false
+
+[lib]
+name = "mathml_motif_c"
+# `lib` is for the tests.
+crate-type = ["staticlib", "cdylib", "lib"]
+
+[dependencies]
+mathml-motif = { path = "..", default-features = false }
+read-fonts = "0.47.0"
+
+[features]
+default = ["encodings", "system-fonts"]
+encodings = ["mathml-motif/encodings"]
+system-fonts = ["mathml-motif/system-fonts"]
+
+[dev-dependencies]
+cbindgen = { version = "0.29.4", default-features = false }
+serde_json = { version = "1", features = ["unbounded_depth"] }

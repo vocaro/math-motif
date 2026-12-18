@@ -1,0 +1,227 @@
+//! Faces, and the stacks of them that formulas are laid out with.
+
+use std::ffi::c_void;
+use std::sync::Arc;
+
+#[cfg(feature = "system-fonts")]
+use mathml_motif::font::SystemFonts;
+use mathml_motif::font::{Bounds, Face, Fallback, FontBytes, FontStack};
+use read_fonts::types::Tag;
+
+use crate::common::{Context, MMLString, free, guarded, own, slice};
+use crate::layout::MMLRect;
+
+/// One instance of a font: its bytes, its index in them and its variation settings. Counted
+/// references share it.
+pub struct MMLFace {
+    _private: [u8; 0],
+}
+
+/// A font variation setting, in user coordinates.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MMLVariation {
+    /// The axis's tag as a big-endian number: 0x77676874 for `wght`.
+    pub tag: u32,
+    pub value: f64,
+}
+
+/// A font file's bytes.
+#[repr(C)]
+pub struct MMLFontData {
+    pub bytes: *const u8,
+    pub length: usize,
+    /// NULL to copy the bytes. Otherwise they are used where they are, and must stay there unchanged
+    /// until `release` is called with `context`: once, on any thread, also when no face is made.
+    pub release: Option<unsafe extern "C" fn(context: *mut c_void)>,
+    /// NULL to measure glyphs by their outlines. For a font that has pictures instead, or outlines in
+    /// Apple's `hvgl` table, which the core does not read: sets `ink` to what `glyph` covers, in design
+    /// units with y up, or returns false for nothing. Any thread may call it, and several at once.
+    pub ink: Option<unsafe extern "C" fn(context: *mut c_void, glyph: u16, ink: *mut MMLRect) -> bool>,
+    pub context: *mut c_void,
+}
+
+struct SharedBytes {
+    bytes: *const u8,
+    length: usize,
+    _context: Arc<Context>,
+}
+
+// The bytes do not change, as `MMLFontData` requires.
+unsafe impl Send for SharedBytes {}
+unsafe impl Sync for SharedBytes {}
+
+impl AsRef<[u8]> for SharedBytes {
+    fn as_ref(&self) -> &[u8] {
+        unsafe { slice(self.bytes, self.length) }
+    }
+}
+
+/// The face at `index` of a font file or collection, with at most 64 variation settings; those with
+/// values that are not finite are dropped. NULL when it is no font. Release it with
+/// `mml_face_release`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_face_new(data: MMLFontData, index: u32, variations: *const MMLVariation, variation_count: usize) -> *const MMLFace {
+    let context = Arc::new(Context { pointer: data.context, release: data.release });
+    let bytes: FontBytes = match data.release {
+        Some(_) => Arc::new(SharedBytes { bytes: data.bytes, length: data.length, _context: context.clone() }),
+        None => Arc::new(unsafe { slice(data.bytes, data.length) }.to_vec()),
+    };
+    let variations: Vec<(Tag, f64)> = unsafe { slice(variations, variation_count) }.iter().map(|axis| (Tag::from_u32(axis.tag), axis.value)).collect();
+    let face = guarded(|| Face::from_bytes(bytes, index, &variations)).flatten();
+    let face = face.map(|face| match data.ink {
+        Some(measure) => face.with_ink(Box::new(move |glyph| {
+            let mut ink = MMLRect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 };
+            let is_drawn = unsafe { measure(context.pointer, glyph, &mut ink) };
+            is_drawn.then_some(Bounds { x: ink.x, y: ink.y, width: ink.width, height: ink.height })
+        })),
+        None => face,
+    });
+    lend(face.map(Arc::new))
+}
+
+/// The index of the face with this PostScript name in a font file or collection, or -1.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_font_index_named(bytes: *const u8, length: usize, name: MMLString) -> i64 {
+    guarded(|| Face::index_named(unsafe { slice(bytes, length) }, &unsafe { name.text() })).flatten().map_or(-1, i64::from)
+}
+
+/// Adds a reference to `face`, and returns it.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_face_retain(face: *const MMLFace) -> *const MMLFace {
+    if !face.is_null() {
+        unsafe { Arc::increment_strong_count(face.cast::<Face>()) };
+    }
+    face
+}
+
+/// Drops a reference to `face`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_face_release(face: *const MMLFace) {
+    drop(unsafe { take(face) });
+}
+
+/// The bytes `face` was made from, to draw with exactly the font a formula was laid out with.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_face_data(face: *const MMLFace, length: *mut usize) -> *const u8 {
+    let data = unsafe { face.cast::<Face>().as_ref() }.map_or(&[][..], Face::data);
+    if let Some(length) = unsafe { length.as_mut() } {
+        *length = data.len();
+    }
+    if data.is_empty() { std::ptr::null() } else { data.as_ptr() }
+}
+
+/// The face's index in its bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_face_index(face: *const MMLFace) -> u32 {
+    unsafe { face.cast::<Face>().as_ref() }.map_or(0, Face::index)
+}
+
+/// How many variation settings the face has.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_face_variation_count(face: *const MMLFace) -> usize {
+    unsafe { face.cast::<Face>().as_ref() }.map_or(0, |face| face.variations().len())
+}
+
+/// The variation setting at `index`, zero past the last.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_face_variation(face: *const MMLFace, index: usize) -> MMLVariation {
+    let setting = unsafe { face.cast::<Face>().as_ref() }.and_then(|face| face.variations().get(index));
+    setting.map_or(MMLVariation { tag: 0, value: 0.0 }, |&(tag, value)| MMLVariation { tag: u32::from_be_bytes(tag.to_be_bytes()), value })
+}
+
+/// A reference for C to own.
+pub(crate) fn lend(face: Option<Arc<Face>>) -> *const MMLFace {
+    face.map_or(std::ptr::null(), |face| Arc::into_raw(face).cast())
+}
+
+/// The reference that C gives up.
+///
+/// # Safety
+/// `face` must be NULL or a reference from [`lend`] or `mml_face_retain`, not used again.
+unsafe fn take(face: *const MMLFace) -> Option<Arc<Face>> {
+    (!face.is_null()).then(|| unsafe { Arc::from_raw(face.cast()) })
+}
+
+/// Where a host finds faces for what its own faces lack. The functions may be called by any thread
+/// that lays out, by several at once. Each returns a reference that layout releases, or NULL when
+/// there is no such face, and should return the same face for the same font.
+#[repr(C)]
+pub struct MMLFallback {
+    pub context: *mut c_void,
+    /// A face with a glyph for `character`, a Unicode scalar value.
+    pub face_for: Option<unsafe extern "C" fn(context: *mut c_void, character: u32) -> *const MMLFace>,
+    /// The installed font with exactly this PostScript, full or family name, for an `mglyph` with
+    /// `fontfamily` and `index`. Never another in its place. May be NULL.
+    pub face_named: Option<unsafe extern "C" fn(context: *mut c_void, name: MMLString, bold: bool, italic: bool) -> *const MMLFace>,
+    /// Called with `context` once, on any thread, when nothing uses it any more. May be NULL.
+    pub release: Option<unsafe extern "C" fn(context: *mut c_void)>,
+}
+
+struct HostFallback {
+    face_for: Option<unsafe extern "C" fn(*mut c_void, u32) -> *const MMLFace>,
+    face_named: Option<unsafe extern "C" fn(*mut c_void, MMLString, bool, bool) -> *const MMLFace>,
+    context: Context,
+}
+
+impl Fallback for HostFallback {
+    fn face_for(&self, character: char) -> Option<Arc<Face>> {
+        unsafe { take(self.face_for?(self.context.pointer, character.into())) }
+    }
+
+    fn face_named(&self, name: &str, bold: bool, italic: bool) -> Option<Arc<Face>> {
+        unsafe { take(self.face_named?(self.context.pointer, MMLString::lend(name), bold, italic)) }
+    }
+}
+
+/// The faces formulas are drawn with, and where to look past them.
+pub struct MMLFonts(pub(crate) FontStack);
+
+/// # Safety
+/// `faces` must have `count` faces or NULLs.
+unsafe fn stack(faces: *const *const MMLFace, count: usize) -> Option<FontStack> {
+    let mut faces = unsafe { slice(faces, count) }.iter().map(|&face| unsafe { take(mml_face_retain(face)) });
+    let primary = FontStack::new(faces.next()??);
+    faces.try_fold(primary, |stack, face| Some(stack.with_face(face?)))
+}
+
+/// Fonts to lay out with. The first face is the math font; a character it lacks takes the first of
+/// the others that has it, then `fallback`'s, which may be NULL. NULL without a face. The faces are
+/// retained, and `fallback` is copied. Free it with `mml_fonts_free`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_fonts_new(faces: *const *const MMLFace, count: usize, fallback: *const MMLFallback) -> *mut MMLFonts {
+    let fallback = unsafe { fallback.as_ref() }.map(|host| HostFallback {
+        face_for: host.face_for,
+        face_named: host.face_named,
+        context: Context { pointer: host.context, release: host.release },
+    });
+    let stack = unsafe { stack(faces, count) };
+    own(stack.map(|stack| {
+        MMLFonts(match fallback {
+            Some(fallback) => stack.with_fallback(Arc::new(fallback)),
+            None => stack,
+        })
+    }))
+}
+
+/// `mml_fonts_new` with the operating system's own choice of fallback fonts. The first use reads the
+/// list of installed fonts, so keep the result. NULL also where the library was built without the
+/// `system-fonts` feature.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_fonts_new_with_system_fallback(faces: *const *const MMLFace, count: usize) -> *mut MMLFonts {
+    #[cfg(feature = "system-fonts")]
+    {
+        let stack = unsafe { stack(faces, count) };
+        own(stack.and_then(|stack| guarded(|| MMLFonts(stack.with_fallback(Arc::new(SystemFonts::new()))))))
+    }
+    #[cfg(not(feature = "system-fonts"))]
+    {
+        let _ = (faces, count);
+        std::ptr::null_mut()
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_fonts_free(fonts: *mut MMLFonts) {
+    unsafe { free(fonts) }
+}

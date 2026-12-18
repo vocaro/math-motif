@@ -1,0 +1,30 @@
+name: Speech wording
+description: A spoken reading is wrong or unnatural in one of the supported languages.
+labels: [speech]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The sources behind the current wording, and what still needs a native speaker's review, are in
+        [doc/speech-wording-audit.md](https://github.com/vocaro/mathml-motif/blob/main/doc/speech-wording-audit.md).
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options: [English, British English, French, German, Spanish, Italian]
+    validations:
+      required: true
+  - type: textarea
+    id: markup
+    attributes:
+      label: MathML
+      render: xml
+    validations:
+      required: true
+  - type: textarea
+    id: reading
+    attributes:
+      label: Current and suggested reading
+      description: What MathML Motif says, what a speaker would say instead, and why (a textbook, a style guide, classroom use).
+    validations:
+      required: true

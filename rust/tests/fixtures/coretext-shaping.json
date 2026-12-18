@@ -1,0 +1,2036 @@
+{
+  "cases" : [
+    {
+      "direction" : "natural",
+      "font" : "system:Supplemental\/STIXTwoMath.otf",
+      "postScriptName" : "STIXTwoMath-Regular",
+      "runs" : [
+        {
+          "font" : "STIXTwoMath-Regular",
+          "glyphs" : [
+            279,
+            1196,
+            280,
+            1202,
+            281
+          ],
+          "indices" : [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              479,
+              0
+            ],
+            [
+              1199,
+              0
+            ],
+            [
+              1682,
+              0
+            ],
+            [
+              2402,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            5
+          ],
+          "rightToLeft" : false,
+          "width" : 2860
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "x+y=z",
+      "unitsPerEm" : 1000,
+      "variation" : {
+
+      },
+      "width" : 2860
+    },
+    {
+      "direction" : "natural",
+      "font" : "system:Supplemental\/STIXTwoMath.otf",
+      "postScriptName" : "STIXTwoMath-Regular",
+      "runs" : [
+        {
+          "font" : "STIXTwoMath-Regular",
+          "glyphs" : [
+            274,
+            263,
+            269,
+            1064,
+            279,
+            1065
+          ],
+          "indices" : [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              395,
+              0
+            ],
+            [
+              680,
+              0
+            ],
+            [
+              1256,
+              0
+            ],
+            [
+              1613,
+              0
+            ],
+            [
+              2092,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            6
+          ],
+          "rightToLeft" : false,
+          "width" : 2449
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "sin(x)",
+      "unitsPerEm" : 1000,
+      "variation" : {
+
+      },
+      "width" : 2449
+    },
+    {
+      "direction" : "natural",
+      "font" : "system:Supplemental\/STIXTwoMath.otf",
+      "postScriptName" : "STIXTwoMath-Regular",
+      "runs" : [
+        {
+          "font" : "STIXTwoMath-Regular",
+          "glyphs" : [
+            3,
+            24,
+            3,
+            22,
+            3,
+            20,
+            1,
+            22,
+            270
+          ],
+          "indices" : [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              618,
+              0
+            ],
+            [
+              1193,
+              0
+            ],
+            [
+              1851,
+              0
+            ],
+            [
+              2394,
+              0
+            ],
+            [
+              3112,
+              0
+            ],
+            [
+              3771,
+              0
+            ],
+            [
+              3986,
+              0
+            ],
+            [
+              4519,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            9
+          ],
+          "rightToLeft" : false,
+          "width" : 5033
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "AVATAR To",
+      "unitsPerEm" : 1000,
+      "variation" : {
+
+      },
+      "width" : 5033
+    },
+    {
+      "direction" : "natural",
+      "font" : "system:Supplemental\/STIXTwoMath.otf",
+      "postScriptName" : "STIXTwoMath-Regular",
+      "runs" : [
+        {
+          "font" : "STIXTwoMath-Regular",
+          "glyphs" : [
+            1646,
+            1698,
+            1622,
+            1628,
+            1657,
+            1679
+          ],
+          "indices" : [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              936,
+              0
+            ],
+            [
+              1620,
+              0
+            ],
+            [
+              2098,
+              0
+            ],
+            [
+              2846,
+              0
+            ],
+            [
+              3640,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            6
+          ],
+          "rightToLeft" : false,
+          "width" : 4593
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "∑∫∂∇√∞",
+      "unitsPerEm" : 1000,
+      "variation" : {
+
+      },
+      "width" : 4593
+    },
+    {
+      "direction" : "natural",
+      "font" : "system:Supplemental\/STIXTwoMath.otf",
+      "postScriptName" : "STIXTwoMath-Regular",
+      "runs" : [
+        {
+          "font" : "STIXTwoMath-Regular",
+          "glyphs" : [
+            3354,
+            3355,
+            3246,
+            1236,
+            3513,
+            3412
+          ],
+          "indices" : [
+            0,
+            2,
+            4,
+            6,
+            7,
+            9
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              559,
+              0
+            ],
+            [
+              1069,
+              0
+            ],
+            [
+              1818,
+              0
+            ],
+            [
+              2547,
+              0
+            ],
+            [
+              3224,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            11
+          ],
+          "rightToLeft" : false,
+          "width" : 4002
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "𝑥𝑦𝐀ℝ𝔉𝒜",
+      "unitsPerEm" : 1000,
+      "variation" : {
+
+      },
+      "width" : 4002
+    },
+    {
+      "direction" : "natural",
+      "font" : "system:Supplemental\/STIXTwoMath.otf",
+      "postScriptName" : "STIXTwoMath-Regular",
+      "runs" : [
+        {
+          "font" : "STIXTwoMath-Regular",
+          "glyphs" : [
+            885,
+            886,
+            887,
+            1,
+            862,
+            868
+          ],
+          "indices" : [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              551,
+              0
+            ],
+            [
+              1081,
+              0
+            ],
+            [
+              1547,
+              0
+            ],
+            [
+              1782,
+              0
+            ],
+            [
+              2386,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            6
+          ],
+          "rightToLeft" : false,
+          "width" : 3163
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "αβγ ΣΩ",
+      "unitsPerEm" : 1000,
+      "variation" : {
+
+      },
+      "width" : 3163
+    },
+    {
+      "direction" : "natural",
+      "font" : "system:Supplemental\/STIXTwoMath.otf",
+      "postScriptName" : "STIXTwoMath-Regular",
+      "runs" : [
+        {
+          "font" : "STIXTwoMath-Regular",
+          "glyphs" : [
+            279,
+            732,
+            293
+          ],
+          "indices" : [
+            0,
+            1,
+            2
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              479,
+              0
+            ],
+            [
+              479,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            3
+          ],
+          "rightToLeft" : false,
+          "width" : 959
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "x̂ā",
+      "unitsPerEm" : 1000,
+      "variation" : {
+
+      },
+      "width" : 959
+    },
+    {
+      "direction" : "natural",
+      "font" : "system:Supplemental\/STIXTwoMath.otf",
+      "postScriptName" : "STIXTwoMath-Regular",
+      "runs" : [
+        {
+          "font" : "STIXTwoMath-Regular",
+          "glyphs" : [
+            1137,
+            1138,
+            1139,
+            1140,
+            1141,
+            1142,
+            1143,
+            1144,
+            1145,
+            1146
+          ],
+          "indices" : [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              495,
+              0
+            ],
+            [
+              990,
+              0
+            ],
+            [
+              1485,
+              0
+            ],
+            [
+              1980,
+              0
+            ],
+            [
+              2475,
+              0
+            ],
+            [
+              2970,
+              0
+            ],
+            [
+              3465,
+              0
+            ],
+            [
+              3960,
+              0
+            ],
+            [
+              4455,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            10
+          ],
+          "rightToLeft" : false,
+          "width" : 4950
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "0123456789",
+      "unitsPerEm" : 1000,
+      "variation" : {
+
+      },
+      "width" : 4950
+    },
+    {
+      "direction" : "natural",
+      "font" : "system:Supplemental\/STIXTwoMath.otf",
+      "postScriptName" : "STIXTwoMath-Regular",
+      "runs" : [
+        {
+          "font" : "STIXTwoMath-Regular",
+          "glyphs" : [
+            279,
+            1209,
+            280,
+            1210
+          ],
+          "indices" : [
+            0,
+            1,
+            2,
+            3
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              479,
+              0
+            ],
+            [
+              775,
+              0
+            ],
+            [
+              1258,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            4
+          ],
+          "rightToLeft" : false,
+          "width" : 1694
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "x′y″",
+      "unitsPerEm" : 1000,
+      "variation" : {
+
+      },
+      "width" : 1694
+    },
+    {
+      "direction" : "natural",
+      "font" : "system:Supplemental\/STIXTwoMath.otf",
+      "postScriptName" : "STIXTwoMath-Regular",
+      "runs" : [
+        {
+          "font" : "STIXTwoMath-Regular",
+          "glyphs" : [
+            279,
+            1209,
+            280,
+            1210
+          ],
+          "indices" : [
+            0,
+            1,
+            2,
+            3
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              479,
+              0
+            ],
+            [
+              775,
+              0
+            ],
+            [
+              1258,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            4
+          ],
+          "rightToLeft" : false,
+          "width" : 1694
+        }
+      ],
+      "scriptLevel" : 1,
+      "text" : "x′y″",
+      "unitsPerEm" : 1000,
+      "variation" : {
+
+      },
+      "width" : 1694
+    },
+    {
+      "direction" : "natural",
+      "font" : "system:Supplemental\/STIXTwoMath.otf",
+      "postScriptName" : "STIXTwoMath-Regular",
+      "runs" : [
+        {
+          "font" : "STIXTwoMath-Regular",
+          "glyphs" : [
+            279,
+            1209,
+            280,
+            1210
+          ],
+          "indices" : [
+            0,
+            1,
+            2,
+            3
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              479,
+              0
+            ],
+            [
+              775,
+              0
+            ],
+            [
+              1258,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            4
+          ],
+          "rightToLeft" : false,
+          "width" : 1694
+        }
+      ],
+      "scriptLevel" : 2,
+      "text" : "x′y″",
+      "unitsPerEm" : 1000,
+      "variation" : {
+
+      },
+      "width" : 1694
+    },
+    {
+      "direction" : "rtl",
+      "font" : "system:Supplemental\/STIXTwoMath.otf",
+      "postScriptName" : "STIXTwoMath-Regular",
+      "runs" : [
+        {
+          "font" : "STIXTwoMath-Regular",
+          "glyphs" : [
+            3354,
+            1196,
+            1138
+          ],
+          "indices" : [
+            0,
+            2,
+            3
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              559,
+              0
+            ],
+            [
+              1279,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            4
+          ],
+          "rightToLeft" : false,
+          "width" : 1774
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "𝑥+1",
+      "unitsPerEm" : 1000,
+      "variation" : {
+
+      },
+      "width" : 1774
+    },
+    {
+      "direction" : "rtl",
+      "font" : "system:Supplemental\/STIXTwoMath.otf",
+      "postScriptName" : "STIXTwoMath-Regular",
+      "runs" : [
+        {
+          "font" : "STIXTwoMath-Regular",
+          "glyphs" : [
+            1064
+          ],
+          "indices" : [
+            4
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ]
+          ],
+          "range" : [
+            4,
+            1
+          ],
+          "rightToLeft" : true,
+          "width" : 357
+        },
+        {
+          "font" : "STIXTwoMath-Regular",
+          "glyphs" : [
+            255,
+            1203,
+            256
+          ],
+          "indices" : [
+            1,
+            2,
+            3
+          ],
+          "positions" : [
+            [
+              357,
+              0
+            ],
+            [
+              837,
+              0
+            ],
+            [
+              1557,
+              0
+            ]
+          ],
+          "range" : [
+            1,
+            3
+          ],
+          "rightToLeft" : false,
+          "width" : 1722
+        },
+        {
+          "font" : "STIXTwoMath-Regular",
+          "glyphs" : [
+            1065
+          ],
+          "indices" : [
+            0
+          ],
+          "positions" : [
+            [
+              2079,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            1
+          ],
+          "rightToLeft" : true,
+          "width" : 357
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "(a<b)",
+      "unitsPerEm" : 1000,
+      "variation" : {
+
+      },
+      "width" : 2436
+    },
+    {
+      "direction" : "natural",
+      "font" : "system:Supplemental\/STIXTwoMath.otf",
+      "postScriptName" : "STIXTwoMath-Regular",
+      "runs" : [
+        {
+          "font" : "STIXTwoMath-Regular",
+          "glyphs" : [
+            255,
+            1
+          ],
+          "indices" : [
+            0,
+            1
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              480,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            2
+          ],
+          "rightToLeft" : false,
+          "width" : 715
+        },
+        {
+          "font" : "PingFangSC-Regular",
+          "glyphs" : [
+            251
+          ],
+          "indices" : [
+            2
+          ],
+          "positions" : [
+            [
+              715,
+              0
+            ]
+          ],
+          "range" : [
+            2,
+            1
+          ],
+          "rightToLeft" : false,
+          "width" : 1000
+        },
+        {
+          "font" : "STIXTwoMath-Regular",
+          "glyphs" : [
+            1,
+            256
+          ],
+          "indices" : [
+            3,
+            4
+          ],
+          "positions" : [
+            [
+              1715,
+              0
+            ],
+            [
+              1950,
+              0
+            ]
+          ],
+          "range" : [
+            3,
+            2
+          ],
+          "rightToLeft" : false,
+          "width" : 757
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "a 数 b",
+      "unitsPerEm" : 1000,
+      "variation" : {
+
+      },
+      "width" : 2472
+    },
+    {
+      "direction" : "natural",
+      "font" : "system:Supplemental\/STIXTwoText.ttf",
+      "postScriptName" : "STIXTwoText",
+      "runs" : [
+        {
+          "font" : "STIXTwoText",
+          "glyphs" : [
+            270,
+            655,
+            656,
+            658,
+            257,
+            259,
+            1,
+            255,
+            655,
+            656,
+            658,
+            269,
+            259,
+            1,
+            654,
+            661,
+            280
+          ],
+          "indices" : [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              514,
+              0
+            ],
+            [
+              816,
+              0
+            ],
+            [
+              1124,
+              0
+            ],
+            [
+              1408,
+              0
+            ],
+            [
+              1854,
+              0
+            ],
+            [
+              2318,
+              0
+            ],
+            [
+              2553,
+              0
+            ],
+            [
+              3033,
+              0
+            ],
+            [
+              3335,
+              0
+            ],
+            [
+              3643,
+              0
+            ],
+            [
+              3927,
+              0
+            ],
+            [
+              4503,
+              0
+            ],
+            [
+              4967,
+              0
+            ],
+            [
+              5202,
+              0
+            ],
+            [
+              5522,
+              0
+            ],
+            [
+              5804,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            17
+          ],
+          "rightToLeft" : false,
+          "width" : 6287
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "office affine fly",
+      "unitsPerEm" : 1000,
+      "variation" : {
+
+      },
+      "width" : 6287
+    },
+    {
+      "direction" : "ltr",
+      "font" : "system:Supplemental\/STIXTwoText.ttf",
+      "postScriptName" : "STIXTwoText",
+      "runs" : [
+        {
+          "font" : "STIXTwoText",
+          "glyphs" : [
+            25,
+            255,
+            277,
+            259,
+            1825,
+            1,
+            22,
+            270,
+            258,
+            255,
+            280,
+            1829
+          ],
+          "indices" : [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              884,
+              0
+            ],
+            [
+              1339,
+              0
+            ],
+            [
+              1815,
+              0
+            ],
+            [
+              2279,
+              0
+            ],
+            [
+              2524,
+              0
+            ],
+            [
+              2739,
+              0
+            ],
+            [
+              3272,
+              0
+            ],
+            [
+              3786,
+              0
+            ],
+            [
+              4325,
+              0
+            ],
+            [
+              4785,
+              0
+            ],
+            [
+              5193,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            12
+          ],
+          "rightToLeft" : false,
+          "width" : 5438
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "Wave, Today.",
+      "unitsPerEm" : 1000,
+      "variation" : {
+
+      },
+      "width" : 5438
+    },
+    {
+      "direction" : "natural",
+      "font" : "Tests\/MathMLMotifTests\/ExternalFixtures\/fonts\/MathMLBidiTest.ttf",
+      "postScriptName" : "MathMLBidiTest-Regular",
+      "runs" : [
+        {
+          "font" : "MathMLBidiTest-Regular",
+          "glyphs" : [
+            2,
+            3,
+            16,
+            12,
+            8,
+            9,
+            13
+          ],
+          "indices" : [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              500,
+              0
+            ],
+            [
+              1000,
+              0
+            ],
+            [
+              1500,
+              0
+            ],
+            [
+              2000,
+              0
+            ],
+            [
+              2500,
+              0
+            ],
+            [
+              3000,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            7
+          ],
+          "rightToLeft" : false,
+          "width" : 3500
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "AB+(12)",
+      "unitsPerEm" : 1000,
+      "variation" : {
+
+      },
+      "width" : 3500
+    },
+    {
+      "direction" : "rtl",
+      "font" : "Tests\/MathMLMotifTests\/ExternalFixtures\/fonts\/MathMLBidiTest.ttf",
+      "postScriptName" : "MathMLBidiTest-Regular",
+      "runs" : [
+        {
+          "font" : "MathMLBidiTest-Regular",
+          "glyphs" : [
+            2,
+            3,
+            16,
+            12,
+            8,
+            9,
+            13
+          ],
+          "indices" : [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              500,
+              0
+            ],
+            [
+              1000,
+              0
+            ],
+            [
+              1500,
+              0
+            ],
+            [
+              2000,
+              0
+            ],
+            [
+              2500,
+              0
+            ],
+            [
+              3000,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            7
+          ],
+          "rightToLeft" : false,
+          "width" : 3500
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "AB+(12)",
+      "unitsPerEm" : 1000,
+      "variation" : {
+
+      },
+      "width" : 3500
+    },
+    {
+      "direction" : "natural",
+      "font" : "Tests\/MathMLMotifTests\/ExternalFixtures\/fonts\/Ahem.ttf",
+      "postScriptName" : "Ahem",
+      "runs" : [
+        {
+          "font" : "Ahem",
+          "glyphs" : [
+            58,
+            82,
+            3,
+            100
+          ],
+          "indices" : [
+            0,
+            1,
+            2,
+            3
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              1000,
+              0
+            ],
+            [
+              2000,
+              0
+            ],
+            [
+              3000,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            4
+          ],
+          "rightToLeft" : false,
+          "width" : 4000
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "Xp É",
+      "unitsPerEm" : 1000,
+      "variation" : {
+
+      },
+      "width" : 4000
+    },
+    {
+      "direction" : "natural",
+      "font" : "system:SFArabic.ttf",
+      "postScriptName" : ".SFArabic-Ultralight",
+      "runs" : [
+        {
+          "font" : ".SFArabic-Ultralight",
+          "glyphs" : [
+            637,
+            514,
+            1253,
+            44,
+            610,
+            423,
+            1157,
+            635,
+            966,
+            350
+          ],
+          "indices" : [
+            9,
+            8,
+            7,
+            7,
+            6,
+            5,
+            4,
+            3,
+            1,
+            0
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              1244,
+              0
+            ],
+            [
+              2219,
+              0
+            ],
+            [
+              2183,
+              0
+            ],
+            [
+              2728,
+              0
+            ],
+            [
+              3273,
+              0
+            ],
+            [
+              4209,
+              0
+            ],
+            [
+              4675,
+              0
+            ],
+            [
+              5582,
+              0
+            ],
+            [
+              6662,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            10
+          ],
+          "rightToLeft" : true,
+          "width" : 7967
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "سلام عليكم",
+      "unitsPerEm" : 2048,
+      "variation" : {
+        "opsz" : 80,
+        "wght" : 1
+      },
+      "width" : 7967
+    },
+    {
+      "direction" : "rtl",
+      "font" : "system:SFArabic.ttf",
+      "postScriptName" : ".SFArabic-Ultralight",
+      "runs" : [
+        {
+          "font" : ".SFArabic-Ultralight",
+          "glyphs" : [
+            372,
+            1157
+          ],
+          "indices" : [
+            10,
+            9
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              2118,
+              0
+            ]
+          ],
+          "range" : [
+            9,
+            2
+          ],
+          "rightToLeft" : true,
+          "width" : 2584
+        },
+        {
+          "font" : "Helvetica-Light",
+          "glyphs" : [
+            12
+          ],
+          "indices" : [
+            8
+          ],
+          "positions" : [
+            [
+              2584,
+              0
+            ]
+          ],
+          "range" : [
+            8,
+            1
+          ],
+          "rightToLeft" : true,
+          "width" : 1351.6800000000001
+        },
+        {
+          "font" : ".SFArabic-Ultralight",
+          "glyphs" : [
+            1157
+          ],
+          "indices" : [
+            7
+          ],
+          "positions" : [
+            [
+              3935.6800000000003,
+              0
+            ]
+          ],
+          "range" : [
+            7,
+            1
+          ],
+          "rightToLeft" : true,
+          "width" : 466
+        },
+        {
+          "font" : ".SFArabic-Ultralight",
+          "glyphs" : [
+            1049,
+            1050,
+            1051
+          ],
+          "indices" : [
+            4,
+            5,
+            6
+          ],
+          "positions" : [
+            [
+              4401.6800000000003,
+              0
+            ],
+            [
+              4906.6800000000003,
+              0
+            ],
+            [
+              5878.6800000000003,
+              0
+            ]
+          ],
+          "range" : [
+            4,
+            3
+          ],
+          "rightToLeft" : false,
+          "width" : 2649
+        },
+        {
+          "font" : ".SFArabic-Ultralight",
+          "glyphs" : [
+            1157
+          ],
+          "indices" : [
+            3
+          ],
+          "positions" : [
+            [
+              7050.6800000000003,
+              0
+            ]
+          ],
+          "range" : [
+            3,
+            1
+          ],
+          "rightToLeft" : true,
+          "width" : 466
+        },
+        {
+          "font" : "Helvetica-Light",
+          "glyphs" : [
+            30
+          ],
+          "indices" : [
+            2
+          ],
+          "positions" : [
+            [
+              7516.6800000000003,
+              0
+            ]
+          ],
+          "range" : [
+            2,
+            1
+          ],
+          "rightToLeft" : true,
+          "width" : 1351.6800000000001
+        },
+        {
+          "font" : ".SFArabic-Ultralight",
+          "glyphs" : [
+            1157,
+            346
+          ],
+          "indices" : [
+            1,
+            0
+          ],
+          "positions" : [
+            [
+              8868.3600000000006,
+              0
+            ],
+            [
+              9334.3600000000006,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            2
+          ],
+          "rightToLeft" : true,
+          "width" : 2466
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "س = ١٢٣ + ص",
+      "unitsPerEm" : 2048,
+      "variation" : {
+        "opsz" : 80,
+        "wght" : 1
+      },
+      "width" : 11334.360000000001
+    },
+    {
+      "direction" : "natural",
+      "font" : "system:SFHebrew.ttf",
+      "postScriptName" : ".SFHebrew-Ultralight",
+      "runs" : [
+        {
+          "font" : "Helvetica-Light",
+          "glyphs" : [
+            66,
+            67,
+            68
+          ],
+          "indices" : [
+            4,
+            5,
+            6
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              1138.6880000000001,
+              0
+            ],
+            [
+              2390.0160000000001,
+              0
+            ]
+          ],
+          "range" : [
+            4,
+            3
+          ],
+          "rightToLeft" : false,
+          "width" : 3528.7040000000002
+        },
+        {
+          "font" : ".SFHebrew-Ultralight",
+          "glyphs" : [
+            80
+          ],
+          "indices" : [
+            7
+          ],
+          "positions" : [
+            [
+              3528.7040000000002,
+              0
+            ]
+          ],
+          "range" : [
+            7,
+            1
+          ],
+          "rightToLeft" : false,
+          "width" : 416.300048828125
+        },
+        {
+          "font" : "Helvetica-Light",
+          "glyphs" : [
+            18,
+            19,
+            20
+          ],
+          "indices" : [
+            8,
+            9,
+            10
+          ],
+          "positions" : [
+            [
+              3945.0040488281252,
+              0
+            ],
+            [
+              5083.6920488281248,
+              0
+            ],
+            [
+              6222.3800488281249,
+              0
+            ]
+          ],
+          "range" : [
+            8,
+            3
+          ],
+          "rightToLeft" : false,
+          "width" : 3416.0640000000003
+        },
+        {
+          "font" : ".SFHebrew-Ultralight",
+          "glyphs" : [
+            80,
+            8,
+            5,
+            1
+          ],
+          "indices" : [
+            3,
+            2,
+            1,
+            0
+          ],
+          "positions" : [
+            [
+              7361.068048828125,
+              0
+            ],
+            [
+              7777.36809765625,
+              0
+            ],
+            [
+              8484.5195869140625,
+              0
+            ],
+            [
+              9621.6453193359375,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            4
+          ],
+          "rightToLeft" : true,
+          "width" : 3390.9041748046875
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "אבג abc 123",
+      "unitsPerEm" : 2048,
+      "variation" : {
+        "wght" : 30.925000000000001
+      },
+      "width" : 10751.972223632813
+    },
+    {
+      "direction" : "ltr",
+      "font" : "system:SFHebrew.ttf",
+      "postScriptName" : ".SFHebrew-Ultralight",
+      "runs" : [
+        {
+          "font" : "Helvetica-Light",
+          "glyphs" : [
+            66,
+            67,
+            68
+          ],
+          "indices" : [
+            0,
+            1,
+            2
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              1138.6880000000001,
+              0
+            ],
+            [
+              2390.0160000000001,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            3
+          ],
+          "rightToLeft" : false,
+          "width" : 3528.7040000000002
+        },
+        {
+          "font" : ".SFHebrew-Ultralight",
+          "glyphs" : [
+            80
+          ],
+          "indices" : [
+            3
+          ],
+          "positions" : [
+            [
+              3528.7040000000002,
+              0
+            ]
+          ],
+          "range" : [
+            3,
+            1
+          ],
+          "rightToLeft" : false,
+          "width" : 416.300048828125
+        },
+        {
+          "font" : "Helvetica-Light",
+          "glyphs" : [
+            18,
+            19,
+            20
+          ],
+          "indices" : [
+            8,
+            9,
+            10
+          ],
+          "positions" : [
+            [
+              3945.0040488281252,
+              0
+            ],
+            [
+              5083.6920488281248,
+              0
+            ],
+            [
+              6222.3800488281249,
+              0
+            ]
+          ],
+          "range" : [
+            8,
+            3
+          ],
+          "rightToLeft" : false,
+          "width" : 3416.0640000000003
+        },
+        {
+          "font" : ".SFHebrew-Ultralight",
+          "glyphs" : [
+            80,
+            8,
+            5,
+            1
+          ],
+          "indices" : [
+            7,
+            6,
+            5,
+            4
+          ],
+          "positions" : [
+            [
+              7361.068048828125,
+              0
+            ],
+            [
+              7777.36809765625,
+              0
+            ],
+            [
+              8484.5195869140625,
+              0
+            ],
+            [
+              9621.6453193359375,
+              0
+            ]
+          ],
+          "range" : [
+            4,
+            4
+          ],
+          "rightToLeft" : true,
+          "width" : 3390.9041748046875
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "abc אבג 123",
+      "unitsPerEm" : 2048,
+      "variation" : {
+        "wght" : 30.925000000000001
+      },
+      "width" : 10751.972223632813
+    },
+    {
+      "direction" : "rtl",
+      "font" : "system:SFHebrew.ttf",
+      "postScriptName" : ".SFHebrew-Ultralight",
+      "runs" : [
+        {
+          "font" : "Helvetica-Light",
+          "glyphs" : [
+            18,
+            19,
+            20
+          ],
+          "indices" : [
+            8,
+            9,
+            10
+          ],
+          "positions" : [
+            [
+              0,
+              0
+            ],
+            [
+              1138.6880000000001,
+              0
+            ],
+            [
+              2277.3760000000002,
+              0
+            ]
+          ],
+          "range" : [
+            8,
+            3
+          ],
+          "rightToLeft" : false,
+          "width" : 3416.0640000000003
+        },
+        {
+          "font" : ".SFHebrew-Ultralight",
+          "glyphs" : [
+            80,
+            8,
+            5,
+            1,
+            80
+          ],
+          "indices" : [
+            7,
+            6,
+            5,
+            4,
+            3
+          ],
+          "positions" : [
+            [
+              3416.0640000000003,
+              0
+            ],
+            [
+              3832.3640488281253,
+              0
+            ],
+            [
+              4539.5155380859378,
+              0
+            ],
+            [
+              5676.6412705078128,
+              0
+            ],
+            [
+              6806.9681748046878,
+              0
+            ]
+          ],
+          "range" : [
+            3,
+            5
+          ],
+          "rightToLeft" : true,
+          "width" : 3807.2042236328125
+        },
+        {
+          "font" : "Helvetica-Light",
+          "glyphs" : [
+            66,
+            67,
+            68
+          ],
+          "indices" : [
+            0,
+            1,
+            2
+          ],
+          "positions" : [
+            [
+              7223.2682236328128,
+              0
+            ],
+            [
+              8361.9562236328129,
+              0
+            ],
+            [
+              9613.2842236328124,
+              0
+            ]
+          ],
+          "range" : [
+            0,
+            3
+          ],
+          "rightToLeft" : false,
+          "width" : 3528.7040000000002
+        }
+      ],
+      "scriptLevel" : 0,
+      "text" : "abc אבג 123",
+      "unitsPerEm" : 2048,
+      "variation" : {
+        "wght" : 30.925000000000001
+      },
+      "width" : 10751.972223632813
+    }
+  ],
+  "generator" : "rust\/tests\/fixtures\/coretext_shaping.swift",
+  "os" : "Version 27.2.1 (Build 26B131)"
+}

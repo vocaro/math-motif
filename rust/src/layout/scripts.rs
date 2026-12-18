@@ -1,0 +1,410 @@
+//! Scripts and limits (MathML Core 3.4): `msub`, `msup`, `msubsup`, `mmultiscripts`, `munder`,
+//! `mover` and `munderover`, with OpenType MATH constants and corner kerning. Ported from the
+//! Swift engine's `Elements.swift`; a base that is a row does not break across lines yet.
+
+use super::fraction::{arity, schema_x};
+use super::lines::{BreakableRow, FragmentKind, RowChild, UnderOverParts, words_row};
+use super::token::operator_flags;
+use super::{Context, Embellishment, Engine, MathBox, Stretch};
+use crate::display::Item;
+use crate::error::Error;
+use crate::font::MathKernCorner;
+use crate::geometry::Point;
+use crate::length::flag;
+use crate::mathml::Node;
+use crate::operator::{Flags, Form};
+
+/// A subscript and a superscript, either of which may be `none`.
+type Pair = (Option<MathBox>, Option<MathBox>);
+
+impl Engine<'_> {
+    pub(crate) fn scripts(&mut self, node: &Node, context: &Context, embellishment: Embellishment, depth: usize) -> Result<MathBox, Error> {
+        match node.name.as_str() {
+            "msub" | "msup" => arity(node, 2)?,
+            "msubsup" => arity(node, 3)?,
+            _ if node.children.is_empty() => return Err(Error::InvalidMarkup(node.name.clone())),
+            _ => {}
+        }
+        let base = self.layout(&node.children[0], context, embellishment, depth + 1)?;
+        let (post, pre) = if node.name == "mmultiscripts" {
+            self.multiscript_pairs(node, context, depth)?
+        } else {
+            let sub = if node.name == "msup" { None } else { self.script(&node.children[1], context, true, depth)? };
+            let sup = match node.name.as_str() {
+                "msub" => None,
+                "msup" => self.script(&node.children[1], context, false, depth)?,
+                _ => self.script(&node.children[2], context, false, depth)?,
+            };
+            (vec![(sub, sup)], Vec::new())
+        };
+        Ok(self.attach_scripts(base, &post, &pre, context))
+    }
+
+    /// A script one level smaller, cramped below the base; `none` is no script. An operator
+    /// that is a script is postfix (MathML Core 3.2.4.1).
+    fn script(&mut self, child: &Node, context: &Context, lower: bool, depth: usize) -> Result<Option<MathBox>, Error> {
+        if child.name == "none" {
+            self.count_nodes(1)?;
+            return Ok(None);
+        }
+        let inner = self.script_context(context, 1, if lower { Some(true) } else { None });
+        Ok(Some(self.layout(child, &inner, Embellishment::form(Form::Postfix), depth + 1)?))
+    }
+
+    fn multiscript_pairs(&mut self, node: &Node, context: &Context, depth: usize) -> Result<(Vec<Pair>, Vec<Pair>), Error> {
+        let (mut post, mut pre) = (Vec::new(), Vec::new());
+        let mut is_pre = false;
+        let mut pending: Vec<&Node> = Vec::new();
+        for child in &node.children[1..] {
+            if child.name == "mprescripts" {
+                // The marker and any incomplete pair it discards are visited, though none gets a box.
+                self.count_nodes(1 + pending.len())?;
+                is_pre = true;
+                pending.clear();
+                continue;
+            }
+            pending.push(child);
+            if pending.len() == 2 {
+                let pair = (self.script(pending[0], context, true, depth)?, self.script(pending[1], context, false, depth)?);
+                if is_pre { pre.push(pair) } else { post.push(pair) }
+                pending.clear();
+            }
+        }
+        if !pending.is_empty() {
+            return Err(Error::InvalidMarkup(node.name.clone()));
+        }
+        Ok((post, pre))
+    }
+
+    /// Places sub- and superscript pairs after (and before) a base. Shifts follow MathML Core
+    /// 3.4.3, TeX's rule 18 in OpenType terms. A base's width includes its italic correction,
+    /// so subscripts tuck under by that much and superscripts do not. Single glyphs also use
+    /// the font's corner kerning.
+    pub(crate) fn attach_scripts(&mut self, base: MathBox, post: &[Pair], pre: &[Pair], context: &Context) -> MathBox {
+        let pairs: Vec<&Pair> = post.iter().chain(pre).collect();
+        let value = |engine: &Self, f: fn(&crate::font::MathConstants) -> f64| engine.constant(f, context);
+        let mut sub_shift = 0.0f64;
+        let mut super_shift = 0.0f64;
+        let subscripts: Vec<&MathBox> = pairs.iter().filter_map(|pair| pair.0.as_ref()).collect();
+        let superscripts: Vec<&MathBox> = pairs.iter().filter_map(|pair| pair.1.as_ref()).collect();
+        if !subscripts.is_empty() {
+            let top_max = value(self, |c| c.subscript_top_max);
+            sub_shift = value(self, |c| c.subscript_shift_down)
+                .max(base.descent + value(self, |c| c.subscript_baseline_drop_min))
+                .max(subscripts.iter().map(|sub| sub.ascent - top_max).fold(f64::MIN, f64::max));
+        }
+        if !superscripts.is_empty() {
+            let bottom_min = value(self, |c| c.superscript_bottom_min);
+            let up = if context.cramped { value(self, |c| c.superscript_shift_up_cramped) } else { value(self, |c| c.superscript_shift_up) };
+            super_shift = up
+                .max(base.ascent - value(self, |c| c.superscript_baseline_drop_max))
+                .max(superscripts.iter().map(|sup| sup.descent + bottom_min).fold(f64::MIN, f64::max));
+        }
+        let minimum_gap = value(self, |c| c.sub_superscript_gap_min);
+        let bottom_max = value(self, |c| c.superscript_bottom_max_with_subscript);
+        for pair in &pairs {
+            let (Some(sub), Some(sup)) = pair else { continue };
+            let gap = (super_shift - sup.descent) - (sub.ascent - sub_shift);
+            if gap >= minimum_gap {
+                continue;
+            }
+            sub_shift += minimum_gap - gap;
+            let lift = bottom_max - (super_shift - sup.descent);
+            if lift > 0.0 {
+                super_shift += lift;
+                sub_shift -= lift;
+            }
+        }
+        let space = value(self, |c| c.space_after_script);
+        // What is drawn, in order: the pre-scripts, the base, then the post-scripts.
+        let mut placements: Vec<(&MathBox, Point)> = Vec::new();
+        let (mut ascent, mut descent) = (base.ascent, base.descent);
+        let shifts = (sub_shift, super_shift);
+        let width_of = |part: Option<&MathBox>| part.map_or(0.0, |part| part.width);
+        let mut x = 0.0f64;
+        for (index, (sub, sup)) in pre.iter().enumerate() {
+            let (sub, sup) = (sub.as_ref(), sup.as_ref());
+            let adjacent = index == pre.len() - 1;
+            let before = !context.right_to_left;
+            let sub_kern = if adjacent { sub.map_or(0.0, |sub| self.script_kern(&base, sub, -sub_shift, false, before)) } else { 0.0 };
+            let sup_kern = if adjacent { sup.map_or(0.0, |sup| self.script_kern(&base, sup, super_shift, true, before)) } else { 0.0 };
+            let width = 0f64.max(width_of(sub) + sub_kern).max(width_of(sup) + sup_kern);
+            place_pair(&mut placements, (&mut ascent, &mut descent), shifts, (sub, sup), (x + width - width_of(sub) - sub_kern, x + width - width_of(sup) - sup_kern));
+            x += width + space;
+        }
+        placements.push((&base, Point::new(x, 0.0)));
+        x += base.width;
+        for (index, (sub, sup)) in post.iter().enumerate() {
+            let (sub, sup) = (sub.as_ref(), sup.as_ref());
+            let before = context.right_to_left;
+            let sub_kern = if index == 0 { sub.map_or(0.0, |sub| self.script_kern(&base, sub, -sub_shift, false, before)) } else { 0.0 };
+            let sup_kern = if index == 0 { sup.map_or(0.0, |sup| self.script_kern(&base, sup, super_shift, true, before)) } else { 0.0 };
+            // Italic correction is the glyph's physical right overhang, so it is no left
+            // overhang when a right-to-left row puts the postscripts on the left.
+            let sub_x = x - if index == 0 && !context.right_to_left { base.italic_correction } else { 0.0 } + sub_kern;
+            let sup_x = x + sup_kern;
+            place_pair(&mut placements, (&mut ascent, &mut descent), shifts, (sub, sup), (sub_x, sup_x));
+            x = x.max(sub_x + width_of(sub)).max(sup_x + width_of(sup)) + space;
+        }
+        let mut result = MathBox::new(x, ascent, descent);
+        for &(part, point) in &placements {
+            result.add(part, Point::new(schema_x(point.x, part.width, x, context), point.y));
+        }
+        // A base that is a row may break across lines, as in a long bracketed sum squared. Its
+        // scripts are then kept apart too, each raised or lowered as here and held to its
+        // neighbor, so the exponent stays on the closing bracket wherever that lands.
+        if base.row.is_some() && base.op.is_none() {
+            let parts = placements
+                .iter()
+                .enumerate()
+                .map(|(index, &(part, point))| {
+                    let mut part = part.clone().shifted(point.y);
+                    part.op = None;
+                    RowChild { attached: index > 0, ..RowChild::new(part, point.x) }
+                })
+                .collect();
+            result.row = Some(std::sync::Arc::new(BreakableRow::new(parts, result.items.len(), result.width, context)));
+        }
+        result.op = base.op.clone();
+        result
+    }
+
+    /// The glyph a box is, when it is one unreflected glyph of the math font at the origin.
+    fn single_glyph(&self, part: &MathBox) -> Option<(u16, f64, crate::geometry::Rect)> {
+        let [Item::Glyphs(run)] = part.items.as_slice() else { return None };
+        if run.glyphs.len() != 1 || run.reflection_width.is_some() || run.positions.first() != Some(&Point::new(0.0, 0.0)) {
+            return None;
+        }
+        if run.ink.width == 0.0 && run.ink.height == 0.0 {
+            return None;
+        }
+        if !std::sync::Arc::ptr_eq(&self.faces[run.font], &self.primary) {
+            return None;
+        }
+        Some((run.glyphs[0], run.size, run.ink))
+    }
+
+    /// The MATH table's corner kerning between a base glyph and a script glyph: the opposite
+    /// corners, sampled at the script's touching ink edge and at the base's ink edge.
+    fn script_kern(&self, base: &MathBox, script: &MathBox, shift: f64, upper: bool, before: bool) -> f64 {
+        let Some(table) = self.table.as_ref() else { return 0.0 };
+        let (Some((base_glyph, base_size, base_ink)), Some((script_glyph, script_size, script_ink))) = (self.single_glyph(base), self.single_glyph(script)) else {
+            return 0.0;
+        };
+        if base_size <= 0.0 || script_size <= 0.0 {
+            return 0.0;
+        }
+        use MathKernCorner::*;
+        let base_corner = match (upper, before) {
+            (true, true) => TopLeft,
+            (true, false) => TopRight,
+            (false, true) => BottomLeft,
+            (false, false) => BottomRight,
+        };
+        let script_corner = match (upper, before) {
+            (true, true) => BottomRight,
+            (true, false) => BottomLeft,
+            (false, true) => TopRight,
+            (false, false) => TopLeft,
+        };
+        let script_edge = if upper { script_ink.y } else { script_ink.max_y() };
+        let base_edge = if upper { base_ink.max_y() } else { base_ink.y };
+        let units = self.units_per_em;
+        let sum = |height: f64| {
+            self.points(table.kern(base_glyph, base_corner, height * units / base_size, Some(base_size)), base_size)
+                + self.points(table.kern(script_glyph, script_corner, (height - shift) * units / script_size, Some(script_size)), script_size)
+        };
+        sum(shift + script_edge).min(sum(base_edge))
+    }
+
+    /// `munder`, `mover` and `munderover`: limits on large operators in display style (scripts
+    /// in text style when `movablelimits`), accents, and stretchy arrows and braces sized to the
+    /// widest child (MathML Core 3.4.4).
+    pub(crate) fn under_over(&mut self, node: &Node, context: &Context, embellishment: Embellishment, depth: usize) -> Result<MathBox, Error> {
+        arity(node, if node.name == "munderover" { 3 } else { 2 })?;
+        let children = &node.children;
+        let base_node = &children[0];
+        let under_node = if node.name == "mover" { None } else { Some(&children[1]) };
+        let over_node = match node.name.as_str() {
+            "munder" => None,
+            "mover" => Some(&children[1]),
+            _ => Some(&children[2]),
+        };
+        let core_flags = self.rows.embellished_core(base_node).map_or(Flags::NONE, |core| operator_flags(core, embellishment.form));
+        let is_accent = |script: Option<&Node>, attribute: &str| {
+            let Some(script) = script else { return false };
+            flag(node.attributes.get(attribute).map(String::as_str))
+                .unwrap_or_else(|| self.rows.embellished_core(script).is_some_and(|core| operator_flags(core, Some(Form::Postfix)).contains(Flags::ACCENT)))
+        };
+        let accent = is_accent(over_node, "accent");
+        let accent_under = is_accent(under_node, "accentunder");
+        if core_flags.contains(Flags::MOVABLELIMITS) && !context.display {
+            let base = self.layout(base_node, context, embellishment, depth + 1)?;
+            let postfix = Embellishment::form(Form::Postfix);
+            let sub = match under_node {
+                Some(under) => Some(self.layout(under, &self.script_context(context, 1, Some(true)), postfix, depth + 1)?),
+                None => None,
+            };
+            let sup = match over_node {
+                Some(over) => Some(self.layout(over, &self.script_context(context, 1, None), postfix, depth + 1)?),
+                None => None,
+            };
+            return Ok(self.attach_scripts(base, &[(sub, sup)], &[], context));
+        }
+        let mut base_context = context.clone();
+        if accent {
+            base_context.cramped = true;
+        }
+        let over_context = self.script_context(context, if accent { 0 } else { 1 }, None);
+        let under_context = self.script_context(context, if accent_under { 0 } else { 1 }, Some(true));
+        let nodes = [Some(base_node), under_node, over_node];
+        let contexts = [base_context, under_context, over_context];
+        // The base has the form its place gives it, and the scripts are postfix.
+        let forms = [embellishment.form, Some(Form::Postfix), Some(Form::Postfix)];
+        let stretchy: [bool; 3] = std::array::from_fn(|index| nodes[index].is_some_and(|node| self.is_stretchy(node, forms[index], true)));
+        let mut boxes: [Option<MathBox>; 3] = [None, None, None];
+        for index in 0..3 {
+            if stretchy[index] {
+                continue;
+            }
+            if let Some(child) = nodes[index] {
+                let place = if index == 0 { embellishment } else { Embellishment::form(Form::Postfix) };
+                boxes[index] = Some(self.layout(child, &contexts[index], place, depth + 1)?);
+            }
+        }
+        let widest = boxes.iter().flatten().map(|part| part.width).reduce(f64::max);
+        for index in 0..3 {
+            if !stretchy[index] {
+                continue;
+            }
+            let Some(child) = nodes[index] else { continue };
+            let mut stretch = Embellishment { form: forms[index], stretch: None };
+            stretch.stretch = match widest {
+                Some(width) => Some(Stretch::Horizontal { width }),
+                None if index == 0 => embellishment.stretch,
+                None => None,
+            };
+            if index == 0 {
+                if let Some(Stretch::Horizontal { width: inherited }) = embellishment.stretch {
+                    stretch.stretch = Some(Stretch::Horizontal { width: widest.unwrap_or(0.0).max(inherited) });
+                }
+            }
+            boxes[index] = Some(self.layout(child, &contexts[index], stretch, depth + 1)?);
+        }
+        if base_node.name == "mtext" {
+            if let Some(base) = boxes[0].as_mut().filter(|base| base.row.is_none()) {
+                if let Some(words) = base.words.clone() {
+                    base.row = words_row(base, &words, &contexts[0]).map(std::sync::Arc::new);
+                }
+            }
+        }
+        let mut result = self.assemble_under_over(boxes.clone(), context, core_flags, stretchy, accent, accent_under);
+        // A row base may break across rows: each part carries the annotations, those that stretch
+        // stretched to that part.
+        if let Some(base) = boxes[0].clone() {
+            let parts = UnderOverParts {
+                nodes: nodes.map(|node| node.cloned()),
+                contexts,
+                boxes,
+                stretchy,
+                context: context.clone(),
+                core_flags,
+                accent,
+                accent_under,
+            };
+            let leading = (result.width - base.width) / 2.0;
+            self.retain_fragments(&mut result, &base, leading, context, FragmentKind::UnderOver(Box::new(parts)));
+        }
+        Ok(result)
+    }
+
+    pub(crate) fn assemble_under_over(&mut self, boxes: [Option<MathBox>; 3], context: &Context, core_flags: Flags, stretchy: [bool; 3], accent: bool, accent_under: bool) -> MathBox {
+        let [base, under, over] = boxes;
+        let base = base.unwrap_or_default();
+        let value = |engine: &Self, f: fn(&crate::font::MathConstants) -> f64| engine.constant(f, context);
+        let limits = core_flags.contains(Flags::LARGEOP);
+        let stretch_stack = !limits && stretchy[0];
+        let rule = value(self, |c| c.fraction_rule_thickness);
+        let (mut ascent, mut descent) = (base.ascent, base.descent);
+        let (mut over_y, mut under_y) = (0.0f64, 0.0f64);
+        if let Some(over) = &over {
+            over_y = if limits {
+                base.ascent + value(self, |c| c.upper_limit_baseline_rise_min).max(value(self, |c| c.upper_limit_gap_min) + over.descent)
+            } else if stretch_stack {
+                value(self, |c| c.stretch_stack_top_shift_up).max(base.ascent + value(self, |c| c.stretch_stack_gap_above_min) + over.descent)
+            } else if accent {
+                0f64.max(base.ascent - value(self, |c| c.accent_base_height)).max(base.ascent + rule + over.descent)
+            } else {
+                let gap = if stretchy[2] { value(self, |c| c.stretch_stack_gap_below_min) } else { value(self, |c| c.overbar_vertical_gap) };
+                base.ascent + gap + over.descent
+            };
+            let extra = if accent || limits || stretch_stack { 0.0 } else { value(self, |c| c.overbar_extra_ascender) };
+            ascent = ascent.max(over_y + over.ascent + extra);
+            descent = descent.max(over.descent - over_y);
+        }
+        if let Some(under) = &under {
+            under_y = if limits {
+                -(base.descent + value(self, |c| c.lower_limit_baseline_drop_min).max(value(self, |c| c.lower_limit_gap_min) + under.ascent))
+            } else if stretch_stack {
+                -value(self, |c| c.stretch_stack_bottom_shift_down).max(base.descent + value(self, |c| c.stretch_stack_gap_below_min) + under.ascent)
+            } else if accent_under {
+                0f64.min(-(base.descent + rule / 2.0 + under.ascent))
+            } else {
+                let gap = if stretchy[1] { value(self, |c| c.stretch_stack_gap_above_min) } else { value(self, |c| c.underbar_vertical_gap) };
+                -(base.descent + gap + under.ascent)
+            };
+            let extra = if accent_under || limits || stretch_stack { 0.0 } else { value(self, |c| c.underbar_extra_descender) };
+            descent = descent.max(under.descent - under_y + extra);
+            ascent = ascent.max(under.ascent + under_y);
+        }
+        // Center everything; limits of a slanted integral lean with it, and an accent sits on
+        // the base glyph's accent attachment point.
+        let width = [Some(&base), under.as_ref(), over.as_ref()].into_iter().flatten().map(|part| part.width).fold(0.0, f64::max);
+        let italic = if limits { base.italic_correction } else { 0.0 };
+        let base_x = (width - base.width) / 2.0;
+        let mut over_x = over.as_ref().map_or(0.0, |over| (width - over.width) / 2.0 + italic / 2.0);
+        let under_x = under.as_ref().map_or(0.0, |under| (width - under.width) / 2.0 - italic / 2.0);
+        if accent {
+            if let Some(over) = &over {
+                over_x = base_x + base.top_accent_attachment.unwrap_or(base.width / 2.0) - over.top_accent_attachment.unwrap_or(over.width / 2.0);
+            }
+        }
+        let min_x = base_x.min(if over.is_none() { base_x } else { over_x }).min(if under.is_none() { base_x } else { under_x });
+        let mut result = MathBox::default();
+        result.add(&base, Point::new(base_x - min_x, 0.0));
+        if let Some(under) = &under {
+            result.add(under, Point::new(under_x - min_x, under_y));
+        }
+        if let Some(over) = &over {
+            result.add(over, Point::new(over_x - min_x, over_y));
+        }
+        result.width = (base_x + base.width)
+            .max(over.as_ref().map_or(0.0, |over| over_x + over.width))
+            .max(under.as_ref().map_or(0.0, |under| under_x + under.width))
+            - min_x;
+        result.ascent = ascent;
+        result.descent = descent;
+        result.op = base.op.clone();
+        if under.is_none() && !limits {
+            result.italic_correction = base.italic_correction;
+        }
+        result.top_accent_attachment = base.top_accent_attachment.map(|attachment| base_x - min_x + attachment);
+        result
+    }
+}
+
+/// Places a subscript and a superscript at their shifts, growing the extents to cover them.
+fn place_pair<'a>(placements: &mut Vec<(&'a MathBox, Point)>, extents: (&mut f64, &mut f64), shifts: (f64, f64), pair: (Option<&'a MathBox>, Option<&'a MathBox>), x: (f64, f64)) {
+    let (ascent, descent) = extents;
+    let (sub_shift, super_shift) = shifts;
+    if let Some(sub) = pair.0 {
+        placements.push((sub, Point::new(x.0, -sub_shift)));
+        *descent = descent.max(sub_shift + sub.descent);
+        *ascent = ascent.max(sub.ascent - sub_shift);
+    }
+    if let Some(sup) = pair.1 {
+        placements.push((sup, Point::new(x.1, super_shift)));
+        *ascent = ascent.max(super_shift + sup.ascent);
+        *descent = descent.max(sup.descent - super_shift);
+    }
+}

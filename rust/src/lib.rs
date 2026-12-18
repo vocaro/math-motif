@@ -1,0 +1,16 @@
+//! MathML Motif core.
+
+pub mod display;
+pub mod error;
+pub mod font;
+pub mod geometry;
+pub mod layout;
+pub mod length;
+pub mod limits;
+pub mod mathml;
+pub mod operator;
+pub mod speech;
+pub mod text;
+pub mod variant;
+
+pub use error::Error;

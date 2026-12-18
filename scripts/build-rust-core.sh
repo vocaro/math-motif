@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# Builds the Rust core that the Swift package links: rust/apple/CMathMLMotif.xcframework, for this Mac,
+# the iOS simulator and iOS devices, or for the platforms named alone: macos, ios-simulator, ios. Git
+# does not have the result. A core that is already built from the same sources is kept.
+#
+#   PLATFORM... -- COMMAND...   runs a command once the core is built
+#   --check   builds nothing, and fails if there is no core or the sources have changed since
+#   --test    runs the core's own tests with the same Rust
+#   --setup   installs that Rust and its Apple targets if they are missing, and fetches the crates;
+#             nothing else here downloads when CARGO_NET_OFFLINE=true is set
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+output="$root/rust/apple/CMathMLMotif.xcframework"
+# What the core was built from, and for which platforms.
+record="$root/rust/apple/built-from"
+work="$root/rust/target/apple"
+toolchain=1.95.0
+# Only --setup installs a missing one: rustup otherwise would, at any use.
+export RUSTUP_AUTO_INSTALL=0
+
+sources() {
+    (cd "$root" && find rust/src rust/capi rust/Cargo.toml rust/Cargo.lock scripts/build-rust-core.sh -type f \
+        ! -name '*.md' ! -name .DS_Store -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -d' ' -f1)
+}
+is_built_for() {
+    [[ -d $output && -f $record && $(sed -n 1p "$record") == "$(sources)" ]] || return 1
+    local platform
+    for platform in "$@"; do [[ " $(sed -n 2p "$record") " == *" $platform "* ]] || return 1; done
+}
+
+mode=build
+case ${1:-} in --check | --test | --setup) mode=${1#--}; shift ;; esac
+wanted=()
+while [[ $# -gt 0 && $1 != -- ]]; do
+    case $1 in macos | ios-simulator | ios) wanted+=("$1") ;; *) echo "unknown platform: $1" >&2; exit 2 ;; esac
+    shift
+done
+[[ ${1:-} == -- ]] && shift
+[[ ${#wanted[@]} -gt 0 ]] || wanted=(macos ios-simulator ios)
+
+if [[ $mode == check ]]; then
+    is_built_for && exit 0
+    echo "MathMLMotif: the Rust core is $([[ -d $output ]] && echo "older than its sources" || echo "not built"); run scripts/build-rust-core.sh" >&2
+    exit 1
+fi
+# The build lanes of one checkout share its core: the first builds it, and the others wait.
+if [[ $mode == build && -z ${MATHML_CORE_LOCKED:-} ]]; then
+    mkdir -p "$work"
+    MATHML_CORE_LOCKED=1 /usr/bin/lockf -k "$work/lock" "$0" "${wanted[@]}"
+    [[ $# -eq 0 ]] || exec "$@"
+    exit 0
+fi
+if [[ $mode == build ]] && is_built_for "${wanted[@]}"; then
+    echo "The Rust core is up to date."
+    exit 0
+fi
+
+if [[ $mode == setup ]]; then
+    rustup which --toolchain "$toolchain" cargo > /dev/null 2>&1 || rustup toolchain install "$toolchain" --profile minimal
+    installed=$(rustup target list --toolchain "$toolchain" --installed)
+    for target in aarch64-apple-ios aarch64-apple-ios-sim; do
+        grep -qx "$target" <<< "$installed" || rustup target add --toolchain "$toolchain" "$target"
+    done
+fi
+# By path: another Rust may come first in PATH.
+cargo=$(rustup which --toolchain "$toolchain" cargo)
+RUSTC=$(rustup which --toolchain "$toolchain" rustc)
+RUSTDOC=$(dirname "$RUSTC")/rustdoc
+export RUSTC RUSTDOC
+case $mode in
+    setup) exec "$cargo" fetch --manifest-path "$root/rust/Cargo.toml" --locked ;;
+    test) exec "$cargo" test --manifest-path "$root/rust/Cargo.toml" --locked ;;
+esac
+installed=$(ls "$("$RUSTC" --print sysroot)/lib/rustlib")
+# The Mac's is left to the link below: in the environment it would also apply to Cargo's own build
+# tools, which then do not load.
+export IPHONEOS_DEPLOYMENT_TARGET=27.0
+
+# A platform built before is built again, so that asking for one never takes away another.
+[[ -f $record ]] && read -ra before <<< "$(sed -n 2p "$record")" && wanted+=(${before[@]+"${before[@]}"})
+built_from=$(sources)
+rm -rf "$work/staging"
+# In a folder of their own: Xcode puts the headers of every such library in an app into one folder, and
+# two files named module.modulemap there end the build.
+headers="$work/staging/headers/CMathMLMotif"
+mkdir -p "$headers" "$(dirname "$output")"
+cp "$root/rust/capi/include/mathml_motif.h" "$headers/"
+printf 'module CMathMLMotif {\n    header "mathml_motif.h"\n    export *\n}\n' > "$headers/module.modulemap"
+echo '_mml_*' > "$work/staging/exported"
+
+libraries=() platforms=()
+for pair in aarch64-apple-darwin:macos aarch64-apple-ios-sim:ios-simulator aarch64-apple-ios:ios; do
+    target=${pair%%:*} platform=${pair##*:}
+    [[ " ${wanted[*]} " == *" $platform "* ]] || continue
+    if ! grep -qx "$target" <<< "$installed"; then
+        echo "Rust's target $target is not installed; run scripts/build-rust-core.sh --setup" >&2
+        exit 1
+    fi
+    # CoreText finds the fonts, so the core's own search of the system's is left out.
+    "$cargo" rustc --manifest-path "$root/rust/Cargo.toml" --package mathml-motif-c --lib --crate-type staticlib \
+        --release --locked --no-default-features --target "$target" --target-dir "$work/target"
+    mkdir -p "$work/staging/$target"
+    # One object with only the interface visible, so that an app may link another Rust library too.
+    sdk=macosx; [[ $platform == ios ]] && sdk=iphoneos; [[ $platform == ios-simulator ]] && sdk=iphonesimulator
+    xcrun --sdk "$sdk" ld -r -arch arm64 -platform_version "$platform" 27.0 "$(xcrun --sdk "$sdk" --show-sdk-version)" \
+        -exported_symbols_list "$work/staging/exported" -force_load "$work/target/$target/release/libmathml_motif_c.a" \
+        -o "$work/staging/$target/mathml_motif_c.o"
+    xcrun libtool -static -o "$work/staging/$target/libmathml_motif.a" "$work/staging/$target/mathml_motif_c.o"
+    libraries+=(-library "$work/staging/$target/libmathml_motif.a" -headers "$work/staging/headers")
+    platforms+=("$platform")
+done
+xcodebuild -create-xcframework "${libraries[@]}" -output "$work/staging/CMathMLMotif.xcframework"
+rm -rf "$output" "$record"
+mv "$work/staging/CMathMLMotif.xcframework" "$output"
+printf '%s\n%s\n' "$built_from" "${platforms[*]}" > "$record"
