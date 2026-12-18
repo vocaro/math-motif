@@ -1,12 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-280 -280 560 560"
      width="560" height="560" role="img" aria-labelledby="title">
   <title id="title">MathML Motif</title>
-  <style>
-    @media (prefers-color-scheme: dark) {
-      .vertical { fill: #E0EAFF; }
-      .horizontal { fill: #779BFF; }
-    }
-  </style>
   <defs>
     <path id="brace" d="
       M 0 -264
@@ -21,11 +15,11 @@
       C -118 -176 -102 -192 -68 -199
       C -31 -207 -7 -223 0 -264 Z"/>
   </defs>
-  <g class="vertical" fill="#041540">
+  <g fill="#041540">
     <use href="#brace"/>
     <use href="#brace" transform="rotate(180)"/>
   </g>
-  <g class="horizontal" fill="#0229EC">
+  <g fill="#0229EC">
     <use href="#brace" transform="rotate(90)"/>
     <use href="#brace" transform="rotate(270)"/>
   </g>

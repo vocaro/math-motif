@@ -1,5 +1,10 @@
 <p align="center">
-  <img src="doc/brand/mathml-motif.svg" width="144" height="144" alt="">
+  <a href="doc/brand/mathml-motif.svg#gh-light-mode-only">
+    <img src="doc/brand/mathml-motif.svg" width="144" height="144" alt="MathML Motif logo">
+  </a>
+  <a href="doc/brand/mathml-motif-dark.svg#gh-dark-mode-only">
+    <img src="doc/brand/mathml-motif-dark.svg" width="144" height="144" alt="MathML Motif logo">
+  </a>
 </p>
 
 <h1 align="center">MathML Motif</h1>
