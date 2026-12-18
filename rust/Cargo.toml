@@ -8,8 +8,8 @@ license = "MIT"
 publish = false
 
 [workspace]
-members = ["capi"]
-default-members = [".", "capi"]
+members = ["capi", "windows"]
+default-members = [".", "capi", "windows"]
 
 [dependencies]
 read-fonts = "0.47.0"
