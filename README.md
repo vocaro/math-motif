@@ -56,6 +56,10 @@ let layout = try MathLayout(formula, style: MathStyle(
 layout.draw(in: context, baselineOrigin: CGPoint(x: 0, y: layout.descent))
 ```
 
+The result, drawn at 17 points on a white background:
+
+<p align="center"><img src="doc/renderings/quick-start.png" width="120" height="80" alt="The fraction a over b squared"></p>
+
 See the [usage guide](doc/usage.md) and [complete drawing example](doc/examples/Drawing.swift)
 for layout bounds, parsing and spoken readings.
 
