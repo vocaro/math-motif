@@ -38,8 +38,10 @@ liberation_fonts=(
     "LiberationSans-Bold.ttf 788abee4c806d660e8aee46689dd8540cd4bb98da03dcc9d171ce3efd99a9173"
 )
 
+# Read from standard input: given a name with a backslash, as a Windows path, sha256sum escapes it and
+# puts a backslash before the hash too.
 sha256() {
-    if command -v sha256sum > /dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1
+    if command -v sha256sum > /dev/null; then sha256sum; else shasum -a 256; fi < "$1" | cut -d' ' -f1
 }
 
 mkdir -p "$directory"
