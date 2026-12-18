@@ -76,6 +76,10 @@ installed=$(ls "$("$RUSTC" --print sysroot)/lib/rustlib")
 # The Mac's is left to the link below: in the environment it would also apply to Cargo's own build
 # tools, which then do not load.
 export IPHONEOS_DEPLOYMENT_TARGET=27.0
+# Without it, `cc` builds the Mac's C and assembly (psm's, through stacker) for the SDK's version, which
+# the link warns is newer than 27.0. Only `cc` reads this, and it puts it after its own `--target`,
+# which it overrides: `-mmacosx-version-min` would not.
+export CFLAGS_aarch64_apple_darwin=--target=arm64-apple-macosx27.0
 
 # A platform built before is built again, so that asking for one never takes away another.
 [[ -f $record ]] && read -ra before <<< "$(sed -n 2p "$record")" && wanted+=(${before[@]+"${before[@]}"})
