@@ -28,10 +28,21 @@ fn bidi_font() -> FontStack {
     FontStack::new(Arc::new(Face::new(Arc::from(std::fs::read(path).unwrap()), 0, &[]).unwrap()))
 }
 
-/// A font with no MATH table, whose fences are drawn.
-fn arial() -> Option<FontStack> {
-    let data = common::read_system_font("Supplemental/Arial.ttf")?;
-    Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[])?)))
+/// A sans-serif font with no MATH table, whose fences are drawn, and the names it answers to: Arial
+/// where macOS has it, or else Liberation Sans, which `scripts/fetch-test-fonts.sh` fetches.
+struct Sans {
+    fonts: FontStack,
+    family: &'static str,
+    regular: &'static str,
+}
+
+fn sans() -> Option<Sans> {
+    let (data, family, regular) = match common::read_system_font("Supplemental/Arial.ttf") {
+        Some(data) => (data, "Arial", "ArialMT"),
+        None => (common::read_system_font("LiberationSans-Regular.ttf")?, "Liberation Sans", "LiberationSans"),
+    };
+    let fonts = FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[])?));
+    Some(Sans { fonts, family, regular })
 }
 
 fn lay_out(fonts: &FontStack, markup: &str) -> Result<Formula, Error> {
@@ -458,7 +469,7 @@ fn stretching_bounds_and_drawn_fences() {
     assert!(huge <= 100_000.0 + 1.0);
 
     // A font with no MATH table draws its fences, as tall as their content.
-    let Some(fonts) = arial() else { return };
+    let Some(Sans { fonts, .. }) = sans() else { return };
     let root = lay_out(&fonts, "<math><mo>(</mo><mspace width='10pt' height='30pt' depth='10pt'/><mo>]</mo><mo>&#x2191;</mo></math>").unwrap().root;
     fn paths(items: &[Item], count: &mut usize) {
         for item in items {
@@ -708,9 +719,10 @@ fn images_are_sized_bounded_and_named() {
             (bold && self.0.is_named(name)).then(|| self.0.clone())
         }
     }
-    let Some(arial) = arial() else { return };
-    let face = arial.primary().clone();
-    assert!(face.is_named("Arial") && face.is_named("ArialMT") && !face.is_named("arial"));
+    let Some(sans) = sans() else { return };
+    let face = sans.fonts.primary().clone();
+    let (family, lower) = (sans.family, sans.family.to_lowercase());
+    assert!(face.is_named(family) && face.is_named(sans.regular) && !face.is_named(&lower));
     let index = face.glyph('W').unwrap();
     let advance = face.advance(index).unwrap() * 20.0 / face.units_per_em();
     let fonts = fonts.clone().with_fallback(Arc::new(Installed(face)));
@@ -718,24 +730,35 @@ fn images_are_sized_bounded_and_named() {
         let markup = format!("<math><mi mathvariant='{variant}'><mglyph fontfamily='{name}' index='{index}' alt=''/></mi></math>");
         layout(&parse(markup.as_bytes()).unwrap(), &fonts, &Style::new(20.0)).unwrap().root.width
     };
-    assert!((width("bold", "Arial") - advance).abs() < 0.5, "{} {advance}", width("bold", "Arial"));
+    assert!((width("bold", family) - advance).abs() < 0.5, "{} {advance}", width("bold", family));
     let missing = width("bold", "Nowhere");
-    assert_eq!(width("normal", "Arial"), missing);
-    assert_eq!(width("script", "Arial"), missing);
+    assert_eq!(width("normal", family), missing);
+    assert_eq!(width("script", family), missing);
 }
 
 #[cfg(feature = "system-fonts")]
 #[test]
 fn system_fonts_are_found_by_their_exact_family_name() {
     use mathml_motif::font::SystemFonts;
-    if arial().is_none() {
-        return;
-    }
+    // A family each system has that is not a MATH font, and the PostScript names of its regular and
+    // bold faces: Arial on Apple systems, Roboto on Android, and Liberation Sans, from Debian's
+    // `fonts-liberation`, elsewhere. Android's Roboto is one variable font, so its bold face has
+    // its regular face's name, at another weight.
+    let (family, regular, bold) = if cfg!(any(target_os = "macos", target_os = "ios")) {
+        ("Arial", "ArialMT", "Arial-BoldMT")
+    } else if cfg!(target_os = "android") {
+        ("Roboto", "Roboto-Regular", "Roboto-Regular")
+    } else {
+        ("Liberation Sans", "LiberationSans", "LiberationSans-Bold")
+    };
     let fonts = SystemFonts::new();
-    let regular = fonts.face_named("Arial", false, false).unwrap();
-    let bold = fonts.face_named("Arial", true, false).unwrap();
-    assert_eq!((regular.postscript_name().as_deref(), bold.postscript_name().as_deref()), (Some("ArialMT"), Some("Arial-BoldMT")));
-    assert!(fonts.face_named("arial", false, false).is_none());
+    let regular_face = fonts.face_named(family, false, false).unwrap_or_else(|| panic!("{family} is not installed"));
+    let bold_face = fonts.face_named(family, true, false).unwrap();
+    assert_eq!((regular_face.postscript_name().as_deref(), bold_face.postscript_name().as_deref()), (Some(regular), Some(bold)));
+    // The bold face is bold: its letters are wider.
+    let advance = |face: &Face| face.advance(face.glyph('n').unwrap()).unwrap();
+    assert!(advance(&bold_face) > advance(&regular_face));
+    assert!(fonts.face_named(&family.to_lowercase(), false, false).is_none());
     assert!(fonts.face_named("No Such Font", false, false).is_none());
 }
 

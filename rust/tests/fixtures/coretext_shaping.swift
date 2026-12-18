@@ -1,7 +1,11 @@
 // Records how CoreText shapes text, as the oracle for the Rust shaping tests.
 //
 // Usage, from the checkout root under Queuekeeper:
-//   qk admit -- swift rust/tests/fixtures/coretext_shaping.swift > rust/tests/fixtures/coretext-shaping.json
+//   scripts/fetch-test-fonts.sh /tmp/fonts
+//   MATHML_FONT_DIRECTORY=/tmp/fonts qk admit -- swift rust/tests/fixtures/coretext_shaping.swift > rust/tests/fixtures/coretext-shaping.json
+//
+// A `system:` font is the file of that name in MATHML_FONT_DIRECTORY, which must hold the fonts that
+// scripts/fetch-test-fonts.sh fetches: the Noto fonts are not on macOS, and the STIX Two fonts there are the same.
 //
 // Each case is shaped as the Swift engine shapes a token: one CTLine of an attributed string
 // with the font, and with a base writing direction unless it is natural. A script level adds
@@ -44,15 +48,18 @@ let cases: [Case] = [
     Case(font: projectFonts + "MathMLBidiTest.ttf", text: "AB+(12)", direction: "natural"),
     Case(font: projectFonts + "MathMLBidiTest.ttf", text: "AB+(12)", direction: "rtl"),
     Case(font: projectFonts + "Ahem.ttf", text: "Xp É", direction: "natural"),
-    Case(font: "system:SFArabic.ttf", text: "سلام عليكم", direction: "natural"),
-    Case(font: "system:SFArabic.ttf", text: "س = ١٢٣ + ص", direction: "rtl"),
-    Case(font: "system:SFHebrew.ttf", text: "אבג abc 123", direction: "natural"),
-    Case(font: "system:SFHebrew.ttf", text: "abc אבג 123", direction: "ltr"),
-    Case(font: "system:SFHebrew.ttf", text: "abc אבג 123", direction: "rtl"),
+    Case(font: "system:NotoSansArabic-Regular.ttf", text: "سلام عليكم", direction: "natural"),
+    Case(font: "system:NotoSansArabic-Regular.ttf", text: "س = ١٢٣ + ص", direction: "rtl"),
+    Case(font: "system:NotoSansHebrew-Regular.ttf", text: "אבג abc 123", direction: "natural"),
+    Case(font: "system:NotoSansHebrew-Regular.ttf", text: "abc אבג 123", direction: "ltr"),
+    Case(font: "system:NotoSansHebrew-Regular.ttf", text: "abc אבג 123", direction: "rtl"),
 ]
 
 func url(_ font: String) -> URL {
     if let name = font.split(separator: ":", maxSplits: 1).dropFirst().first, font.hasPrefix("system:") {
+        if let directory = ProcessInfo.processInfo.environment["MATHML_FONT_DIRECTORY"] {
+            return URL(fileURLWithPath: directory).appendingPathComponent(String(name.split(separator: "/").last!))
+        }
         return URL(fileURLWithPath: "/System/Library/Fonts/" + name)
     }
     return URL(fileURLWithPath: font)

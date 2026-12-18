@@ -1351,22 +1351,23 @@
     },
     {
       "direction" : "natural",
-      "font" : "system:SFArabic.ttf",
-      "postScriptName" : ".SFArabic-Ultralight",
+      "font" : "system:NotoSansArabic-Regular.ttf",
+      "postScriptName" : "NotoSansArabic-Regular",
       "runs" : [
         {
-          "font" : ".SFArabic-Ultralight",
+          "font" : "NotoSansArabic-Regular",
           "glyphs" : [
-            637,
-            514,
-            1253,
-            44,
-            610,
-            423,
-            1157,
-            635,
-            966,
-            350
+            77,
+            60,
+            318,
+            18,
+            70,
+            49,
+            3,
+            74,
+            11,
+            71,
+            37
           ],
           "indices" : [
             9,
@@ -1377,6 +1378,7 @@
             5,
             4,
             3,
+            2,
             1,
             0
           ],
@@ -1386,39 +1388,43 @@
               0
             ],
             [
-              1244,
+              562,
               0
             ],
             [
-              2219,
+              1109,
+              -5
+            ],
+            [
+              1070,
               0
             ],
             [
-              2183,
+              1443,
               0
             ],
             [
-              2728,
+              1743,
               0
             ],
             [
-              3273,
+              2246,
               0
             ],
             [
-              4209,
+              2506,
               0
             ],
             [
-              4675,
+              2990,
               0
             ],
             [
-              5582,
+              3369,
               0
             ],
             [
-              6662,
+              3589,
               0
             ]
           ],
@@ -1427,28 +1433,27 @@
             10
           ],
           "rightToLeft" : true,
-          "width" : 7967
+          "width" : 4373
         }
       ],
       "scriptLevel" : 0,
       "text" : "سلام عليكم",
-      "unitsPerEm" : 2048,
+      "unitsPerEm" : 1000,
       "variation" : {
-        "opsz" : 80,
-        "wght" : 1
+
       },
-      "width" : 7967
+      "width" : 4373
     },
     {
       "direction" : "rtl",
-      "font" : "system:SFArabic.ttf",
-      "postScriptName" : ".SFArabic-Ultralight",
+      "font" : "system:NotoSansArabic-Regular.ttf",
+      "postScriptName" : "NotoSansArabic-Regular",
       "runs" : [
         {
-          "font" : ".SFArabic-Ultralight",
+          "font" : "NotoSansArabic-Regular",
           "glyphs" : [
-            372,
-            1157
+            38,
+            3
           ],
           "indices" : [
             10,
@@ -1460,7 +1465,7 @@
               0
             ],
             [
-              2118,
+              1306,
               0
             ]
           ],
@@ -1469,19 +1474,19 @@
             2
           ],
           "rightToLeft" : true,
-          "width" : 2584
+          "width" : 1566
         },
         {
-          "font" : "Helvetica-Light",
+          "font" : "Helvetica",
           "glyphs" : [
-            12
+            14
           ],
           "indices" : [
             8
           ],
           "positions" : [
             [
-              2584,
+              1566,
               0
             ]
           ],
@@ -1490,19 +1495,19 @@
             1
           ],
           "rightToLeft" : true,
-          "width" : 1351.6800000000001
+          "width" : 583.984375
         },
         {
-          "font" : ".SFArabic-Ultralight",
+          "font" : "NotoSansArabic-Regular",
           "glyphs" : [
-            1157
+            3
           ],
           "indices" : [
             7
           ],
           "positions" : [
             [
-              3935.6800000000003,
+              2149.984375,
               0
             ]
           ],
@@ -1511,14 +1516,14 @@
             1
           ],
           "rightToLeft" : true,
-          "width" : 466
+          "width" : 260
         },
         {
-          "font" : ".SFArabic-Ultralight",
+          "font" : "NotoSansArabic-Regular",
           "glyphs" : [
-            1049,
-            1050,
-            1051
+            129,
+            130,
+            131
           ],
           "indices" : [
             4,
@@ -1527,15 +1532,15 @@
           ],
           "positions" : [
             [
-              4401.6800000000003,
+              2409.984375,
               0
             ],
             [
-              4906.6800000000003,
+              2981.984375,
               0
             ],
             [
-              5878.6800000000003,
+              3553.984375,
               0
             ]
           ],
@@ -1544,19 +1549,19 @@
             3
           ],
           "rightToLeft" : false,
-          "width" : 2649
+          "width" : 1716
         },
         {
-          "font" : ".SFArabic-Ultralight",
+          "font" : "NotoSansArabic-Regular",
           "glyphs" : [
-            1157
+            3
           ],
           "indices" : [
             3
           ],
           "positions" : [
             [
-              7050.6800000000003,
+              4125.984375,
               0
             ]
           ],
@@ -1565,19 +1570,19 @@
             1
           ],
           "rightToLeft" : true,
-          "width" : 466
+          "width" : 260
         },
         {
-          "font" : "Helvetica-Light",
+          "font" : "Helvetica",
           "glyphs" : [
-            30
+            32
           ],
           "indices" : [
             2
           ],
           "positions" : [
             [
-              7516.6800000000003,
+              4385.984375,
               0
             ]
           ],
@@ -1586,13 +1591,13 @@
             1
           ],
           "rightToLeft" : true,
-          "width" : 1351.6800000000001
+          "width" : 583.984375
         },
         {
-          "font" : ".SFArabic-Ultralight",
+          "font" : "NotoSansArabic-Regular",
           "glyphs" : [
-            1157,
-            346
+            3,
+            34
           ],
           "indices" : [
             1,
@@ -1600,11 +1605,11 @@
           ],
           "positions" : [
             [
-              8868.3600000000006,
+              4969.96875,
               0
             ],
             [
-              9334.3600000000006,
+              5229.96875,
               0
             ]
           ],
@@ -1613,29 +1618,28 @@
             2
           ],
           "rightToLeft" : true,
-          "width" : 2466
+          "width" : 1469
         }
       ],
       "scriptLevel" : 0,
       "text" : "س = ١٢٣ + ص",
-      "unitsPerEm" : 2048,
+      "unitsPerEm" : 1000,
       "variation" : {
-        "opsz" : 80,
-        "wght" : 1
+
       },
-      "width" : 11334.360000000001
+      "width" : 6438.96875
     },
     {
       "direction" : "natural",
-      "font" : "system:SFHebrew.ttf",
-      "postScriptName" : ".SFHebrew-Ultralight",
+      "font" : "system:NotoSansHebrew-Regular.ttf",
+      "postScriptName" : "NotoSansHebrew-Regular",
       "runs" : [
         {
-          "font" : "Helvetica-Light",
+          "font" : "Helvetica",
           "glyphs" : [
-            66,
-            67,
-            68
+            68,
+            69,
+            70
           ],
           "indices" : [
             4,
@@ -1648,11 +1652,11 @@
               0
             ],
             [
-              1138.6880000000001,
+              556.15234375,
               0
             ],
             [
-              2390.0160000000001,
+              1112.3046875,
               0
             ]
           ],
@@ -1661,19 +1665,19 @@
             3
           ],
           "rightToLeft" : false,
-          "width" : 3528.7040000000002
+          "width" : 1612.3046875
         },
         {
-          "font" : ".SFHebrew-Ultralight",
+          "font" : "NotoSansHebrew-Regular",
           "glyphs" : [
-            80
+            106
           ],
           "indices" : [
             7
           ],
           "positions" : [
             [
-              3528.7040000000002,
+              1612.3046875,
               0
             ]
           ],
@@ -1682,14 +1686,14 @@
             1
           ],
           "rightToLeft" : false,
-          "width" : 416.300048828125
+          "width" : 270
         },
         {
-          "font" : "Helvetica-Light",
+          "font" : "Helvetica",
           "glyphs" : [
-            18,
-            19,
-            20
+            20,
+            21,
+            22
           ],
           "indices" : [
             8,
@@ -1698,15 +1702,15 @@
           ],
           "positions" : [
             [
-              3945.0040488281252,
+              1882.3046875,
               0
             ],
             [
-              5083.6920488281248,
+              2438.45703125,
               0
             ],
             [
-              6222.3800488281249,
+              2994.609375,
               0
             ]
           ],
@@ -1715,15 +1719,15 @@
             3
           ],
           "rightToLeft" : false,
-          "width" : 3416.0640000000003
+          "width" : 1668.45703125
         },
         {
-          "font" : ".SFHebrew-Ultralight",
+          "font" : "NotoSansHebrew-Regular",
           "glyphs" : [
-            80,
-            8,
-            5,
-            1
+            106,
+            34,
+            12,
+            3
           ],
           "indices" : [
             3,
@@ -1733,19 +1737,19 @@
           ],
           "positions" : [
             [
-              7361.068048828125,
+              3550.76171875,
               0
             ],
             [
-              7777.36809765625,
+              3820.76171875,
               0
             ],
             [
-              8484.5195869140625,
+              4194.76171875,
               0
             ],
             [
-              9621.6453193359375,
+              4766.76171875,
               0
             ]
           ],
@@ -1754,28 +1758,28 @@
             4
           ],
           "rightToLeft" : true,
-          "width" : 3390.9041748046875
+          "width" : 1848
         }
       ],
       "scriptLevel" : 0,
       "text" : "אבג abc 123",
-      "unitsPerEm" : 2048,
+      "unitsPerEm" : 1000,
       "variation" : {
-        "wght" : 30.925000000000001
+
       },
-      "width" : 10751.972223632813
+      "width" : 5398.76171875
     },
     {
       "direction" : "ltr",
-      "font" : "system:SFHebrew.ttf",
-      "postScriptName" : ".SFHebrew-Ultralight",
+      "font" : "system:NotoSansHebrew-Regular.ttf",
+      "postScriptName" : "NotoSansHebrew-Regular",
       "runs" : [
         {
-          "font" : "Helvetica-Light",
+          "font" : "Helvetica",
           "glyphs" : [
-            66,
-            67,
-            68
+            68,
+            69,
+            70
           ],
           "indices" : [
             0,
@@ -1788,11 +1792,11 @@
               0
             ],
             [
-              1138.6880000000001,
+              556.15234375,
               0
             ],
             [
-              2390.0160000000001,
+              1112.3046875,
               0
             ]
           ],
@@ -1801,19 +1805,19 @@
             3
           ],
           "rightToLeft" : false,
-          "width" : 3528.7040000000002
+          "width" : 1612.3046875
         },
         {
-          "font" : ".SFHebrew-Ultralight",
+          "font" : "NotoSansHebrew-Regular",
           "glyphs" : [
-            80
+            106
           ],
           "indices" : [
             3
           ],
           "positions" : [
             [
-              3528.7040000000002,
+              1612.3046875,
               0
             ]
           ],
@@ -1822,14 +1826,14 @@
             1
           ],
           "rightToLeft" : false,
-          "width" : 416.300048828125
+          "width" : 270
         },
         {
-          "font" : "Helvetica-Light",
+          "font" : "Helvetica",
           "glyphs" : [
-            18,
-            19,
-            20
+            20,
+            21,
+            22
           ],
           "indices" : [
             8,
@@ -1838,15 +1842,15 @@
           ],
           "positions" : [
             [
-              3945.0040488281252,
+              1882.3046875,
               0
             ],
             [
-              5083.6920488281248,
+              2438.45703125,
               0
             ],
             [
-              6222.3800488281249,
+              2994.609375,
               0
             ]
           ],
@@ -1855,15 +1859,15 @@
             3
           ],
           "rightToLeft" : false,
-          "width" : 3416.0640000000003
+          "width" : 1668.45703125
         },
         {
-          "font" : ".SFHebrew-Ultralight",
+          "font" : "NotoSansHebrew-Regular",
           "glyphs" : [
-            80,
-            8,
-            5,
-            1
+            106,
+            34,
+            12,
+            3
           ],
           "indices" : [
             7,
@@ -1873,19 +1877,19 @@
           ],
           "positions" : [
             [
-              7361.068048828125,
+              3550.76171875,
               0
             ],
             [
-              7777.36809765625,
+              3820.76171875,
               0
             ],
             [
-              8484.5195869140625,
+              4194.76171875,
               0
             ],
             [
-              9621.6453193359375,
+              4766.76171875,
               0
             ]
           ],
@@ -1894,28 +1898,28 @@
             4
           ],
           "rightToLeft" : true,
-          "width" : 3390.9041748046875
+          "width" : 1848
         }
       ],
       "scriptLevel" : 0,
       "text" : "abc אבג 123",
-      "unitsPerEm" : 2048,
+      "unitsPerEm" : 1000,
       "variation" : {
-        "wght" : 30.925000000000001
+
       },
-      "width" : 10751.972223632813
+      "width" : 5398.76171875
     },
     {
       "direction" : "rtl",
-      "font" : "system:SFHebrew.ttf",
-      "postScriptName" : ".SFHebrew-Ultralight",
+      "font" : "system:NotoSansHebrew-Regular.ttf",
+      "postScriptName" : "NotoSansHebrew-Regular",
       "runs" : [
         {
-          "font" : "Helvetica-Light",
+          "font" : "Helvetica",
           "glyphs" : [
-            18,
-            19,
-            20
+            20,
+            21,
+            22
           ],
           "indices" : [
             8,
@@ -1928,11 +1932,11 @@
               0
             ],
             [
-              1138.6880000000001,
+              556.15234375,
               0
             ],
             [
-              2277.3760000000002,
+              1112.3046875,
               0
             ]
           ],
@@ -1941,16 +1945,16 @@
             3
           ],
           "rightToLeft" : false,
-          "width" : 3416.0640000000003
+          "width" : 1668.45703125
         },
         {
-          "font" : ".SFHebrew-Ultralight",
+          "font" : "NotoSansHebrew-Regular",
           "glyphs" : [
-            80,
-            8,
-            5,
-            1,
-            80
+            106,
+            34,
+            12,
+            3,
+            106
           ],
           "indices" : [
             7,
@@ -1961,23 +1965,23 @@
           ],
           "positions" : [
             [
-              3416.0640000000003,
+              1668.45703125,
               0
             ],
             [
-              3832.3640488281253,
+              1938.45703125,
               0
             ],
             [
-              4539.5155380859378,
+              2312.45703125,
               0
             ],
             [
-              5676.6412705078128,
+              2884.45703125,
               0
             ],
             [
-              6806.9681748046878,
+              3516.45703125,
               0
             ]
           ],
@@ -1986,14 +1990,14 @@
             5
           ],
           "rightToLeft" : true,
-          "width" : 3807.2042236328125
+          "width" : 2118
         },
         {
-          "font" : "Helvetica-Light",
+          "font" : "Helvetica",
           "glyphs" : [
-            66,
-            67,
-            68
+            68,
+            69,
+            70
           ],
           "indices" : [
             0,
@@ -2002,15 +2006,15 @@
           ],
           "positions" : [
             [
-              7223.2682236328128,
+              3786.45703125,
               0
             ],
             [
-              8361.9562236328129,
+              4342.609375,
               0
             ],
             [
-              9613.2842236328124,
+              4898.76171875,
               0
             ]
           ],
@@ -2019,16 +2023,16 @@
             3
           ],
           "rightToLeft" : false,
-          "width" : 3528.7040000000002
+          "width" : 1612.3046875
         }
       ],
       "scriptLevel" : 0,
       "text" : "abc אבג 123",
-      "unitsPerEm" : 2048,
+      "unitsPerEm" : 1000,
       "variation" : {
-        "wght" : 30.925000000000001
+
       },
-      "width" : 10751.972223632813
+      "width" : 5398.76171875
     }
   ],
   "generator" : "rust\/tests\/fixtures\/coretext_shaping.swift",

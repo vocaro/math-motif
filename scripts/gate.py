@@ -660,6 +660,8 @@ def setup():
                 print("Install rustup (https://rustup.rs), then run setup again for the Rust core.")
                 return 3
             prepare([RUST_CORE, "--setup"])
+            # The Rust tests read the fonts that macOS lacks, as Noto Sans Arabic, from here.
+            prepare([ROOT / "scripts/fetch-test-fonts.sh", ROOT / "rust/target/test-fonts"])
     except SetupStopped as error:
         print(f"Setup stopped: {error}", flush=True)
         return 1

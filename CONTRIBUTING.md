@@ -40,24 +40,30 @@ Run the Rust tests:
 cargo test --manifest-path rust/Cargo.toml --locked
 ```
 
-Many of them use STIX Two Math and STIX Two Text from macOS's font folder and return early without
-them. Elsewhere, fetch the same fonts, pinned and checked by hash, and name their folder:
+Many of them use fonts and return early without them: STIX Two Math and STIX Two Text from macOS's
+font folder, and Noto Sans Arabic, Noto Sans Hebrew and Liberation Sans, which no system has by
+default. Fetch them, pinned and checked by hash, and name their folder (macOS has the STIX Two
+fonts itself, and finds the others in `rust/target/test-fonts`):
 
 ```sh
-scripts/fetch-test-fonts.sh /tmp/stix
-MATHML_FONT_DIRECTORY=/tmp/stix MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoText.ttf" \
+scripts/fetch-test-fonts.sh /tmp/fonts
+MATHML_FONT_DIRECTORY=/tmp/fonts \
+MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf" \
     cargo test --manifest-path rust/Cargo.toml --locked
 ```
 
-`MATHML_REQUIRE_FONTS` makes a test that is missing one of those fonts fail instead. On Linux the
-core needs fontconfig's headers to build (Debian's `libfontconfig-dev`), and one shaping case needs an
-installed Chinese font to fall back to, such as `fonts-wqy-microhei`.
+`MATHML_REQUIRE_FONTS` makes a test that is missing one of those fonts fail instead. The shaping
+fixtures were recorded with CoreText against the fetched Noto fonts, and Liberation Sans stands in for
+Arial where macOS's is absent. On Linux the core needs fontconfig's headers to build (Debian's
+`libfontconfig-dev`), one shaping case needs an installed Chinese font to fall back to, such as
+`fonts-wqy-microhei`, and one test looks up Liberation Sans by its family name, which Debian's
+`fonts-liberation` installs. Android's own Roboto serves that test there.
 
 To run them on an Android device or emulator that `adb` reaches, name the NDK and build through
 `scripts/android-cargo.sh`, which copies each test and the files it reads to the device:
 
 ```sh
-ANDROID_NDK_HOME=/path/to/ndk MATHML_FONT_DIRECTORY=/tmp/stix \
+ANDROID_NDK_HOME=/path/to/ndk MATHML_FONT_DIRECTORY=/tmp/fonts \
     scripts/android-cargo.sh test --manifest-path rust/Cargo.toml --locked --target aarch64-linux-android
 ```
 

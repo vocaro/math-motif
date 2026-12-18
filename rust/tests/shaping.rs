@@ -222,7 +222,7 @@ fn ssty_selects_script_forms() {
         assert_eq!(second, glyphs(text, 7), "{text} past level 2");
     }
     // Arabic keeps its own script, and its joining, at a script level.
-    let Some(arabic) = load("system:SFArabic.ttf") else { return };
+    let Some(arabic) = load("system:NotoSansArabic-Regular.ttf") else { return };
     let arabic = FontStack::new(arabic);
     let joined = |level| shape("سلام", &arabic, 1000.0, BaseDirection::Natural, level).runs[0].glyphs.clone();
     assert_eq!(joined(0), joined(1));
