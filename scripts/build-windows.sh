@@ -16,5 +16,5 @@ fi
 if [[ $mathml_encoding_backend == rust ]]; then
     features+=(--features rust-encodings)
 fi
-rustup run 1.95.0 cargo build --manifest-path "$root/rust/Cargo.toml" --locked --release \
+rustup run 1.95.0 cargo build --manifest-path "$root/src/Cargo.toml" --locked --release \
     --package mathml-motif-windows --no-default-features ${features[@]+"${features[@]}"} "$@"

@@ -22,7 +22,7 @@ env:
   TOOLCHAIN: 1.95.0
   NDK_VERSION: 29.0.14206865
   API_LEVEL: 35
-  # What android/build.gradle.kts compiles with, and the Gradle that its Android plugin needs.
+  # What src/bindings/android/build.gradle.kts compiles with, and the Gradle that its Android plugin needs.
   PLATFORM: android-36
   BUILD_TOOLS: 36.0.0
   GRADLE_VERSION: 9.9.1
@@ -31,7 +31,17 @@ env:
 
 jobs:
   android:
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [auto, rust]
     runs-on: ubuntu-latest
+    env:
+      MATHML_MOTIF_ENCODINGS: ${{ matrix.backend }}
+      MATHML_MOTIF_GRAPHEMES: ${{ matrix.backend }}
+      MATHML_MOTIF_BIDI: ${{ matrix.backend }}
+      MATHML_MOTIF_XML: ${{ matrix.backend }}
+      MATHML_MOTIF_INK: ${{ matrix.backend }}
     steps:
       - uses: actions/checkout@v6
 
@@ -41,7 +51,7 @@ jobs:
               --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
           rustup default "$TOOLCHAIN"
 
-      # The package's build downloads no part of the SDK itself (android/gradle.properties).
+      # The package's build downloads no part of the SDK itself (src/bindings/android/gradle.properties).
       - name: Install the NDK, the platform and the build tools
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "platforms;$PLATFORM" "build-tools;$BUILD_TOOLS" > /dev/null
@@ -55,24 +65,24 @@ jobs:
       - name: Build for each target
         run: |
           for target in aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android; do
-              scripts/android-cargo.sh build --manifest-path rust/Cargo.toml --locked --workspace --release --target "$target"
-              ls -l "rust/target/$target/release/libmathml_motif_c.so"
+              scripts/android-cargo.sh build --manifest-path src/Cargo.toml --locked --workspace --release --target "$target"
+              ls -l "src/target/$target/release/libmathml_motif_c.so"
           done
 
       - name: Build the package's native library
         run: |
           scripts/build-android.sh
-          ls -l rust/target/android/jni/*/libmathml_motif.so
+          ls -l src/target/android/jni/*/libmathml_motif.so
 
       # The package's tests carry STIX Two Math from where the core's tests look for fetched fonts.
       - name: Fetch the test fonts
         run: |
           scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
-          mkdir -p rust/target/test-fonts
-          cp "$RUNNER_TEMP/fonts/STIXTwoMath.otf" rust/target/test-fonts/
+          mkdir -p src/target/test-fonts
+          cp "$RUNNER_TEMP/fonts/STIXTwoMath.otf" src/target/test-fonts/
 
       - name: Build the tests
-        run: scripts/android-cargo.sh test --manifest-path rust/Cargo.toml --locked --target x86_64-linux-android --no-run
+        run: scripts/android-cargo.sh test --manifest-path src/Cargo.toml --locked --target x86_64-linux-android --no-run
 
       - name: Enable KVM for the emulator
         run: |
@@ -93,15 +103,15 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect
           script: |
-            scripts/android-cargo.sh test --manifest-path rust/Cargo.toml --locked --target x86_64-linux-android
-            gradle -p android connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireFonts=true
+            scripts/android-cargo.sh test --manifest-path src/Cargo.toml --locked --target x86_64-linux-android
+            gradle -p src/bindings/android connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireFonts=true
 
       # Gradle calls a run of no tests a success, as when it does not find the emulator.
       - name: Count the package's tests
         run: |
           python3 - <<'EOF'
           import glob, sys, xml.etree.ElementTree as ET
-          results = glob.glob("android/build/outputs/androidTest-results/connected/**/*.xml", recursive=True)
+          results = glob.glob("src/bindings/android/build/outputs/androidTest-results/connected/**/*.xml", recursive=True)
           suites = [ET.parse(path).getroot() for path in results]
           ran, failed, errors = (sum(int(suite.get(name, 0)) for suite in suites) for name in ("tests", "failures", "errors"))
           print(f"{ran} tests ran, {failed + errors} failed")
@@ -110,5 +120,5 @@ jobs:
 
       - name: Build the library that an app adds
         run: |
-          gradle -p android assembleRelease
-          ls -l android/build/outputs/aar/
+          gradle -p src/bindings/android assembleRelease
+          ls -l src/bindings/android/build/outputs/aar/

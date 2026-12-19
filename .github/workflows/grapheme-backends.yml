@@ -13,9 +13,10 @@ on:
       - 'scripts/backend-options.sh'
       - 'scripts/build-android.sh'
       - 'scripts/build-windows.sh'
-      - 'rust/src/grapheme.rs'
-      - 'rust/src/grapheme/**'
-      - 'rust/Cargo.toml'
+      - 'src/core/src/grapheme.rs'
+      - 'src/core/src/grapheme/**'
+      - 'src/Cargo.toml'
+      - 'src/core/Cargo.toml'
       - 'tools/layoutperformance/android-backend-comparison.sh'
       - 'tools/layoutperformance/data/graphemes.tsv'
 
@@ -59,7 +60,7 @@ jobs:
           rustup toolchain install "$TOOLCHAIN" --profile minimal --target "${{ matrix.target }}"
           rustup default "$TOOLCHAIN"
           scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
-          dotnet build windows/dotnet/MathMLMotif.Tests -c Release
+          dotnet build src/bindings/windows/dotnet/MathMLMotif.Tests -c Release
           backends=(native rust)
           if [[ $COMPONENT == combined ]]; then backends=(auto rust); fi
           for backend in "${backends[@]}"; do
@@ -84,25 +85,25 @@ jobs:
             else
               MATHML_MOTIF_BIDI=rust MATHML_MOTIF_XML=rust MATHML_MOTIF_INK=rust env "$selection=$backend" scripts/build-windows.sh --target "${{ matrix.target }}"
             fi
-            MATHML_FONT_DIRECTORY="$RUNNER_TEMP/fonts" cargo test --manifest-path rust/Cargo.toml --locked -p mathml-motif-windows --target "${{ matrix.target }}" "${features[@]}"
+            MATHML_FONT_DIRECTORY="$RUNNER_TEMP/fonts" cargo test --manifest-path src/Cargo.toml --locked -p mathml-motif-windows --target "${{ matrix.target }}" "${features[@]}"
             mkdir -p .build/"$COMPONENT"-results
             if [[ $COMPONENT == bidi ]]; then
               MATHML_FONT_DIRECTORY="$RUNNER_TEMP/fonts" MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf" MATHML_REQUIRE_FONT_ORACLE=1 \
-                cargo test --manifest-path rust/Cargo.toml --locked -p mathml-motif --target "${{ matrix.target }}" "${features[@]}" --features encodings,system-fonts --test layout --test shaping
+                cargo test --manifest-path src/Cargo.toml --locked -p mathml-motif --target "${{ matrix.target }}" "${features[@]}" --features encodings,system-fonts --test layout --test shaping
             fi
             if [[ $COMPONENT == xml ]]; then
-              cargo test --manifest-path rust/Cargo.toml --locked -p mathml-motif --target "${{ matrix.target }}" "${features[@]}" --features encodings --test parser -- --nocapture 2>&1 | tee ".build/$COMPONENT-results/audit-$backend.log"
+              cargo test --manifest-path src/Cargo.toml --locked -p mathml-motif --target "${{ matrix.target }}" "${features[@]}" --features encodings --test parser -- --nocapture 2>&1 | tee ".build/$COMPONENT-results/audit-$backend.log"
             elif [[ $COMPONENT != ink && $COMPONENT != combined ]]; then
-              cargo test --manifest-path rust/Cargo.toml --locked -p mathml-motif --target "${{ matrix.target }}" "${features[@]}" --lib "$audit" -- --nocapture 2>&1 | tee ".build/$COMPONENT-results/audit-$backend.log"
+              cargo test --manifest-path src/Cargo.toml --locked -p mathml-motif --target "${{ matrix.target }}" "${features[@]}" --lib "$audit" -- --nocapture 2>&1 | tee ".build/$COMPONENT-results/audit-$backend.log"
             fi
             library="$PWD/.build/$COMPONENT/$backend"
             mkdir -p "$library"
-            cp "rust/target/${{ matrix.target }}/release/mathml_motif_windows.dll" "$library/"
-            cp "rust/target/${{ matrix.target }}/release/mathml_motif_windows.dll.lib" "$library/"
-            cmake -S windows/cpp -B "rust/target/$COMPONENT-cpp-$backend" -DMATHML_MOTIF_LIBRARY_DIR="$library" -DMATHML_MOTIF_BUILD_PROBE=ON
-            cmake --build "rust/target/$COMPONENT-cpp-$backend" --config Release
-            ctest --test-dir "rust/target/$COMPONENT-cpp-$backend" --build-config Release --output-on-failure
-            MATHML_NATIVE_LIBRARY="$library/mathml_motif_windows.dll" dotnet windows/dotnet/MathMLMotif.Tests/bin/Release/net10.0/MathMLMotif.Tests.dll
+            cp "src/target/${{ matrix.target }}/release/mathml_motif_windows.dll" "$library/"
+            cp "src/target/${{ matrix.target }}/release/mathml_motif_windows.dll.lib" "$library/"
+            cmake -S src/bindings/windows/cpp -B "src/target/$COMPONENT-cpp-$backend" -DMATHML_MOTIF_LIBRARY_DIR="$library" -DMATHML_MOTIF_BUILD_PROBE=ON
+            cmake --build "src/target/$COMPONENT-cpp-$backend" --config Release
+            ctest --test-dir "src/target/$COMPONENT-cpp-$backend" --build-config Release --output-on-failure
+            MATHML_NATIVE_LIBRARY="$library/mathml_motif_windows.dll" dotnet src/bindings/windows/dotnet/MathMLMotif.Tests/bin/Release/net10.0/MathMLMotif.Tests.dll
           done
       - name: Compare both Windows backends on the same runner
         run: |
@@ -114,13 +115,13 @@ jobs:
           component = os.environ["COMPONENT"]
           workload = str(root / "tools/layoutperformance/data" / f"{os.environ['WORKLOAD']}.tsv")
           backends = ("auto", "rust") if component == "combined" else ("native", "rust")
-          managed = root / "windows/dotnet/MathMLMotif.Tests/bin/Release/net10.0"
+          managed = root / "src/bindings/windows/dotnet/MathMLMotif.Tests/bin/Release/net10.0"
           for language in ("cpp", "csharp"):
               builds = []
               for backend in backends:
                   dll = str(root / ".build" / component / backend / "mathml_motif_windows.dll")
                   if language == "cpp":
-                      probe = str(root / "rust/target" / f"{component}-cpp-{backend}" / "Release/mathml_motif_probe.exe")
+                      probe = str(root / "src/target" / f"{component}-cpp-{backend}" / "Release/mathml_motif_probe.exe")
                       command = [probe, workload, font, "200", "5"]
                   else:
                       command = ["dotnet", str(managed / "MathMLMotif.Tests.dll"), "--probe", workload, font, "200", "5"]

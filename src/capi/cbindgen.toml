@@ -1,0 +1,33 @@
+language = "C"
+include_guard = "MATHML_MOTIF_H"
+cpp_compat = true
+documentation_style = "c99"
+documentation_length = "full"
+style = "both"
+line_length = 100
+tab_width = 4
+no_includes = true
+usize_is_size_t = true
+sys_includes = ["stdbool.h", "stddef.h", "stdint.h"]
+header = """
+// The C interface to the MathML Motif core. Generated from src/capi/src by cbindgen: do not edit.
+// src/capi/README.md says how to build the library and how to regenerate this file.
+//
+// Lengths are in points, with y up. Text is UTF-8 with a length, and need not end in a zero byte;
+// malformed UTF-8 reads with U+FFFD in place of what is wrong with it.
+//
+// Every `mml_*_free` and `mml_face_release` accepts NULL. Other functions given NULL for an object
+// do nothing, and return zero, NULL or MML_STATUS_INVALID_ARGUMENT. What a function returns as a
+// `const` pointer or an MMLString belongs to the object it came from, and lasts as long as that does.
+//
+// Objects may be used from several threads at once, except an MMLNode that is being changed. No
+// function keeps what it is given after it returns, except as it says. A callback must return: it may
+// not throw or jump past its caller.
+"""
+
+[export]
+# Enums that the interface takes as numbers.
+include = ["MMLScriptPosition", "MMLStretch", "MMLWord"]
+
+[enum]
+rename_variants = "QualifiedScreamingSnakeCase"

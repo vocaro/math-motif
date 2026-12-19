@@ -12,10 +12,18 @@ __pycache__/
 .claude/launch.json
 
 # Rust core
-rust/target/
-rust/apple/
+src/target/
+src/bindings/apple/generated/
 
 # Android package
+src/bindings/android/build/
+src/bindings/android/.gradle/
+src/bindings/android/.kotlin/
+src/bindings/android/local.properties
+
+# Generated files left by checkouts made before the source reorganization.
+rust/target/
+rust/apple/
 android/build/
 android/.gradle/
 android/.kotlin/

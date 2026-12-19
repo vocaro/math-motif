@@ -1,6 +1,6 @@
 # Android
 
-The Android package is a Kotlin library, `com.vocaro.mathmlmotif`, in [`android/`](../android). It
+The Android package is a Kotlin library, `com.vocaro.mathmlmotif`, in [`src/bindings/android/`](../src/bindings/android). It
 parses, lays out and reads formulas aloud with the same core as the Swift package, and draws into any
 `android.graphics.Canvas`. It uses no view, web view or script engine.
 
@@ -106,15 +106,15 @@ to the sizes the core gives on the other platforms.
 ## Building
 
 `scripts/build-android.sh` builds the native library, the core with the JNI layer in
-[`android/src/main/jni`](../android/src/main/jni), for the four ABIs into `rust/target/android/jni`,
+[`src/bindings/android/src/main/jni`](../src/bindings/android/src/main/jni), for the four ABIs into `src/target/android/jni`,
 which Git does not have. Gradle packs what is there:
 
 ```sh
 ANDROID_NDK_HOME=/path/to/ndk scripts/build-android.sh
-gradle -p android assembleRelease
+gradle -p src/bindings/android assembleRelease
 ```
 
-The library is `android/build/outputs/aar/mathml-motif-release.aar`: about 5 MB with all four ABIs,
+The library is `src/bindings/android/build/outputs/aar/mathml-motif-release.aar`: about 5 MB with all four ABIs,
 of which an app carries the ones it ships. The build needs the Rust that `scripts/build-rust-core.sh`
 names with its four Android targets, the NDK, Gradle 9, and the SDK's `platforms;android-36` and
 `build-tools;36.0.0`.
@@ -129,12 +129,12 @@ To test, on a device or emulator that `adb` reaches:
 
 ```sh
 ANDROID_NDK_HOME=/path/to/ndk scripts/build-android.sh arm64-v8a
-gradle -p android connectedDebugAndroidTest
+gradle -p src/bindings/android connectedDebugAndroidTest
 ```
 
 The tests lay out in the fonts of the Swift package's tests and read the core's speech fixture. Those
-that need a MATH font take STIX Two Math from `rust/target/test-fonts`, where
-`scripts/fetch-test-fonts.sh rust/target/test-fonts` puts it, and are skipped without it.
+that need a MATH font take STIX Two Math from `src/target/test-fonts`, where
+`scripts/fetch-test-fonts.sh src/target/test-fonts` puts it, and are skipped without it.
 `RenderingProbe` writes PNGs of sample formulas for a person to look at; its comment says how.
 
 [Documentation index](../README.md#documentation)

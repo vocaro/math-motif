@@ -20,7 +20,7 @@ swift build
 gallery_build="$(swift build --show-bin-path)"
 swiftc -swift-version 6 -target "$(uname -m)-apple-macosx27.0" -parse-as-library \
   -I "$gallery_build" -L "$gallery_build" -lMathMLMotif -lmathml_motif \
-  -I rust/apple/CMathMLMotif.xcframework/macos-arm64/Headers/CMathMLMotif \
+  -I src/bindings/apple/generated/CMathMLMotif.xcframework/macos-arm64/Headers/CMathMLMotif \
   doc/examples/RenderGallery.swift -o .build/render-gallery
 .build/render-gallery
 ```

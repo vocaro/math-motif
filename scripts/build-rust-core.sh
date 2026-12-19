@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the Rust core that the Swift package links: rust/apple/CMathMLMotif.xcframework, for this Mac,
+# Builds the Rust core that the Swift package links: src/bindings/apple/generated/CMathMLMotif.xcframework, for this Mac,
 # the iOS simulator and iOS devices, or for the platforms named alone: macos, ios-simulator, ios. Git
 # does not have the result. A core that is already built from the same sources is kept.
 #
@@ -19,16 +19,16 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 source "$root/scripts/backend-options.sh" apple
 [[ $mathml_bidi_backend == rust ]] || { echo "Apple has no public bidi embedding-level API; select MATHML_MOTIF_BIDI=rust" >&2; exit 2; }
-output="$root/rust/apple/CMathMLMotif.xcframework"
+output="$root/src/bindings/apple/generated/CMathMLMotif.xcframework"
 # What the core was built from, and for which platforms.
-record="$root/rust/apple/built-from"
-work="$root/rust/target/apple"
+record="$root/src/bindings/apple/generated/built-from"
+work="$root/src/target/apple"
 toolchain=1.95.0
 # Only --setup installs a missing one: rustup otherwise would, at any use.
 export RUSTUP_AUTO_INSTALL=0
 
 sources() {
-    (cd "$root" && find rust/src rust/capi rust/Cargo.toml rust/Cargo.lock scripts/build-rust-core.sh scripts/backend-options.sh -type f \
+    (cd "$root" && find src/core/src src/core/Cargo.toml src/capi src/Cargo.toml src/Cargo.lock scripts/build-rust-core.sh scripts/backend-options.sh -type f \
         ! -name '*.md' ! -name .DS_Store -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -d' ' -f1)
 }
 is_built_for() {
@@ -77,9 +77,9 @@ RUSTC=$(rustup which --toolchain "$toolchain" rustc)
 RUSTDOC=$(dirname "$RUSTC")/rustdoc
 export RUSTC RUSTDOC
 case $mode in
-    setup) exec "$cargo" fetch --manifest-path "$root/rust/Cargo.toml" --locked ;;
-    test) exec "$cargo" test --manifest-path "$root/rust/Cargo.toml" --locked ;;
-    test-native-graphemes) exec "$cargo" test --manifest-path "$root/rust/Cargo.toml" --locked \
+    setup) exec "$cargo" fetch --manifest-path "$root/src/Cargo.toml" --locked ;;
+    test) exec "$cargo" test --manifest-path "$root/src/Cargo.toml" --locked ;;
+    test-native-graphemes) exec "$cargo" test --manifest-path "$root/src/Cargo.toml" --locked \
         -p mathml-motif --no-default-features --features native-graphemes,rust-bidi,rust-xml --lib grapheme -- --nocapture ;;
 esac
 installed=$(ls "$("$RUSTC" --print sysroot)/lib/rustlib")
@@ -99,7 +99,7 @@ rm -rf "$work/staging"
 # two files named module.modulemap there end the build.
 headers="$work/staging/headers/CMathMLMotif"
 mkdir -p "$headers" "$(dirname "$output")"
-cp "$root/rust/capi/include/mathml_motif.h" "$headers/"
+cp "$root/src/capi/include/mathml_motif.h" "$headers/"
 if [[ $mathml_encoding_backend == rust ]]; then
     printf '\n#define MML_BUILD_RUST_ENCODINGS 1\n' >> "$headers/mathml_motif.h"
 else
@@ -126,7 +126,7 @@ for pair in aarch64-apple-darwin:macos aarch64-apple-ios-sim:ios-simulator aarch
         exit 1
     fi
     # CoreText finds the fonts, so the core's own search of the system's is left out.
-    "$cargo" rustc --manifest-path "$root/rust/Cargo.toml" --package mathml-motif-c --lib --crate-type staticlib \
+    "$cargo" rustc --manifest-path "$root/src/Cargo.toml" --package mathml-motif-c --lib --crate-type staticlib \
         --release --locked --no-default-features ${mathml_cargo_backend_features[@]+"${mathml_cargo_backend_features[@]}"} --target "$target" --target-dir "$work/target"
     mkdir -p "$work/staging/$target"
     # One object with only the interface visible, so that an app may link another Rust library too.
