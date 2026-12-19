@@ -20,3 +20,11 @@ src/bindings/android/build/
 src/bindings/android/.gradle/
 src/bindings/android/.kotlin/
 src/bindings/android/local.properties
+
+# Generated files left by checkouts made before the source reorganization.
+rust/target/
+rust/apple/
+android/build/
+android/.gradle/
+android/.kotlin/
+android/local.properties
