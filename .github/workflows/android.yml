@@ -96,6 +96,18 @@ jobs:
             scripts/android-cargo.sh test --manifest-path rust/Cargo.toml --locked --target x86_64-linux-android
             gradle -p android connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireFonts=true
 
+      # Gradle calls a run of no tests a success, as when it does not find the emulator.
+      - name: Count the package's tests
+        run: |
+          python3 - <<'EOF'
+          import glob, sys, xml.etree.ElementTree as ET
+          results = glob.glob("android/build/outputs/androidTest-results/connected/**/*.xml", recursive=True)
+          suites = [ET.parse(path).getroot() for path in results]
+          ran, failed, errors = (sum(int(suite.get(name, 0)) for suite in suites) for name in ("tests", "failures", "errors"))
+          print(f"{ran} tests ran, {failed + errors} failed")
+          sys.exit(0 if ran and not failed + errors else 1)
+          EOF
+
       - name: Build the library that an app adds
         run: |
           gradle -p android assembleRelease
