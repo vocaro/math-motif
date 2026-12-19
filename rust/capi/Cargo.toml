@@ -17,9 +17,11 @@ mathml-motif = { path = "..", default-features = false }
 read-fonts = "0.47.0"
 
 [features]
-default = ["encodings", "system-fonts"]
+default = ["encodings", "system-fonts", "rust-graphemes"]
 encodings = ["mathml-motif/encodings"]
 system-fonts = ["mathml-motif/system-fonts"]
+rust-graphemes = ["mathml-motif/rust-graphemes"]
+native-graphemes = ["mathml-motif/native-graphemes"]
 
 [dev-dependencies]
 cbindgen = { version = "0.29.4", default-features = false }

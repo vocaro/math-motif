@@ -4,6 +4,7 @@ pub mod display;
 pub mod error;
 pub mod font;
 pub mod geometry;
+mod grapheme;
 pub mod layout;
 pub mod length;
 pub mod limits;

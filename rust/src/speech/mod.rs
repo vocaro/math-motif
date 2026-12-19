@@ -31,7 +31,7 @@ use crate::limits;
 use crate::mathml::{GLYPH_MARKER, Node};
 use crate::operator::{self, Flags, Form};
 
-use unicode_segmentation::UnicodeSegmentation;
+use crate::grapheme::graphemes;
 
 /// A formula's reading and the language it is in.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -577,7 +577,7 @@ impl<'a> Reader<'a> {
                             cells.push(Cell { text: part.text, is_number: true, is_point: false });
                             continue;
                         }
-                        cells.extend(part.text.graphemes(true).map(|character| Cell {
+                        cells.extend(graphemes(&part.text).map(|character| Cell {
                             text: self.words.spatial().character(character).to_string(),
                             is_number: true,
                             is_point: is_decimal_point(character, point),

@@ -29,7 +29,7 @@ mod wrap;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use unicode_segmentation::UnicodeSegmentation;
+use crate::grapheme::graphemes;
 
 use crate::display::{Color, Item};
 use crate::error::Error;
@@ -526,7 +526,7 @@ pub(crate) fn shown_index(node: &Node) -> Option<usize> {
 
 /// An `mfenced`'s separators: each is what reads as one character, with any accents.
 pub(crate) fn separators(text: &str) -> Vec<&str> {
-    text.graphemes(true).filter(|character| !character.starts_with(char::is_whitespace)).collect()
+    graphemes(text).filter(|character| !character.starts_with(char::is_whitespace)).collect()
 }
 
 /// `mfenced` as the row it abbreviates (MathML 3, 3.3.8).

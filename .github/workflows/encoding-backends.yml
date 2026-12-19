@@ -123,7 +123,7 @@ jobs:
           target: default
           disable-animations: true
           emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect
-          script: bash tools/layoutperformance/android-encoding-comparison.sh .build/encoding-results/android
+          script: bash tools/layoutperformance/android-backend-comparison.sh .build/encoding-results/android
       - uses: actions/upload-artifact@v4
         if: always()
         with:

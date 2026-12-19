@@ -44,9 +44,9 @@ jobs:
       - name: Fetch the test fonts
         run: scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
 
-      - name: Test
+      - name: Test the Rust backends
         env:
           MATHML_FONT_DIRECTORY: ${{ runner.temp }}/fonts
           MATHML_REQUIRE_FONTS: STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf
           MATHML_REQUIRE_FONT_ORACLE: "1"
-        run: cargo test --manifest-path rust/Cargo.toml --locked
+        run: cargo test --manifest-path rust/Cargo.toml --locked --workspace --no-default-features --features encodings,system-fonts,rust-graphemes,rust-encodings

@@ -85,11 +85,26 @@ threshold on every platform. Apps that concentrate on parsing can select the Rus
 Both configurations returned the same results for every encoding-workload operation and passed the
 platform tests exercised by the comparison.
 
+## Build-time grapheme segmentation selection
+
+Extended grapheme clusters are used for stack columns, fences, spoken characters and locale
+matching. Select their implementation with `MATHML_MOTIF_GRAPHEMES=auto|native|rust` in the same
+build scripts as the encoding decoder. The two selections are independent. The standalone Rust
+and C packages enable `rust-graphemes` by default; to build without its Unicode tables, select
+`--no-default-features --features native-graphemes` on a supported platform.
+
+The native options use CoreFoundation composed-character ranges on Apple and the public ICU
+character break iterator on Android and Windows. Android's API is available from API 31, the
+package's minimum. The Windows native option requires Windows 10 version 1903 or newer, which
+provides the combined ICU library. The Rust option supports the package's full OS range and uses
+the same pinned Unicode rules across platforms. Native boundary rules can differ according to the
+OS Unicode version and character range API.
+
 ## Other components
 
 Native font discovery and fallback are already standard on the application platforms. Their Rust
 alternative requires a way to give the native renderer the exact faces selected by the Rust font
-resolver. Unicode segmentation, bidirectional analysis, XML parsing, glyph metrics and text shaping
+resolver. Bidirectional analysis, XML parsing, glyph metrics and text shaping
 are candidates for further native backends, subject to the same functional and performance policy.
 
 [Documentation index](../README.md#documentation)

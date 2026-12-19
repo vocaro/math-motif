@@ -9,6 +9,7 @@
 #   --setup   installs that Rust and its Apple targets if they are missing, and fetches the crates;
 #             nothing else here downloads when CARGO_NET_OFFLINE=true is set
 #   MATHML_MOTIF_ENCODINGS=auto|native|rust selects the legacy XML encoding decoder.
+#   MATHML_MOTIF_GRAPHEMES=auto|native|rust selects the extended grapheme cluster implementation.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -26,7 +27,7 @@ sources() {
         ! -name '*.md' ! -name .DS_Store -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -d' ' -f1)
 }
 is_built_for() {
-    [[ -d $output && -f $record && $(sed -n 1p "$record") == "$(sources)" && $(sed -n 3p "$record") == "$mathml_encoding_backend" ]] || return 1
+    [[ -d $output && -f $record && $(sed -n 1p "$record") == "$(sources)" && $(sed -n 3p "$record") == "$mathml_encoding_backend" && $(sed -n 4p "$record") == "$mathml_grapheme_backend" ]] || return 1
     local platform
     for platform in "$@"; do [[ " $(sed -n 2p "$record") " == *" $platform "* ]] || return 1; done
 }
@@ -124,4 +125,4 @@ done
 xcodebuild -create-xcframework "${libraries[@]}" -output "$work/staging/CMathMLMotif.xcframework"
 rm -rf "$output" "$record"
 mv "$work/staging/CMathMLMotif.xcframework" "$output"
-printf '%s\n%s\n%s\n' "$built_from" "${platforms[*]}" "$mathml_encoding_backend" > "$record"
+printf '%s\n%s\n%s\n%s\n' "$built_from" "${platforms[*]}" "$mathml_encoding_backend" "$mathml_grapheme_backend" > "$record"
