@@ -146,11 +146,11 @@ def main():
             {'feature': 'DOM/CSS integration', 'classification': 'unsuitable reference/test',
              'reason': 'Events, CSS cascading, dynamic mutation and browser line boxes are outside the API.'},
             {'feature': 'unary/lone operator spacing, ordinary delimiter sizing',
-             'classification': 'intentional difference', 'reason': 'Specific TeX choices documented in doc/markup.md; not counted as passes.'},
+             'classification': 'intentional difference', 'reason': 'Specific TeX choices documented in doc/user-guide.md#supported-markup; not counted as passes.'},
             {'feature': 'stretchy arrow labels', 'classification': 'intentional difference',
-             'reason': 'Uses OpenType baseline shifts; doc/markup.md and existing ScriptAndLimitTests.'},
+             'reason': 'Uses OpenType baseline shifts; doc/user-guide.md#supported-markup and existing ScriptAndLimitTests.'},
             {'feature': 'MathKernInfo', 'classification': 'unsupported feature',
-             'reason': 'No MathKernInfo positioning (doc/limits.md).'}]}
+             'reason': 'No MathKernInfo positioning (doc/user-guide.md#bounds-and-limitations).'}]}
     (out / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
     print(f'Imported {len(cases)} numeric assertions, {len(fonts)} fonts')
 

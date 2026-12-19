@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/release-artifacts.yml'
       - 'tools/rust/crate_licenses.py'
+      - 'scripts/nuget_readme.py'
       - 'src/bindings/windows/dotnet/MathMLMotif/MathMLMotif.csproj'
   workflow_dispatch:
     inputs:
@@ -174,8 +175,10 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import zipfile
+          from scripts.nuget_readme import GUIDE, render
           package, = Path('dist').glob('MathMLMotif.*.nupkg')
           with zipfile.ZipFile(package) as archive:
+              assert archive.read('README.md').decode('utf-8') == render(GUIDE.read_text(encoding='utf-8'))
               required = {'lib/net10.0/MathMLMotif.dll', 'LICENSE'}
               required.update(f'runtimes/{rid}/native/mathml_motif_windows.dll' for rid in ('win-x64', 'win-arm64'))
               assert required <= set(archive.namelist()), required - set(archive.namelist())

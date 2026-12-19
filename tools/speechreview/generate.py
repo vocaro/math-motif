@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate the native-speaker review packet from current Swift sources (macOS + Xcode)."""
+"""Regenerate the native-speaker review packet from the current library (macOS + Xcode)."""
 import html
 import hashlib
 import json
@@ -18,15 +18,19 @@ def generate():
     assert len({case["id"] for case in cases}) == len(cases)
     assert all(case["id"].isalnum() for case in cases)
     (OUTPUT / "images").mkdir(parents=True, exist_ok=True)
-    sources = sorted((ROOT / "src/bindings/apple/Sources/MathMLMotif").rglob("*.swift"))
+    subprocess.run([ROOT / "scripts/build-rust-core.sh", "macos"], check=True)
+    apple = ROOT / "src/bindings/apple"
+    core = apple / "generated/CMathMLMotif.xcframework/macos-arm64"
+    sources = sorted((apple / "Sources/MathMLMotif").rglob("*.swift"))
     source_hash = hashlib.sha256()
-    for source in sources:
+    for source in [*sources, apple / "generated/built-from"]:
         source_hash.update(str(source.relative_to(ROOT)).encode() + b"\0" + source.read_bytes())
     with tempfile.TemporaryDirectory(prefix="mathml-speech-review-") as directory:
         scratch = Path(directory)
         binary = scratch / "readings"
         subprocess.run(["xcrun", "swiftc", "-module-name", "MathMLMotif", "-module-cache-path",
-                        str(scratch / "modules"), *map(str, sources),
+                        str(scratch / "modules"), "-I", str(core / "Headers/CMathMLMotif"),
+                        "-L", str(core), "-lmathml_motif", *map(str, sources),
                         str(Path(__file__).with_name("readings.swift")), "-o", str(binary)], check=True)
         subprocess.run([str(binary), str(cases_path), str(OUTPUT)], check=True)
     readings = json.loads((OUTPUT / "readings.json").read_text())
@@ -36,8 +40,8 @@ def generate():
               f"\n## Example snapshot\n\nReadings and images generated from the checkout at revision `{revision}`. "
               "They are actual implementation output, not proposed corrections or human approvals. "
               "No audio or voice validation is included.\n\n",
-              f"Library-source SHA-256: `{source_hash.hexdigest()}`. This fingerprint includes any uncommitted "
-              "Swift source changes present when generating the snapshot.\n\n",
+              f"Library fingerprint (SHA-256): `{source_hash.hexdigest()}`. This covers the Swift sources and the "
+              "Rust core build record, including local changes.\n\n",
               "The examples below retain the implementation's exact text, including punctuation, capitalization "
               "and literal author tokens. A formula image shows the current MathMLMotif rendering; "
               "it is context for the language review, not an independent rendering oracle.\n\n",

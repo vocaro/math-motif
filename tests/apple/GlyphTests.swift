@@ -956,7 +956,7 @@ import Testing
         assertColor(pixel(25, 42), [0, 0, 0, 0], "above it, where a height of the bound would reach")
     }
 
-    /// doc/limits.md: "A formula … larger than 20,000 nodes … throws `MathLayoutError.limitExceeded`."
+    /// doc/user-guide.md#bounds-and-limitations: "A formula … larger than 20,000 nodes … throws `MathLayoutError.limitExceeded`."
     /// A row-level `mglyph` is one of them, like the `mtext` it is laid out as.
     @Test("testRowLevelGlyphCountsAsOneNode") @MainActor func testRowLevelGlyphCountsAsOneNode() throws {
         let images = provider(["g": quarters(2, 2)])

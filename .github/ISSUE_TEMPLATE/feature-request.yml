@@ -6,7 +6,10 @@ body:
     id: need
     attributes:
       label: What you need
-      description: What you are trying to do, and where MathML Motif falls short. Check doc/limits.md and doc/markup.md first.
+      description: |
+        What are you trying to do, and where does MathML Motif fall short? Check
+        [supported markup](https://github.com/vocaro/mathml-motif/blob/main/doc/user-guide.md#supported-markup) and
+        [limitations](https://github.com/vocaro/mathml-motif/blob/main/doc/user-guide.md#bounds-and-limitations) first.
     validations:
       required: true
   - type: textarea

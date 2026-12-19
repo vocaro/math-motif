@@ -16,6 +16,9 @@
     <RepositoryUrl>https://github.com/vocaro/mathml-motif</RepositoryUrl>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <NuGetReadme>$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/README.md</NuGetReadme>
+    <PythonCommand Condition="'$(OS)' == 'Windows_NT'">python</PythonCommand>
+    <PythonCommand Condition="'$(PythonCommand)' == ''">python3</PythonCommand>
     <!-- The words and phrases of the speech enums are named by the header they follow. -->
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
@@ -24,16 +27,17 @@
     <None Include="$(NativeArtifactDirectory)/win-x64/mathml_motif_windows.dll" Pack="true" PackagePath="runtimes/win-x64/native/" />
     <None Include="$(NativeArtifactDirectory)/win-arm64/mathml_motif_windows.dll" Pack="true" PackagePath="runtimes/win-arm64/native/" />
     <None Include="../../../../../LICENSE" Pack="true" PackagePath="" />
-    <None Include="../../../../../doc/windows.md" Pack="true" PackagePath="README.md" />
+    <None Include="$(NuGetReadme)" Pack="true" PackagePath="README.md" />
     <None Include="../../../../../doc/licenses/*" Pack="true" PackagePath="licenses/" />
     <None Include="$(NativeArtifactDirectory)/win-x64/RUST-CRATES.txt" Pack="true" PackagePath="licenses/Windows-x64-Rust-crates.txt" />
     <None Include="$(NativeArtifactDirectory)/win-arm64/RUST-CRATES.txt" Pack="true" PackagePath="licenses/Windows-ARM64-Rust-crates.txt" />
   </ItemGroup>
 
-  <Target Name="RequireNativePackageAssets" BeforeTargets="GenerateNuspec">
+  <Target Name="PrepareNuGetPackage" BeforeTargets="GenerateNuspec">
     <Error Condition="'$(NativeArtifactDirectory)' == ''" Text="Set NativeArtifactDirectory to the directory containing win-x64 and win-arm64 native release files." />
     <Error Condition="!Exists('$(NativeArtifactDirectory)/win-x64/mathml_motif_windows.dll') Or !Exists('$(NativeArtifactDirectory)/win-arm64/mathml_motif_windows.dll')" Text="Both Windows x64 and ARM64 native libraries must be included in the NuGet package." />
     <Error Condition="!Exists('$(NativeArtifactDirectory)/win-x64/RUST-CRATES.txt') Or !Exists('$(NativeArtifactDirectory)/win-arm64/RUST-CRATES.txt')" Text="Include the Rust crate license report for each native release library." />
+    <Exec Command="&quot;$(PythonCommand)&quot; ../../../../../scripts/nuget_readme.py &quot;$(NuGetReadme)&quot;" />
   </Target>
 
 </Project>

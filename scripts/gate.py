@@ -51,11 +51,11 @@ from queuekeeper_apple.simulators import lifecycle, matrix, pool  # noqa: E402
 # a suite's tests concurrently), the iOS suite with parallel testing off. Beyond it, briefly:
 # the long thread-safety test's four threads, seven thread-safety tests that use a thread per core
 # for under half a second each, and an optimized build's whole-module code generation, a thread
-# per core for a few seconds. The measurement each bound was chosen from is in doc/gate-measurements.md.
+# per core for a few seconds. The measurement each bound was chosen from is in doc/developer-guide.md#gate-bounds.
 JOBS = "2"
 # Each iOS test has a time limit, so that a hung test fails by itself, named, with a spindump, and
 # the rest of the suite goes on: XCTest's own default allowance, 600 s, which qk simulator-tests
-# passes too. The whole gate, one lane at a time, took 848 s (doc/gate-measurements.md), so no test comes
+# passes too. The whole gate, one lane at a time, took 848 s (doc/developer-guide.md#gate-bounds), so no test comes
 # near it. Every Swift Testing suite sets the same limit, `.timeLimit(.minutes(10))`, on every platform.
 # Method: https://github.com/vocaro/queuekeeper/blob/main/doc/user_guide.md#time-limits-and-the-gates-budget
 TEST_ALLOWANCE = ["-test-timeouts-enabled", "YES", "-default-test-execution-time-allowance", "600"]

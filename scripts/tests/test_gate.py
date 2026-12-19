@@ -88,7 +88,7 @@ class PathCaseTests(unittest.TestCase):
     def test_paths_or_directories_that_differ_only_in_case_clash(self):
         self.assertEqual(gate.case_clashes(["Tools/BidiText/generate_font.py", "tools/speechreview/generate.py"]),
                          [["Tools", "tools"]])
-        self.assertEqual(gate.case_clashes(["doc/README.md", "doc/Readme.md", "doc/usage.md"]),
+        self.assertEqual(gate.case_clashes(["doc/README.md", "doc/Readme.md", "doc/user-guide.md"]),
                          [["doc/README.md", "doc/Readme.md"]])
         self.assertEqual(gate.case_clashes(["tools/biditext/generate_font.py", "tools/speechreview/generate.py",
                                             "tests/apple/BidiTextTests.swift"]), [])
@@ -362,7 +362,7 @@ class SideBySideTests(unittest.TestCase):
             if name == "ios":
                 command = ["env", "MATHML_GATE_IOS_RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-2",
                            "MATHML_GATE_IOS_BUILD=24B8117", *command]
-            # Each lane's timeout is its hang backstop, chosen in doc/gate-measurements.md from measured runs.
+            # Each lane's timeout is its hang backstop, chosen in doc/developer-guide.md#gate-bounds from measured runs.
             self.assertEqual(lanes[f"gate-{name}"],
                              {"command": command, "resource": "heavy", "timeout": TIMEOUTS[name]})
         # The iOS lane's backstop leaves a hung test its own allowance first.

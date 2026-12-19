@@ -3,7 +3,7 @@ import Foundation
 @testable import MathMLMotif
 import Testing
 
-/// Untrusted input (doc/limits.md, "Bounds"): whatever the markup, layout either succeeds within its
+/// Untrusted input (doc/user-guide.md#bounds-and-limitations, "Bounds"): whatever the markup, layout either succeeds within its
 /// bounds or throws a `MathLayoutError`. It never crashes, hangs or draws without limit.
 @Suite(.timeLimit(.minutes(10))) struct RobustnessTests {
     private enum Outcome: Equatable { case laidOut, threw(MathLayoutError) }
@@ -273,7 +273,7 @@ import Testing
         #expect(survive(rows, size: 1, "nested rows") == .threw(.limitExceeded))
     }
 
-    /// doc/limits.md: "A formula … larger than 20,000 nodes … throws `MathLayoutError.limitExceeded`."
+    /// doc/user-guide.md#bounds-and-limitations: "A formula … larger than 20,000 nodes … throws `MathLayoutError.limitExceeded`."
     /// Table rows are nodes too.
     @Test("testTableRowsCountTowardTheNodeBound") @MainActor func testTableRowsCountTowardTheNodeBound() {
         let rows = MathMLNode(name: "mtable", attributes: ["rowspacing": "0"], children: Array(repeating: MathMLNode(name: "mtr"), count: 5 * MathLimits.nodes))

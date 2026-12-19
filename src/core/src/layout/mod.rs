@@ -1,5 +1,5 @@
 //! Layout: a MathML tree into nested boxes of positioned glyphs and rules, ported from the Swift
-//! engine (see src/core/README.md).
+//! engine (see doc/developer-guide.md#rust-core).
 //!
 //! It lays out tokens, rows, fractions, radicals, scripts, under- and overscripts, `mpadded`,
 //! `menclose`, `merror`, tables and elementary math, with MathML's inherited attributes, operator forms and spacing,

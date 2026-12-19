@@ -2,7 +2,7 @@
 // (Apache-2.0), modified for explicit sides and compound closure in MathML Motif.
 // See doc/licenses/THIRD_PARTY_NOTICES.md and doc/speech-wording-audit.md for sources.
 /// English, and the reading of every locale without a vocabulary of its own.
-/// Structural speech follows the policies in doc/speech.md.
+/// Structural speech follows the policies in doc/user-guide.md#spoken-readings.
 public enum EnglishVocabulary: MathVocabulary {
     public static let language = "en"
 

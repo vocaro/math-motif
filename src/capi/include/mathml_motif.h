@@ -1,5 +1,5 @@
 // The C interface to the MathML Motif core. Generated from src/capi/src by cbindgen: do not edit.
-// src/capi/README.md says how to build the library and how to regenerate this file.
+// doc/developer-guide.md#c-interface says how to build the library and how to regenerate this file.
 //
 // Lengths are in points, with y up. Text is UTF-8 with a length, and need not end in a zero byte;
 // malformed UTF-8 reads with U+FFFD in place of what is wrong with it.
@@ -474,7 +474,7 @@ typedef struct MMLOrdinal {
     struct MMLString name;
 } MMLOrdinal;
 
-// A host's vocabulary. doc/speech-locales.md says what one must supply. Its strings are copied.
+// A host's vocabulary. doc/user-guide.md#custom-vocabularies says what one must supply. Its strings are copied.
 typedef struct MMLVocabulary {
     // A BCP 47 tag: a language, and perhaps a script, a region and variants.
     struct MMLString language;

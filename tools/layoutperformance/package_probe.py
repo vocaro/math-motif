@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Time layouts through the Swift package, in the iOS simulator or on the Mac. See README.md."""
+"""Time layouts through the Swift package, in the iOS simulator or on the Mac. See doc/performance.md."""
 import argparse
 import hashlib
 import json

@@ -227,7 +227,7 @@ public enum MathLayoutError: Error, Equatable, Sendable {
 /// It is one row unless the markup forces a line break or a host width or `math maxwidth` requires one. Its box
 /// covers everything it draws, and each row's box everything that row draws, as laid out. A
 /// bitmap context moves each glyph onto its pixel grid and on macOS thickens it, so a host that
-/// clips to a box allows two device pixels around it (see doc/line-breaking.md, "Clipping").
+/// clips to a box allows two device pixels around it (see doc/user-guide.md#line-breaking, "Clipping").
 public final class MathLayout: @unchecked Sendable {
     // Unchecked: the box trees are never mutated after init, and the CoreText fonts and
     // CoreGraphics paths and images they hold are immutable and thread-safe.
@@ -285,7 +285,7 @@ public final class MathLayout: @unchecked Sendable {
     /// unit that cannot break makes a row wider: see `widestUnbreakableWidth`.
     /// A top-level `math`'s valid `maxwidth` can further narrow either host width, never enlarge
     /// it. Percentages and unitless multiples use the finite host `maximumWidth` as reference;
-    /// absolute and font-relative lengths also work with an unbounded host. See `doc/line-breaking.md`.
+    /// absolute and font-relative lengths also work with an unbounded host. See `doc/user-guide.md#line-breaking`.
     public init(_ root: MathMLNode, style: MathStyle, maximumWidth: CGFloat = .infinity,
                 firstRowMaximumWidth: CGFloat? = nil) throws {
         let lines = try RustCore.lines(root, style, maximumWidth, firstRowMaximumWidth)

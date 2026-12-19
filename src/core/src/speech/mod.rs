@@ -1,5 +1,5 @@
 //! Formulas read aloud, ported from the Swift engine's `MathSpeech.swift` and `Speech/`: "x squared
-//! plus 1", for assistive technologies when the markup has no `alttext`. `doc/speech.md` describes the
+//! plus 1", for assistive technologies when the markup has no `alttext`. `doc/user-guide.md#spoken-readings` describes the
 //! readings.
 //!
 //! A reading says what layout draws: the same child of a `semantics` or `maction`, the same columns

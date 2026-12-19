@@ -216,7 +216,7 @@ pub struct MMLOrdinal {
     pub name: MMLString,
 }
 
-/// A host's vocabulary. doc/speech-locales.md says what one must supply. Its strings are copied.
+/// A host's vocabulary. doc/user-guide.md#custom-vocabularies says what one must supply. Its strings are copied.
 #[repr(C)]
 pub struct MMLVocabulary {
     /// A BCP 47 tag: a language, and perhaps a script, a region and variants.
