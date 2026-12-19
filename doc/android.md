@@ -103,7 +103,8 @@ names with its four Android targets, the NDK, Gradle 9, and the SDK's `platforms
 `build-tools;36.0.0`.
 
 Set `MATHML_MOTIF_ENCODINGS=rust` when running the native build script to select the Rust encoding
-decoder. Gradle uses the implementation recorded by that build. See [native backends](native-backends.md).
+decoder. Set `MATHML_MOTIF_GRAPHEMES=native` to select Android's ICU grapheme segmentation.
+Gradle uses the implementations recorded by that build. See [native backends](native-backends.md).
 
 To test, on a device or emulator that `adb` reaches:
 

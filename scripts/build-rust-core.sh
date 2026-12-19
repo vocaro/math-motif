@@ -6,6 +6,7 @@
 #   PLATFORM... -- COMMAND...   runs a command once the core is built
 #   --check   builds nothing, and fails if there is no core or the sources have changed since
 #   --test    runs the core's own tests with the same Rust
+#   --test-native-graphemes    audits the platform grapheme backend with the same Rust
 #   --setup   installs that Rust and its Apple targets if they are missing, and fetches the crates;
 #             nothing else here downloads when CARGO_NET_OFFLINE=true is set
 #   MATHML_MOTIF_ENCODINGS=auto|native|rust selects the legacy XML encoding decoder.
@@ -33,7 +34,7 @@ is_built_for() {
 }
 
 mode=build
-case ${1:-} in --check | --test | --setup) mode=${1#--}; shift ;; esac
+case ${1:-} in --check | --test | --test-native-graphemes | --setup) mode=${1#--}; shift ;; esac
 wanted=()
 while [[ $# -gt 0 && $1 != -- ]]; do
     case $1 in macos | ios-simulator | ios) wanted+=("$1") ;; *) echo "unknown platform: $1" >&2; exit 2 ;; esac
@@ -74,6 +75,8 @@ export RUSTC RUSTDOC
 case $mode in
     setup) exec "$cargo" fetch --manifest-path "$root/rust/Cargo.toml" --locked ;;
     test) exec "$cargo" test --manifest-path "$root/rust/Cargo.toml" --locked ;;
+    test-native-graphemes) exec "$cargo" test --manifest-path "$root/rust/Cargo.toml" --locked \
+        -p mathml-motif --no-default-features --features native-graphemes --lib grapheme -- --nocapture ;;
 esac
 installed=$(ls "$("$RUSTC" --print sysroot)/lib/rustlib")
 # The Mac's is left to the link below: in the environment it would also apply to Cargo's own build

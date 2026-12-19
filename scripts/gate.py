@@ -249,14 +249,17 @@ CARGO_TEST = re.compile(r"^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed
 
 def rust_tests():
     """The core's own tests: every test binary's summary, with at least one test, none failed or ignored."""
-    status, output = rust_core("--test")
-    runs = CARGO_TEST.findall(output)
-    passed, failed, ignored = (sum(int(run[index]) for run in runs) for index in (1, 2, 3))
-    if status or failed:
-        raise Failed(f"{failed} of {passed + failed} tests failed" if failed else f"exited {status}")
-    if ignored or not passed:
-        raise Failed(f"{passed} tests passed, {ignored} ignored")
-    return f"{passed} tests passed, none ignored"
+    total = 0
+    for mode in ("--test", "--test-native-graphemes"):
+        status, output = rust_core(mode)
+        runs = CARGO_TEST.findall(output)
+        passed, failed, ignored = (sum(int(run[index]) for run in runs) for index in (1, 2, 3))
+        if status or failed:
+            raise Failed(f"{failed} of {passed + failed} tests failed" if failed else f"exited {status}")
+        if ignored or not passed:
+            raise Failed(f"{passed} tests passed, {ignored} ignored")
+        total += passed
+    return f"{total} tests passed, none ignored"
 
 
 def simulator_identities():

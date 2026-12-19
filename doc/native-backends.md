@@ -89,7 +89,8 @@ platform tests exercised by the comparison.
 
 Extended grapheme clusters are used for stack columns, fences, spoken characters and locale
 matching. Select their implementation with `MATHML_MOTIF_GRAPHEMES=auto|native|rust` in the same
-build scripts as the encoding decoder. The two selections are independent. The standalone Rust
+build scripts as the encoding decoder. The two selections are independent. `auto` currently selects
+Rust on every platform. The standalone Rust
 and C packages enable `rust-graphemes` by default; to build without its Unicode tables, select
 `--no-default-features --features native-graphemes` on a supported platform.
 
@@ -99,6 +100,50 @@ package's minimum. The Windows native option requires Windows 10 version 1903 or
 provides the combined ICU library. The Rust option supports the package's full OS range and uses
 the same pinned Unicode rules across platforms. Native boundary rules can differ according to the
 OS Unicode version and character range API.
+
+### Grapheme measurements
+
+Measured December 19, 2026, using the [grapheme workload](../tools/layoutperformance/data/graphemes.tsv)
+with three interleaved executions per configuration and five rounds per execution. Apple used 500
+calls per round, Android and Windows 200. The
+[machine-readable comparison](../tools/layoutperformance/baselines/graphemes-2026-12-19.json)
+contains timings for the complete workload, size measurements, and boundary audits. The hosted
+Android and Windows jobs passed in the
+[comparison workflow](https://github.com/vocaro/mathml-motif/actions/runs/50521603214).
+
+The native and Rust implementations produced the same results for each measured operation. Sizes
+are uncompressed core library bytes and times are median individual wall times in microseconds for
+the Arabic decimal-digit stack. The audit counts matching results out of 9,261 synthetic combinations
+of Unicode character classes, using the pinned Rust implementation (Unicode 18.0) as the oracle.
+
+| Platform and binding | Native bytes | Rust bytes | Layout, native / Rust (µs) | Reading, native / Rust (µs) | Native audit matches |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| macOS Swift | 3,849,416 | 3,876,504 | 75.00 / 73.96 | 9.75 / 8.25 | 7,248 |
+| iOS simulator Swift | 3,851,256 | 3,878,104 | 132.06 / 125.19 | 11.38 / 9.33 | — |
+| Android ARM64 Kotlin, API 35 | 2,229,472 | 2,254,432 | 105.15 / 94.02 | 18.67 / 9.04 | 9,215 |
+| Android x86_64 Kotlin, API 31 | 2,493,712 | 2,518,688 | 222.05 / 201.77 | 35.96 / 22.23 | 9,215 |
+| Android x86_64 Kotlin, API 35 | 2,493,712 | 2,518,688 | 170.88 / 161.81 | 22.43 / 15.29 | 9,215 |
+| Windows x64 C++ | 2,927,616 | 2,951,680 | 243.35 / 226.00 | 27.70 / 19.30 | 9,215 |
+| Windows x64 C# | 2,927,616 | 2,951,680 | 247.85 / 225.05 | 29.50 / 20.30 | 9,215 |
+| Windows ARM64 C++ | 2,569,728 | 2,593,280 | 247.50 / 228.75 | 30.90 / 21.00 | 9,215 |
+| Windows ARM64 C# | 2,569,728 | 2,593,280 | 262.00 / 239.90 | 32.80 / 22.50 | 9,215 |
+
+The native implementations save 23–27 KB per library, and the four-ABI Android AAR is about
+39 KB smaller. Apple's separately measured stripped macOS executable saves about 16 KB.
+The native Android and Windows reading paths are 43–107 percent slower for the Arabic stack.
+The ICU adapter creates a break iterator per non-ASCII string, which is a likely source of overhead. CoreFoundation differs
+substantially from the pinned boundary rules, while the ICU versions tested differ mostly on
+Indic conjunct sequences. The Rust implementation matched every audit case. The Apple boundary
+audit ran on macOS; the iOS comparison exercised segmentation through the Swift package.
+
+The size savings are modest, the slower reading paths exceed the 20 percent performance threshold,
+and the boundary differences can change stack columns or spoken characters. Rust remains the
+default on all platforms. Developers who prefer the OS rules can explicitly choose `native`.
+Both Android configurations passed the 49 package tests on each tested emulator, both Windows
+configurations passed the Rust and binding tests in the comparison workflow, and the macOS native
+configuration passed all 725 Swift release tests. The release gate exercises the macOS native audit
+alongside the standalone Rust configuration, which also runs in Linux CI and continues to be
+available for WebAssembly.
 
 ## Other components
 
