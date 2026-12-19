@@ -21,6 +21,7 @@ private struct Row: Codable, Sendable {
     var thread: String, stackBytes: Int, formula: String, work: String
     /// What the work gives, which every build of the same formula must give too.
     var result: String
+    var firstCallNanoseconds: UInt64
     var cpuMilliseconds: [Double] = [], wallMilliseconds: [Double] = []
     var callNanoseconds: [UInt64] = []
 }
@@ -29,6 +30,36 @@ private struct Report: Codable {
     var platform: String, system: String, simulator: [String: String]
     var count: Int, rounds: Int, fontSize: Double
     var rows: [Row]
+    var memoryBefore: Memory, memoryAfter: Memory
+    var concurrentLayouts: [Throughput]
+}
+
+private struct Memory: Codable {
+    var residentBytes: UInt64, peakResidentBytes: UInt64
+}
+
+private struct Throughput: Codable {
+    var workers: Int, calls: Int, wallNanoseconds: UInt64
+}
+
+private func memory() -> Memory {
+    var usage = rusage()
+    precondition(getrusage(RUSAGE_SELF, &usage) == 0)
+    var info = mach_task_basic_info_data_t()
+    var count = mach_msg_type_number_t(MemoryLayout<mach_task_basic_info_data_t>.size / MemoryLayout<integer_t>.size)
+    let status = withUnsafeMutablePointer(to: &info) { pointer in
+        pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+            task_info(mach_task_self_, task_flavor_t(MACH_TASK_BASIC_INFO), $0, &count)
+        }
+    }
+    precondition(status == KERN_SUCCESS)
+    return Memory(residentBytes: info.resident_size, peakResidentBytes: UInt64(usage.ru_maxrss))
+}
+
+private func firstCall<T>(_ work: () -> T) -> (T, UInt64) {
+    let start = clock_gettime_nsec_np(CLOCK_UPTIME_RAW)
+    let result = work()
+    return (result, clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - start)
 }
 
 /// Times `rounds` rounds of `count` calls, after a fifth of a round that is not timed. A round's time
@@ -59,21 +90,24 @@ private func rows(thread: String, count: Int, rounds: Int) -> [Row] {
     var rows: [Row] = []
     for formula in formulas {
         let markup = Data(formula.markup.utf8)
-        let node = try! MathMLNode.parse(xml: markup)
-        let layout = try! MathLayout(node, style: style)
-        var row = Row(thread: thread, stackBytes: stack, formula: formula.name, work: "parse", result: node.name)
+        let (node, parseTime) = firstCall { try! MathMLNode.parse(xml: markup) }
+        let (layout, layoutTime) = firstCall { try! MathLayout(node, style: style) }
+        var row = Row(thread: thread, stackBytes: stack, formula: formula.name, work: "parse", result: node.name,
+                      firstCallNanoseconds: parseTime)
         measure(&row, count: count, rounds: rounds) { _ = try! MathMLNode.parse(xml: markup) }
         rows.append(row)
         row = Row(thread: thread, stackBytes: stack, formula: formula.name, work: "layout",
-                      result: String(format: "%.3f wide, %.3f above, %.3f below", layout.width, layout.ascent, layout.descent))
+                      result: String(format: "%.3f wide, %.3f above, %.3f below", layout.width, layout.ascent, layout.descent),
+                      firstCallNanoseconds: layoutTime)
         measure(&row, count: count, rounds: rounds) { _ = try! MathLayout(node, style: style) }
         rows.append(row)
-        row = Row(thread: thread, stackBytes: stack, formula: formula.name, work: "reading", result: node.accessibilityDescription)
+        let (reading, readingTime) = firstCall { node.accessibilityDescription }
+        row = Row(thread: thread, stackBytes: stack, formula: formula.name, work: "reading", result: reading,
+                  firstCallNanoseconds: readingTime)
         measure(&row, count: count, rounds: rounds) { _ = node.accessibilityDescription }
         rows.append(row)
         let width = Int(ceil(layout.width)) + 8, height = Int(ceil(layout.ascent + layout.descent)) + 8
-        row = Row(thread: thread, stackBytes: stack, formula: formula.name, work: "render", result: "\(width)x\(height)")
-        measure(&row, count: count, rounds: rounds) {
+        func render() {
             let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
                                     bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
                                     bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
@@ -82,9 +116,32 @@ private func rows(thread: String, count: Int, rounds: Int) -> [Row] {
             layout.draw(in: context, baselineOrigin: CGPoint(x: 4, y: 4 + layout.descent))
             _ = context.data
         }
+        let (_, renderTime) = firstCall(render)
+        row = Row(thread: thread, stackBytes: stack, formula: formula.name, work: "render", result: "\(width)x\(height)",
+                  firstCallNanoseconds: renderTime)
+        measure(&row, count: count, rounds: rounds, render)
         rows.append(row)
     }
     return rows
+}
+
+private func concurrentLayouts(count: Int) -> [Throughput] {
+    let style = MathStyle(fontSize: fontSize, color: CGColor(gray: 0, alpha: 1), fontName: "STIXTwoMath-Regular")
+    let nodes = formulas.map { try! MathMLNode.parse(xml: Data($0.markup.utf8)) }
+    let widths = nodes.map { try! MathLayout($0, style: style).width }
+    let total = count * nodes.count
+    return [1, 4].map { workers in
+        let start = clock_gettime_nsec_np(CLOCK_UPTIME_RAW)
+        DispatchQueue.concurrentPerform(iterations: workers) { worker in
+            autoreleasepool {
+                for index in stride(from: worker, to: total, by: workers) {
+                    let formula = index % nodes.count
+                    precondition(try! MathLayout(nodes[formula], style: style).width == widths[formula])
+                }
+            }
+        }
+        return Throughput(workers: workers, calls: total, wallNanoseconds: clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - start)
+    }
 }
 
 /// The rows measured on a new thread whose stack has `stackBytes`.
@@ -115,11 +172,14 @@ enum PackageProbe {
              "SIMULATOR_RUNTIME_BUILD_VERSION"].contains($0.key)
         }
         // A secondary thread of an app has 512 KB unless the app asks for more.
+        let before = memory()
+        let measured = rows(onThreadWithStack: 512 << 10, count: count, rounds: rounds)
+            + rows(thread: "main thread", count: count, rounds: rounds)
+        let concurrent = concurrentLayouts(count: count)
         let report = Report(
             platform: platform, system: ProcessInfo.processInfo.operatingSystemVersionString, simulator: simulator,
             count: count, rounds: rounds, fontSize: fontSize,
-            rows: rows(onThreadWithStack: 512 << 10, count: count, rounds: rounds)
-                + rows(thread: "main thread", count: count, rounds: rounds))
+            rows: measured, memoryBefore: before, memoryAfter: memory(), concurrentLayouts: concurrent)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         print("PROBE_JSON " + String(decoding: try encoder.encode(report), as: UTF8.self))

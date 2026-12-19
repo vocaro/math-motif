@@ -35,7 +35,7 @@ if(MSVC)
     target_include_directories(mathml_motif_probe PRIVATE include
       "${MATHML_MOTIF_ROOT}/rust/capi/include" "${MATHML_MOTIF_ROOT}/rust/windows/include")
     target_compile_options(mathml_motif_probe PRIVATE /W4 /WX /permissive- /utf-8)
-    target_link_libraries(mathml_motif_probe PRIVATE "${MATHML_MOTIF_LIBRARY_DIR}/mathml_motif_windows.dll.lib" d2d1)
+    target_link_libraries(mathml_motif_probe PRIVATE "${MATHML_MOTIF_LIBRARY_DIR}/mathml_motif_windows.dll.lib" d2d1 psapi)
     add_custom_command(TARGET mathml_motif_probe POST_BUILD
       COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${MATHML_MOTIF_LIBRARY_DIR}/mathml_motif_windows.dll" $<TARGET_FILE_DIR:mathml_motif_probe>)

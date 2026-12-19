@@ -9,7 +9,7 @@ import re
 import subprocess
 import zipfile
 
-from package_probe import ROOT, WORKLOAD, summarize, table, validate
+from package_probe import ROOT, WORKLOAD, summarize, summarize_resources, table, validate
 
 
 def digest(path):
@@ -67,7 +67,7 @@ def collect(args):
         raise RuntimeError("probe measured a different workload")
     (args.output / "summary.json").write_text(json.dumps({"platform": first["platform"], "system": first["system"],
         "simulator": first["simulator"], "count": args.count, "rounds": args.rounds, "runs": args.runs,
-        "sizes": files, "rows": summary}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        "sizes": files, "rows": summary, "resources": summarize_resources(builds)}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(table(summary, [args.name], args.count))
     print(json.dumps(files, indent=2))
 

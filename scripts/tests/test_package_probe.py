@@ -15,9 +15,13 @@ sys.path.pop(0)
 
 def report(cpu, result="16.000 wide", stack=524288, system="iOS 27.2", calls=None):
     return {"platform": "iOS simulator", "system": system, "simulator": {}, "fontSize": 20, "count": 1000, "rounds": len(cpu),
+            "memoryBefore": {"residentBytes": 10, "peakResidentBytes": 12},
+            "memoryAfter": {"residentBytes": 14, "peakResidentBytes": 16},
+            "concurrentLayouts": [{"workers": 1, "calls": 1000, "wallNanoseconds": 2_000},
+                                  {"workers": 4, "calls": 1000, "wallNanoseconds": 1_000}],
             "rows": [{"thread": "512 KB thread", "stackBytes": stack, "formula": "x+1", "work": "layout", "result": result,
                       "cpuMilliseconds": cpu, "wallMilliseconds": [value + 1 for value in cpu],
-                      "callNanoseconds": [1_000] * 1_000 if calls is None else calls}]}
+                      "callNanoseconds": [1_000] * 1_000 if calls is None else calls, "firstCallNanoseconds": 2_000}]}
 
 
 class PackageProbeTests(unittest.TestCase):
@@ -41,10 +45,10 @@ class PackageProbeTests(unittest.TestCase):
         self.assertEqual((row["thread"], row["formula"], row["work"]), ("512 KB thread", "x+1", "layout"))
         self.assertEqual(row["builds"]["before"], {"least": 4, "median": 6.5, "runMedians": [7, 6],
                                                    "wallMedianMilliseconds": 7.5, "callMedianMicroseconds": 1,
-                                                   "callP95Microseconds": 1})
+                                                   "callP95Microseconds": 1, "firstCallMicroseconds": [2, 2]})
         self.assertEqual(row["builds"]["after"], {"least": 1, "median": 2, "runMedians": [2, 2],
                                                   "wallMedianMilliseconds": 3, "callMedianMicroseconds": 1,
-                                                  "callP95Microseconds": 1})
+                                                  "callP95Microseconds": 1, "firstCallMicroseconds": [2, 2]})
         self.assertIn("| 512 KB thread | x+1 | layout | 4.00 | 6.50 | 1.00 | 2.00 |", probe.table([row], ["before", "after"], 1000))
 
     def test_call_latency_uses_individual_wall_samples(self):
@@ -52,6 +56,8 @@ class PackageProbeTests(unittest.TestCase):
         row, = probe.summarize({"one": [report([2, 3], calls=calls)]})
         self.assertEqual(row["builds"]["one"]["callMedianMicroseconds"], 10.5)
         self.assertEqual(row["builds"]["one"]["callP95Microseconds"], 19)
+        resources = probe.summarize_resources({"one": [report([2, 3])]})
+        self.assertEqual(resources["one"][0]["concurrentLayouts"][0]["layoutsPerSecond"], 500_000_000)
 
     def test_platform_report_extraction(self):
         self.assertEqual(platform_probe.extract_report('PROBE_JSON {"rows":[]}\n'), {"rows": []})

@@ -204,7 +204,11 @@ test program accepts `--probe FORMULAS FONT COUNT ROUNDS`. The Android instrumen
 enabled with `-PperformanceProbe` for a release build and `-e performanceProbe true` when launched.
 See the workflow for complete build and invocation commands.
 
-The probes measure warm parsing, layout, reading, and bitmap rendering. They do not yet measure
-process startup, memory, or concurrent throughput on Android and Windows. `stackBytes` is zero on
-platforms where the probe does not measure its thread's stack. The separate concurrent probe above
-continues to measure the Apple layout engine's scaling.
+The probes record the first invocation of every operation as well as warmed timings, resident and
+peak resident process memory before and after the workload, and the wall time of a fixed number of
+layouts with one and four workers. The first invocation of the first formula includes the package's
+initial work, but does not include launching the process or, on Android, constructing the asset font.
+Later first-invocation samples can benefit from the process's shared caches. Concurrent timings
+include worker scheduling; each worker checks that the width it gets is unchanged.
+`stackBytes` is zero on platforms where the probe does not measure its thread's stack. The separate
+concurrent probe above continues to measure the Apple layout engine's scaling in more detail.
