@@ -66,6 +66,43 @@ increased by 1.1–4.8 percent across six representative formulas. On the iOS si
 they increased by 2.6–16.6 percent. The individually paired component measurements below record
 performance on Android and Windows as well as Apple, and account for the selection of each default.
 
+#### Repeat on a quieter Apple host
+
+The same combined comparison was repeated on December 19, 2026, on an M1 Max running macOS 27.2
+(26B123) and Xcode 27.2 (27B52), using the same core source, Swift probe, and six formulas. Both
+configurations were built before Queuekeeper's exclusive admission. Each measurement used eight
+interleaved process executions per configuration and five rounds of 500 calls, following a
+separate warmup run of both executables excluded from the comparison. The iOS simulator was an
+iPhone 17 Pro running iOS 27.2 (24B8117), matching the earlier simulator runtime.
+
+The macOS measurement's one-minute host load stayed between 2.7 and 3.3. In the first iOS repeat,
+CPU activity fell below 20 percent before timing, but the one-minute load still reflected
+simulator startup and declined from 32.1 to 5.3. A further exclusive iOS run waited for the
+one-minute load to fall below 5 and for three consecutive five-second CPU samples to be at least
+80 percent idle. The load then stayed between 4.1 and 5.0 throughout the measured processes.
+
+The table compares the application's native defaults with the all-Rust alternatives on the main
+thread of the M1 Max. Times in microseconds are the sums of separately measured parse and layout
+medians. Positive changes indicate higher latency with native defaults.
+
+| Formula | macOS native / Rust (µs) | macOS change | iOS simulator native / Rust (µs) | iOS change |
+| --- | ---: | ---: | ---: | ---: |
+| `x+1` | 68.8 / 67.0 | +2.6% | 97.8 / 93.5 | +4.6% |
+| Quadratic formula | 153.2 / 149.3 | +2.6% | 196.7 / 189.0 | +4.1% |
+| Matrix | 194.9 / 190.3 | +2.5% | 261.0 / 255.8 | +2.0% |
+| Wrapped sum | 183.2 / 180.7 | +1.4% | 263.5 / 253.5 | +4.0% |
+| Mixed direction | 148.6 / 147.1 | +1.0% | 192.7 / 184.5 | +4.4% |
+| Unicode text | 131.2 / 129.0 | +1.7% | 175.4 / 167.9 | +4.4% |
+
+The layout-only medians decreased by 0.5–1.8 percent on macOS and varied from a 1.4 percent decrease
+to a 1.7 percent increase on the settled iOS simulator. The net latency increase comes primarily
+from the parser. Four-worker layout throughput was comparable (17,346 versus 17,253 layouts/s
+on macOS and 10,150 versus 10,113 layouts/s on iOS, native versus Rust). These measurements
+support the native defaults given the binary-size savings. All recorded probe results matched
+across configurations and runs. The [second-host measurement record](../tools/layoutperformance/baselines/apple-repeat-m1-max-2026-12-19.json)
+includes both iOS repeats, the macOS comparison, the individual process medians, and the
+host-load readings. The iOS timing represents a simulator.
+
 ## Build-time encoding selection
 
 Application builds have a configurable legacy XML encoding decoder. Select it with the environment

@@ -1,0 +1,18 @@
+name: Combined backend comparison
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/combined-backends.yml'
+      - 'scripts/backend-options.sh'
+      - 'tools/layoutperformance/data/formulas.tsv'
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    uses: ./.github/workflows/grapheme-backends.yml
+    with:
+      component: combined
