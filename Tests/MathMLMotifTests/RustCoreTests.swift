@@ -1,10 +1,50 @@
+import CMathMLMotif
 import CoreGraphics
+import CoreText
+import Darwin
 import Foundation
 @testable import MathMLMotif
 import Testing
 
 /// What the package's bridge asks of the Rust core.
 struct RustCoreTests {
+    /// A named-font lookup runs inside layout, so its stack address tells where the core is working.
+    @Test(arguments: [512, 128]) func layoutStack(kilobytes: Int) throws {
+        let face = try #require(RustFace(CTFontCreateWithName("TimesNewRomanPSMT" as CFString, 1, nil)))
+        let root = try mathML("<mglyph fontfamily='StackProbe' index='1' alt='x'/>")
+        final class Observation: @unchecked Sendable {
+            var bounds: Range<UInt> = 0..<0
+            var addresses: [UInt] = []
+        }
+        let observation = Observation()
+        let error = LineBreakingFuzzTests.onThread(stack: kilobytes << 10) {
+            let thread = pthread_self()
+            let end = UInt(bitPattern: pthread_get_stackaddr_np(thread))
+            observation.bounds = (end - UInt(pthread_get_stacksize_np(thread)))..<end
+            var fallback = MMLFallback(
+                context: Unmanaged.passUnretained(observation).toOpaque(), face_for: nil,
+                face_named: { context, _, _, _ in
+                    var marker: UInt8 = 0
+                    let address = withUnsafePointer(to: &marker) { UInt(bitPattern: $0) }
+                    Unmanaged<Observation>.fromOpaque(context!).takeUnretainedValue().addresses.append(address)
+                    return nil
+                }, release: nil)
+            var primary: OpaquePointer? = face.face
+            let fonts = try #require(mml_fonts_new(&primary, 1, &fallback))
+            defer { mml_fonts_free(fonts) }
+            let tree = RustCore.tree(root)
+            var style = mml_style(20), layout: OpaquePointer?, detail: OpaquePointer?
+            let status = mml_layout_new(tree.node, fonts, &style, .infinity, .nan, &layout, &detail)
+            defer { mml_layout_free(layout); mml_text_free(detail) }
+            try #require(status == MML_STATUS_OK)
+        }
+        if let error { throw error }
+        try #require(!observation.addresses.isEmpty)
+        let onOwnStack = observation.addresses.map { observation.bounds.contains($0) }
+        print("Layout stack: requested \(kilobytes) KB, actual \(observation.bounds.count) bytes, callbacks on own stack: \(onOwnStack)")
+        #expect(onOwnStack.allSatisfy { $0 == (kilobytes == 512) })
+    }
+
     /// STIX Two Math's glyphs for scripts are wider than its others, at the same size.
     @Test("testScriptsHaveTheFontsScriptForms") @MainActor func testScriptsHaveTheFontsScriptForms() throws {
         let style = MathStyle(fontSize: 20, color: black)
