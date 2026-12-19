@@ -63,4 +63,4 @@ table.data = pack(">5H", 1, 0, 10, 0, 0) + constants
 fb.font["MATH"] = table
 fb.font["head"].created = fb.font["head"].modified = 3786912000
 fb.font.recalcTimestamp = False
-fb.save(root / "Tests/MathMLMotifTests/ExternalFixtures/fonts/MathMLVariationTest.ttf")
+fb.save(root / "tests/fixtures/ExternalFixtures/fonts/MathMLVariationTest.ttf")

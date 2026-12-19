@@ -6,10 +6,11 @@ on:
     paths:
       - '.github/workflows/bidi-backends.yml'
       - '.github/workflows/grapheme-backends.yml'
-      - 'rust/src/bidi.rs'
-      - 'rust/src/bidi/**'
-      - 'rust/src/text.rs'
-      - 'rust/Cargo.toml'
+      - 'src/core/src/bidi.rs'
+      - 'src/core/src/bidi/**'
+      - 'src/core/src/text.rs'
+      - 'src/Cargo.toml'
+      - 'src/core/Cargo.toml'
       - 'scripts/backend-options.sh'
       - 'tools/layoutperformance/data/bidi.tsv'
 

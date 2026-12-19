@@ -113,7 +113,7 @@ def main():
     parser.add_argument('--cache', type=Path, required=True, help='Local hash-verified upstream source cache')
     parser.add_argument('--download', action='store_true', help='Download missing pinned files into the cache')
     parser.add_argument('--verify', action='store_true', help='Compare regeneration with the checked-in bundle')
-    parser.add_argument('--output', type=Path, default=Path(__file__).resolve().parents[2] / 'Tests/MathMLMotifTests/ExternalFixtures/Corpus')
+    parser.add_argument('--output', type=Path, default=Path(__file__).resolve().parents[2] / 'tests/fixtures/ExternalFixtures/Corpus')
     args = parser.parse_args()
     pins = json.loads(Path(__file__).with_name('bundled-corpus-pins.json').read_text())
     for dataset in pins['datasets']:

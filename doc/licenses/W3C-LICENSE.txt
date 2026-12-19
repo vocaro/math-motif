@@ -1,8 +1,8 @@
-MathML Motif's operator dictionary and mathvariant tables (rust/src/operator/core.rs and
-rust/src/variant/core.rs) are derived from MathML Core, https://www.w3.org/TR/mathml-core/, at
+MathML Motif's operator dictionary and mathvariant tables (src/core/src/operator/core.rs and
+src/core/src/variant/core.rs) are derived from MathML Core, https://www.w3.org/TR/mathml-core/, at
 w3c/mathml-core revision 41fc7bb115190397debcdfe00512759cf9c354b2. MathML Motif generates Rust
 tables from the specification's operator dictionary and mathvariant tables, and replaces three
-operator entries as rust/README.md describes (Operator dictionary).
+operator entries as src/core/README.md describes (Operator dictionary).
 
 Copyright © 2025 World Wide Web Consortium. https://www.w3.org/copyright/software-license-2023/
 

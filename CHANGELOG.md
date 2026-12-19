@@ -2,11 +2,11 @@
 
 ## Unreleased
 
-- Adds an Android package in Kotlin (`android/`), for Android 12 and later: the Swift package's
+- Adds an Android package in Kotlin (`src/bindings/android/`), for Android 12 and later: the Swift package's
   parsing, layout, images and spoken readings, drawn into any `android.graphics.Canvas`. Android finds
   the fonts to fall back to, decodes encodings and draws; an app can also supply its own math font.
-- Adds a library for Windows apps (`rust/windows`) with a C++ header and a C# class library on it
-  (`windows/`): DirectWrite finds the fonts, and Direct2D draws into a render target or into pixels.
+- Adds a library for Windows apps (`src/bindings/windows/native`) with a C++ header and a C# class library on it
+  (`src/bindings/windows/`): DirectWrite finds the fonts, and Direct2D draws into a render target or into pixels.
 - On Android the core stays on a thread's own stack while it has room, where it left it for every
   formula.
 - Application builds select native legacy decoding on all platforms, ICU bidi analysis on Android,

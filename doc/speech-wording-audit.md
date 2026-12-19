@@ -240,10 +240,10 @@ listed under [Remaining human review](#remaining-human-review):
    author text whose spelling does not reveal pronunciation. Normal-word elision is sourced;
    letter-name and regional conventions remain outside that evidence.
 
-The current novel templates are available in the [English](../Sources/MathMLMotif/Speech/English.swift),
-[French](../Sources/MathMLMotif/Speech/French.swift), [German](../Sources/MathMLMotif/Speech/German.swift),
-[Spanish](../Sources/MathMLMotif/Speech/Spanish.swift) and [Italian](../Sources/MathMLMotif/Speech/Italian.swift)
-vocabularies. [Structural speech cases](../Tests/MathMLMotifTests/SpeechStructureTests.swift)
+The current novel templates are available in the [English](../src/bindings/apple/Sources/MathMLMotif/Speech/English.swift),
+[French](../src/bindings/apple/Sources/MathMLMotif/Speech/French.swift), [German](../src/bindings/apple/Sources/MathMLMotif/Speech/German.swift),
+[Spanish](../src/bindings/apple/Sources/MathMLMotif/Speech/Spanish.swift) and [Italian](../src/bindings/apple/Sources/MathMLMotif/Speech/Italian.swift)
+vocabularies. [Structural speech cases](../tests/apple/SpeechStructureTests.swift)
 provide parsed examples for checking how their labels combine. Review these complete descriptions
 in context; a terminology change alone does not validate their sequence or scope.
 
@@ -294,8 +294,8 @@ signed columns, alignment and lines; C for carries and borrows, including all ei
 four strike styles; D for the ten long-division frames and zero, one or several working rows; P for
 compound-script corners, nesting, compound indices and combined accents; F for French letter names,
 author text, joining controls and compound root and limit readings (French reviewers only).
-[SpeechStructureTests](../Tests/MathMLMotifTests/SpeechStructureTests.swift) and
-[MultiscriptSpeechTests](../Tests/MathMLMotifTests/MultiscriptSpeechTests.swift) supply the parsed
+[SpeechStructureTests](../tests/apple/SpeechStructureTests.swift) and
+[MultiscriptSpeechTests](../tests/apple/MultiscriptSpeechTests.swift) supply the parsed
 examples the packet draws on.
 
 ### Reviewer checklist
@@ -419,7 +419,7 @@ revisions; local documentation targets and `git diff --check` also passed.
 
 ## Regression coverage and attribution
 
-`Tests/MathMLMotifTests/SpeechWordingTests.swift` checks parsed formulas, language tags,
+`tests/apple/SpeechWordingTests.swift` checks parsed formulas, language tags,
 spacing/combining accent aliases in all five languages, supported check names, ∂ and ∮
 in a formula, and the distinction between strict and non-strict French comparisons.
 Existing phrase fixtures were updated where the wording changed. The tests preserve the

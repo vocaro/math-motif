@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the archive a release carries, rust/target/release/CMathMLMotif.xcframework.zip, with the Rust core
+# Builds the archive a release carries, src/target/release/CMathMLMotif.xcframework.zip, with the Rust core
 # for Macs, the iOS simulator and iOS devices, and writes its address and checksum for VERSION into
 # Package.swift. It publishes nothing: commit Package.swift, tag that commit vVERSION, such as v1.0.0, and
 # attach the archive to the GitHub release of the tag.
@@ -10,22 +10,22 @@ set -euo pipefail
 version=${1:?usage: scripts/package-release.sh VERSION}
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "VERSION is MAJOR.MINOR.PATCH, such as 1.0.0" >&2; exit 2; }
 root=$(cd "$(dirname "$0")/.." && pwd)
-if ! git -C "$root" diff --quiet HEAD -- rust; then
-    echo "rust/ differs from HEAD: the archive must be built from committed sources" >&2
+if ! git -C "$root" diff --quiet HEAD -- src/core src/capi src/Cargo.toml src/Cargo.lock; then
+    echo "src/ differs from HEAD: the archive must be built from committed sources" >&2
     exit 1
 fi
 
 MATHML_MOTIF_ENCODINGS=native MATHML_MOTIF_GRAPHEMES=auto MATHML_MOTIF_BIDI=auto MATHML_MOTIF_XML=auto MATHML_MOTIF_INK=auto "$root/scripts/build-rust-core.sh" macos ios-simulator ios
-platforms=$(sed -n 2p "$root/rust/apple/built-from")
+platforms=$(sed -n 2p "$root/src/bindings/apple/generated/built-from")
 for platform in macos ios-simulator ios; do
     [[ " $platforms " == *" $platform "* ]] || { echo "the core was not built for $platform" >&2; exit 1; }
 done
 
-archive="$root/rust/target/release/CMathMLMotif.xcframework.zip"
+archive="$root/src/target/release/CMathMLMotif.xcframework.zip"
 mkdir -p "$(dirname "$archive")"
 rm -f "$archive"
 # Without resource forks or extended attributes, so that the archive holds only the framework.
-(cd "$root/rust/apple" && ditto -c -k --norsrc --noextattr --keepParent CMathMLMotif.xcframework "$archive")
+(cd "$root/src/bindings/apple/generated" && ditto -c -k --norsrc --noextattr --keepParent CMathMLMotif.xcframework "$archive")
 checksum=$(swift package compute-checksum "$archive")
 
 url="https://github.com/vocaro/mathml-motif/releases/download/v$version/CMathMLMotif.xcframework.zip"
