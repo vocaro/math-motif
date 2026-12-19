@@ -7,6 +7,21 @@ parses, lays out and reads formulas aloud with the same core as the Swift packag
 It needs Android 12 (API level 31): the first version that draws glyphs by their numbers
 (`Canvas.drawGlyphs`) and says which font it falls back to for a character (`TextRunShaper`).
 
+## Installation
+
+Download the Android ZIP from a [GitHub release](https://github.com/vocaro/mathml-motif/releases)
+that includes Android artifacts, and extract `mathml-motif.aar` into the app's `libs/` directory.
+Add it to the Android module's Gradle dependencies:
+
+```kotlin
+dependencies {
+    implementation(files("libs/mathml-motif.aar"))
+}
+```
+
+The archive contains the Kotlin library and the native core for all four Android ABIs. For an older
+release or a development build, [build from a checkout](#building).
+
 ## Quick start
 
 ```kotlin

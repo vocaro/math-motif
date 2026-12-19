@@ -13,29 +13,35 @@
   A portable engine for mathematical typography.
 </p>
 
-MathML Motif typesets and draws presentation MathML in native iOS, iPadOS and macOS apps.
-It uses the system's STIX Two Math font and draws into any `CGContext`.
-Its [cross-platform Rust core](rust/README.md) lays out formulas and generates descriptions for screen readers.
-Layouts are immutable and thread-safe, so you can prepare formulas off the main thread.
+MathML Motif typesets, draws and reads presentation MathML in native applications for Apple platforms,
+Android and Windows. The [shared Rust core](rust/README.md) provides mathematical layout, text shaping,
+and spoken descriptions for screen readers. Layouts are immutable and thread-safe, so applications can
+prepare formulas off the main thread and draw them using the platform's graphics API.
 
-The same core is packaged for [Android](doc/android.md), as a Kotlin library that draws into any
-`Canvas`, and for [Windows](doc/windows.md), as a C++ header and a C# library that draw with Direct2D.
-Nothing is released for them yet: build them from a checkout.
+## Installation
 
-Requires iOS/iPadOS or macOS 27+, Swift 6.2 and Xcode 27. Add the package to your app with Swift
-Package Manager:
+| Platform | Language and graphics API | Requirements | Distribution |
+| --- | --- | --- | --- |
+| Apple | Swift, CoreGraphics/CoreText | iOS, iPadOS or macOS 27+, Swift 6.2 and Xcode 27 | Swift Package Manager |
+| Android | Kotlin, Android Canvas | Android 12 (API level 31)+ | Android library archive (AAR) |
+| Windows | C++, Direct2D/DirectWrite | Windows 10, C++17 | Architecture-specific SDK archive |
+| Windows | C#, Direct2D or pixel buffer | Windows 10, .NET 10 | NuGet package with x64 and ARM64 native libraries |
 
-```swift
-.package(url: "https://github.com/vocaro/mathml-motif.git", from: "1.0.0")
-```
+Get the packages from [GitHub Releases](https://github.com/vocaro/mathml-motif/releases). The
+cross-platform release workflow builds the Android and Windows packages for new releases; they can
+also be built from any checkout. Select your platform's guide for installation, fonts, and build
+instructions.
 
-and depend on the `MathMLMotif` product. Each release carries the Rust core built for Macs, the iOS
-simulator and iOS devices, which SwiftPM downloads; you do not need Rust. To work on the library itself,
-see [contributing](CONTRIBUTING.md).
+- [Apple/Swift](doc/usage.md): add `.package(url: "https://github.com/vocaro/mathml-motif.git", from: "1.0.0")` and depend on the `MathMLMotif` product.
+- [Android/Kotlin](doc/android.md): extract the AAR from the Android release archive or build it from source.
+- [Windows/C++ and C#](doc/windows.md): use the Windows SDK archive or local NuGet package, or build from source.
+
+Developers consuming packaged binaries do not need Rust. Contributors can build the core for each
+platform and select its [native backends](doc/native-backends.md).
 
 ## Features
 
-- Native drawing with CoreText and CoreGraphics.
+- Native drawing with CoreGraphics, Android Canvas, or Direct2D.
 - Fractions, radicals, scripts, stretchy operators, tables and elementary math.
 - Inherited RTL layout with mixed-direction token shaping and local overrides.
 - Automatic line breaking and individual rows for inline placement.
@@ -45,7 +51,9 @@ see [contributing](CONTRIBUTING.md).
 
 ## Quick start
 
-Parse a formula, create a layout, then draw it into a context whose y axis points up:
+Parse the same MathML expression on each platform, then draw it using the application's native context.
+
+### Swift
 
 ```swift
 import CoreGraphics
@@ -60,10 +68,47 @@ let layout = try MathLayout(formula, style: MathStyle(
 layout.draw(in: context, baselineOrigin: CGPoint(x: 0, y: layout.descent))
 ```
 
+### Kotlin
+
+```kotlin
+import com.vocaro.mathmlmotif.MathLayout
+import com.vocaro.mathmlmotif.MathMLNode
+import com.vocaro.mathmlmotif.MathStyle
+
+val markup = """<math display="block"><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>"""
+val formula = MathMLNode.parse(markup.toByteArray())
+val layout = MathLayout(formula, MathStyle(fontSize = 28f, isDisplay = true))
+layout.draw(canvas, 0f, layout.ascent)
+```
+
+### C++
+
+```cpp
+#include "mathml_motif.hpp"
+
+namespace mm = mathml_motif;
+mm::Node formula = mm::Node::parse(R"(<math display="block"><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>)");
+mm::Style style;
+style.font_size = 28;
+style.is_display = true;
+mm::Layout layout(formula, style);
+layout.draw(render_target, 0, layout.ascent());
+```
+
+### C#
+
+```csharp
+using MathMLMotif;
+
+MathMLNode formula = MathMLNode.Parse("<math display=\"block\"><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>"u8);
+using var layout = new MathLayout(formula, new MathStyle(28) { IsDisplay = true });
+layout.Draw(renderTarget, 0, layout.Ascent);
+```
+
 <p align="center"><img src="doc/renderings/quick-start.png" width="160" height="120" alt="The fraction a over b squared"></p>
 
-See the [usage guide](doc/usage.md) and [complete drawing example](doc/examples/Drawing.swift)
-for layout bounds, parsing and spoken readings.
+See the platform guides for [Apple](doc/usage.md), [Android](doc/android.md), and
+[Windows](doc/windows.md) for layout bounds, drawing contexts, fonts, and spoken readings.
 
 ## Rendering examples
 
@@ -122,7 +167,7 @@ are included; see [how to regenerate the images](doc/usage.md#regenerating-the-r
 
 ## Documentation
 
-- [Usage](doc/usage.md): parsing, layout and drawing.
+- [Apple](doc/usage.md): the Swift package, parsing, layout and drawing.
 - [Android](doc/android.md): the Kotlin package, its fonts and how to build it.
 - [Windows](doc/windows.md): the C++ and C# packages and the library they load.
 - [Line breaking](doc/line-breaking.md): wrapping formulas and placing rows.
