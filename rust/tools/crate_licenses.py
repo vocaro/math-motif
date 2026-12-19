@@ -5,11 +5,19 @@
 reads them from Cargo's copies of the crates. Run it from the repository root after a change to
 rust/Cargo.lock.
 """
-import json, pathlib, subprocess
+import argparse, json, pathlib, subprocess
 
-OUTPUT = pathlib.Path("doc/licenses/RUST-CRATES.txt")
-MANIFEST = ["--manifest-path", "rust/capi/Cargo.toml", "--no-default-features", "--features", "rust-graphemes", "--locked"]
-TARGET = "aarch64-apple-ios"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--manifest", type=pathlib.Path, default=pathlib.Path("rust/capi/Cargo.toml"))
+parser.add_argument("--target", default="aarch64-apple-ios")
+parser.add_argument("--features", action="append", help="Cargo features for the distributed build; may be repeated")
+parser.add_argument("--output", type=pathlib.Path, default=pathlib.Path("doc/licenses/RUST-CRATES.txt"))
+args = parser.parse_args()
+OUTPUT = args.output
+MANIFEST = ["--manifest-path", str(args.manifest), "--no-default-features", "--locked"]
+for feature in args.features or ["rust-graphemes"]:
+    MANIFEST.extend(("--features", feature))
+TARGET = args.target
 
 def cargo(*arguments):
     return subprocess.run(["cargo", *arguments], capture_output=True, text=True, check=True).stdout

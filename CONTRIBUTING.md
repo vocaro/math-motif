@@ -95,6 +95,15 @@ the [encoding comparison workflow](.github/workflows/encoding-backends.yml) meas
 on the same runner. To qualify a topic branch from a Mac checkout, push it and dispatch the Windows
 workflow with `gh workflow run windows.yml --ref BRANCH`. The results are available in Actions.
 
+## Releasing
+
+On a Mac, run `scripts/package-release.sh VERSION` to create the Apple XCFramework archive and update
+`Package.swift`. Commit that change, tag it `vVERSION`, and create the GitHub release with the archive.
+The [Android and Windows release workflow](.github/workflows/release-artifacts.yml) builds and attaches
+the Android AAR archive, Windows x64 and ARM64 SDK archives, and the .NET NuGet package after the
+release is published. A maintainer can also dispatch that workflow for a version to verify the
+packages as workflow artifacts before publishing a release.
+
 ## Style
 
 - Use American spelling, except in localized user-facing text.

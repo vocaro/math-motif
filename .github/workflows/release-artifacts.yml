@@ -1,0 +1,187 @@
+name: Android and Windows release artifacts
+
+on:
+  push:
+    paths:
+      - '.github/workflows/release-artifacts.yml'
+      - 'rust/tools/crate_licenses.py'
+      - 'windows/dotnet/MathMLMotif/MathMLMotif.csproj'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to build (MAJOR.MINOR.PATCH)
+        required: true
+        type: string
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TOOLCHAIN: 1.95.0
+  NDK_VERSION: 29.0.14206865
+  RUSTFLAGS: -D warnings
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - id: version
+        env:
+          REQUESTED_VERSION: ${{ inputs.version || github.event.release.tag_name || '0.0.0' }}
+        run: |
+          version=${REQUESTED_VERSION#v}
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Expected MAJOR.MINOR.PATCH'; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  android:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.9.1
+      - name: Build the Android archive
+        run: |
+          rustup toolchain install "$TOOLCHAIN" --profile minimal --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
+          rustup default "$TOOLCHAIN"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "platforms;android-36" "build-tools;36.0.0"
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          scripts/build-android.sh
+          gradle -p android assembleRelease
+          mkdir -p dist/android/licenses
+          cp android/build/outputs/aar/mathml-motif-release.aar dist/android/mathml-motif.aar
+          cp LICENSE dist/android/
+          cp doc/licenses/* dist/android/licenses/
+          source scripts/backend-options.sh android
+          python3 rust/tools/crate_licenses.py --target aarch64-linux-android "${mathml_cargo_backend_features[@]}" --output dist/android/licenses/RUST-CRATES.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil, zipfile
+          root = Path('dist/android')
+          with zipfile.ZipFile(root / 'mathml-motif.aar') as archive:
+              assert {f'jni/{abi}/libmathml_motif.so' for abi in ('arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86')} <= set(archive.namelist())
+          shutil.make_archive('dist/mathml-motif-android', 'zip', root)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-asset-android
+          path: dist/mathml-motif-android.zip
+
+  windows:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            rid: win-x64
+          - runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            rid: win-arm64
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build and test the Windows native SDK
+        run: |
+          rustup toolchain install "$TOOLCHAIN" --profile minimal --target "${{ matrix.target }}"
+          rustup default "$TOOLCHAIN"
+          scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
+          scripts/build-windows.sh --target "${{ matrix.target }}"
+          library="$PWD/rust/target/${{ matrix.target }}/release"
+          cmake -S windows/cpp -B .build/windows-cpp -DMATHML_MOTIF_LIBRARY_DIR="$library"
+          cmake --build .build/windows-cpp --config Release
+          ctest --test-dir .build/windows-cpp --build-config Release --output-on-failure
+          MATHML_NATIVE_LIBRARY="$library/mathml_motif_windows.dll" dotnet run --project windows/dotnet/MathMLMotif.Tests -c Release
+      - name: Package the SDK and native NuGet input
+        run: |
+          library="$PWD/rust/target/${{ matrix.target }}/release"
+          sdk=dist/sdk
+          mkdir -p "$sdk/include" "$sdk/lib" "$sdk/bin" "$sdk/licenses" dist/runtime
+          cp windows/cpp/include/mathml_motif.hpp rust/capi/include/mathml_motif.h rust/windows/include/mathml_motif_windows.h "$sdk/include/"
+          cp "$library/mathml_motif_windows.dll.lib" "$sdk/lib/"
+          cp "$library/mathml_motif_windows.dll" "$sdk/bin/"
+          cp "$library/mathml_motif_windows.dll" dist/runtime/
+          cp LICENSE "$sdk/"
+          cp doc/licenses/* "$sdk/licenses/"
+          source scripts/backend-options.sh windows
+          python rust/tools/crate_licenses.py --manifest rust/windows/Cargo.toml --target "${{ matrix.target }}" "${mathml_cargo_backend_features[@]}" --output "$sdk/licenses/RUST-CRATES.txt"
+          cp "$sdk/licenses/RUST-CRATES.txt" dist/runtime/
+          python -c "import shutil; shutil.make_archive('dist/mathml-motif-${{ matrix.rid }}', 'zip', 'dist/sdk')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-asset-${{ matrix.rid }}
+          path: dist/mathml-motif-${{ matrix.rid }}.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-${{ matrix.rid }}
+          path: dist/runtime/
+
+  nuget:
+    needs: [version, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: runtime-win-x64
+          path: runtimes/win-x64
+      - uses: actions/download-artifact@v4
+        with:
+          name: runtime-win-arm64
+          path: runtimes/win-arm64
+      - name: Pack the managed library with both native runtimes
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          dotnet pack windows/dotnet/MathMLMotif -c Release -o dist -p:PackageVersion="$VERSION" -p:NativeArtifactDirectory="$PWD/runtimes"
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile
+          package, = Path('dist').glob('MathMLMotif.*.nupkg')
+          with zipfile.ZipFile(package) as archive:
+              required = {'lib/net10.0/MathMLMotif.dll', 'LICENSE'}
+              required.update(f'runtimes/{rid}/native/mathml_motif_windows.dll' for rid in ('win-x64', 'win-arm64'))
+              assert required <= set(archive.namelist()), required - set(archive.namelist())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-asset-nuget
+          path: dist/MathMLMotif.*.nupkg
+
+  publish:
+    if: github.event_name == 'release'
+    needs: [android, windows, nuget]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-asset-*
+          merge-multiple: true
+          path: assets
+      - name: Attach packages to the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" assets/mathml-motif-android.zip assets/mathml-motif-win-x64.zip assets/mathml-motif-win-arm64.zip assets/MathMLMotif.*.nupkg --repo "$GITHUB_REPOSITORY"

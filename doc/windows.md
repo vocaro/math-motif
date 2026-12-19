@@ -16,6 +16,23 @@ Lengths are in Direct2D's units, device-independent pixels, and y grows downward
 a row's origin is positive below the first row's baseline. The Swift package's y grows upward, as
 CoreGraphics's does.
 
+## Installation
+
+Select the Windows x64 or ARM64 SDK ZIP from a [GitHub release](https://github.com/vocaro/mathml-motif/releases)
+that includes Windows artifacts. For C++, add the archive's `include/` directory to the compiler's
+include path, link `lib/mathml_motif_windows.dll.lib`, and put `bin/mathml_motif_windows.dll` beside
+the executable.
+
+For C#, download the `MathMLMotif` NuGet package (`.nupkg`) from the same release into a local
+package directory, and add it to the project using that directory as a NuGet source:
+
+```sh
+dotnet add package MathMLMotif --source /path/to/packages
+```
+
+The NuGet package carries native x64 and ARM64 DLLs and selects the correct one for the application's
+runtime. For older releases and development builds, [build from a checkout](#building-and-testing).
+
 ## C++
 
 ```cpp
@@ -43,8 +60,8 @@ mm::Reading reading = mm::read(formula, "en-GB");
 - `and`, `or`, `not` and `union` are words of C++, so those of a vocabulary are
   `Word::logical_and`, `logical_or`, `logical_not` and `set_union`.
 
-The header needs `rust/capi/include` and `rust/windows/include` on the include path, and the program
-links `mathml_motif_windows.dll.lib`.
+The SDK archive contains all required headers. From a checkout, add `rust/capi/include` and
+`rust/windows/include` to the include path and link `mathml_motif_windows.dll.lib`.
 
 ## C#
 
