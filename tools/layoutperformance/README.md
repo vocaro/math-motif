@@ -206,6 +206,12 @@ test program accepts `--probe FORMULAS FONT COUNT ROUNDS`. The Android instrumen
 enabled with `-PperformanceProbe` for a release build and `-e performanceProbe true` when launched.
 See the workflow for complete build and invocation commands.
 
+For an interleaved comparison, `platform_probe.py --compare BUILDS.json` accepts a JSON array of
+builds with a distinct `name`, a `command` argument array, an `artifacts` map from labels to files,
+and optional `env` overrides. Each command starts a fresh probe process. On Android it can first
+install the build's instrumentation APK. Every second pass reverses the build order, and results
+are checked across both configurations before summarizing the measurements.
+
 For a focused encoding comparison, build two named Apple probes with `--workload
 tools/layoutperformance/data/encoding.tsv`, once with `MATHML_MOTIF_ENCODINGS=native` and once with
 `MATHML_MOTIF_ENCODINGS=rust`, then use the normal interleaved runner. Windows probes accept the

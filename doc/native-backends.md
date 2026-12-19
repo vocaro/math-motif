@@ -42,6 +42,49 @@ The legacy character set names and mappings are those of the selected decoder, s
 between implementations and OS versions. The shared XML parser enforces the same MathML tree
 contract, input limits and rejection of document type declarations in both configurations.
 
+### Encoding measurements
+
+Measured December 19, 2026, on the same hosts as the [general platform baseline](platform-baselines.md).
+Each pair of configurations used the same [Latin-1 workload](../tools/layoutperformance/data/encoding.tsv)
+and three interleaved process executions, each with five rounds and individual warmed timings.
+Apple used 500 calls per round and Android and Windows used 200. The
+[machine-readable comparison](../tools/layoutperformance/baselines/encoding-2026-12-19.json)
+contains the full results. Windows and hosted Android reports are also available in the
+[successful encoding comparison workflow](https://github.com/vocaro/mathml-motif/actions/runs/50517914913).
+
+Sizes are uncompressed native-library bytes, using the static archive on Apple, the measured ABI's
+library from the AAR on Android, and the native DLL on Windows. Parse times are median individual
+wall time in microseconds. The final column estimates the relative cost of parsing plus layout for
+the short formula by summing their separately measured medians (a positive number favors Rust).
+
+| Platform and binding | Native bytes | Rust bytes | Short parse, native / Rust (µs) | Wrapped parse, native / Rust (µs) | Short parse + layout, native overhead |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| macOS Swift | 3,876,536 | 4,082,480 | 2.62 / 1.12 | 3.96 / 2.04 | 3.5% |
+| iOS simulator Swift | 3,878,096 | 4,085,048 | 3.67 / 1.46 | 5.21 / 2.29 | 11.9% |
+| Android ARM64 Kotlin | 2,254,432 | 2,420,752 | 4.46 / 2.67 | 5.12 / 2.75 | 2.1% |
+| Android x86_64 Kotlin | 2,518,704 | 2,688,128 | 8.94 / 5.14 | 9.75 / 5.38 | 0.9% |
+| Windows ARM64 C++ | 2,593,280 | 2,755,584 | 17.50 / 3.30 | 18.30 / 3.80 | 11.3% |
+| Windows ARM64 C# | 2,593,280 | 2,755,584 | 18.50 / 4.10 | 21.20 / 5.30 | 11.5% |
+| Windows x64 C++ | 2,951,680 | 3,116,544 | 16.00 / 3.00 | 17.10 / 3.60 | 8.2% |
+| Windows x64 C# | 2,951,680 | 3,116,544 | 16.30 / 3.00 | 18.70 / 5.30 | 12.4% |
+
+The native decoder saves about 164 KB in the stripped macOS probe (2,820,592 versus 2,984,768 bytes)
+and about 537 KB in the local four-ABI Android AAR (4,917,712 versus 5,455,084 bytes). The Windows
+C++ and C# bindings share the same DLL, so its size saving is independent of the host language.
+
+The initial comparison identified overhead in the Apple and Android adapters. Scanning the XML
+declaration as ASCII bytes on Apple reduced the native short-formula parse median on macOS from
+33.46 to 2.62 µs. Reusing the Android declaration pattern reduced its ARM64 native median from
+8.50 to 4.46 µs. Windows consults the registry when resolving a legacy character set name, which is
+a candidate for future profiling.
+
+The results support retaining the native default on all current application platforms. The Rust
+variants parsed the legacy workload more quickly, while the native configurations saved substantial
+binary space and the estimated short-formula parse-plus-layout overhead was below the 20 percent
+threshold on every platform. Apps that concentrate on parsing can select the Rust decoder.
+Both configurations returned the same results for every encoding-workload operation and passed the
+platform tests exercised by the comparison.
+
 ## Other components
 
 Native font discovery and fallback are already standard on the application platforms. Their Rust
