@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "com.vocaro"
-version = "1.0.0"
+version = "1.1.0"
 
 // The Rust core and the JNI layer for each ABI, which scripts/build-android.sh builds and Git does
 // not have.

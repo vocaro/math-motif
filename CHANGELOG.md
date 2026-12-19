@@ -1,12 +1,14 @@
 # Release notes
 
-## Unreleased
+## 1.1.0 — 2026-12-19
 
 - Adds an Android package in Kotlin (`src/bindings/android/`), for Android 12 and later: the Swift package's parsing, layout, images and spoken readings, drawn into any `android.graphics.Canvas`. Android finds the fonts to fall back to, decodes encodings and draws; an app can also supply its own math font.
 - Adds a library for Windows apps (`src/bindings/windows/native`) with a C++ header and a C# class library on it (`src/bindings/windows/`): DirectWrite finds the fonts, and Direct2D draws into a render target or into pixels.
 - On Android the core stays on a thread's own stack while it has room, where it left it for every formula.
 - Application builds select native legacy decoding on all platforms, ICU bidi analysis on Android, and native XML parsing and glyph ink measurement on Apple and Windows. The Rust configurations remain available through independent build-time overrides. See the [native backend measurements](doc/performance.md#backend-comparisons).
 - New releases include an Android AAR archive, Windows SDK archives for x64 and ARM64, and a .NET NuGet package containing both Windows native libraries, alongside the Apple XCFramework.
+- Organizes the shared Rust engine and C interface under `src/`, platform packages under `src/bindings/`, and shared test fixtures under `tests/fixtures/`.
+- Consolidates platform installation and usage into the [user guide](doc/user-guide.md), implementation and build instructions into the [developer guide](doc/developer-guide.md), and benchmark results into the [performance reference](doc/performance.md). Generates the NuGet README from the Windows section of the user guide.
 
 ## 1.0.0 — 2026-12-17
 

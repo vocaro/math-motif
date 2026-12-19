@@ -32,7 +32,7 @@ The Swift package requires Xcode 27 and Swift 6.2. It supports iOS, iPadOS and m
 
 ```swift
 // In the package's dependencies array
-.package(url: "https://github.com/vocaro/mathml-motif.git", from: "1.0.0")
+.package(url: "https://github.com/vocaro/mathml-motif.git", from: "1.1.0")
 
 // In the target's dependencies array
 .product(name: "MathMLMotif", package: "mathml-motif")
