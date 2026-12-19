@@ -4,13 +4,14 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-output=${1:?usage: android-backend-comparison.sh OUTPUT [encoding|graphemes|bidi|xml]}
+output=${1:?usage: android-backend-comparison.sh OUTPUT [encoding|graphemes|bidi|xml|ink]}
 component=${2:-encoding}
 case $component in
     encoding) selection=MATHML_MOTIF_ENCODINGS ;;
     graphemes) selection=MATHML_MOTIF_GRAPHEMES ;;
     bidi) selection=MATHML_MOTIF_BIDI ;;
     xml) selection=MATHML_MOTIF_XML ;;
+    ink) selection=MATHML_MOTIF_INK ;;
     *) echo "unknown component: $component" >&2; exit 2 ;;
 esac
 mkdir -p "$output"
@@ -45,7 +46,7 @@ for backend in native rust; do
             tail -10 "$output/$backend/core-tests.log"
         fi
     fi
-    MATHML_MOTIF_BIDI=rust MATHML_MOTIF_XML=rust env "$selection=$backend" scripts/build-android.sh
+    MATHML_MOTIF_BIDI=rust MATHML_MOTIF_XML=rust MATHML_MOTIF_INK=rust env "$selection=$backend" scripts/build-android.sh
     gradle --no-daemon -p android -PperformanceProbe -Pkotlin.compiler.execution.strategy=in-process assembleRelease assembleReleaseAndroidTest
     apk=$(find android/build/outputs/apk/androidTest/release -name '*.apk' | head -1)
     cp "$apk" "$output/$backend/probe.apk"

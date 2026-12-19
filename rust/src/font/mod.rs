@@ -7,7 +7,7 @@ pub mod table;
 pub mod variation;
 
 pub use constants::MathConstants;
-pub use face::{Bounds, Face, FontBytes};
+pub use face::{Bounds, Face, FontBytes, MeasureInk};
 #[cfg(feature = "system-fonts")]
 pub use fallback::SystemFonts;
 pub use fallback::{Fallback, FontStack};

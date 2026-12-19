@@ -1,0 +1,25 @@
+name: Glyph ink backend comparison
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/ink-backends.yml'
+      - '.github/workflows/grapheme-backends.yml'
+      - 'rust/src/font/face.rs'
+      - 'rust/capi/src/font.rs'
+      - 'rust/windows/src/fonts.rs'
+      - 'android/src/ink/**'
+      - 'android/src/main/kotlin/com/vocaro/mathmlmotif/Fonts.kt'
+      - 'rust/Cargo.toml'
+      - 'scripts/backend-options.sh'
+      - 'tools/layoutperformance/data/ink.tsv'
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    uses: ./.github/workflows/grapheme-backends.yml
+    with:
+      component: ink

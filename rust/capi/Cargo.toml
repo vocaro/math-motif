@@ -26,6 +26,7 @@ rust-bidi = ["mathml-motif/rust-bidi"]
 native-bidi = ["mathml-motif/native-bidi"]
 rust-xml = ["mathml-motif/rust-xml"]
 native-xml = ["mathml-motif/native-xml"]
+native-ink = ["mathml-motif/native-ink"]
 
 [dev-dependencies]
 cbindgen = { version = "0.29.4", default-features = false }
