@@ -53,7 +53,17 @@ pub(crate) fn paragraph(text: &str, base: Option<Level>) -> Analysis {
             base: base.unwrap_or(Level::ltr()),
         };
     }
-    let utf16: Vec<u16> = text.encode_utf16().collect();
+    // The core resolves even text containing paragraph separators as one paragraph. ICU normally
+    // starts a new paragraph at class B; analyze those characters as segment separators (class S)
+    // so the first strong character and embedding context remain shared. Both are reset by L1.
+    // These are all class B characters, and each occupies one UTF-16 unit.
+    let utf16: Vec<u16> = text
+        .encode_utf16()
+        .map(|unit| match unit {
+            0x000a | 0x000d | 0x001c..=0x001e | 0x0085 | 0x2029 => 0x0009,
+            _ => unit,
+        })
+        .collect();
     let length = i32::try_from(utf16.len()).expect("text is too long for ICU bidi analysis");
     // SAFETY: the bidi object is created by ICU and owned until Drop. UTF-16 storage outlives it.
     let bidi =

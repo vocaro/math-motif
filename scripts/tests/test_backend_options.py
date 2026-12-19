@@ -8,7 +8,7 @@ SCRIPT = Path(__file__).resolve().parents[1] / "backend-options.sh"
 
 
 class BackendOptionsTests(unittest.TestCase):
-    def select(self, value=None, graphemes=None, bidi=None):
+    def select(self, value=None, graphemes=None, bidi=None, platform=""):
         environment = dict(os.environ)
         environment.pop("MATHML_MOTIF_ENCODINGS", None)
         environment.pop("MATHML_MOTIF_GRAPHEMES", None)
@@ -19,8 +19,8 @@ class BackendOptionsTests(unittest.TestCase):
             environment["MATHML_MOTIF_GRAPHEMES"] = graphemes
         if bidi is not None:
             environment["MATHML_MOTIF_BIDI"] = bidi
-        return subprocess.run(["bash", "-c", 'source "$1"; echo "$mathml_encoding_backend $mathml_grapheme_backend ${mathml_cargo_backend_features[*]}"',
-                               "backend-options", str(SCRIPT)], env=environment, capture_output=True, text=True)
+        return subprocess.run(["bash", "-c", 'source "$1" "$2"; echo "$mathml_encoding_backend $mathml_grapheme_backend ${mathml_cargo_backend_features[*]}"',
+                               "backend-options", str(SCRIPT), platform], env=environment, capture_output=True, text=True)
 
     def test_default_and_native_omit_the_rust_feature(self):
         for value in (None, "auto", "native"):
@@ -38,6 +38,13 @@ class BackendOptionsTests(unittest.TestCase):
         result = self.select("rust", "native")
         self.assertEqual(result.returncode, 0)
         self.assertEqual(result.stdout.strip(), "rust native --features native-graphemes,rust-bidi --features encodings")
+
+    def test_android_uses_the_native_bidi_default(self):
+        result = self.select(platform="android")
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout.strip(), "native rust --features rust-graphemes,native-bidi")
+        result = self.select(bidi="rust", platform="android")
+        self.assertEqual(result.stdout.strip(), "native rust --features rust-graphemes,rust-bidi")
 
     def test_native_bidi_selection(self):
         result = self.select(bidi="native")

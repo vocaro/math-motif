@@ -13,7 +13,9 @@ case ${MATHML_MOTIF_GRAPHEMES:-auto} in
 esac
 
 case ${MATHML_MOTIF_BIDI:-auto} in
-    auto | rust) mathml_bidi_backend=rust ;;
+    auto)
+        if [[ ${1:-} == android ]]; then mathml_bidi_backend=native; else mathml_bidi_backend=rust; fi ;;
+    rust) mathml_bidi_backend=rust ;;
     native) mathml_bidi_backend=native ;;
     *) echo "MATHML_MOTIF_BIDI must be auto, native or rust" >&2; exit 2 ;;
 esac

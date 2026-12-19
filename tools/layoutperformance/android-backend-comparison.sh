@@ -35,8 +35,16 @@ for backend in native rust; do
             --locked --target "$target" -p mathml-motif --no-default-features --features "$features" \
             --lib "$audit" -- --nocapture > "$output/$backend/audit.log" 2>&1
         tail -20 "$output/$backend/audit.log"
+        if [[ $component == bidi ]]; then
+            CARGO=$(rustup which --toolchain 1.95.0 cargo) RUSTC=$(rustup which --toolchain 1.95.0 rustc) \
+                PATH="$(dirname "$adb"):$PATH" ANDROID_API=31 MATHML_FONT_DIRECTORY="$root/rust/target/test-fonts" \
+                MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf" MATHML_REQUIRE_FONT_ORACLE=1 \
+                scripts/android-cargo.sh test --manifest-path rust/Cargo.toml --locked --target "$target" -p mathml-motif --no-default-features \
+                --features "$features,encodings,system-fonts" --test layout --test shaping > "$output/$backend/core-tests.log" 2>&1
+            tail -10 "$output/$backend/core-tests.log"
+        fi
     fi
-    env "$selection=$backend" scripts/build-android.sh
+    MATHML_MOTIF_BIDI=rust env "$selection=$backend" scripts/build-android.sh
     gradle --no-daemon -p android -PperformanceProbe -Pkotlin.compiler.execution.strategy=in-process assembleRelease assembleReleaseAndroidTest
     apk=$(find android/build/outputs/apk/androidTest/release -name '*.apk' | head -1)
     cp "$apk" "$output/$backend/probe.apk"
