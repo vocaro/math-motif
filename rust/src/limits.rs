@@ -11,21 +11,22 @@ const STACK_SEGMENT: usize = 2 << 20;
 /// [`DEPTH`] can need more than the 512 KB of a worker thread on Apple systems: running out would end
 /// the process.
 pub(crate) fn with_stack<R>(work: impl FnOnce() -> R) -> R {
-    #[cfg(target_os = "android")]
-    if android::has_reserve() {
+    #[cfg(any(target_os = "android", target_vendor = "apple"))]
+    if own_stack::has_reserve() {
         return work();
     }
     stacker::maybe_grow(STACK_RESERVE, STACK_SEGMENT, work)
 }
 
-/// stacker does not know where an Android thread's stack ends, and without that it leaves the thread's
-/// stack at once, for every formula. A host's callbacks then run where ART does not look for the thread,
-/// and ART refuses a call into Java from there. So the thread's own stack is asked first, and stacker
-/// only once that has less than the reserve.
-#[cfg(target_os = "android")]
-mod android {
+/// stacker does not know where a thread's stack ends on Android, nor on iOS, tvOS, watchOS and visionOS,
+/// and without that it leaves the thread's stack at once, for every formula: 2 MB mapped and unmapped
+/// each time. On Android a host's callbacks then run where ART does not look for the thread, and ART
+/// refuses a call into Java from there. So the thread's own stack is asked first, and stacker only once
+/// that has less than the reserve. macOS goes the same way, where stacker would ask the same, so that
+/// the tests below run with the core's others on a Mac.
+#[cfg(any(target_os = "android", target_vendor = "apple"))]
+mod own_stack {
     use std::cell::Cell;
-    use std::mem::MaybeUninit;
 
     thread_local! {
         /// The thread's own stack, from its least address: unset until it is asked for, then `None` if
@@ -33,8 +34,10 @@ mod android {
         static OWN: Cell<Option<Option<(usize, usize)>>> = const { Cell::new(None) };
     }
 
-    fn own_stack() -> Option<(usize, usize)> {
-        let mut attributes = MaybeUninit::<libc::pthread_attr_t>::uninit();
+    /// The calling thread's own stack, from its least address to the one past its greatest.
+    #[cfg(target_os = "android")]
+    fn bounds() -> Option<(usize, usize)> {
+        let mut attributes = std::mem::MaybeUninit::<libc::pthread_attr_t>::uninit();
         let mut base = std::ptr::null_mut();
         let mut size = 0;
         unsafe {
@@ -47,13 +50,24 @@ mod android {
         }
     }
 
+    #[cfg(target_vendor = "apple")]
+    fn bounds() -> Option<(usize, usize)> {
+        // SAFETY: both read the record of the calling thread, which lives as long as the calls.
+        let (end, size) = unsafe {
+            let thread = libc::pthread_self();
+            (libc::pthread_get_stackaddr_np(thread) as usize, libc::pthread_get_stacksize_np(thread))
+        };
+        // The address is that of the high end, where the stack starts.
+        Some((end.checked_sub(size)?, end))
+    }
+
     /// Whether this is the thread's own stack with the reserve left on it.
     pub(super) fn has_reserve() -> bool {
         let marker = 0u8;
         let here = std::ptr::from_ref(&marker) as usize;
         let own = OWN.with(|own| {
             own.get().unwrap_or_else(|| {
-                let found = own_stack();
+                let found = bounds();
                 own.set(Some(found));
                 found
             })
@@ -80,7 +94,7 @@ mod android {
         #[test]
         fn a_thread_with_little_room_goes_on_elsewhere() {
             let run = || {
-                let (least, end) = super::own_stack().unwrap();
+                let (least, end) = super::bounds().unwrap();
                 let inside = with_stack(place);
                 inside < least || inside >= end
             };
