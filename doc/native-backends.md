@@ -104,7 +104,9 @@ OS Unicode version and character range API.
 
 The core resolves embedding levels for each paragraph, resets trailing whitespace and controls on
 wrapped lines, and orders runs before shaping. Android and Windows provide the public ICU bidi APIs.
-Select the implementation with `MATHML_MOTIF_BIDI=auto|native|rust`. Apple's SDK exposes direction
+Select the implementation with `MATHML_MOTIF_BIDI=auto|native|rust`. Android defaults to native
+ICU, while Windows defaults to Rust to preserve support for Windows 10 releases before version 1903.
+Apple's SDK exposes direction
 through shaped CoreText runs but lacks a public API for resolving the complete embedding levels
 independently of shaping, so Apple always uses the Rust implementation. Direct Cargo builds select
 `rust-bidi` or `native-bidi` in the same manner as grapheme segmentation.
