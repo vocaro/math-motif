@@ -11,10 +11,12 @@ use harfrust::{Direction, Feature, Script, ShapePlan, ShapePlanKey};
 use read_fonts::types::{F2Dot14, Tag};
 use read_fonts::{FontRef, TableProvider};
 use skrifa::instance::{LocationRef, Size};
+#[cfg(not(feature = "native-ink"))]
 use skrifa::outline::{DrawSettings, OutlinePen};
 use skrifa::string::StringId;
 use skrifa::{GlyphId, MetadataProvider};
 
+#[cfg(not(feature = "native-ink"))]
 use crate::geometry::{Extent, Point};
 
 use super::table::MathTable;
@@ -35,7 +37,7 @@ pub struct Bounds {
 /// A font file's bytes, shared without copying: a `Vec`, an `Arc<[u8]>`, or a mapped file.
 pub type FontBytes = Arc<dyn AsRef<[u8]> + Send + Sync>;
 
-/// Measures a glyph's ink, for a font whose glyphs skrifa cannot.
+/// Measures a glyph's ink with a host font service.
 pub type MeasureInk = Box<dyn Fn(u16) -> Option<Bounds> + Send + Sync>;
 
 /// One instance of a font: its bytes, face index and variation settings.
@@ -74,6 +76,12 @@ impl Face {
 
     /// [`Face::new`] for bytes held some other way, such as a font the system mapped.
     pub fn from_bytes(data: FontBytes, index: u32, variations: &[(Tag, f64)]) -> Option<Self> {
+        Self::from_bytes_with_ink(data, index, variations, None)
+    }
+
+    /// Loads a face with a host-provided ink measurer, required in native-ink builds.
+    pub fn from_bytes_with_ink(data: FontBytes, index: u32, variations: &[(Tag, f64)], host_ink: Option<MeasureInk>) -> Option<Self> {
+        if cfg!(feature = "native-ink") && host_ink.is_none() { return None; }
         let font = FontRef::from_index((*data).as_ref(), index).ok()?;
         let variations: Vec<(Tag, f64)> =
             variations.iter().filter(|(_, value)| value.is_finite()).take(MAX_VARIATIONS).copied().collect();
@@ -96,7 +104,7 @@ impl Face {
             .instance_builder()
             .normalized_coords(location.iter().copied())
             .build();
-        Some(Self { data, index, shaping, variations, location, math_coordinates, inks: Mutex::new(HashMap::new()), plans: Mutex::new(Vec::new()), host_ink: None })
+        Some(Self { data, index, shaping, variations, location, math_coordinates, inks: Mutex::new(HashMap::new()), plans: Mutex::new(Vec::new()), host_ink })
     }
 
     /// The same face, with its glyphs' ink from `measure`: for pictures, and for outlines in a table that
@@ -230,12 +238,17 @@ impl Face {
         if let Some(measure) = &self.host_ink {
             return measure(glyph).filter(|ink| [ink.x, ink.y, ink.width, ink.height].iter().all(|value| value.is_finite()));
         }
-        let font = self.font();
-        let outlines = font.outline_glyphs();
-        let outline = outlines.get(GlyphId::new(glyph as u32))?;
-        let mut pen = BoundsPen::default();
-        outline.draw(DrawSettings::unhinted(Size::unscaled(), self.location()), &mut pen).ok()?;
-        Some(pen.bounds())
+        #[cfg(not(feature = "native-ink"))]
+        {
+            let font = self.font();
+            let outlines = font.outline_glyphs();
+            let outline = outlines.get(GlyphId::new(glyph as u32))?;
+            let mut pen = BoundsPen::default();
+            outline.draw(DrawSettings::unhinted(Size::unscaled(), self.location()), &mut pen).ok()?;
+            Some(pen.bounds())
+        }
+        #[cfg(feature = "native-ink")]
+        None
     }
 
     /// The face's MATH table at this instance, if it has a usable one. `device_scale` opts into
@@ -279,22 +292,26 @@ fn without_tracking(font: &FontRef) -> Option<Vec<u8>> {
 }
 
 /// Collects the exact extent of an outline: on-curve points and the extrema of each curve.
+#[cfg(not(feature = "native-ink"))]
 #[derive(Default)]
 struct BoundsPen {
     current: Point,
     extent: Extent,
 }
 
+#[cfg(not(feature = "native-ink"))]
 impl BoundsPen {
     fn bounds(&self) -> Bounds {
         self.extent.rect().map_or(Bounds::default(), |r| Bounds { x: r.x, y: r.y, width: r.width, height: r.height })
     }
 }
 
+#[cfg(not(feature = "native-ink"))]
 fn point(x: f32, y: f32) -> Point {
     Point::new(x as f64, y as f64)
 }
 
+#[cfg(not(feature = "native-ink"))]
 impl OutlinePen for BoundsPen {
     fn move_to(&mut self, x: f32, y: f32) {
         self.current = point(x, y);

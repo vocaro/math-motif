@@ -1,0 +1,4 @@
+Accents	<math><mover accent="true"><mi>𝑥</mi><mo>^</mo></mover><mo>+</mo><mover accent="true"><mi>ƒ</mi><mo>→</mo></mover><mo>=</mo><mn>1</mn></math>
+Stretchy fraction	<math display="block"><mo>(</mo><mfrac><msqrt><mi>z</mi></msqrt><msub><mi>g</mi><mn>2</mn></msub></mfrac><mo>)</mo><mo>=</mo><mo>∫</mo><mi>f</mi><mo>ⅆ</mo><mi>x</mi></math>
+Glyph variety	<math><mtext>AVATAR To fj ligature, βϕϑ ∑∫∂∇√∞ ℝ𝔉𝒜</mtext><mo>+</mo><mi>ψ</mi></math>
+Matrix	<math><mfenced open="[" close="]"><mtable><mtr><mtd><mi>a</mi></mtd><mtd><mi>β</mi></mtd></mtr><mtr><mtd><msup><mi>x</mi><mn>2</mn></msup></mtd><mtd><mfrac><mi>g</mi><mi>j</mi></mfrac></mtd></mtr></mtable></mfenced></math>

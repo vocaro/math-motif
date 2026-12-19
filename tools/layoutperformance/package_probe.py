@@ -99,6 +99,7 @@ def build(args):
         "coreBuiltFrom": record[0], "encodingBackend": record[2] if len(record) > 2 else "native",
         "graphemeBackend": record[3] if len(record) > 3 else "rust",
         "xmlBackend": record[4] if len(record) > 4 else "rust",
+        "inkBackend": record[5] if len(record) > 5 else "rust",
         "probeSHA256": sha256(SOURCE.read_bytes()),
         "workloadSHA256": sha256(args.workload.read_bytes()),
         "runnerSHA256": sha256(Path(__file__).read_bytes()),

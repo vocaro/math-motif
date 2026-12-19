@@ -37,12 +37,14 @@ previous_bidi=rust
 [[ ! -f $output/.bidi-backend ]] || previous_bidi=$(cat "$output/.bidi-backend")
 previous_xml=rust
 [[ ! -f $output/.xml-backend ]] || previous_xml=$(cat "$output/.xml-backend")
+previous_ink=rust
+[[ ! -f $output/.ink-backend ]] || previous_ink=$(cat "$output/.ink-backend")
 previous_graphemes=rust
 [[ ! -f $output/.grapheme-backend ]] || previous_graphemes=$(cat "$output/.grapheme-backend")
 mkdir -p "$work"
 staging=$(mktemp -d "$work/jni.stage.XXXXXX")
 trap 'rm -rf "$staging"' EXIT
-if [[ $previous == "$mathml_encoding_backend" && $previous_graphemes == "$mathml_grapheme_backend" && $previous_bidi == "$mathml_bidi_backend" && $previous_xml == "$mathml_xml_backend" ]]; then
+if [[ $previous == "$mathml_encoding_backend" && $previous_graphemes == "$mathml_grapheme_backend" && $previous_bidi == "$mathml_bidi_backend" && $previous_xml == "$mathml_xml_backend" && $previous_ink == "$mathml_ink_backend" ]]; then
     [[ ! -d $output ]] || cp -R "$output/." "$staging/"
 else
     for abi in arm64-v8a armeabi-v7a x86_64 x86; do
@@ -89,6 +91,7 @@ printf '%s\n' "$mathml_encoding_backend" > "$staging/.encoding-backend"
 printf '%s\n' "$mathml_grapheme_backend" > "$staging/.grapheme-backend"
 printf '%s\n' "$mathml_bidi_backend" > "$staging/.bidi-backend"
 printf '%s\n' "$mathml_xml_backend" > "$staging/.xml-backend"
+printf '%s\n' "$mathml_ink_backend" > "$staging/.ink-backend"
 old="$work/jni.old.$$"
 [[ ! -d $output ]] || mv "$output" "$old"
 if ! mv "$staging" "$output"; then

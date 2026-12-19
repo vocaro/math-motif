@@ -164,11 +164,21 @@ Unicode backends. The native options use Apple's libxml2 reader, Android's SDK p
 and Windows XmlLite. In the Android application build the native parser is hosted by the Kotlin
 binding; standalone Rust and C builds use the Rust XML parser by default.
 
+## Build-time glyph ink selection
+
+Application builds can measure every glyph's ink through the same native font object used to draw
+it. Set `MATHML_MOTIF_INK=auto|native|rust` independently of the other backend selections. The native
+option uses CoreText glyph rectangles, Android's font glyph bounds, or DirectWrite design glyph
+metrics. The native build omits Rust's outline measurement code; the font host must supply a
+measurer when loading each face. Rust remains the standalone default and continues to measure
+outlines, with native callbacks available for glyph types that the Rust outline reader does not
+support.
+
 ## Other components
 
 Native font discovery and fallback are already standard on the application platforms. Their Rust
 alternative requires a way to give the native renderer the exact faces selected by the Rust font
-resolver. Glyph metrics and text shaping
+resolver. Other glyph metrics and text shaping
 are candidates for further native backends, subject to the same functional and performance policy.
 
 [Documentation index](../README.md#documentation)
