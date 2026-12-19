@@ -34,10 +34,15 @@ cc -I capi/include capi/examples/describe.c target/release/libmathml_motif_c.a \
 ```
 
 On other systems, `cargo rustc --release --package mathml-motif-c --lib --crate-type staticlib --
---print native-static-libs` lists what to link with the static library. It has been built only on macOS
-so far. `--no-default-features --features rust-graphemes,rust-bidi,rust-xml` leaves out the search of the system's fonts
+--print native-static-libs` lists what to link with the static library. The standalone core and C interface
+are also built in Linux, Android, Windows, and WebAssembly CI.
+`--no-default-features --features rust-graphemes,rust-bidi,rust-xml` leaves out the search of the system's fonts
 and legacy encoding tables, for a host that has its own. On Apple, Android or Windows,
 `--no-default-features --features native-graphemes,rust-bidi,rust-xml` uses the platform's Unicode segmentation.
+Android and Windows also support `native-bidi`. Apple and Windows support `native-xml`;
+the Android native XML option is specific to the Kotlin package, which supplies its parser. The
+`native-ink` feature requires an ink callback in every `MMLFontData` and is intended for hosts with
+an appropriate font service. See [native backends](../../doc/native-backends.md).
 
 Build with Rust's default `panic = "unwind"`: the interface catches a panic and returns
 `MML_STATUS_INTERNAL` or NULL, where `abort` would end the host's process.

@@ -64,15 +64,11 @@ internal class InkMeasurer(private val font: Font, private val unitsPerEm: Float
     /** What `glyph` covers in design units with y up: x, y, width and height. `null` for nothing. */
     fun ink(glyph: Int): FloatArray? {
         val paint = Paint()
-        if (useNativeInk) {
-            paint.isLinearText = true
-            paint.isSubpixelText = true
-        }
         paint.textSize = unitsPerEm
         paint.hinting = Paint.HINTING_OFF
         val box = RectF()
         font.getGlyphBounds(glyph, paint, box)
-        if (box.isEmpty) return if (useNativeInk) floatArrayOf(0f, 0f, 0f, 0f) else null
+        if (box.isEmpty) return null
         return floatArrayOf(box.left, -box.bottom, box.width(), box.height())
     }
 }
@@ -120,7 +116,7 @@ internal object FontLibrary {
         val axes = font.axes.orEmpty()
         val tags = IntArray(axes.size) { FontTables.tag(axes[it].tag) }
         val values = DoubleArray(axes.size) { axes[it].styleValue.toDouble() }
-        val measurer = if (useNativeInk || unread.any(tables::has)) InkMeasurer(font, tables.unitsPerEm.toFloat()) else null
+        val measurer = if (unread.any(tables::has)) InkMeasurer(font, tables.unitsPerEm.toFloat()) else null
         val pointer = Native.faceNew(font.buffer, font.ttcIndex, tags, values, measurer)
         return if (pointer == 0L) null else Face(font, pointer)
     }

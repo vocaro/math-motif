@@ -119,6 +119,7 @@ names with its four Android targets, the NDK, Gradle 9, and the SDK's `platforms
 
 Set `MATHML_MOTIF_ENCODINGS=rust` when running the native build script to select the Rust encoding
 decoder. Set `MATHML_MOTIF_GRAPHEMES=native` to select Android's ICU grapheme segmentation.
+`MATHML_MOTIF_BIDI=rust` overrides the default ICU bidi implementation.
 Gradle uses the implementations recorded by that build. See [native backends](native-backends.md).
 
 To test, on a device or emulator that `adb` reaches:

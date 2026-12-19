@@ -21,13 +21,17 @@ case ${MATHML_MOTIF_BIDI:-auto} in
 esac
 
 case ${MATHML_MOTIF_XML:-auto} in
-    auto | rust) mathml_xml_backend=rust ;;
+    auto)
+        case ${1:-} in apple | windows) mathml_xml_backend=native ;; *) mathml_xml_backend=rust ;; esac ;;
+    rust) mathml_xml_backend=rust ;;
     native) mathml_xml_backend=native ;;
     *) echo "MATHML_MOTIF_XML must be auto, native or rust" >&2; exit 2 ;;
 esac
 
 case ${MATHML_MOTIF_INK:-auto} in
-    auto | rust) mathml_ink_backend=rust ;;
+    auto)
+        case ${1:-} in apple | windows) mathml_ink_backend=native ;; *) mathml_ink_backend=rust ;; esac ;;
+    rust) mathml_ink_backend=rust ;;
     native) mathml_ink_backend=native ;;
     *) echo "MATHML_MOTIF_INK must be auto, native or rust" >&2; exit 2 ;;
 esac

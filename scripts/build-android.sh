@@ -5,12 +5,16 @@
 # Name the NDK in ANDROID_NDK_HOME.
 # MATHML_MOTIF_ENCODINGS=auto|native|rust selects the legacy XML encoding decoder.
 # MATHML_MOTIF_GRAPHEMES=auto|native|rust selects the extended grapheme cluster implementation.
+# MATHML_MOTIF_BIDI=auto|native|rust selects bidirectional analysis.
+# MATHML_MOTIF_XML=auto|native|rust selects the XML parser.
+# MATHML_MOTIF_INK=auto|native|rust selects glyph ink measurement.
 #
 #   ABI... -- COMMAND...   runs a command once the library is built, such as Gradle
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 source "$root/scripts/backend-options.sh" android
+[[ $mathml_ink_backend == rust ]] || { echo "Android SDK glyph bounds do not meet the layout precision contract; select MATHML_MOTIF_INK=rust" >&2; exit 2; }
 ndk=${ANDROID_NDK_HOME:?name the Android NDK in ANDROID_NDK_HOME}
 # The package's minSdk, in android/build.gradle.kts.
 api=31
@@ -37,14 +41,12 @@ previous_bidi=rust
 [[ ! -f $output/.bidi-backend ]] || previous_bidi=$(cat "$output/.bidi-backend")
 previous_xml=rust
 [[ ! -f $output/.xml-backend ]] || previous_xml=$(cat "$output/.xml-backend")
-previous_ink=rust
-[[ ! -f $output/.ink-backend ]] || previous_ink=$(cat "$output/.ink-backend")
 previous_graphemes=rust
 [[ ! -f $output/.grapheme-backend ]] || previous_graphemes=$(cat "$output/.grapheme-backend")
 mkdir -p "$work"
 staging=$(mktemp -d "$work/jni.stage.XXXXXX")
 trap 'rm -rf "$staging"' EXIT
-if [[ $previous == "$mathml_encoding_backend" && $previous_graphemes == "$mathml_grapheme_backend" && $previous_bidi == "$mathml_bidi_backend" && $previous_xml == "$mathml_xml_backend" && $previous_ink == "$mathml_ink_backend" ]]; then
+if [[ $previous == "$mathml_encoding_backend" && $previous_graphemes == "$mathml_grapheme_backend" && $previous_bidi == "$mathml_bidi_backend" && $previous_xml == "$mathml_xml_backend" ]]; then
     [[ ! -d $output ]] || cp -R "$output/." "$staging/"
 else
     for abi in arm64-v8a armeabi-v7a x86_64 x86; do
@@ -91,7 +93,6 @@ printf '%s\n' "$mathml_encoding_backend" > "$staging/.encoding-backend"
 printf '%s\n' "$mathml_grapheme_backend" > "$staging/.grapheme-backend"
 printf '%s\n' "$mathml_bidi_backend" > "$staging/.bidi-backend"
 printf '%s\n' "$mathml_xml_backend" > "$staging/.xml-backend"
-printf '%s\n' "$mathml_ink_backend" > "$staging/.ink-backend"
 old="$work/jni.old.$$"
 [[ ! -d $output ]] || mv "$output" "$old"
 if ! mv "$staging" "$output"; then

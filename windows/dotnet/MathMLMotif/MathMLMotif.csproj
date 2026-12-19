@@ -15,6 +15,7 @@
     <PackageProjectUrl>https://github.com/vocaro/mathml-motif</PackageProjectUrl>
     <RepositoryUrl>https://github.com/vocaro/mathml-motif</RepositoryUrl>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <!-- The words and phrases of the speech enums are named by the header they follow. -->
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
@@ -22,7 +23,8 @@
   <ItemGroup Condition="'$(NativeArtifactDirectory)' != ''">
     <None Include="$(NativeArtifactDirectory)/win-x64/mathml_motif_windows.dll" Pack="true" PackagePath="runtimes/win-x64/native/" />
     <None Include="$(NativeArtifactDirectory)/win-arm64/mathml_motif_windows.dll" Pack="true" PackagePath="runtimes/win-arm64/native/" />
-    <None Include="../../../LICENSE" Pack="true" PackagePath="LICENSE" />
+    <None Include="../../../LICENSE" Pack="true" PackagePath="" />
+    <None Include="../../../doc/windows.md" Pack="true" PackagePath="README.md" />
     <None Include="../../../doc/licenses/*" Pack="true" PackagePath="licenses/" />
     <None Include="$(NativeArtifactDirectory)/win-x64/RUST-CRATES.txt" Pack="true" PackagePath="licenses/Windows-x64-Rust-crates.txt" />
     <None Include="$(NativeArtifactDirectory)/win-arm64/RUST-CRATES.txt" Pack="true" PackagePath="licenses/Windows-ARM64-Rust-crates.txt" />

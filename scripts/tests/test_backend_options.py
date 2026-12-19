@@ -67,6 +67,15 @@ class BackendOptionsTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertEqual(result.stdout.strip(), "native rust --features rust-graphemes,rust-bidi,rust-xml --features native-ink")
 
+    def test_apple_and_windows_use_the_native_xml_and_ink_defaults(self):
+        for platform in ("apple", "windows"):
+            with self.subTest(platform=platform):
+                result = self.select(platform=platform)
+                self.assertEqual(result.returncode, 0)
+                self.assertEqual(result.stdout.strip(), "native rust --features rust-graphemes,rust-bidi,native-xml --features native-ink")
+                result = self.select("rust", "rust", "rust", platform=platform, xml="rust", ink="rust")
+                self.assertEqual(result.stdout.strip(), "rust rust --features rust-graphemes,rust-bidi,rust-xml --features encodings")
+
     def test_invalid_selection_fails(self):
         result = self.select("unknown")
         self.assertEqual(result.returncode, 2)
