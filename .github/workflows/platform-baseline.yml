@@ -51,7 +51,7 @@ jobs:
         run: |
           rustup toolchain install "$TOOLCHAIN" --profile minimal --target "${{ matrix.target }}"
           rustup default "$TOOLCHAIN"
-          cargo build --manifest-path rust/Cargo.toml --locked --release -p mathml-motif-windows --target "${{ matrix.target }}"
+          scripts/build-windows.sh --target "${{ matrix.target }}"
           cmake -S windows/cpp -B rust/target/windows-cpp -DMATHML_MOTIF_LIBRARY_DIR="${{ github.workspace }}/rust/target/${{ matrix.target }}/release" -DMATHML_MOTIF_BUILD_PROBE=ON
           cmake --build rust/target/windows-cpp --config Release
           dotnet build windows/dotnet/MathMLMotif.Tests -c Release
