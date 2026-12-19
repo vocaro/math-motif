@@ -20,9 +20,9 @@ for backend in native rust; do
     cp "$apk" "$output/$backend/probe.apk"
     cp android/build/outputs/aar/mathml-motif-release.aar "$output/$backend/package.aar"
     "$adb" install -r "$output/$backend/probe.apk"
-    "$adb" shell am instrument -w -r -e class com.vocaro.mathmlmotif.ParserTests \
-        com.vocaro.mathmlmotif.test/androidx.test.runner.AndroidJUnitRunner > "$output/$backend/parser-tests.log"
-    grep -Eq 'OK \([1-9][0-9]* tests?\)' "$output/$backend/parser-tests.log"
+    "$adb" shell am instrument -w -r -e requireFonts true \
+        com.vocaro.mathmlmotif.test/androidx.test.runner.AndroidJUnitRunner > "$output/$backend/package-tests.log"
+    grep -Eq 'OK \([1-9][0-9]* tests?\)' "$output/$backend/package-tests.log"
 done
 
 python3 - "$output" "$adb" <<'PY'
