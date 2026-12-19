@@ -1,0 +1,108 @@
+// Times layouts and spoken readings through the package's public interface, which is what an app that
+// links the package pays. package_probe.py builds it as a program of its own, for the iOS simulator or
+// the Mac; it is never part of a test suite.
+import CoreGraphics
+import Darwin
+import Foundation
+import MathMLMotif
+
+private let fontSize = 20.0
+private let formulas = [
+    (name: "x+1", markup: "<math><mi>x</mi><mo>+</mo><mn>1</mn></math>"),
+    (name: "quadratic formula", markup: """
+        <math><mi>x</mi><mo>=</mo><mfrac><mrow><mo>-</mo><mi>b</mi><mo>±</mo><msqrt><mrow><msup><mi>b</mi><mn>2</mn></msup>\
+        <mo>-</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow><mrow><mn>2</mn><mi>a</mi></mrow></mfrac></math>
+        """),
+]
+
+#if targetEnvironment(simulator)
+private let platform = "iOS simulator"
+#elseif os(iOS)
+private let platform = "iOS"
+#else
+private let platform = "macOS"
+#endif
+
+/// One formula's layouts or readings on one thread: each round's thread CPU and wall time, in milliseconds.
+private struct Row: Codable, Sendable {
+    var thread: String, stackBytes: Int, formula: String, work: String
+    /// What the work gives, which every build of the same formula must give too.
+    var result: String
+    var cpuMilliseconds: [Double] = [], wallMilliseconds: [Double] = []
+}
+
+private struct Report: Codable {
+    var platform: String, system: String, simulator: [String: String]
+    var count: Int, rounds: Int, fontSize: Double
+    var rows: [Row]
+}
+
+/// Times `rounds` rounds of `count` calls, after a fifth of a round that is not timed. A round's time
+/// includes the release of what its calls autoreleased, which an app pays as well.
+private func measure(_ row: inout Row, count: Int, rounds: Int, _ work: () -> Void) {
+    autoreleasepool { for _ in 0..<max(count / 5, 1) { work() } }
+    for _ in 0..<rounds {
+        let wall = clock_gettime_nsec_np(CLOCK_UPTIME_RAW), cpu = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+        autoreleasepool { for _ in 0..<count { work() } }
+        row.cpuMilliseconds.append(Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - cpu) / 1e6)
+        row.wallMilliseconds.append(Double(clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - wall) / 1e6)
+    }
+}
+
+/// Every formula's rows, measured on the calling thread. Each formula is parsed once, outside the timing.
+private func rows(thread: String, count: Int, rounds: Int) -> [Row] {
+    let stack = pthread_get_stacksize_np(pthread_self())
+    let style = MathStyle(fontSize: fontSize, color: CGColor(gray: 0, alpha: 1))
+    var rows: [Row] = []
+    for formula in formulas {
+        let node = try! MathMLNode.parse(xml: Data(formula.markup.utf8))
+        let layout = try! MathLayout(node, style: style)
+        var row = Row(thread: thread, stackBytes: stack, formula: formula.name, work: "layout",
+                      result: String(format: "%.3f wide, %.3f above, %.3f below", layout.width, layout.ascent, layout.descent))
+        measure(&row, count: count, rounds: rounds) { _ = try! MathLayout(node, style: style) }
+        rows.append(row)
+        row = Row(thread: thread, stackBytes: stack, formula: formula.name, work: "reading", result: node.accessibilityDescription)
+        measure(&row, count: count, rounds: rounds) { _ = node.accessibilityDescription }
+        rows.append(row)
+    }
+    return rows
+}
+
+/// The rows measured on a new thread whose stack has `stackBytes`.
+private func rows(onThreadWithStack stackBytes: Int, count: Int, rounds: Int) -> [Row] {
+    final class Collected: @unchecked Sendable { var rows: [Row] = [] }
+    let collected = Collected(), done = DispatchSemaphore(value: 0)
+    let thread = Thread {
+        collected.rows = rows(thread: "\(stackBytes >> 10) KB thread", count: count, rounds: rounds)
+        done.signal()
+    }
+    thread.stackSize = stackBytes
+    thread.start()
+    done.wait()
+    return collected.rows
+}
+
+@main
+enum PackageProbe {
+    static func main() throws {
+        let numbers = CommandLine.arguments.dropFirst().compactMap { Int($0) }
+        guard numbers.count == CommandLine.arguments.count - 1, numbers.count <= 2, numbers.allSatisfy({ $0 > 0 }) else {
+            FileHandle.standardError.write(Data("usage: PackageProbe [COUNT [ROUNDS]]\n".utf8))
+            exit(2)
+        }
+        let count = numbers.first ?? 1_000, rounds = numbers.dropFirst().first ?? 15
+        let simulator = ProcessInfo.processInfo.environment.filter {
+            ["SIMULATOR_DEVICE_NAME", "SIMULATOR_MODEL_IDENTIFIER", "SIMULATOR_RUNTIME_VERSION",
+             "SIMULATOR_RUNTIME_BUILD_VERSION"].contains($0.key)
+        }
+        // A secondary thread of an app has 512 KB unless the app asks for more.
+        let report = Report(
+            platform: platform, system: ProcessInfo.processInfo.operatingSystemVersionString, simulator: simulator,
+            count: count, rounds: rounds, fontSize: fontSize,
+            rows: rows(onThreadWithStack: 512 << 10, count: count, rounds: rounds)
+                + rows(thread: "main thread", count: count, rounds: rounds))
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        print("PROBE_JSON " + String(decoding: try encoder.encode(report), as: UTF8.self))
+    }
+}
