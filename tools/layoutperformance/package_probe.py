@@ -119,9 +119,11 @@ def key(row):
     return row["thread"], row["formula"], row["work"]
 
 
-def validate(reports, count, rounds):
-    """Every run of every build must have timed the same work, with the same results."""
-    first = next(iter(reports.values()))[0]
+def validate(reports, count, rounds, allow_result_differences=False):
+    """Require stable results within each build, and normally across builds as well."""
+    reference_name = next((name for name in reports if name == "rust" or name.endswith("-rust")), next(iter(reports)))
+    first = reports[reference_name][0]
+    differences = []
     for name, runs in reports.items():
         for report in runs:
             if (report["count"], report["rounds"]) != (count, rounds):
@@ -138,16 +140,22 @@ def validate(reports, count, rounds):
             for field in ("memoryBefore", "memoryAfter"):
                 if any(report.get(field, {}).get(metric, 0) <= 0 for metric in ("residentBytes", "peakResidentBytes")):
                     raise RuntimeError(f"{name}: incomplete {field} measurements")
-            for row, expected in zip(report["rows"], first["rows"]):
-                if (row["result"], row["stackBytes"]) != (expected["result"], expected["stackBytes"]):
+            for row, expected, same_build in zip(report["rows"], first["rows"], runs[0]["rows"]):
+                if row["stackBytes"] != expected["stackBytes"] or row["result"] != same_build["result"] or (not allow_result_differences and row["result"] != expected["result"]):
                     raise RuntimeError(f"{name}: {' '.join(key(row))} gave {row['result']!r} on {row['stackBytes']} bytes, "
                                        f"not {expected['result']!r} on {expected['stackBytes']}")
+                if allow_result_differences and row["result"] != expected["result"] and report is runs[0]:
+                    differences.append({"build": name, "thread": row["thread"], "formula": row["formula"],
+                                        "work": row["work"], "referenceBuild": reference_name,
+                                        "reference": expected["result"], "result": row["result"]})
                 if len(row["cpuMilliseconds"]) != rounds or len(row["wallMilliseconds"]) != rounds:
                     raise RuntimeError(f"{name}: {' '.join(key(row))} has not {rounds} rounds")
                 if len(row.get("callNanoseconds", [])) != min(count, 1_000):
                     raise RuntimeError(f"{name}: {' '.join(key(row))} has not {min(count, 1_000)} individual call samples")
                 if row.get("firstCallNanoseconds", 0) <= 0:
                     raise RuntimeError(f"{name}: {' '.join(key(row))} has no first-call measurement")
+
+    return differences
 
 
 def summarize(reports):
@@ -229,14 +237,14 @@ def run(args):
         reports[name].append(report)
         print(json.dumps({"run": stem, "load": before[0], "leastCPU": {
             " ".join(key(row)): min(row["cpuMilliseconds"]) for row in report["rows"]}}), flush=True)
-    validate(reports, args.count, args.rounds)
+    differences = validate(reports, args.count, args.rounds, args.allow_result_differences)
     summary = summarize(reports)
     first = reports[args.probe[0]][0]
     (args.output / "summary.json").write_text(json.dumps({
         "platform": first["platform"], "system": first["system"], "simulator": first["simulator"],
         "count": args.count, "rounds": args.rounds, "runs": args.runs,
         "sizes": {name: info["sizes"] for name, info in probes.items()}, "rows": summary,
-        "resources": summarize_resources(reports)}, indent=2) + "\n")
+        "resources": summarize_resources(reports), "resultDifferences": differences}, indent=2) + "\n")
     print(table(summary, args.probe, args.count), flush=True)
 
 
@@ -252,6 +260,7 @@ if __name__ == "__main__":
     parser.add_argument("--runs", type=int, default=3, help="run: processes of each build")
     parser.add_argument("--rounds", type=int, default=15, help="run: timed rounds of each piece of work in a process")
     parser.add_argument("--count", type=int, default=1000, help="run: calls in a round")
+    parser.add_argument("--allow-result-differences", action="store_true", help="record cross-build result differences for experimental candidates")
     parser.add_argument("--output", type=Path, help="run: a new folder for the logs and results")
     parsed = parser.parse_args()
     if parsed.action == "build":
