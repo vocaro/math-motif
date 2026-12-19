@@ -126,6 +126,14 @@ def validate(reports, count, rounds):
                 raise RuntimeError(f"{name}: ran on another system")
             if [key(row) for row in report["rows"]] != [key(row) for row in first["rows"]]:
                 raise RuntimeError(f"{name}: timed other work")
+            formulas = {row["formula"] for row in report["rows"]}
+            throughput = report.get("concurrentLayouts", [])
+            if ([(entry["workers"], entry["calls"]) for entry in throughput] != [(1, count * len(formulas)), (4, count * len(formulas))]
+                    or any(entry.get("wallNanoseconds", 0) <= 0 for entry in throughput)):
+                raise RuntimeError(f"{name}: incomplete concurrent measurements")
+            for field in ("memoryBefore", "memoryAfter"):
+                if any(report.get(field, {}).get(metric, 0) <= 0 for metric in ("residentBytes", "peakResidentBytes")):
+                    raise RuntimeError(f"{name}: incomplete {field} measurements")
             for row, expected in zip(report["rows"], first["rows"]):
                 if (row["result"], row["stackBytes"]) != (expected["result"], expected["stackBytes"]):
                     raise RuntimeError(f"{name}: {' '.join(key(row))} gave {row['result']!r} on {row['stackBytes']} bytes, "
@@ -134,6 +142,8 @@ def validate(reports, count, rounds):
                     raise RuntimeError(f"{name}: {' '.join(key(row))} has not {rounds} rounds")
                 if len(row.get("callNanoseconds", [])) != min(count, 1_000):
                     raise RuntimeError(f"{name}: {' '.join(key(row))} has not {min(count, 1_000)} individual call samples")
+                if row.get("firstCallNanoseconds", 0) <= 0:
+                    raise RuntimeError(f"{name}: {' '.join(key(row))} has no first-call measurement")
 
 
 def summarize(reports):
@@ -150,10 +160,19 @@ def summarize(reports):
                             "runMedians": [statistics.median(process) for process in rounds],
                             "wallMedianMilliseconds": statistics.median(wall),
                             "callMedianMicroseconds": statistics.median(calls),
-                            "callP95Microseconds": calls[math.ceil(0.95 * len(calls)) - 1]}
+                            "callP95Microseconds": calls[math.ceil(0.95 * len(calls)) - 1],
+                            "firstCallMicroseconds": [report["rows"][index]["firstCallNanoseconds"] / 1_000 for report in runs]}
         rows.append({"thread": row["thread"], "stackBytes": row["stackBytes"], "formula": row["formula"],
                      "work": row["work"], "result": row["result"], "builds": builds})
     return rows
+
+
+def summarize_resources(reports):
+    """Keep each run's memory measurements and fixed-work concurrency throughput."""
+    return {name: [{"memoryBefore": report["memoryBefore"], "memoryAfter": report["memoryAfter"],
+                    "concurrentLayouts": [entry | {"layoutsPerSecond": entry["calls"] * 1e9 / entry["wallNanoseconds"]}
+                                          for entry in report["concurrentLayouts"]]} for report in runs]
+            for name, runs in reports.items()}
 
 
 def table(summary, names, count):
@@ -210,7 +229,8 @@ def run(args):
     (args.output / "summary.json").write_text(json.dumps({
         "platform": first["platform"], "system": first["system"], "simulator": first["simulator"],
         "count": args.count, "rounds": args.rounds, "runs": args.runs,
-        "sizes": {name: info["sizes"] for name, info in probes.items()}, "rows": summary}, indent=2) + "\n")
+        "sizes": {name: info["sizes"] for name, info in probes.items()}, "rows": summary,
+        "resources": summarize_resources(reports)}, indent=2) + "\n")
     print(table(summary, args.probe, args.count), flush=True)
 
 
