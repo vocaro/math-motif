@@ -112,11 +112,14 @@ tag or a `CultureInfo`. A host's vocabulary has the core's own shape, as on
 | Finding the math font by name | DirectWrite's font set, by PostScript name |
 | Finding the fonts to fall back to | `IDWriteFontFallback::MapCharacters` |
 | Reading a font's bytes | The font file's own stream, where DirectWrite has it mapped |
-| Measuring glyphs that are pictures | `IDWriteFontFace::GetDesignGlyphMetrics` |
+| Measuring glyph ink | `IDWriteFontFace::GetDesignGlyphMetrics` |
 | Markup in encodings other than Unicode's | The registry's character sets and `MultiByteToWideChar` |
+| XML parsing | XmlLite |
+| Optional bidirectional analysis and grapheme segmentation | ICU on Windows 10 version 1903 or newer |
 | Drawing | `ID2D1RenderTarget`: glyph runs, with a color font's layers, geometries and bitmaps |
 
-Shaping and measuring glyphs stay in the core, so a formula has the same size on every platform.
+Shaping and mathematics-specific metrics stay in the core. The native and Rust ink backends passed
+the platform's package tests and the shared geometry comparisons.
 
 The layer is written in Rust, with Microsoft's `windows` crate for the calls, so that it builds with the
 core into the one library and is checked by the compiler against the same declarations wherever it is
@@ -127,7 +130,7 @@ built. `rust/windows/include/mathml_motif_windows.h` declares it for C.
 On Windows, with the Rust that `scripts/build-rust-core.sh` names:
 
 ```sh
-cargo build --manifest-path rust/Cargo.toml --release --package mathml-motif-windows
+scripts/build-windows.sh
 cargo test --manifest-path rust/Cargo.toml --package mathml-motif-windows
 ```
 
@@ -136,6 +139,8 @@ cargo test --manifest-path rust/Cargo.toml --package mathml-motif-windows
 to the Cargo build directly. Set `MATHML_MOTIF_GRAPHEMES=native` to select Windows ICU grapheme
 segmentation, or `MATHML_MOTIF_BIDI=native` for ICU bidi analysis, on Windows 10 version 1903 or newer.
 `MATHML_MOTIF_INK=rust` selects Rust outline measurement in place of the default DirectWrite ink bounds.
+`MATHML_MOTIF_XML=rust` overrides the default XmlLite parser. Direct Cargo builds enable the Rust
+core backends by default, and `scripts/build-windows.sh` selects the application defaults.
 See [native backends](native-backends.md).
 
 The library and its import library are in `rust/target/release`. The C++ tests build with CMake, and

@@ -221,6 +221,45 @@ and Windows XmlLite. `auto` selects the native parser on Apple and Windows, and 
 In the Android application build the native parser is hosted by the Kotlin
 binding; standalone Rust and C builds use the Rust XML parser by default.
 
+### XML parser measurements
+
+Measured December 19, 2026, with the [XML workload](../tools/layoutperformance/data/xml.tsv), which
+includes short markup, namespaces, flattened token content and a formula with a 4.5 KB comment.
+Apple used 500 calls per round and Android and Windows used 200, in five rounds and three
+interleaved process executions. The [machine-readable comparison](../tools/layoutperformance/baselines/xml-2026-12-19.json)
+contains the complete results. The [hosted comparison](https://github.com/vocaro/mathml-motif/actions/runs/50525652286)
+passed on both Windows architectures and Android API 31 and 35. All package-probe results matched.
+
+Sizes are uncompressed library bytes and parse times are median individual wall times in
+microseconds. The last column is the largest added parse time relative to the Rust parse-plus-layout
+median for any formula, estimating the end-to-end cost attributable to changing the parser.
+
+| Platform and binding | Native bytes | Rust bytes | Short parse, native / Rust (µs) | Comment parse, native / Rust (µs) | Maximum parse overhead |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| macOS Swift | 3,805,744 | 3,871,536 | 2.04 / 0.92 | 6.46 / 5.83 | 4.2% |
+| iOS simulator Swift | 3,807,592 | 3,873,168 | 4.92 / 1.21 | 12.62 / 6.79 | 6.8% |
+| Android ARM64 Kotlin, API 35 | 2,202,376 | 2,254,712 | 3.21 / 1.88 | 35.00 / 5.71 | 54.2% |
+| Android x86_64 Kotlin, API 31 | 2,460,320 | 2,518,856 | 14.93 / 5.49 | 66.30 / 9.85 | 51.7% |
+| Android x86_64 Kotlin, API 35 | 2,460,320 | 2,518,856 | 12.11 / 4.86 | 80.15 / 13.81 | 45.6% |
+| Windows x64 C++ | 2,902,016 | 2,952,192 | 5.00 / 3.80 | 9.30 / 11.80 | 0.8% |
+| Windows x64 C# | 2,902,016 | 2,952,192 | 5.70 / 4.40 | 9.00 / 11.60 | 0.8% |
+| Windows ARM64 C++ | 2,550,272 | 2,594,304 | 5.00 / 3.50 | 9.10 / 11.30 | 1.1% |
+| Windows ARM64 C# | 2,550,272 | 2,594,304 | 6.80 / 4.50 | 9.20 / 11.50 | 1.7% |
+
+The native XML implementations save 44–66 KB per library. Apple's native parser passed all 20
+Rust parser contract tests and all 725 Swift release tests. The Windows native parser passed the
+same Rust parser tests and its binding tests. The corrected Android parser also passed all 50 package
+tests on each tested emulator. Its extra XML character and reference validation enforces malformed
+input rejection without relying on permissive behavior of the SDK pull parser. The Apple reader
+rejects DTD declarations before parsing, and XmlLite has DTD processing explicitly prohibited.
+
+Apple and Windows have comparable end-to-end performance, so they use native XML parsing by default.
+The iOS token-content formula's separately timed parse-plus-layout medians differed by 21.9 percent,
+mostly during the layout operation whose inputs and implementation were identical. Its additional
+parse time accounts for 4.3 percent of the Rust combined median. On Android, the SDK parser crossed
+the performance threshold for the long-comment formula on all three runners. Android therefore
+retains the Rust XML parser by default, with the native parser available through the build override.
+
 ## Build-time glyph ink selection
 
 Apple and Windows application builds can measure every glyph's ink through the same native font object used to draw
@@ -230,6 +269,47 @@ measurer when loading each face. Rust remains the standalone default and continu
 outlines, with native callbacks available for glyph types that the Rust outline reader does not
 support. Android retains Rust outline measurement because its SDK glyph measurements did not meet
 the existing layout precision tests.
+
+### Glyph ink measurements
+
+Measured December 19, 2026, using the [glyph ink workload](../tools/layoutperformance/data/ink.tsv)
+with accents, stretchy glyphs, mixed glyph outlines, and a matrix. Each configuration ran three
+interleaved processes, five rounds in each, and 500 calls per Apple round or 200 per Android and
+Windows round. The [machine-readable comparison](../tools/layoutperformance/baselines/ink-2026-12-19.json)
+includes all operations, resource measurements, and the Android geometry diagnostics. The
+[hosted comparison](https://github.com/vocaro/mathml-motif/actions/runs/50525480877) passed for both
+Windows architectures. The Android experiment deliberately retains the failed tests in its artifacts.
+
+Sizes are uncompressed library bytes and times are individual layout medians in microseconds.
+The final column counts differing probe results across all measured operations and threads.
+
+| Platform and binding | Native bytes | Rust bytes | Accents, native / Rust (µs) | Stretchy fraction, native / Rust (µs) | Result differences |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| macOS Swift | 3,541,360 | 3,870,448 | 63.62 / 63.71 | 86.50 / 87.29 | 0 |
+| iOS simulator Swift | 3,542,864 | 3,872,056 | 104.23 / 108.67 | 143.73 / 136.75 | 0 |
+| Android ARM64 Kotlin, API 35 | 2,046,224 | 2,254,128 | 79.12 / 78.08 | 106.58 / 108.75 | 8 |
+| Android x86_64 Kotlin, API 31 | 2,282,432 | 2,517,984 | 151.18 / 152.82 | 197.53 / 199.85 | 8 |
+| Android x86_64 Kotlin, API 35 | 2,282,432 | 2,517,984 | 161.09 / 162.61 | 218.04 / 221.40 | 8 |
+| Windows x64 C++ | 2,691,584 | 2,951,680 | 280.50 / 287.65 | 376.60 / 381.15 | 0 |
+| Windows x64 C# | 2,691,584 | 2,951,680 | 286.55 / 276.60 | 384.10 / 375.35 | 0 |
+| Windows ARM64 C++ | 2,365,952 | 2,593,280 | 195.90 / 195.15 | 271.40 / 270.80 | 0 |
+| Windows ARM64 C# | 2,365,952 | 2,593,280 | 205.30 / 207.25 | 278.40 / 283.55 | 0 |
+
+Apple saves about 329 KB from its Rust archive and 199 KB from the stripped macOS executable.
+Windows saves 227–260 KB from the DLL. The native and Rust configurations matched all probe results
+on Apple and Windows, and their layout medians remained comparable. The macOS native configuration
+passed all 725 Swift release tests and both Windows configurations passed the native and binding
+tests. Native ink is the application default on those platforms.
+
+Android's native candidate saved about 208–236 KB per measured ABI, with comparable timing, but
+failed six of 49 geometry tests on all three runners. Even with linear and subpixel text enabled and
+hinting disabled, the SDK bounds changed every formula's measured geometry in the workload. The
+stretchy-fraction probe, for example, reported 23.590 units below the baseline with native bounds
+and 21.080 with Rust bounds. Its results are retained as a diagnostic comparison, and the
+experimental implementation can be reproduced from the
+[candidate commit](https://github.com/vocaro/mathml-motif/commit/eecf8c6e9e955ce6b31829d91d6704a98366c251).
+The supported Android application build uses Rust outline measurement, with its existing native
+fallback for images and color glyphs.
 
 ## Other components
 
@@ -242,10 +322,10 @@ outline-measuring portion while retaining the other font-data services needed by
 The shaping engine needs per-glyph source clusters, explicit direction and script, surrounding text,
 and the OpenType `ssty` feature under the `math` script. Android's SDK
 [`PositionedGlyphs`](https://developer.android.com/reference/android/graphics/text/PositionedGlyphs)
-provides glyph IDs, positions and selected fonts, but no per-glyph source cluster array. Apple's
+provides glyph IDs, positions and selected fonts. The source cluster array is absent. Apple's
 CoreText automatically determines the script, which the previous Swift implementation found
 prevented `ssty` from applying to STIX Two Math's Latin characters. DirectWrite has richer shaping
-interfaces, including script analysis and glyph cluster mapping, but a candidate would need to
+interfaces, including script analysis and glyph cluster mapping. A candidate would need to
 preserve the math-script feature selection and the cluster semantics used for alignment and wrapping.
 The shared Rust shaper remains necessary for consistent output across these platforms. A compatible
 replacement can be measured using the same package probes and shaping fixtures.

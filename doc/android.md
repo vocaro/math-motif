@@ -49,10 +49,10 @@ val reading = formula.accessibilityDescription(Locale.getDefault())
 
 ## Fonts
 
-Android itself has no math font. A style without a font lays out with the system's serif, which has
-no MATH table: the core then uses built-in constants and draws radicals, fences and stretched arrows
-itself, and operators such as ∑ and ∫ stay at their text size. The mathematical alphabets come from
-the system's symbol fonts. A device whose maker added a font with a MATH table uses that instead.
+The default is an installed math font, such as Noto Sans Math, when the device provides one.
+A device without a font with a MATH table uses the system's serif. The core then uses built-in
+constants and draws radicals, fences and stretched arrows itself, and operators such as ∑ and ∫ stay
+at their text size. The mathematical alphabets come from the system's symbol fonts.
 
 For a math font's typography, give the style one. Any font with a MATH table will do; STIX Two Math,
 which Apple's systems have, is under the SIL Open Font License:
@@ -96,10 +96,12 @@ As on Apple platforms, the system does what it can and the core is built without
 | Reading a font's bytes | `Font.getBuffer`, the mapped file, without a copy |
 | Measuring glyphs that are pictures or layers of color | `Font.getGlyphBounds` |
 | Markup in encodings other than Unicode's | `java.nio.charset.Charset` |
+| Resolving bidirectional character levels | ICU's bidirectional paragraph analysis |
+| Optional XML parsing | Android's SDK pull parser |
 | Drawing | `Canvas.drawGlyphs`, `drawPath`, `drawRect` and `drawBitmap` |
 
-Shaping and measuring glyphs stay in the core, so a formula has the same size on every platform:
-the package's tests hold STIX Two Math layouts to the sizes the core gives on a Mac.
+Shaping and outline measurement stay in the core. The package's tests hold STIX Two Math layouts
+to the sizes the core gives on the other platforms.
 
 ## Building
 
@@ -120,6 +122,7 @@ names with its four Android targets, the NDK, Gradle 9, and the SDK's `platforms
 Set `MATHML_MOTIF_ENCODINGS=rust` when running the native build script to select the Rust encoding
 decoder. Set `MATHML_MOTIF_GRAPHEMES=native` to select Android's ICU grapheme segmentation.
 `MATHML_MOTIF_BIDI=rust` overrides the default ICU bidi implementation.
+`MATHML_MOTIF_XML=native` selects the SDK parser. Rust XML parsing is the default for Android.
 Gradle uses the implementations recorded by that build. See [native backends](native-backends.md).
 
 To test, on a device or emulator that `adb` reaches:
