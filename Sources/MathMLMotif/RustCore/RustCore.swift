@@ -9,7 +9,8 @@ enum RustCore {
     private static let depth = MathLimits.depth + 2
 
     static func parse(_ data: Data) throws -> MathMLNode {
-        let data = try unicode(data)
+        // The constant in the XCFramework's header is generated with the linked Rust build.
+        let data = MML_BUILD_RUST_ENCODINGS == 0 ? try unicode(data) : data
         var node: OpaquePointer?, detail: OpaquePointer?
         let status = data.withUnsafeBytes {
             mml_node_parse($0.baseAddress?.assumingMemoryBound(to: UInt8.self), $0.count, &node, &detail)

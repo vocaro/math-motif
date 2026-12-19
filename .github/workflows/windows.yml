@@ -87,3 +87,14 @@ jobs:
         env:
           MATHML_NATIVE_LIBRARY: ${{ github.workspace }}/rust/target/${{ matrix.target }}/release/mathml_motif_windows.dll
         run: dotnet run --project windows/dotnet/MathMLMotif.Tests
+
+      - name: Test the Rust encoding override through the native bindings
+        env:
+          MATHML_FONT_DIRECTORY: ${{ runner.temp }}/fonts
+          MATHML_NATIVE_LIBRARY: ${{ github.workspace }}/rust/target/${{ matrix.target }}/release/mathml_motif_windows.dll
+        run: |
+          cargo test --manifest-path rust/Cargo.toml --locked --package mathml-motif-windows --features rust-encodings --target "${{ matrix.target }}"
+          cargo build --manifest-path rust/Cargo.toml --locked --release --package mathml-motif-windows --features rust-encodings --target "${{ matrix.target }}"
+          cp "$MATHML_NATIVE_LIBRARY" rust/target/windows-cpp/Release/
+          ctest --test-dir rust/target/windows-cpp --build-config Release --output-on-failure
+          dotnet run --project windows/dotnet/MathMLMotif.Tests

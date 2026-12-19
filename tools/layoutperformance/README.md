@@ -206,6 +206,12 @@ test program accepts `--probe FORMULAS FONT COUNT ROUNDS`. The Android instrumen
 enabled with `-PperformanceProbe` for a release build and `-e performanceProbe true` when launched.
 See the workflow for complete build and invocation commands.
 
+For a focused encoding comparison, build two named Apple probes with `--workload
+tools/layoutperformance/data/encoding.tsv`, once with `MATHML_MOTIF_ENCODINGS=native` and once with
+`MATHML_MOTIF_ENCODINGS=rust`, then use the normal interleaved runner. Windows probes accept the
+same workload path as an argument. Android's instrumentation argument `workload=encoding.tsv`
+selects it, and the collector takes `--workload tools/layoutperformance/data/encoding.tsv`.
+
 The probes record the first invocation of every operation as well as warmed timings, resident and
 peak resident process memory before and after the workload, and the wall time of a fixed number of
 layouts with one and four workers. The first invocation of the first formula includes the package's

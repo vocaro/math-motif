@@ -13,6 +13,22 @@
 namespace mm = mathml_motif;
 using Clock = std::chrono::steady_clock;
 
+static std::string markup_bytes(const std::string &text) {
+  if (text.rfind("<?xml", 0) != 0 || text.find("encoding=\"ISO-8859-1\"") == std::string::npos) return text;
+  const auto length = static_cast<int>(text.size());
+  const int units = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), length, nullptr, 0);
+  if (units <= 0) throw std::runtime_error("invalid UTF-8 workload");
+  std::wstring wide(static_cast<std::size_t>(units), L'\0');
+  if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), length, wide.data(), units) != units)
+    throw std::runtime_error("cannot convert workload to UTF-16");
+  std::string bytes;
+  for (const auto character : wide) {
+    if (character > 255) throw std::runtime_error("workload is not Latin-1");
+    bytes.push_back(static_cast<char>(character));
+  }
+  return bytes;
+}
+
 static std::string json(const std::string &text) {
   std::ostringstream out;
   out << '"';
@@ -132,7 +148,7 @@ int main(int argc, char **argv) {
     while (std::getline(formulas, line)) {
       const auto tab = line.find('\t');
       if (tab == std::string::npos) throw std::runtime_error("expected a tab in the workload");
-      const auto name = line.substr(0, tab), markup = line.substr(tab + 1);
+      const auto name = line.substr(0, tab), markup = markup_bytes(line.substr(tab + 1));
       const auto [node, parse_time] = first_call([&] { return mm::Node::parse(markup); });
       nodes.push_back(node);
       const auto [layout, layout_time] = first_call([&] { return mm::Layout(node, style); });

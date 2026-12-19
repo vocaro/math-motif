@@ -114,6 +114,10 @@ cargo build --manifest-path rust/Cargo.toml --release --package mathml-motif-win
 cargo test --manifest-path rust/Cargo.toml --package mathml-motif-windows
 ```
 
+`scripts/build-windows.sh` is the release build using the pinned Rust toolchain. Set
+`MATHML_MOTIF_ENCODINGS=rust` to select the Rust decoder, or pass `--features rust-encodings`
+to the Cargo build directly. See [native backends](native-backends.md).
+
 The library and its import library are in `rust/target/release`. The C++ tests build with CMake, and
 the C# tests are a program of their own:
 

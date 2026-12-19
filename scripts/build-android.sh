@@ -3,11 +3,13 @@
 # the Rust core and the JNI layer in android/src/main/jni, for all four ABIs or for those named alone
 # (arm64-v8a, armeabi-v7a, x86_64, x86). Git does not have the result, and Gradle packs what is there.
 # Name the NDK in ANDROID_NDK_HOME.
+# MATHML_MOTIF_ENCODINGS=auto|native|rust selects the legacy XML encoding decoder.
 #
 #   ABI... -- COMMAND...   runs a command once the library is built, such as Gradle
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
+source "$root/scripts/backend-options.sh"
 ndk=${ANDROID_NDK_HOME:?name the Android NDK in ANDROID_NDK_HOME}
 # The package's minSdk, in android/build.gradle.kts.
 api=31
@@ -25,6 +27,21 @@ while [[ $# -gt 0 && $1 != -- ]]; do
 done
 [[ ${1:-} == -- ]] && shift
 [[ ${#wanted[@]} -gt 0 ]] || wanted=(arm64-v8a armeabi-v7a x86_64 x86)
+
+# Every ABI Gradle packages must have the same backend. Keep unrequested libraries for the same
+# configuration, and rebuild them if switching configurations. Stage the whole set before replacing it.
+previous=native
+[[ ! -f $output/.encoding-backend ]] || previous=$(cat "$output/.encoding-backend")
+mkdir -p "$work"
+staging=$(mktemp -d "$work/jni.stage.XXXXXX")
+trap 'rm -rf "$staging"' EXIT
+if [[ $previous == "$mathml_encoding_backend" ]]; then
+    [[ ! -d $output ]] || cp -R "$output/." "$staging/"
+else
+    for abi in arm64-v8a armeabi-v7a x86_64 x86; do
+        [[ ! -f $output/$abi/libmathml_motif.so ]] || wanted+=("$abi")
+    done
+fi
 
 # By path: another Rust may come first in PATH.
 export RUSTUP_AUTO_INSTALL=0
@@ -46,12 +63,20 @@ for triple in arm64-v8a:aarch64-linux-android:aarch64-linux-android armeabi-v7a:
     # Android finds the fonts and decodes the encodings, so the core's own search of the system's fonts and
     # its encoding tables are left out, as they are on Apple platforms.
     ANDROID_API=$api "$root/scripts/android-cargo.sh" rustc --manifest-path "$root/rust/Cargo.toml" --package mathml-motif-c --lib \
-        --crate-type staticlib --release --locked --no-default-features --target "$target" --target-dir "$work/target"
-    mkdir -p "$output/$abi"
+        --crate-type staticlib --release --locked --no-default-features ${mathml_cargo_backend_features[@]+"${mathml_cargo_backend_features[@]}"} --target "$target" --target-dir "$work/target"
+    mkdir -p "$staging/$abi"
     # Only what Java calls is visible. The pages are 16 KB, which devices since Android 15 may have.
     "$tools/$compiler$api-clang" -std=c11 -O2 -fPIC -fvisibility=hidden -Wall -Wextra -Werror -I "$root/rust/capi/include" \
         -shared "$root/android/src/main/jni/mathml_motif_jni.c" "$work/target/$target/release/libmathml_motif_c.a" \
         -Wl,--exclude-libs,ALL -Wl,--gc-sections -Wl,--no-undefined -Wl,-z,max-page-size=16384 -Wl,-soname,libmathml_motif.so \
-        -s -ldl -llog -lm -o "$output/$abi/libmathml_motif.so"
+        -s -ldl -llog -lm -o "$staging/$abi/libmathml_motif.so"
 done
+printf '%s\n' "$mathml_encoding_backend" > "$staging/.encoding-backend"
+old="$work/jni.old.$$"
+[[ ! -d $output ]] || mv "$output" "$old"
+if ! mv "$staging" "$output"; then
+    [[ ! -d $old ]] || mv "$old" "$output"
+    exit 1
+fi
+rm -rf "$old"
 [[ $# -eq 0 ]] || exec "$@"

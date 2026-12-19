@@ -96,7 +96,9 @@ internal static class PackageProbe
         {
             string[] formula = line.Split('\t', 2);
             string name = formula[0];
-            byte[] markup = Encoding.UTF8.GetBytes(formula[1]);
+            string text = formula[1];
+            byte[] markup = text.StartsWith("<?xml", StringComparison.Ordinal) && text.Contains("encoding=\"ISO-8859-1\"", StringComparison.Ordinal)
+                ? Encoding.Latin1.GetBytes(text) : Encoding.UTF8.GetBytes(text);
             var (node, parseTime) = FirstCall(() => MathMLNode.Parse(markup));
             nodes.Add(node);
             var (layout, layoutTime) = FirstCall(() => new MathLayout(node, style));
