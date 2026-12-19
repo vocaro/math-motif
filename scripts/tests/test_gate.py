@@ -304,10 +304,13 @@ class RustCoreTests(unittest.TestCase):
         def log(*runs):
             return "".join(f"test result: {'FAILED' if failed else 'ok'}. {passed} passed; {failed} failed; {ignored} ignored; "
                            "0 measured; 0 filtered out; finished in 0.10s\n" for passed, failed, ignored in runs)
-        self.assertEqual(self.core(gate.rust_tests, (0, log((20, 0, 0), (0, 0, 0), (9, 0, 0))))[0],
-                         "29 tests passed, none ignored")
+        result, calls = self.core(gate.rust_tests, (0, log((20, 0, 0), (0, 0, 0), (9, 0, 0))),
+                                  (0, log((2, 0, 0))))
+        self.assertEqual(result, "31 tests passed, none ignored")
+        self.assertEqual([command[-1] for command, _ in calls], ["--test", "--test-native-graphemes"])
         for status, output in ((101, log((20, 0, 0), (8, 1, 0))), (0, log((20, 0, 1))), (0, log((0, 0, 0))), (101, "")):
             self.assertIsInstance(self.core(gate.rust_tests, (status, output))[0], gate.Failed, output)
+            self.assertIsInstance(self.core(gate.rust_tests, (0, log((29, 0, 0))), (status, output))[0], gate.Failed, output)
 
 
 class SideBySideTests(unittest.TestCase):
