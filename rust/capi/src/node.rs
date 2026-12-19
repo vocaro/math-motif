@@ -2,7 +2,9 @@
 
 use std::ffi::c_void;
 
-use mathml_motif::mathml::{Node, parse};
+use mathml_motif::mathml::Node;
+#[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
+use mathml_motif::mathml::parse;
 
 use crate::common::{MMLStatus, MMLString, MMLText, finish, free, own, slice};
 
@@ -20,6 +22,7 @@ pub(crate) unsafe fn node<'a>(node: *const MMLNode) -> Option<&'a Node> {
 /// Parses a MathML document or fragment: UTF-8, UTF-16, or the encoding its XML declaration names.
 /// On success `*result` is a tree to free with `mml_node_free`; otherwise it is NULL, and
 /// `*detail`, unless `detail` is NULL, may be a text to free with `mml_text_free`.
+#[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_node_parse(data: *const u8, length: usize, result: *mut *mut MMLNode, detail: *mut *mut MMLText) -> MMLStatus {
     unsafe { finish::<Node>(result.cast(), detail, || parse(slice(data, length))) }

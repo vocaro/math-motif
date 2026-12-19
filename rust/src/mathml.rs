@@ -18,7 +18,17 @@
 
 use std::collections::BTreeMap;
 
+#[cfg(not(all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
+#[cfg(feature = "rust-xml")]
 use roxmltree::{NodeType, ParsingOptions};
+
+#[cfg(all(feature = "native-xml", target_vendor = "apple"))]
+mod apple_xml;
+#[cfg(all(feature = "native-xml", target_os = "windows"))]
+mod windows_xml;
+
+#[cfg(not(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows", target_os = "android")))))]
+compile_error!("select rust-xml or native-xml on a supported platform");
 
 use crate::error::Error;
 use crate::limits;
@@ -81,11 +91,25 @@ impl Drop for Node {
 
 /// Parses a MathML document or fragment from its bytes: UTF-8, UTF-16 with a byte order mark or
 /// starting with `<`, or the ASCII-compatible encoding its XML declaration names.
+#[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
 pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
-    if bytes.len() > limits::MARKUP_BYTES {
-        return Err(Error::LimitExceeded);
-    }
-    let text = decode(bytes)?;
+    parse_document(&decode_markup(bytes)?)
+}
+
+/// Decodes bounded XML bytes into Unicode for the selected XML parser.
+pub fn decode_markup(bytes: &[u8]) -> Result<String, Error> {
+    if bytes.len() > limits::MARKUP_BYTES { return Err(Error::LimitExceeded); }
+    decode(bytes)
+}
+
+#[cfg(all(feature = "native-xml", target_vendor = "apple"))]
+use apple_xml::parse_document;
+#[cfg(all(feature = "native-xml", target_os = "windows"))]
+use windows_xml::parse_document;
+
+#[cfg(not(all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
+#[cfg(feature = "rust-xml")]
+fn parse_document(text: &str) -> Result<Node, Error> {
     let options = ParsingOptions {
         allow_dtd: false,
         // Bounds the tree roxmltree builds, comments and text included, before the elements
@@ -93,7 +117,7 @@ pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
         nodes_limit: 4 * 1024 * 1024,
         ..ParsingOptions::default()
     };
-    let document = roxmltree::Document::parse_with_options(&text, options).map_err(|error| match error {
+    let document = roxmltree::Document::parse_with_options(text, options).map_err(|error| match error {
         roxmltree::Error::DtdDetected => Error::InvalidMarkup("DOCTYPE".into()),
         roxmltree::Error::NodesLimitReached => Error::LimitExceeded,
         other => Error::InvalidMarkup(other.to_string()),
@@ -160,6 +184,89 @@ fn declared_encoding(bytes: &[u8]) -> Option<&[u8]> {
     Some(&value[..value.iter().position(|&byte| byte == quote)?])
 }
 
+/// The native parsers receive UTF-8 after the same decoding and byte-limit checks as Rust.
+#[cfg(all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows")))]
+fn utf8_declaration(text: &str) -> std::borrow::Cow<'_, str> {
+    let Some(label) = declared_encoding(text.as_bytes()) else { return text.into() };
+    if label == b"UTF-8" { return text.into(); }
+    let start = label.as_ptr() as usize - text.as_ptr() as usize;
+    let mut rewritten = text.to_owned();
+    rewritten.replace_range(start..start + label.len(), "UTF-8");
+    rewritten.into()
+}
+
+/// Builds MathML from a stream of element starts, ends, and decoded text. Both parser backends
+/// preserve the same token flattening, marker offsets, and resource limits.
+#[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
+#[derive(Default)]
+struct TreeBuilder {
+    stack: Vec<Node>,
+    root: Option<Node>,
+    elements: usize,
+    // Depth of elements inside a token, whose text joins the token's.
+    token_depth: usize,
+}
+
+#[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
+impl TreeBuilder {
+    fn open(&mut self, name: &str, attributes: impl IntoIterator<Item = (String, String)>) -> Result<(), Error> {
+        self.elements += 1;
+        if self.elements > limits::NODES || self.stack.len() >= limits::DEPTH {
+            return Err(Error::LimitExceeded);
+        }
+        if self.token_depth > 0 {
+            self.token_depth += 1;
+            return Ok(());
+        }
+        let mut element = Node::new(name);
+        element.attributes.extend(attributes);
+        match self.stack.last_mut().filter(|parent| parent.is_token()) {
+            Some(token) => {
+                if element.name == "malignmark" {
+                    element.token_text_offset = Some(token.text.len());
+                }
+                if element.name == "mglyph" {
+                    token.text.push(GLYPH_MARKER);
+                }
+                token.children.push(element);
+                self.token_depth = 1;
+            }
+            None => self.stack.push(element),
+        }
+        Ok(())
+    }
+
+    fn close(&mut self) -> Result<(), Error> {
+        if self.token_depth > 0 {
+            self.token_depth -= 1;
+            return Ok(());
+        }
+        let element = self.stack.pop().ok_or_else(|| Error::InvalidMarkup("XML".into()))?;
+        match self.stack.last_mut() {
+            Some(parent) => parent.children.push(element),
+            None if self.root.is_some() => return Err(Error::InvalidMarkup("XML".into())),
+            None => self.root = Some(element),
+        }
+        Ok(())
+    }
+
+    fn text(&mut self, text: &str) {
+        if let Some(token) = self.stack.last_mut().filter(|parent| parent.is_token()) {
+            token.text.extend(text.chars().filter(|&c| c != GLYPH_MARKER));
+        }
+    }
+
+    fn finish(self) -> Result<Node, Error> {
+        if !self.stack.is_empty() { return Err(Error::InvalidMarkup("XML".into())); }
+        self.root.ok_or_else(|| Error::InvalidMarkup("XML".into()))
+    }
+}
+
+#[cfg(not(all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
+#[cfg(feature = "rust-xml")]
+mod rust_xml {
+    use super::*;
+
 enum Edge<'a, 'input> {
     Open(roxmltree::Node<'a, 'input>),
     Close(roxmltree::Node<'a, 'input>),
@@ -182,60 +289,23 @@ fn edges<'a, 'input>(root: roxmltree::Node<'a, 'input>) -> impl Iterator<Item = 
     })
 }
 
-/// Builds the tree as the Swift engine's streaming builder does, from roxmltree's events.
-fn build(document: &roxmltree::Document) -> Result<Node, Error> {
-    let mut stack: Vec<Node> = Vec::new();
-    let mut root: Option<Node> = None;
-    let mut elements = 0usize;
-    // Depth of elements inside a token, whose text joins the token's.
-    let mut token_depth = 0usize;
-    for edge in edges(document.root_element()) {
-        match edge {
-            Edge::Open(node) if node.is_element() => {
-                elements += 1;
-                if elements > limits::NODES || stack.len() >= limits::DEPTH {
-                    return Err(Error::LimitExceeded);
+    pub(super) fn build(document: &roxmltree::Document) -> Result<Node, Error> {
+        let mut builder = TreeBuilder::default();
+        for edge in edges(document.root_element()) {
+            match edge {
+                Edge::Open(node) if node.is_element() => {
+                    let attributes = node.attributes().map(|attribute| (attribute.name().to_string(), attribute.value().to_string()));
+                    builder.open(node.tag_name().name(), attributes)?;
                 }
-                if token_depth > 0 {
-                    token_depth += 1;
-                    continue;
-                }
-                let mut element = Node::new(node.tag_name().name());
-                for attribute in node.attributes() {
-                    element.attributes.insert(attribute.name().to_string(), attribute.value().to_string());
-                }
-                match stack.last_mut().filter(|parent| parent.is_token()) {
-                    Some(token) => {
-                        if element.name == "malignmark" {
-                            element.token_text_offset = Some(token.text.len());
-                        }
-                        if element.name == "mglyph" {
-                            token.text.push(GLYPH_MARKER);
-                        }
-                        token.children.push(element);
-                        token_depth = 1;
-                    }
-                    None => stack.push(element),
-                }
+                Edge::Close(node) if node.is_element() => builder.close()?,
+                Edge::Open(node) if node.node_type() == NodeType::Text => builder.text(node.text().unwrap_or_default()),
+                _ => {}
             }
-            Edge::Close(node) if node.is_element() => {
-                if token_depth > 0 {
-                    token_depth -= 1;
-                    continue;
-                }
-                let element = stack.pop().expect("every close follows its open");
-                match stack.last_mut() {
-                    Some(parent) => parent.children.push(element),
-                    None => root = Some(element),
-                }
-            }
-            Edge::Open(node) if node.node_type() == NodeType::Text => {
-                if let Some(token) = stack.last_mut().filter(|parent| parent.is_token()) {
-                    token.text.extend(node.text().unwrap_or_default().chars().filter(|&c| c != GLYPH_MARKER));
-                }
-            }
-            _ => {}
         }
+        builder.finish()
     }
-    root.ok_or_else(|| Error::InvalidMarkup("XML".into()))
 }
+
+#[cfg(not(all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
+#[cfg(feature = "rust-xml")]
+use rust_xml::build;

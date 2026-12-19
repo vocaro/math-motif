@@ -315,9 +315,11 @@ static void put(Buffer *buffer, const void *bytes, size_t count) {
     buffer->length += count;
 }
 
+#ifndef MML_BUILD_NATIVE_XML
 static void put_byte(Buffer *buffer, uint8_t value) {
     put(buffer, &value, 1);
 }
+#endif
 
 static void put_int(Buffer *buffer, size_t value) {
     int32_t number = value > INT32_MAX ? INT32_MAX : (int32_t)value;
@@ -461,6 +463,7 @@ static MMLNode *tree_from_array(JNIEnv *env, jbyteArray array) {
     return root;
 }
 
+#ifndef MML_BUILD_NATIVE_XML
 typedef struct {
     Buffer *buffer;
     int32_t count;
@@ -508,6 +511,29 @@ JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmlmotif_Native_parse(JNIEnv *en
     mml_node_free(node);
     return array_from(env, &buffer);
 }
+
+#else
+// Internal entry point for the Android native XML build, from rust/capi/src/android_xml.rs.
+extern MMLStatus mml_markup_decode(const uint8_t *, size_t, MMLText **, MMLText **);
+
+JNIEXPORT jstring JNICALL Java_com_vocaro_mathmlmotif_Native_decodeMarkup(JNIEnv *env, jclass type, jbyteArray data) {
+    (void)type;
+    jsize length = (*env)->GetArrayLength(env, data);
+    jbyte *bytes = (*env)->GetByteArrayElements(env, data, NULL);
+    if (!bytes) return NULL;
+    MMLText *text = NULL;
+    MMLText *detail = NULL;
+    MMLStatus status = mml_markup_decode((const uint8_t *)bytes, (size_t)length, &text, &detail);
+    (*env)->ReleaseByteArrayElements(env, data, bytes, JNI_ABORT);
+    if (!text) {
+        fail(env, status, detail);
+        return NULL;
+    }
+    jstring result = string_from(env, mml_text_string(text));
+    mml_text_free(text);
+    return result;
+}
+#endif
 
 // MARK: Fonts
 

@@ -170,6 +170,15 @@ fn document_type_declarations_are_refused() {
     }
 }
 
+#[test]
+fn declaration_like_text_is_inert() {
+    let document = "<!-- <!DOCTYPE fake> --><?pi <!DOCTYPE fake> ?><math><mtext><![CDATA[<!DOCTYPE fake>]]></mtext></math>";
+    assert_eq!(read(document).unwrap().children[0].text, "<!DOCTYPE fake>");
+    for malformed in ["<math><m:mi>x</m:mi></math>", "<math><mi>\u{1}</mi></math>"] {
+        assert_invalid(malformed);
+    }
+}
+
 /// The refusal holds in every encoding, not only where the bytes of `<!DOCTYPE` are ASCII.
 #[test]
 fn document_type_declarations_are_refused_in_utf16() {

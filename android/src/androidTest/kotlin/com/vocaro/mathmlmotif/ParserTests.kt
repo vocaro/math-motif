@@ -65,6 +65,21 @@ class ParserTests {
     }
 
     @Test
+    fun lexicalXmlRulesAndTokenFlattening() {
+        val token = math("<math><!-- <!DOCTYPE fake> --><mtext>a<![CDATA[<!DOCTYPE fake>]]><span><b>y</b></span>&amp;z</mtext></math>").children.single()
+        assertEquals("a<!DOCTYPE fake>y&z", token.text)
+        assertEquals(listOf("span"), token.children.map { it.name })
+        for (invalid in listOf(
+            "<math/><math/>", "<math/>trailing", "<math><mi>&alpha;</mi></math>",
+            "<math><mi>&#0;</mi></math>", "<math><mi>&#x110000;</mi></math>",
+            "<math><m:mi>x</m:mi></math>", "<math><mi a='1' a='2'>x</mi></math>",
+            "<math><mi>\u0001</mi></math>", "<!DOCTYPE math SYSTEM 'file:///ignored'><math/>",
+        )) {
+            refused<MathLayoutException.InvalidMarkup> { math(invalid) }
+        }
+    }
+
+    @Test
     fun deepMarkupIsRefused() {
         val deep = "<math>" + "<mrow>".repeat(100) + "<mi>x</mi>" + "</mrow>".repeat(100) + "</math>"
         refused<MathLayoutException.LimitExceeded> { math(deep) }

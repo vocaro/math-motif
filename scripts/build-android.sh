@@ -33,12 +33,14 @@ done
 # configuration, and rebuild them if switching configurations. Stage the whole set before replacing it.
 previous=native
 [[ ! -f $output/.encoding-backend ]] || previous=$(cat "$output/.encoding-backend")
+previous_xml=rust
+[[ ! -f $output/.xml-backend ]] || previous_xml=$(cat "$output/.xml-backend")
 previous_graphemes=rust
 [[ ! -f $output/.grapheme-backend ]] || previous_graphemes=$(cat "$output/.grapheme-backend")
 mkdir -p "$work"
 staging=$(mktemp -d "$work/jni.stage.XXXXXX")
 trap 'rm -rf "$staging"' EXIT
-if [[ $previous == "$mathml_encoding_backend" && $previous_graphemes == "$mathml_grapheme_backend" ]]; then
+if [[ $previous == "$mathml_encoding_backend" && $previous_graphemes == "$mathml_grapheme_backend" && $previous_xml == "$mathml_xml_backend" ]]; then
     [[ ! -d $output ]] || cp -R "$output/." "$staging/"
 else
     for abi in arm64-v8a armeabi-v7a x86_64 x86; do
@@ -46,6 +48,8 @@ else
     done
 fi
 
+xml_flags=()
+if [[ $mathml_xml_backend == native ]]; then xml_flags=(-DMML_BUILD_NATIVE_XML); fi
 grapheme_libs=()
 if [[ $mathml_grapheme_backend == native ]]; then
     grapheme_libs=(-licu)
@@ -75,12 +79,13 @@ for triple in arm64-v8a:aarch64-linux-android:aarch64-linux-android armeabi-v7a:
     mkdir -p "$staging/$abi"
     # Only what Java calls is visible. The pages are 16 KB, which devices since Android 15 may have.
     "$tools/$compiler$api-clang" -std=c11 -O2 -fPIC -fvisibility=hidden -Wall -Wextra -Werror -I "$root/rust/capi/include" \
-        -shared "$root/android/src/main/jni/mathml_motif_jni.c" "$work/target/$target/release/libmathml_motif_c.a" \
+        ${xml_flags[@]+"${xml_flags[@]}"} -shared "$root/android/src/main/jni/mathml_motif_jni.c" "$work/target/$target/release/libmathml_motif_c.a" \
         -Wl,--exclude-libs,ALL -Wl,--gc-sections -Wl,--no-undefined -Wl,-z,max-page-size=16384 -Wl,-soname,libmathml_motif.so \
         -s -ldl -llog -lm ${grapheme_libs[@]+"${grapheme_libs[@]}"} -o "$staging/$abi/libmathml_motif.so"
 done
 printf '%s\n' "$mathml_encoding_backend" > "$staging/.encoding-backend"
 printf '%s\n' "$mathml_grapheme_backend" > "$staging/.grapheme-backend"
+printf '%s\n' "$mathml_xml_backend" > "$staging/.xml-backend"
 old="$work/jni.old.$$"
 [[ ! -d $output ]] || mv "$output" "$old"
 if ! mv "$staging" "$output"; then

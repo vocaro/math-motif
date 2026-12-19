@@ -49,4 +49,4 @@ jobs:
           MATHML_FONT_DIRECTORY: ${{ runner.temp }}/fonts
           MATHML_REQUIRE_FONTS: STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf
           MATHML_REQUIRE_FONT_ORACLE: "1"
-        run: cargo test --manifest-path rust/Cargo.toml --locked --workspace --no-default-features --features encodings,system-fonts,rust-graphemes,rust-encodings
+        run: cargo test --manifest-path rust/Cargo.toml --locked --workspace --no-default-features --features encodings,system-fonts,rust-graphemes,rust-xml,rust-encodings

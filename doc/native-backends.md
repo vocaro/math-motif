@@ -145,11 +145,19 @@ configuration passed all 725 Swift release tests. The release gate exercises the
 alongside the standalone Rust configuration, which also runs in Linux CI and continues to be
 available for WebAssembly.
 
+## Build-time XML parser selection
+
+The Rust parser and native streaming parsers share the same bounded byte decoding and MathML tree
+contract. `MATHML_MOTIF_XML=auto|native|rust` selects the parser independently of the encoding and
+Unicode backends. The native options use Apple's libxml2 reader, Android's SDK pull parser in Kotlin,
+and Windows XmlLite. In the Android application build the native parser is hosted by the Kotlin
+binding; standalone Rust and C builds use the Rust XML parser by default.
+
 ## Other components
 
 Native font discovery and fallback are already standard on the application platforms. Their Rust
 alternative requires a way to give the native renderer the exact faces selected by the Rust font
-resolver. Bidirectional analysis, XML parsing, glyph metrics and text shaping
+resolver. Bidirectional analysis, glyph metrics and text shaping
 are candidates for further native backends, subject to the same functional and performance policy.
 
 [Documentation index](../README.md#documentation)

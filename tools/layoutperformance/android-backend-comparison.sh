@@ -4,11 +4,12 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-output=${1:?usage: android-backend-comparison.sh OUTPUT [encoding|graphemes]}
+output=${1:?usage: android-backend-comparison.sh OUTPUT [encoding|graphemes|xml]}
 component=${2:-encoding}
 case $component in
     encoding) selection=MATHML_MOTIF_ENCODINGS ;;
     graphemes) selection=MATHML_MOTIF_GRAPHEMES ;;
+    xml) selection=MATHML_MOTIF_XML ;;
     *) echo "unknown component: $component" >&2; exit 2 ;;
 esac
 mkdir -p "$output"
@@ -28,7 +29,7 @@ for backend in native rust; do
         esac
         CARGO=$(rustup which --toolchain 1.95.0 cargo) RUSTC=$(rustup which --toolchain 1.95.0 rustc) \
             PATH="$(dirname "$adb"):$PATH" ANDROID_API=31 scripts/android-cargo.sh test --manifest-path rust/Cargo.toml \
-            --locked --target "$target" -p mathml-motif --no-default-features --features "$backend-graphemes" \
+            --locked --target "$target" -p mathml-motif --no-default-features --features "$backend-graphemes,rust-xml" \
             --lib grapheme -- --nocapture > "$output/$backend/audit.log" 2>&1
         tail -20 "$output/$backend/audit.log"
     fi

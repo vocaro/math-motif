@@ -11,6 +11,9 @@ val nativeLibraries: File = file("../rust/target/android/jni")
 val encodingBackend = nativeLibraries.resolve(".encoding-backend").takeIf { it.isFile }?.readText()?.trim() ?: "native"
 require(encodingBackend in listOf("native", "rust")) { "Rebuild the native libraries: invalid encoding backend $encodingBackend" }
 
+val xmlBackend = nativeLibraries.resolve(".xml-backend").takeIf { it.isFile }?.readText()?.trim() ?: "rust"
+require(xmlBackend in listOf("native", "rust")) { "Rebuild the native libraries: invalid XML backend $xmlBackend" }
+
 android {
     namespace = "com.vocaro.mathmlmotif"
     compileSdk = 36
@@ -36,6 +39,7 @@ android {
         getByName("main") {
             jniLibs.srcDirs(nativeLibraries)
             kotlin.srcDir("src/encodings/$encodingBackend/kotlin")
+            kotlin.srcDir("src/xml/$xmlBackend/kotlin")
         }
         getByName("androidTest") {
             // The fonts of the Swift package's tests, which these lay out with too, the core's fixtures, and
