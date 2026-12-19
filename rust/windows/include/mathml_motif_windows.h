@@ -59,8 +59,8 @@ void mmlw_fonts_free(struct MMLWFonts *fonts);
 // The fonts as `mml_layout_new` takes them. They belong to `fonts`.
 const MMLFonts *mmlw_fonts_core(const struct MMLWFonts *fonts);
 
-// `mml_node_parse`, also for a document whose XML declaration names an encoding that is not Unicode's:
-// Windows has the tables for those, and the library is built without the core's.
+// `mml_node_parse`, also for a document whose XML declaration names a legacy encoding.
+// The build selects Windows code pages or the Rust core's encoding tables.
 MMLStatus mmlw_node_parse(const uint8_t *data,
                           size_t length,
                           MMLNode **result,

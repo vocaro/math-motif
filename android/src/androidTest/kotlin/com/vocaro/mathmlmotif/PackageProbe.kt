@@ -87,9 +87,11 @@ class PackageProbe {
         val style = MathStyle(fontSize = 20f, font = Support.stix())
         val rows = JSONArray()
         val nodes = mutableListOf<MathMLNode>()
-        for (line in Support.asset("formulas.tsv").toString(Charsets.UTF_8).lineSequence().filter { it.isNotEmpty() }) {
+        val workload = arguments.getString("workload") ?: "formulas.tsv"
+        for (line in Support.asset(workload).toString(Charsets.UTF_8).lineSequence().filter { it.isNotEmpty() }) {
             val (name, markup) = line.split('\t', limit = 2)
-            val bytes = markup.toByteArray()
+            val bytes = if (markup.startsWith("<?xml") && markup.contains("encoding=\"ISO-8859-1\""))
+                markup.toByteArray(Charsets.ISO_8859_1) else markup.toByteArray()
             val (node, parseTime) = firstCall { MathMLNode.parse(bytes) }
             nodes.add(node)
             val (layout, layoutTime) = firstCall { MathLayout(node, style) }

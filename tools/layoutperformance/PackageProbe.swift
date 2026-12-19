@@ -8,6 +8,13 @@ import MathMLMotif
 
 private let fontSize = 20.0
 
+private func markupBytes(_ markup: String) -> Data {
+    if markup.hasPrefix("<?xml"), markup.contains("encoding=\"ISO-8859-1\"") {
+        return markup.data(using: .isoLatin1)!
+    }
+    return Data(markup.utf8)
+}
+
 #if targetEnvironment(simulator)
 private let platform = "iOS simulator"
 #elseif os(iOS)
@@ -89,7 +96,7 @@ private func rows(thread: String, count: Int, rounds: Int) -> [Row] {
     let style = MathStyle(fontSize: fontSize, color: CGColor(gray: 0, alpha: 1), fontName: "STIXTwoMath-Regular")
     var rows: [Row] = []
     for formula in formulas {
-        let markup = Data(formula.markup.utf8)
+        let markup = markupBytes(formula.markup)
         let (node, parseTime) = firstCall { try! MathMLNode.parse(xml: markup) }
         let (layout, layoutTime) = firstCall { try! MathLayout(node, style: style) }
         var row = Row(thread: thread, stackBytes: stack, formula: formula.name, work: "parse", result: node.name,
@@ -127,7 +134,7 @@ private func rows(thread: String, count: Int, rounds: Int) -> [Row] {
 
 private func concurrentLayouts(count: Int) -> [Throughput] {
     let style = MathStyle(fontSize: fontSize, color: CGColor(gray: 0, alpha: 1), fontName: "STIXTwoMath-Regular")
-    let nodes = formulas.map { try! MathMLNode.parse(xml: Data($0.markup.utf8)) }
+    let nodes = formulas.map { try! MathMLNode.parse(xml: markupBytes($0.markup)) }
     let widths = nodes.map { try! MathLayout($0, style: style).width }
     let total = count * nodes.count
     return [1, 4].map { workers in

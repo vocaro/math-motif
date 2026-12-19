@@ -8,6 +8,8 @@ version = "1.0.0"
 // The Rust core and the JNI layer for each ABI, which scripts/build-android.sh builds and Git does
 // not have.
 val nativeLibraries: File = file("../rust/target/android/jni")
+val encodingBackend = nativeLibraries.resolve(".encoding-backend").takeIf { it.isFile }?.readText()?.trim() ?: "native"
+require(encodingBackend in listOf("native", "rust")) { "Rebuild the native libraries: invalid encoding backend $encodingBackend" }
 
 android {
     namespace = "com.vocaro.mathmlmotif"
@@ -33,6 +35,7 @@ android {
     sourceSets {
         getByName("main") {
             jniLibs.srcDirs(nativeLibraries)
+            kotlin.srcDir("src/encodings/$encodingBackend/kotlin")
         }
         getByName("androidTest") {
             // The fonts of the Swift package's tests, which these lay out with too, the core's fixtures, and

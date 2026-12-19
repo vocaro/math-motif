@@ -8,9 +8,11 @@
 #   --test    runs the core's own tests with the same Rust
 #   --setup   installs that Rust and its Apple targets if they are missing, and fetches the crates;
 #             nothing else here downloads when CARGO_NET_OFFLINE=true is set
+#   MATHML_MOTIF_ENCODINGS=auto|native|rust selects the legacy XML encoding decoder.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
+source "$root/scripts/backend-options.sh"
 output="$root/rust/apple/CMathMLMotif.xcframework"
 # What the core was built from, and for which platforms.
 record="$root/rust/apple/built-from"
@@ -20,11 +22,11 @@ toolchain=1.95.0
 export RUSTUP_AUTO_INSTALL=0
 
 sources() {
-    (cd "$root" && find rust/src rust/capi rust/Cargo.toml rust/Cargo.lock scripts/build-rust-core.sh -type f \
+    (cd "$root" && find rust/src rust/capi rust/Cargo.toml rust/Cargo.lock scripts/build-rust-core.sh scripts/backend-options.sh -type f \
         ! -name '*.md' ! -name .DS_Store -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -d' ' -f1)
 }
 is_built_for() {
-    [[ -d $output && -f $record && $(sed -n 1p "$record") == "$(sources)" ]] || return 1
+    [[ -d $output && -f $record && $(sed -n 1p "$record") == "$(sources)" && $(sed -n 3p "$record") == "$mathml_encoding_backend" ]] || return 1
     local platform
     for platform in "$@"; do [[ " $(sed -n 2p "$record") " == *" $platform "* ]] || return 1; done
 }
@@ -90,6 +92,11 @@ rm -rf "$work/staging"
 headers="$work/staging/headers/CMathMLMotif"
 mkdir -p "$headers" "$(dirname "$output")"
 cp "$root/rust/capi/include/mathml_motif.h" "$headers/"
+if [[ $mathml_encoding_backend == rust ]]; then
+    printf '\n#define MML_BUILD_RUST_ENCODINGS 1\n' >> "$headers/mathml_motif.h"
+else
+    printf '\n#define MML_BUILD_RUST_ENCODINGS 0\n' >> "$headers/mathml_motif.h"
+fi
 printf 'module CMathMLMotif {\n    header "mathml_motif.h"\n    export *\n}\n' > "$headers/module.modulemap"
 echo '_mml_*' > "$work/staging/exported"
 
@@ -103,7 +110,7 @@ for pair in aarch64-apple-darwin:macos aarch64-apple-ios-sim:ios-simulator aarch
     fi
     # CoreText finds the fonts, so the core's own search of the system's is left out.
     "$cargo" rustc --manifest-path "$root/rust/Cargo.toml" --package mathml-motif-c --lib --crate-type staticlib \
-        --release --locked --no-default-features --target "$target" --target-dir "$work/target"
+        --release --locked --no-default-features ${mathml_cargo_backend_features[@]+"${mathml_cargo_backend_features[@]}"} --target "$target" --target-dir "$work/target"
     mkdir -p "$work/staging/$target"
     # One object with only the interface visible, so that an app may link another Rust library too.
     sdk=macosx; [[ $platform == ios ]] && sdk=iphoneos; [[ $platform == ios-simulator ]] && sdk=iphonesimulator
@@ -117,4 +124,4 @@ done
 xcodebuild -create-xcframework "${libraries[@]}" -output "$work/staging/CMathMLMotif.xcframework"
 rm -rf "$output" "$record"
 mv "$work/staging/CMathMLMotif.xcframework" "$output"
-printf '%s\n%s\n' "$built_from" "${platforms[*]}" > "$record"
+printf '%s\n%s\n%s\n' "$built_from" "${platforms[*]}" "$mathml_encoding_backend" > "$record"

@@ -15,7 +15,7 @@ if ! git -C "$root" diff --quiet HEAD -- rust; then
     exit 1
 fi
 
-"$root/scripts/build-rust-core.sh" macos ios-simulator ios
+MATHML_MOTIF_ENCODINGS=native "$root/scripts/build-rust-core.sh" macos ios-simulator ios
 platforms=$(sed -n 2p "$root/rust/apple/built-from")
 for platform in macos ios-simulator ios; do
     [[ " $platforms " == *" $platform "* ]] || { echo "the core was not built for $platform" >&2; exit 1; }

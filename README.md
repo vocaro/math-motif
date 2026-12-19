@@ -139,6 +139,7 @@ are included; see [how to regenerate the images](doc/usage.md#regenerating-the-r
 - [Gate bounds and measurements](doc/gate-measurements.md): why the gate's limits are what they are.
 - [Concurrent layout performance](doc/concurrent-layout.md): runtime ownership costs and measured limits.
 - [Platform performance baselines](doc/platform-baselines.md): package sizes, layout and rendering timings, and concurrency across the native bindings.
+- [Native backends](doc/native-backends.md): platform implementation selection and build-time overrides.
 - [External validation](doc/external-validation.md): pinned standards, reference rendering, font checks and corpus sampling.
 - [Notices](doc/notices.md): speech attribution, redistribution instructions, specification and
   font acknowledgments.

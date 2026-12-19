@@ -89,6 +89,11 @@ Windows, with the Android and Windows packages, and build it for WebAssembly.
 They do not have the macOS and Xcode versions the Swift suites need, so the gate tests your commits on
 the maintainer's Macs when they land.
 
+Windows native tests run on the GitHub Actions x64 and ARM64 runners. The
+[Windows workflow](.github/workflows/windows.yml) tests the SDK and the Rust encoding override, and
+the [encoding comparison workflow](.github/workflows/encoding-backends.yml) measures both backends
+on the same runner. These workflows can qualify Windows changes from a Mac checkout.
+
 ## Style
 
 - Use American spelling, except in localized user-facing text.

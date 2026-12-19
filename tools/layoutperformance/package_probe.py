@@ -75,7 +75,7 @@ def build(args):
     package = work / "package"
     (package / "Sources/PackageProbe").mkdir(parents=True)
     shutil.copyfile(SOURCE, package / "Sources/PackageProbe" / SOURCE.name)
-    formulas = [line.split("\t", 1) for line in WORKLOAD.read_text(encoding="utf-8").splitlines()]
+    formulas = [line.split("\t", 1) for line in args.workload.read_text(encoding="utf-8").splitlines()]
     entries = ",\n".join(f"    (name: {json.dumps(name, ensure_ascii=False)}, markup: {json.dumps(markup, ensure_ascii=False)})"
                          for name, markup in formulas)
     (package / "Sources/PackageProbe/Workload.swift").write_text("let formulas = [\n" + entries + "\n]\n", encoding="utf-8")
@@ -96,8 +96,9 @@ def build(args):
         "name": name, "platform": args.platform, "checkout": str(checkout),
         "revision": command("git", "rev-parse", "HEAD", cwd=checkout),
         "diffSHA256": sha256(command("git", "diff", "HEAD", "--", cwd=checkout).encode()),
-        "coreBuiltFrom": record[0], "probeSHA256": sha256(SOURCE.read_bytes()),
-        "workloadSHA256": sha256(WORKLOAD.read_bytes()),
+        "coreBuiltFrom": record[0], "encodingBackend": record[2] if len(record) > 2 else "native",
+        "probeSHA256": sha256(SOURCE.read_bytes()),
+        "workloadSHA256": sha256(args.workload.read_bytes()),
         "runnerSHA256": sha256(Path(__file__).read_bytes()),
         "binary": str(binary), "binarySHA256": sha256(binary.read_bytes()), "built": time.time(),
         "sizes": binary_sizes(binary, archive),
@@ -200,6 +201,8 @@ def run(args):
             raise RuntimeError(f"{name}: rebuild the probe to capture sizes and individual call timings")
         if sha256(Path(probes[name]["binary"]).read_bytes()) != probes[name]["binarySHA256"]:
             raise RuntimeError(f"{name}: the program differs from the one that was built")
+    if len({probe["workloadSHA256"] for probe in probes.values()}) != 1:
+        raise RuntimeError("the probes were built with different workloads")
     if args.platform == "ios-simulator" and not args.device:
         raise RuntimeError("--device names the booted simulator to run in")
     launcher = ["xcrun", "simctl", "spawn", args.device] if args.platform == "ios-simulator" else []
@@ -240,6 +243,7 @@ if __name__ == "__main__":
     parser.add_argument("--platform", choices=PLATFORMS, default="ios-simulator")
     parser.add_argument("--checkout", type=Path, default=ROOT, help="build: the checkout of the package to time (this one)")
     parser.add_argument("--name", help="build: what to call the build (the checkout's short revision)")
+    parser.add_argument("--workload", type=Path, default=WORKLOAD, help="build: formula workload TSV")
     parser.add_argument("--probe", action="append", help="run: a build's name; repeat it to compare builds")
     parser.add_argument("--device", help="run: the booted simulator's UDID")
     parser.add_argument("--runs", type=int, default=3, help="run: processes of each build")
