@@ -1,0 +1,25 @@
+name: XML backend comparison
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/xml-backends.yml'
+      - '.github/workflows/grapheme-backends.yml'
+      - 'rust/src/mathml.rs'
+      - 'rust/src/mathml/**'
+      - 'rust/capi/src/android_xml.rs'
+      - 'android/src/xml/**'
+      - 'android/src/androidTest/kotlin/com/vocaro/mathmlmotif/ParserTests.kt'
+      - 'rust/Cargo.toml'
+      - 'scripts/backend-options.sh'
+      - 'tools/layoutperformance/data/xml.tsv'
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    uses: ./.github/workflows/grapheme-backends.yml
+    with:
+      component: xml

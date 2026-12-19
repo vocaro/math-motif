@@ -92,7 +92,7 @@ class MathMLNode @JvmOverloads constructor(
          */
         @JvmStatic
         @Throws(MathLayoutException::class)
-        fun parse(xml: ByteArray): MathMLNode = Tree.decode(Native.parse(markupInUnicode(xml)))
+        fun parse(xml: ByteArray): MathMLNode = parseMarkup(markupInUnicode(xml))
     }
 }
 

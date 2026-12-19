@@ -60,18 +60,23 @@ jobs:
           dotnet build windows/dotnet/MathMLMotif.Tests -c Release
           for backend in native rust; do
             case $COMPONENT in
-              graphemes) selection=MATHML_MOTIF_GRAPHEMES; features=(--no-default-features --features "$backend-graphemes,rust-bidi"); audit=grapheme ;;
-              bidi) selection=MATHML_MOTIF_BIDI; features=(--no-default-features --features "rust-graphemes,$backend-bidi"); audit=bidi ;;
+              graphemes) selection=MATHML_MOTIF_GRAPHEMES; features=(--no-default-features --features "$backend-graphemes,rust-bidi,rust-xml"); audit=grapheme ;;
+              bidi) selection=MATHML_MOTIF_BIDI; features=(--no-default-features --features "rust-graphemes,$backend-bidi,rust-xml"); audit=bidi ;;
+              xml) selection=MATHML_MOTIF_XML; features=(--no-default-features --features "rust-graphemes,rust-bidi,$backend-xml"); audit=parser ;;
               *) exit 2 ;;
             esac
-            env "$selection=$backend" scripts/build-windows.sh --target "${{ matrix.target }}"
+            MATHML_MOTIF_BIDI=rust MATHML_MOTIF_XML=rust env "$selection=$backend" scripts/build-windows.sh --target "${{ matrix.target }}"
             MATHML_FONT_DIRECTORY="$RUNNER_TEMP/fonts" cargo test --manifest-path rust/Cargo.toml --locked -p mathml-motif-windows --target "${{ matrix.target }}" "${features[@]}"
             mkdir -p .build/"$COMPONENT"-results
             if [[ $COMPONENT == bidi ]]; then
               MATHML_FONT_DIRECTORY="$RUNNER_TEMP/fonts" MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf" MATHML_REQUIRE_FONT_ORACLE=1 \
                 cargo test --manifest-path rust/Cargo.toml --locked -p mathml-motif --target "${{ matrix.target }}" "${features[@]}" --features encodings,system-fonts --test layout --test shaping
             fi
-            cargo test --manifest-path rust/Cargo.toml --locked -p mathml-motif --target "${{ matrix.target }}" "${features[@]}" --lib "$audit" -- --nocapture 2>&1 | tee ".build/$COMPONENT-results/audit-$backend.log"
+            if [[ $COMPONENT == xml ]]; then
+              cargo test --manifest-path rust/Cargo.toml --locked -p mathml-motif --target "${{ matrix.target }}" "${features[@]}" --features encodings --test parser -- --nocapture 2>&1 | tee ".build/$COMPONENT-results/audit-$backend.log"
+            else
+              cargo test --manifest-path rust/Cargo.toml --locked -p mathml-motif --target "${{ matrix.target }}" "${features[@]}" --lib "$audit" -- --nocapture 2>&1 | tee ".build/$COMPONENT-results/audit-$backend.log"
+            fi
             library="$PWD/.build/$COMPONENT/$backend"
             mkdir -p "$library"
             cp "rust/target/${{ matrix.target }}/release/mathml_motif_windows.dll" "$library/"

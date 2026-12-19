@@ -20,7 +20,13 @@ case ${MATHML_MOTIF_BIDI:-auto} in
     *) echo "MATHML_MOTIF_BIDI must be auto, native or rust" >&2; exit 2 ;;
 esac
 
-mathml_cargo_backend_features=(--features "$mathml_grapheme_backend-graphemes,$mathml_bidi_backend-bidi")
+case ${MATHML_MOTIF_XML:-auto} in
+    auto | rust) mathml_xml_backend=rust ;;
+    native) mathml_xml_backend=native ;;
+    *) echo "MATHML_MOTIF_XML must be auto, native or rust" >&2; exit 2 ;;
+esac
+
+mathml_cargo_backend_features=(--features "$mathml_grapheme_backend-graphemes,$mathml_bidi_backend-bidi,$mathml_xml_backend-xml")
 if [[ $mathml_encoding_backend == rust ]]; then
     mathml_cargo_backend_features+=(--features encodings)
 fi

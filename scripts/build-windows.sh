@@ -6,7 +6,7 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 source "$root/scripts/backend-options.sh"
-features=(--features "$mathml_grapheme_backend-graphemes,$mathml_bidi_backend-bidi")
+features=(--features "$mathml_grapheme_backend-graphemes,$mathml_bidi_backend-bidi,$mathml_xml_backend-xml")
 if [[ $mathml_encoding_backend == rust ]]; then
     features+=(--features rust-encodings)
 fi
