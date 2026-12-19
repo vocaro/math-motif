@@ -47,4 +47,4 @@ addOpenTypeFeaturesFromString(fb.font, features)
 # Deterministic sfnt timestamps.
 fb.font['head'].created = fb.font['head'].modified = 3786912000
 fb.font.recalcTimestamp = False
-fb.save(root / 'Tests/MathMLMotifTests/ExternalFixtures/fonts/MathMLBidiTest.ttf')
+fb.save(root / 'tests/fixtures/ExternalFixtures/fonts/MathMLBidiTest.ttf')

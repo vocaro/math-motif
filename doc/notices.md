@@ -20,13 +20,13 @@ The external-validation tests contain WPT-derived assertions and purpose-built t
 from web-platform-tests, pinned to revision `38d608e1005d6d7f0fecefb3b7b14109ab3c3b1d`.
 Copyright © web-platform-tests contributors; the test fonts also retain their embedded
 Copyright (c) 2016 MathML Association notices. They are distributed under the
-[WPT 3-Clause BSD license](../Tests/MathMLMotifTests/ExternalFixtures/WPT-LICENSE.md).
+[WPT 3-Clause BSD license](../tests/fixtures/ExternalFixtures/WPT-LICENSE.md).
 Only their packaging changes from WOFF to sfnt; original MATH metrics are preserved.
 The supplemental operator tests include the original Ahem.ttf unchanged. Ahem belongs
 to the public domain; its embedded name-table declaration provides CC0 for jurisdictions
 that do not recognize that status. The bundled test corpus contains Precalculus 2e excerpts
 from an exact CC-BY-4.0 OpenStax snapshot and Apache-2.0 SRE MathML regression inputs. Full licenses, source notices and
-attribution are retained in [the test resources](../Tests/MathMLMotifTests/ExternalFixtures/Corpus/README.md).
+attribution are retained in [the test resources](../tests/fixtures/ExternalFixtures/Corpus/README.md).
 These resources are not part of the library target. The separately sampled Calculus inputs
 retain CC-BY-NC-SA-4.0 and attribution in local corpus outputs; those inputs and renderings
 are not distributed with this repository or library. Their source pins and measured results

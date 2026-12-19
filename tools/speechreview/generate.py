@@ -18,7 +18,7 @@ def generate():
     assert len({case["id"] for case in cases}) == len(cases)
     assert all(case["id"].isalnum() for case in cases)
     (OUTPUT / "images").mkdir(parents=True, exist_ok=True)
-    sources = sorted((ROOT / "Sources" / "MathMLMotif").rglob("*.swift"))
+    sources = sorted((ROOT / "src/bindings/apple/Sources/MathMLMotif").rglob("*.swift"))
     source_hash = hashlib.sha256()
     for source in sources:
         source_hash.update(str(source.relative_to(ROOT)).encode() + b"\0" + source.read_bytes())

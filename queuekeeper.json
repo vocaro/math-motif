@@ -20,7 +20,7 @@
         "cargo",
         "test",
         "--manifest-path",
-        "rust/Cargo.toml",
+        "src/Cargo.toml",
         "--locked"
       ],
       "resource": "light",
@@ -161,35 +161,70 @@
       ],
       "jobs": 2,
       "resource": "heavy"
+    },
+    "gate-apple-rust": {
+      "command": [
+        "env",
+        "MATHML_MOTIF_ENCODINGS=rust",
+        "MATHML_MOTIF_GRAPHEMES=rust",
+        "MATHML_MOTIF_BIDI=rust",
+        "MATHML_MOTIF_XML=rust",
+        "MATHML_MOTIF_INK=rust",
+        "MATHML_GATE_IOS_RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+        "MATHML_GATE_IOS_BUILD=24B8117",
+        "bash",
+        "-euc",
+        "python3 scripts/gate.py --suite macos-debug && python3 scripts/gate.py --suite macos-optimized && python3 scripts/gate.py --suite ios"
+      ],
+      "resource": "heavy",
+      "timeout": 5400
     }
   },
   "testLanes": {
     "selects": {
       "docs": [],
       "rust": [
-        "rust/"
+        "src/Cargo.toml",
+        "src/Cargo.lock",
+        "src/core/",
+        "src/capi/",
+        "src/bindings/windows/native/",
+        "tests/fixtures/"
       ],
       "provision": [],
       "gate": [
         "scripts/tests/",
-        "Tests/MathMLMotifTests/",
+        "tests/apple/",
+        "tests/fixtures/ExternalFixtures/",
         "tools/externalvalidation/test_tools.py"
       ],
       "gate-macos-debug": [
-        "Tests/MathMLMotifTests/",
+        "tests/apple/",
+        "tests/fixtures/ExternalFixtures/",
         "tools/externalvalidation/test_tools.py"
       ],
       "gate-macos-optimized": [
-        "Tests/MathMLMotifTests/"
+        "tests/apple/",
+        "tests/fixtures/ExternalFixtures/"
       ],
       "gate-rust-core": [
-        "Tests/MathMLMotifTests/",
-        "rust/"
+        "tests/apple/",
+        "src/Cargo.toml",
+        "src/Cargo.lock",
+        "src/core/",
+        "src/capi/",
+        "src/bindings/windows/native/",
+        "tests/fixtures/"
       ],
       "gate-ios": [
-        "Tests/MathMLMotifTests/"
+        "tests/apple/",
+        "tests/fixtures/ExternalFixtures/"
       ],
-      "gate-corpus": []
+      "gate-corpus": [],
+      "gate-apple-rust": [
+        "tests/apple/",
+        "tests/fixtures/ExternalFixtures/"
+      ]
     },
     "skip": {
       "tools/layoutperformance/ContentionProbe.swift": "On-demand performance measurement built and run separately by tools/layoutperformance/benchmark.py."

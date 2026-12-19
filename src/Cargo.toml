@@ -1,0 +1,11 @@
+[workspace]
+resolver = "3"
+members = ["core", "capi", "bindings/windows/native"]
+default-members = ["core", "capi", "bindings/windows/native"]
+
+# An app carries all of this core, so it is built for size: at `s` it lays formulas out as fast as at 3 without
+# link-time optimization, and is less than half as large. `z` is smaller still, and takes almost twice the time.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+opt-level = "s"

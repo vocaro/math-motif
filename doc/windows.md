@@ -1,15 +1,15 @@
 # Windows
 
 Windows apps load one native library, `mathml_motif_windows.dll`, and use it from C++ or from C#. It
-is the core with its [C interface](../rust/capi/README.md) and, beside that, what Windows does in the
-core's place ([`rust/windows`](../rust/windows)): DirectWrite finds the math font and the fonts to fall
+is the core with its [C interface](../src/capi/README.md) and, beside that, what Windows does in the
+core's place ([`src/bindings/windows/native`](../src/bindings/windows/native)): DirectWrite finds the math font and the fonts to fall
 back to, Windows decodes markup in encodings that are not Unicode's, and Direct2D draws. It needs
 Windows 10.
 
 | Package | Where | What it is |
 | --- | --- | --- |
-| C++ | [`windows/cpp`](../windows/cpp) | One header, `mathml_motif.hpp`, for C++17: namespace `mathml_motif` |
-| C# | [`windows/dotnet`](../windows/dotnet) | A class library for .NET 10: namespace `MathMLMotif` |
+| C++ | [`src/bindings/windows/cpp`](../src/bindings/windows/cpp) | One header, `mathml_motif.hpp`, for C++17: namespace `mathml_motif` |
+| C# | [`src/bindings/windows/dotnet`](../src/bindings/windows/dotnet) | A class library for .NET 10: namespace `MathMLMotif` |
 
 Both are thin: they hold the tree, the style and the layout's size, and call the library for the rest.
 Lengths are in Direct2D's units, device-independent pixels, and y grows downward, as it does there:
@@ -60,8 +60,8 @@ mm::Reading reading = mm::read(formula, "en-GB");
 - `and`, `or`, `not` and `union` are words of C++, so those of a vocabulary are
   `Word::logical_and`, `logical_or`, `logical_not` and `set_union`.
 
-The SDK archive contains all required headers. From a checkout, add `rust/capi/include` and
-`rust/windows/include` to the include path and link `mathml_motif_windows.dll.lib`.
+The SDK archive contains all required headers. From a checkout, add `src/capi/include` and
+`src/bindings/windows/native/include` to the include path and link `mathml_motif_windows.dll.lib`.
 
 ## C#
 
@@ -123,7 +123,7 @@ the platform's package tests and the shared geometry comparisons.
 
 The layer is written in Rust, with Microsoft's `windows` crate for the calls, so that it builds with the
 core into the one library and is checked by the compiler against the same declarations wherever it is
-built. `rust/windows/include/mathml_motif_windows.h` declares it for C.
+built. `src/bindings/windows/native/include/mathml_motif_windows.h` declares it for C.
 
 ## Building and testing
 
@@ -131,7 +131,7 @@ On Windows, with the Rust that `scripts/build-rust-core.sh` names:
 
 ```sh
 scripts/build-windows.sh
-cargo test --manifest-path rust/Cargo.toml --package mathml-motif-windows
+cargo test --manifest-path src/Cargo.toml --package mathml-motif-windows
 ```
 
 `scripts/build-windows.sh` is the release build using the pinned Rust toolchain. Set
@@ -143,14 +143,14 @@ segmentation, or `MATHML_MOTIF_BIDI=native` for ICU bidi analysis, on Windows 10
 core backends by default, and `scripts/build-windows.sh` selects the application defaults.
 See [native backends](native-backends.md).
 
-The library and its import library are in `rust/target/release`. The C++ tests build with CMake, and
+The library and its import library are in `src/target/release`. The C++ tests build with CMake, and
 the C# tests are a program of their own:
 
 ```sh
-cmake -S windows/cpp -B rust/target/windows-cpp -DMATHML_MOTIF_LIBRARY_DIR=rust/target/release
-cmake --build rust/target/windows-cpp --config Release
-ctest --test-dir rust/target/windows-cpp --build-config Release --output-on-failure
-dotnet run --project windows/dotnet/MathMLMotif.Tests
+cmake -S src/bindings/windows/cpp -B src/target/windows-cpp -DMATHML_MOTIF_LIBRARY_DIR=src/target/release
+cmake --build src/target/windows-cpp --config Release
+ctest --test-dir src/target/windows-cpp --build-config Release --output-on-failure
+dotnet run --project src/bindings/windows/dotnet/MathMLMotif.Tests
 ```
 
 On other systems the library is the C interface alone, and the same commands run the tests of both

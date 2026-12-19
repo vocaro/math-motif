@@ -3,7 +3,7 @@
 # ANDROID_API (24 if unset), and runs what it builds for them, such as tests, on the device or
 # emulator that adb reaches, through scripts/android-run.sh.
 #
-#   ANDROID_NDK_HOME=... scripts/android-cargo.sh test --manifest-path rust/Cargo.toml --target x86_64-linux-android
+#   ANDROID_NDK_HOME=... scripts/android-cargo.sh test --manifest-path src/Cargo.toml --target x86_64-linux-android
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)

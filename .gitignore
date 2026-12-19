@@ -12,11 +12,11 @@ __pycache__/
 .claude/launch.json
 
 # Rust core
-rust/target/
-rust/apple/
+src/target/
+src/bindings/apple/generated/
 
 # Android package
-android/build/
-android/.gradle/
-android/.kotlin/
-android/local.properties
+src/bindings/android/build/
+src/bindings/android/.gradle/
+src/bindings/android/.kotlin/
+src/bindings/android/local.properties

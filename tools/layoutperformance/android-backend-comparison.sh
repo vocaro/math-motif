@@ -21,8 +21,8 @@ mkdir -p "$output"
 output=$(cd "$output" && pwd)
 cd "$root"
 adb="${ANDROID_HOME:?name the Android SDK}/platform-tools/adb"
-font=rust/target/test-fonts/STIXTwoMath.otf
-[[ -f $font ]] || scripts/fetch-test-fonts.sh rust/target/test-fonts
+font=src/target/test-fonts/STIXTwoMath.otf
+[[ -f $font ]] || scripts/fetch-test-fonts.sh src/target/test-fonts
 
 for backend in "${backends[@]}"; do
     mkdir -p "$output/$backend"
@@ -36,15 +36,15 @@ for backend in "${backends[@]}"; do
         features=rust-graphemes,"$backend-bidi",rust-xml
         if [[ $component == graphemes ]]; then features="$backend-graphemes,rust-bidi,rust-xml"; audit=grapheme; fi
         CARGO=$(rustup which --toolchain 1.95.0 cargo) RUSTC=$(rustup which --toolchain 1.95.0 rustc) \
-            PATH="$(dirname "$adb"):$PATH" ANDROID_API=31 scripts/android-cargo.sh test --manifest-path rust/Cargo.toml \
+            PATH="$(dirname "$adb"):$PATH" ANDROID_API=31 scripts/android-cargo.sh test --manifest-path src/Cargo.toml \
             --locked --target "$target" -p mathml-motif --no-default-features --features "$features" \
             --lib "$audit" -- --nocapture > "$output/$backend/audit.log" 2>&1
         tail -20 "$output/$backend/audit.log"
         if [[ $component == bidi ]]; then
             CARGO=$(rustup which --toolchain 1.95.0 cargo) RUSTC=$(rustup which --toolchain 1.95.0 rustc) \
-                PATH="$(dirname "$adb"):$PATH" ANDROID_API=31 MATHML_FONT_DIRECTORY="$root/rust/target/test-fonts" \
+                PATH="$(dirname "$adb"):$PATH" ANDROID_API=31 MATHML_FONT_DIRECTORY="$root/src/target/test-fonts" \
                 MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf" MATHML_REQUIRE_FONT_ORACLE=1 \
-                scripts/android-cargo.sh test --manifest-path rust/Cargo.toml --locked --target "$target" -p mathml-motif --no-default-features \
+                scripts/android-cargo.sh test --manifest-path src/Cargo.toml --locked --target "$target" -p mathml-motif --no-default-features \
                 --features "$features,encodings,system-fonts" --test layout --test shaping > "$output/$backend/core-tests.log" 2>&1
             tail -10 "$output/$backend/core-tests.log"
         fi
@@ -55,10 +55,10 @@ for backend in "${backends[@]}"; do
     else
         MATHML_MOTIF_BIDI=rust MATHML_MOTIF_XML=rust MATHML_MOTIF_INK=rust env "$selection=$backend" scripts/build-android.sh
     fi
-    gradle --no-daemon -p android -PperformanceProbe -Pkotlin.compiler.execution.strategy=in-process assembleRelease assembleReleaseAndroidTest
-    apk=$(find android/build/outputs/apk/androidTest/release -name '*.apk' | head -1)
+    gradle --no-daemon -p src/bindings/android -PperformanceProbe -Pkotlin.compiler.execution.strategy=in-process assembleRelease assembleReleaseAndroidTest
+    apk=$(find src/bindings/android/build/outputs/apk/androidTest/release -name '*.apk' | head -1)
     cp "$apk" "$output/$backend/probe.apk"
-    cp android/build/outputs/aar/mathml-motif-release.aar "$output/$backend/package.aar"
+    cp src/bindings/android/build/outputs/aar/mathml-motif-release.aar "$output/$backend/package.aar"
     "$adb" install -r "$output/$backend/probe.apk"
     "$adb" shell am instrument -w -r -e requireFonts true \
         com.vocaro.mathmlmotif.test/androidx.test.runner.AndroidJUnitRunner > "$output/$backend/package-tests.log"
@@ -88,4 +88,4 @@ if [[ $component == combined ]]; then
 else
     env "$selection=auto" scripts/build-android.sh
 fi
-gradle --no-daemon -p android -Pkotlin.compiler.execution.strategy=in-process assembleRelease
+gradle --no-daemon -p src/bindings/android -Pkotlin.compiler.execution.strategy=in-process assembleRelease

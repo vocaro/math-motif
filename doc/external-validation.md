@@ -4,13 +4,13 @@ The harness checks selected standards cases, font data, and real-world inputs.
 
 ## Pinned standards subset
 
-[`ExternalFixtures/manifest.json`](../Tests/MathMLMotifTests/ExternalFixtures/manifest.json)
+[`ExternalFixtures/manifest.json`](../tests/fixtures/ExternalFixtures/manifest.json)
 contains **81 individual numeric assertions from five WPT files**, at revision
 `38d608e1005d6d7f0fecefb3b7b14109ab3c3b1d`. Cases cover fraction/stack parameters,
 script shifts/gaps, under/over limits, and radical parameters. This is a count of assertions,
 not 81 distinct upstream HTML documents.
 
-[`supplemental.json`](../Tests/MathMLMotifTests/ExternalFixtures/supplemental.json)
+[`supplemental.json`](../tests/fixtures/ExternalFixtures/supplemental.json)
 adds eight checks from two more WPT files at that revision: six grouping-operator
 spacing cases and two table-cell `mrow` equivalences. The original Ahem font is included
 unchanged for operator measurements. Source markup, hashes and transformations are
@@ -54,7 +54,7 @@ Run from the repository root on supported macOS/Xcode:
 
 ```sh
 swift run MathMLExternalRender \
-  Tests/MathMLMotifTests/ExternalFixtures/manifest.json external-validation-output
+  tests/fixtures/ExternalFixtures/manifest.json external-validation-output
 ```
 
 The renderer exports PNGs and `mathmlmotif.json`: root width/ascent/descent, rows, unbreakable
@@ -73,7 +73,7 @@ pnpm install --frozen-lockfile
 pnpm exec playwright install chromium
 cd ../..
 node tools/externalvalidation/references.cjs \
-  Tests/MathMLMotifTests/ExternalFixtures/manifest.json external-validation-output chromium
+  tests/fixtures/ExternalFixtures/manifest.json external-validation-output chromium
 ```
 
 Use `firefox` or `webkit` as the final argument after installing those Playwright engines.
@@ -89,7 +89,7 @@ Use a Python 3.14 virtual environment for the gallery, which imports the shared 
 python3.14 -m venv /tmp/mathml-validation-venv
 /tmp/mathml-validation-venv/bin/pip install -r tools/externalvalidation/requirements.txt
 /tmp/mathml-validation-venv/bin/python tools/externalvalidation/gallery.py \
-  Tests/MathMLMotifTests/ExternalFixtures/manifest.json external-validation-output
+  tests/fixtures/ExternalFixtures/manifest.json external-validation-output
 ```
 
 Open `external-validation-output/index.html`. It is a standalone gallery with source markup,
@@ -137,7 +137,7 @@ into a temporary oracle (review changes before updating the pinned JSON):
 /tmp/mathml-validation-venv/bin/python tools/externalvalidation/font_oracle.py \
   /System/Library/Fonts/Supplemental/STIXTwoMath.otf /tmp/stix-oracle.json
 MATHML_FONT_ORACLE=/tmp/stix-oracle.json MATHML_REQUIRE_FONT_ORACLE=1 \
-  cargo test --manifest-path rust/Cargo.toml --test face
+  cargo test --manifest-path src/Cargo.toml --test face
 ```
 
 ## Real-world corpus
@@ -166,7 +166,7 @@ broader structural coverage, not a claim of representative coverage of all mathe
 
 They are test-target resources, bundled with their full licenses, notices, source license
 evidence and per-case provenance. See the
-[corpus README](../Tests/MathMLMotifTests/ExternalFixtures/Corpus/README.md) and
+[corpus README](../tests/fixtures/ExternalFixtures/Corpus/README.md) and
 [third-party notices](licenses/THIRD_PARTY_NOTICES.md).
 `MATHML_CORPUS_REPORT` exports the combined results. `MATHML_CORPUS_MANIFEST` adds a local
 manifest to the bundled cases, preserving the external importer/report workflow.
@@ -255,11 +255,11 @@ and rectangle assertions.
 
 ```sh
 /tmp/mathml-validation-venv/bin/python tools/externalvalidation/import_wpt.py \
-  /path/to/pinned/wpt Tests/MathMLMotifTests/ExternalFixtures
+  /path/to/pinned/wpt tests/fixtures/ExternalFixtures
 /tmp/mathml-validation-venv/bin/python tools/externalvalidation/convert_fonts.py \
-  /path/to/pinned/wpt Tests/MathMLMotifTests/ExternalFixtures
+  /path/to/pinned/wpt tests/fixtures/ExternalFixtures
 /tmp/mathml-validation-venv/bin/python tools/externalvalidation/import_wpt_supplement.py \
-  /path/to/pinned/wpt Tests/MathMLMotifTests/ExternalFixtures
+  /path/to/pinned/wpt tests/fixtures/ExternalFixtures
 /tmp/mathml-validation-venv/bin/python -m unittest discover \
   -s tools/externalvalidation -p test_tools.py
 ```

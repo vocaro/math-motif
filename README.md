@@ -14,7 +14,7 @@
 </p>
 
 MathML Motif typesets, draws and reads presentation MathML in native applications for Apple platforms,
-Android and Windows. The [shared Rust core](rust/README.md) provides mathematical layout, text shaping,
+Android and Windows. The [shared Rust core](src/core/README.md) provides mathematical layout, text shaping,
 and spoken descriptions for screen readers. Layouts are immutable and thread-safe, so applications can
 prepare formulas off the main thread and draw them using the platform's graphics API.
 

@@ -37,7 +37,7 @@ def identity():
 
 def build():
     subprocess.run(["scripts/build-rust-core.sh", "macos"], cwd=ROOT, check=True)
-    target = ROOT / "Tests/MathMLMotifTests/ZZContentionProbe.swift"
+    target = ROOT / "tests/apple/ZZContentionProbe.swift"
     if target.exists():
         raise RuntimeError(f"refusing to overwrite {target}")
     shutil.copyfile(SOURCE, target)

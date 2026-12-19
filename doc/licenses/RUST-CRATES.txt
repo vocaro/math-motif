@@ -1,4 +1,4 @@
-Rust crates in MathMLMotif's compiled core, with their licenses. Written by rust/tools/crate_licenses.py.
+Rust crates in MathMLMotif's compiled core, with their licenses. Written by tools/rust/crate_licenses.py.
 
 ================================================================================
 bitflags 2.13.2 (MIT OR Apache-2.0)
