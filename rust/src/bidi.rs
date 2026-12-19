@@ -106,6 +106,8 @@ mod tests {
         let mut total = 0;
         let mut differences = 0;
         let mut examples = Vec::new();
+        let mut visible_differences = 0;
+        let mut visible_examples = Vec::new();
         for first in characters {
             for second in characters {
                 for third in characters {
@@ -136,6 +138,31 @@ mod tests {
                             (0..offsets.len()).collect()
                         );
                         let expected_order = ParagraphBidiInfo::reorder_visual(&expected_levels);
+                        let visible = [first, second, third].map(|character| {
+                            !matches!(character, '\u{202e}' | '\u{202c}' | '\u{2067}' | '\u{2069}')
+                        });
+                        let visible_order = order
+                            .iter()
+                            .copied()
+                            .filter(|&index| visible[index])
+                            .collect::<Vec<_>>();
+                        let expected_visible_order = expected_order
+                            .iter()
+                            .copied()
+                            .filter(|&index| visible[index])
+                            .collect::<Vec<_>>();
+                        if visible_order != expected_visible_order
+                            || actual_levels
+                                .iter()
+                                .zip(&expected_levels)
+                                .enumerate()
+                                .any(|(index, (a, b))| visible[index] && a.is_rtl() != b.is_rtl())
+                        {
+                            visible_differences += 1;
+                            if visible_examples.len() < 8 {
+                                visible_examples.push(format!("{text:?} excluding formatting controls: native {visible_order:?}, Rust {expected_visible_order:?}"));
+                            }
+                        }
                         total += 1;
                         if actual.base.is_rtl() != expected.paragraph_level.is_rtl()
                             || order != expected_order
@@ -157,6 +184,13 @@ mod tests {
             "Bidi visual order: {}/{total} match the pinned Rust implementation",
             total - differences
         );
+        println!(
+            "Visible bidi order and parity: {}/{total} match excluding formatting controls",
+            total - visible_differences
+        );
+        for example in visible_examples {
+            println!("{example}");
+        }
         for example in examples {
             println!("{example}");
         }
@@ -165,6 +199,7 @@ mod tests {
             any(target_os = "android", target_os = "windows")
         )) {
             assert_eq!(differences, 0);
+            assert_eq!(visible_differences, 0);
         }
     }
 }

@@ -10,7 +10,7 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-source "$root/scripts/backend-options.sh"
+source "$root/scripts/backend-options.sh" android
 ndk=${ANDROID_NDK_HOME:?name the Android NDK in ANDROID_NDK_HOME}
 # The package's minSdk, in android/build.gradle.kts.
 api=31
