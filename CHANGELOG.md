@@ -4,12 +4,17 @@
 
 - Adds an Android package in Kotlin (`android/`), for Android 12 and later: the Swift package's
   parsing, layout, images and spoken readings, drawn into any `android.graphics.Canvas`. Android finds
-  the fonts to fall back to, decodes encodings and draws; an app supplies a math font, since Android
-  has none.
+  the fonts to fall back to, decodes encodings and draws; an app can also supply its own math font.
 - Adds a library for Windows apps (`rust/windows`) with a C++ header and a C# class library on it
   (`windows/`): DirectWrite finds the fonts, and Direct2D draws into a render target or into pixels.
 - On Android the core stays on a thread's own stack while it has room, where it left it for every
   formula.
+- Application builds select native legacy decoding on all platforms, ICU bidi analysis on Android,
+  and native XML parsing and glyph ink measurement on Apple and Windows. The Rust configurations
+  remain available through independent build-time overrides. See the
+  [native backend measurements](doc/native-backends.md).
+- New releases include an Android AAR archive, Windows SDK archives for x64 and ARM64, and a .NET
+  NuGet package containing both Windows native libraries, alongside the Apple XCFramework.
 
 ## 1.0.0 — 2026-12-17
 

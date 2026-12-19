@@ -35,6 +35,37 @@ Use the same variables with `scripts/build-android.sh` or `scripts/build-windows
 builds use the Rust implementations by default, and Linux CI explicitly exercises them together.
 The application bindings still use the platform's font discovery and graphics APIs to draw.
 
+### Combined application size and performance
+
+The following measurements compare the final application defaults with a build explicitly selecting
+every Rust alternative. They use the same source and pinned Rust toolchain as the component
+comparisons, with the default Windows and Android libraries taken from the
+[validated preview release packages](https://github.com/vocaro/mathml-motif/actions/runs/50527956874)
+and the all-Rust variants from the
+[encoding comparison workflow](https://github.com/vocaro/mathml-motif/actions/runs/50527956852).
+Apple archives were built and measured locally. The
+[combined measurement record](../tools/layoutperformance/baselines/combined-2026-12-19.json)
+also includes paired Apple package timings using the [general baseline formulas](../tools/layoutperformance/data/formulas.tsv).
+
+| Platform or artifact | Application default bytes | All-Rust bytes | Saved bytes |
+| --- | ---: | ---: | ---: |
+| macOS core archive | 3,481,632 | 4,082,280 | 600,648 (14.7%) |
+| iOS simulator core archive | 3,483,488 | 4,084,904 | 601,416 (14.7%) |
+| iOS device core archive | 3,488,168 | 4,089,608 | 601,440 (14.7%) |
+| Windows x64 DLL | 2,641,920 | 3,117,056 | 475,136 (15.2%) |
+| Windows ARM64 DLL | 2,323,456 | 2,755,584 | 432,128 (15.7%) |
+| Android arm64-v8a library | 2,212,000 | 2,417,792 | 205,792 (8.5%) |
+| Android armeabi-v7a library | 1,645,860 | 1,835,036 | 189,176 (10.3%) |
+| Android x86_64 library | 2,472,504 | 2,687,688 | 215,184 (8.0%) |
+| Android x86 library | 2,575,036 | 2,789,256 | 214,220 (7.7%) |
+| Android four-ABI compressed AAR | 4,836,845 | 5,457,907 | 621,062 (11.4%) |
+
+On Apple, the stripped macOS probe executable saves 411,488 bytes with the application defaults.
+All combined Apple probe results matched. On the macOS main thread, median parse-plus-layout times
+increased by 1.1–4.8 percent across six representative formulas. On the iOS simulator main thread
+they increased by 2.6–16.6 percent. The individually paired component measurements below record
+performance on Android and Windows as well as Apple, and account for the selection of each default.
+
 ## Build-time encoding selection
 
 Application builds have a configurable legacy XML encoding decoder. Select it with the environment
