@@ -1,0 +1,4642 @@
+{
+  "pureHostedRun": 50527956852,
+  "previewReleaseRun": 50527956874,
+  "defaultBaselineRun": 50529167559,
+  "apple": {
+    "macos": {
+      "host": {
+        "machine": "Mac17,6",
+        "chip": "Apple M5 Max",
+        "macOS": "27.2.1 (26B131)",
+        "xcode": "Xcode 27.2\nBuild version 27B52",
+        "swift": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.2.0"
+      },
+      "build": {
+        "combined-auto": {
+          "revision": "ecde89bfec09ded1c847aac9a3df5e476494e314",
+          "diffSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "coreBuiltFrom": "1d973a81b61d0a7dda2bb733eaaf5887ca58ad6e27b44d67abf35d692e591b10",
+          "encodingBackend": "native",
+          "graphemeBackend": "rust",
+          "xmlBackend": "native",
+          "inkBackend": "native",
+          "probeSHA256": "07c1e78533ffb9a1b1e97478d62c9559fcd21d6c11b70b228c71f52c1f6e012b",
+          "workloadSHA256": "30a4e92e900c213d349ae26eeabfc0d2cf9cbcd7b4a461d570db7d245a72546b",
+          "runnerSHA256": "48579b46c217d3b92c95d7290c7d1589ba841d343669e40342d3ff8cc37b157b",
+          "binarySHA256": "41203858a45748eb6b06462bcec37e01767ba5a140374ac9d7694041fc6ee7ab"
+        },
+        "combined-rust": {
+          "revision": "ecde89bfec09ded1c847aac9a3df5e476494e314",
+          "diffSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "coreBuiltFrom": "1d973a81b61d0a7dda2bb733eaaf5887ca58ad6e27b44d67abf35d692e591b10",
+          "encodingBackend": "rust",
+          "graphemeBackend": "rust",
+          "xmlBackend": "rust",
+          "inkBackend": "rust",
+          "probeSHA256": "07c1e78533ffb9a1b1e97478d62c9559fcd21d6c11b70b228c71f52c1f6e012b",
+          "workloadSHA256": "30a4e92e900c213d349ae26eeabfc0d2cf9cbcd7b4a461d570db7d245a72546b",
+          "runnerSHA256": "48579b46c217d3b92c95d7290c7d1589ba841d343669e40342d3ff8cc37b157b",
+          "binarySHA256": "4705eea00755d4f6a136968b8903ce10aecc0e2c3501fa8be67cc594d2d9a3ea"
+        }
+      },
+      "summary": {
+        "platform": "macOS",
+        "system": "Version 27.2.1 (Build 26B131)",
+        "simulator": {},
+        "count": 500,
+        "rounds": 5,
+        "runs": 3,
+        "sizes": {
+          "combined-auto": {
+            "executableBytes": 3695408,
+            "strippedExecutableBytes": 2573280,
+            "coreArchiveBytes": 3481632,
+            "coreArchiveSHA256": "bf576087055df497d3cbcb402b473ff4f8d494cc577d63338d483e43c0c95d78"
+          },
+          "combined-rust": {
+            "executableBytes": 4177888,
+            "strippedExecutableBytes": 2984768,
+            "coreArchiveBytes": 4082280,
+            "coreArchiveSHA256": "cd93f686914505688e5a92b62ad75a069c5bfd1b5b6bb3b5924b745c82e7b67f"
+          }
+        },
+        "rows": [
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "x+1",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 1.027208,
+                "median": 1.110167,
+                "runMedians": [
+                  1.297209,
+                  1.110167,
+                  1.090541
+                ],
+                "wallMedianMilliseconds": 1.110292,
+                "callMedianMicroseconds": 2.25,
+                "callP95Microseconds": 2.542,
+                "firstCallMicroseconds": [
+                  260.0,
+                  62.667,
+                  65.625
+                ]
+              },
+              "combined-rust": {
+                "least": 0.393375,
+                "median": 0.435084,
+                "runMedians": [
+                  0.576125,
+                  0.435084,
+                  0.398583
+                ],
+                "wallMedianMilliseconds": 0.435292,
+                "callMedianMicroseconds": 0.834,
+                "callP95Microseconds": 1.25,
+                "firstCallMicroseconds": [
+                  281.667,
+                  38.042,
+                  36.458
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "x+1",
+            "work": "layout",
+            "result": "44.569 wide, 12.780 above, 0.800 below",
+            "builds": {
+              "combined-auto": {
+                "least": 21.181833,
+                "median": 21.714708,
+                "runMedians": [
+                  22.082708,
+                  21.714708,
+                  21.3565
+                ],
+                "wallMedianMilliseconds": 21.72325,
+                "callMedianMicroseconds": 42.917,
+                "callP95Microseconds": 47.0,
+                "firstCallMicroseconds": [
+                  7093.375,
+                  5574.583,
+                  5606.25
+                ]
+              },
+              "combined-rust": {
+                "least": 21.233416,
+                "median": 21.88,
+                "runMedians": [
+                  22.48575,
+                  21.476166,
+                  21.88
+                ],
+                "wallMedianMilliseconds": 21.890791,
+                "callMedianMicroseconds": 43.292,
+                "callP95Microseconds": 46.209,
+                "firstCallMicroseconds": [
+                  8286.791,
+                  5806.0,
+                  5707.042
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "x+1",
+            "work": "reading",
+            "result": "x plus 1",
+            "builds": {
+              "combined-auto": {
+                "least": 0.746875,
+                "median": 0.78475,
+                "runMedians": [
+                  0.806833,
+                  0.78525,
+                  0.749042
+                ],
+                "wallMedianMilliseconds": 0.784958,
+                "callMedianMicroseconds": 1.542,
+                "callP95Microseconds": 1.625,
+                "firstCallMicroseconds": [
+                  315.542,
+                  230.041,
+                  224.541
+                ]
+              },
+              "combined-rust": {
+                "least": 0.721417,
+                "median": 0.761875,
+                "runMedians": [
+                  0.817709,
+                  0.748917,
+                  0.738042
+                ],
+                "wallMedianMilliseconds": 0.762292,
+                "callMedianMicroseconds": 1.458,
+                "callP95Microseconds": 1.542,
+                "firstCallMicroseconds": [
+                  305.458,
+                  240.583,
+                  244.25
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "x+1",
+            "work": "render",
+            "result": "53x22",
+            "builds": {
+              "combined-auto": {
+                "least": 2.268625,
+                "median": 2.471166,
+                "runMedians": [
+                  2.615375,
+                  2.541792,
+                  2.365042
+                ],
+                "wallMedianMilliseconds": 2.471833,
+                "callMedianMicroseconds": 4.75,
+                "callP95Microseconds": 6.208,
+                "firstCallMicroseconds": [
+                  793.917,
+                  717.958,
+                  680.292
+                ]
+              },
+              "combined-rust": {
+                "least": 2.3015,
+                "median": 2.466917,
+                "runMedians": [
+                  2.677625,
+                  2.342125,
+                  2.416833
+                ],
+                "wallMedianMilliseconds": 2.467416,
+                "callMedianMicroseconds": 4.75,
+                "callP95Microseconds": 6.0,
+                "firstCallMicroseconds": [
+                  776.292,
+                  741.917,
+                  798.667
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "quadratic formula",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 3.227584,
+                "median": 3.485416,
+                "runMedians": [
+                  3.58675,
+                  3.563958,
+                  3.367292
+                ],
+                "wallMedianMilliseconds": 3.485791,
+                "callMedianMicroseconds": 7.0,
+                "callP95Microseconds": 7.542,
+                "firstCallMicroseconds": [
+                  32.458,
+                  26.083,
+                  24.167
+                ]
+              },
+              "combined-rust": {
+                "least": 1.7545,
+                "median": 1.918542,
+                "runMedians": [
+                  1.965333,
+                  1.911666,
+                  1.902792
+                ],
+                "wallMedianMilliseconds": 1.920458,
+                "callMedianMicroseconds": 3.875,
+                "callP95Microseconds": 4.125,
+                "firstCallMicroseconds": [
+                  18.333,
+                  12.792,
+                  13.875
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "quadratic formula",
+            "work": "layout",
+            "result": "131.163 wide, 30.474 above, 11.896 below",
+            "builds": {
+              "combined-auto": {
+                "least": 46.334292,
+                "median": 47.655333,
+                "runMedians": [
+                  47.447959,
+                  48.127916,
+                  47.597958
+                ],
+                "wallMedianMilliseconds": 47.711083,
+                "callMedianMicroseconds": 93.875,
+                "callP95Microseconds": 102.333,
+                "firstCallMicroseconds": [
+                  263.208,
+                  237.958,
+                  195.833
+                ]
+              },
+              "combined-rust": {
+                "least": 46.119625,
+                "median": 46.3245,
+                "runMedians": [
+                  47.364667,
+                  46.173375,
+                  46.311166
+                ],
+                "wallMedianMilliseconds": 46.368,
+                "callMedianMicroseconds": 93.625,
+                "callP95Microseconds": 98.792,
+                "firstCallMicroseconds": [
+                  242.291,
+                  180.875,
+                  192.083
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "quadratic formula",
+            "work": "reading",
+            "result": "x equals start fraction minus b plus or minus the square root of b squared minus 4 a c end root over 2 a end fraction",
+            "builds": {
+              "combined-auto": {
+                "least": 2.592209,
+                "median": 2.819708,
+                "runMedians": [
+                  2.82975,
+                  3.1725,
+                  2.7505
+                ],
+                "wallMedianMilliseconds": 2.819834,
+                "callMedianMicroseconds": 5.458,
+                "callP95Microseconds": 5.667,
+                "firstCallMicroseconds": [
+                  12.583,
+                  11.709,
+                  11.334
+                ]
+              },
+              "combined-rust": {
+                "least": 2.395,
+                "median": 2.56125,
+                "runMedians": [
+                  2.7395,
+                  2.56125,
+                  2.537584
+                ],
+                "wallMedianMilliseconds": 2.561459,
+                "callMedianMicroseconds": 5.208,
+                "callP95Microseconds": 5.375,
+                "firstCallMicroseconds": [
+                  13.209,
+                  11.625,
+                  9.666
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "quadratic formula",
+            "work": "render",
+            "result": "140x51",
+            "builds": {
+              "combined-auto": {
+                "least": 5.152291,
+                "median": 5.392208,
+                "runMedians": [
+                  5.64125,
+                  5.392208,
+                  5.20225
+                ],
+                "wallMedianMilliseconds": 5.402375,
+                "callMedianMicroseconds": 11.334,
+                "callP95Microseconds": 13.458,
+                "firstCallMicroseconds": [
+                  184.125,
+                  206.084,
+                  196.084
+                ]
+              },
+              "combined-rust": {
+                "least": 5.132417,
+                "median": 5.470833,
+                "runMedians": [
+                  5.733167,
+                  5.444209,
+                  5.2485
+                ],
+                "wallMedianMilliseconds": 5.4715,
+                "callMedianMicroseconds": 10.5,
+                "callP95Microseconds": 12.917,
+                "firstCallMicroseconds": [
+                  232.792,
+                  221.792,
+                  221.458
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "matrix",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 4.451542,
+                "median": 4.667167,
+                "runMedians": [
+                  4.684791,
+                  4.682625,
+                  4.531459
+                ],
+                "wallMedianMilliseconds": 4.667833,
+                "callMedianMicroseconds": 9.25,
+                "callP95Microseconds": 9.584,
+                "firstCallMicroseconds": [
+                  39.542,
+                  39.875,
+                  33.917
+                ]
+              },
+              "combined-rust": {
+                "least": 2.535792,
+                "median": 2.740083,
+                "runMedians": [
+                  2.751833,
+                  2.756875,
+                  2.577375
+                ],
+                "wallMedianMilliseconds": 2.740834,
+                "callMedianMicroseconds": 5.542,
+                "callP95Microseconds": 5.75,
+                "firstCallMicroseconds": [
+                  20.333,
+                  17.25,
+                  13.5
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "matrix",
+            "work": "layout",
+            "result": "129.331 wide, 40.460 above, 30.140 below",
+            "builds": {
+              "combined-auto": {
+                "least": 57.817333,
+                "median": 58.933625,
+                "runMedians": [
+                  59.034625,
+                  59.290792,
+                  58.621333
+                ],
+                "wallMedianMilliseconds": 58.974417,
+                "callMedianMicroseconds": 117.625,
+                "callP95Microseconds": 127.5,
+                "firstCallMicroseconds": [
+                  316.833,
+                  286.5,
+                  251.041
+                ]
+              },
+              "combined-rust": {
+                "least": 58.929209,
+                "median": 60.287958,
+                "runMedians": [
+                  61.171291,
+                  59.623709,
+                  59.651084
+                ],
+                "wallMedianMilliseconds": 60.325125,
+                "callMedianMicroseconds": 119.5,
+                "callP95Microseconds": 128.209,
+                "firstCallMicroseconds": [
+                  263.292,
+                  233.5,
+                  218.667
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "matrix",
+            "work": "reading",
+            "result": "A equals open bracket table with 3 rows row 1: a , b , c row 2: d , e , f row 3: g , h , i close bracket",
+            "builds": {
+              "combined-auto": {
+                "least": 3.356625,
+                "median": 3.551292,
+                "runMedians": [
+                  3.489833,
+                  3.543,
+                  3.883833
+                ],
+                "wallMedianMilliseconds": 3.551583,
+                "callMedianMicroseconds": 7.125,
+                "callP95Microseconds": 7.667,
+                "firstCallMicroseconds": [
+                  13.583,
+                  13.958,
+                  13.542
+                ]
+              },
+              "combined-rust": {
+                "least": 3.244708,
+                "median": 3.387958,
+                "runMedians": [
+                  3.387958,
+                  3.435334,
+                  3.359042
+                ],
+                "wallMedianMilliseconds": 3.391583,
+                "callMedianMicroseconds": 6.75,
+                "callP95Microseconds": 6.959,
+                "firstCallMicroseconds": [
+                  13.583,
+                  13.5,
+                  14.334
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "matrix",
+            "work": "render",
+            "result": "138x79",
+            "builds": {
+              "combined-auto": {
+                "least": 5.390792,
+                "median": 5.752792,
+                "runMedians": [
+                  5.737375,
+                  5.752792,
+                  5.8415
+                ],
+                "wallMedianMilliseconds": 5.753125,
+                "callMedianMicroseconds": 11.0,
+                "callP95Microseconds": 13.166,
+                "firstCallMicroseconds": [
+                  273.417,
+                  287.5,
+                  244.708
+                ]
+              },
+              "combined-rust": {
+                "least": 5.5165,
+                "median": 5.64525,
+                "runMedians": [
+                  5.83925,
+                  5.656292,
+                  5.571667
+                ],
+                "wallMedianMilliseconds": 5.645792,
+                "callMedianMicroseconds": 10.833,
+                "callP95Microseconds": 13.459,
+                "firstCallMicroseconds": [
+                  320.208,
+                  327.5,
+                  276.667
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "wrapped sum",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 3.306666,
+                "median": 3.484208,
+                "runMedians": [
+                  3.373291,
+                  3.732584,
+                  3.484208
+                ],
+                "wallMedianMilliseconds": 3.493,
+                "callMedianMicroseconds": 7.084,
+                "callP95Microseconds": 7.667,
+                "firstCallMicroseconds": [
+                  26.417,
+                  31.583,
+                  31.667
+                ]
+              },
+              "combined-rust": {
+                "least": 1.639708,
+                "median": 1.691375,
+                "runMedians": [
+                  1.705167,
+                  1.6785,
+                  1.702875
+                ],
+                "wallMedianMilliseconds": 1.693583,
+                "callMedianMicroseconds": 3.458,
+                "callP95Microseconds": 3.542,
+                "firstCallMicroseconds": [
+                  14.791,
+                  14.25,
+                  12.791
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "wrapped sum",
+            "work": "layout",
+            "result": "98.473 wide, 14.100 above, 73.500 below",
+            "builds": {
+              "combined-auto": {
+                "least": 57.444541,
+                "median": 58.669333,
+                "runMedians": [
+                  58.801958,
+                  58.564459,
+                  58.669333
+                ],
+                "wallMedianMilliseconds": 58.720833,
+                "callMedianMicroseconds": 117.167,
+                "callP95Microseconds": 124.458,
+                "firstCallMicroseconds": [
+                  165.541,
+                  196.916,
+                  202.125
+                ]
+              },
+              "combined-rust": {
+                "least": 58.46525,
+                "median": 59.624625,
+                "runMedians": [
+                  60.17825,
+                  59.382792,
+                  58.69575
+                ],
+                "wallMedianMilliseconds": 59.671292,
+                "callMedianMicroseconds": 118.7705,
+                "callP95Microseconds": 125.417,
+                "firstCallMicroseconds": [
+                  226.209,
+                  188.916,
+                  178.959
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "wrapped sum",
+            "work": "reading",
+            "result": "a plus b plus c equals d plus e plus f plus g plus h plus i plus j plus k",
+            "builds": {
+              "combined-auto": {
+                "least": 2.425375,
+                "median": 2.740125,
+                "runMedians": [
+                  2.846708,
+                  2.740125,
+                  2.713541
+                ],
+                "wallMedianMilliseconds": 2.744416,
+                "callMedianMicroseconds": 5.333,
+                "callP95Microseconds": 5.75,
+                "firstCallMicroseconds": [
+                  9.625,
+                  9.542,
+                  10.042
+                ]
+              },
+              "combined-rust": {
+                "least": 2.413125,
+                "median": 2.492208,
+                "runMedians": [
+                  2.609417,
+                  2.4885,
+                  2.484667
+                ],
+                "wallMedianMilliseconds": 2.49725,
+                "callMedianMicroseconds": 5.167,
+                "callP95Microseconds": 5.334,
+                "firstCallMicroseconds": [
+                  10.959,
+                  9.167,
+                  8.542
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "wrapped sum",
+            "work": "render",
+            "result": "107x96",
+            "builds": {
+              "combined-auto": {
+                "least": 7.182833,
+                "median": 7.55175,
+                "runMedians": [
+                  7.58125,
+                  7.438917,
+                  7.610917
+                ],
+                "wallMedianMilliseconds": 7.560667,
+                "callMedianMicroseconds": 15.125,
+                "callP95Microseconds": 18.0,
+                "firstCallMicroseconds": [
+                  194.833,
+                  194.084,
+                  210.75
+                ]
+              },
+              "combined-rust": {
+                "least": 7.241708,
+                "median": 7.361208,
+                "runMedians": [
+                  7.455916,
+                  7.353208,
+                  7.32975
+                ],
+                "wallMedianMilliseconds": 7.363083,
+                "callMedianMicroseconds": 15.083,
+                "callP95Microseconds": 17.75,
+                "firstCallMicroseconds": [
+                  256.667,
+                  222.042,
+                  217.875
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "mixed direction",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 1.583833,
+                "median": 1.646458,
+                "runMedians": [
+                  1.717,
+                  1.616333,
+                  1.623542
+                ],
+                "wallMedianMilliseconds": 1.646584,
+                "callMedianMicroseconds": 3.292,
+                "callP95Microseconds": 3.459,
+                "firstCallMicroseconds": [
+                  28.75,
+                  28.708,
+                  26.625
+                ]
+              },
+              "combined-rust": {
+                "least": 0.732334,
+                "median": 0.7445,
+                "runMedians": [
+                  0.7445,
+                  0.798875,
+                  0.734958
+                ],
+                "wallMedianMilliseconds": 0.744959,
+                "callMedianMicroseconds": 1.542,
+                "callP95Microseconds": 1.584,
+                "firstCallMicroseconds": [
+                  13.625,
+                  15.375,
+                  11.5
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "mixed direction",
+            "work": "layout",
+            "result": "195.370 wide, 18.938 above, 11.700 below",
+            "builds": {
+              "combined-auto": {
+                "least": 47.223042,
+                "median": 48.4475,
+                "runMedians": [
+                  48.462,
+                  48.864167,
+                  48.239708
+                ],
+                "wallMedianMilliseconds": 48.53175,
+                "callMedianMicroseconds": 95.917,
+                "callP95Microseconds": 105.167,
+                "firstCallMicroseconds": [
+                  3478.916,
+                  3162.208,
+                  3208.833
+                ]
+              },
+              "combined-rust": {
+                "least": 46.638541,
+                "median": 47.591958,
+                "runMedians": [
+                  47.612667,
+                  47.805375,
+                  46.90475
+                ],
+                "wallMedianMilliseconds": 47.6205,
+                "callMedianMicroseconds": 94.9165,
+                "callP95Microseconds": 100.167,
+                "firstCallMicroseconds": [
+                  3326.291,
+                  3674.125,
+                  3345.833
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "mixed direction",
+            "work": "reading",
+            "result": "שלום 123 world مرحبا plus x over 2",
+            "builds": {
+              "combined-auto": {
+                "least": 1.136417,
+                "median": 1.155042,
+                "runMedians": [
+                  1.152375,
+                  1.155042,
+                  1.158292
+                ],
+                "wallMedianMilliseconds": 1.157,
+                "callMedianMicroseconds": 2.334,
+                "callP95Microseconds": 2.458,
+                "firstCallMicroseconds": [
+                  6.958,
+                  7.042,
+                  6.375
+                ]
+              },
+              "combined-rust": {
+                "least": 1.086375,
+                "median": 1.115417,
+                "runMedians": [
+                  1.112083,
+                  1.115333,
+                  1.124666
+                ],
+                "wallMedianMilliseconds": 1.115583,
+                "callMedianMicroseconds": 2.291,
+                "callP95Microseconds": 2.417,
+                "firstCallMicroseconds": [
+                  6.25,
+                  6.333,
+                  6.709
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "mixed direction",
+            "work": "render",
+            "result": "204x39",
+            "builds": {
+              "combined-auto": {
+                "least": 4.810667,
+                "median": 5.055875,
+                "runMedians": [
+                  5.265875,
+                  5.119459,
+                  4.995125
+                ],
+                "wallMedianMilliseconds": 5.056292,
+                "callMedianMicroseconds": 9.8335,
+                "callP95Microseconds": 12.75,
+                "firstCallMicroseconds": [
+                  331.292,
+                  313.25,
+                  325.417
+                ]
+              },
+              "combined-rust": {
+                "least": 4.659959,
+                "median": 5.0735,
+                "runMedians": [
+                  4.964209,
+                  4.8925,
+                  5.342334
+                ],
+                "wallMedianMilliseconds": 5.081792,
+                "callMedianMicroseconds": 10.208,
+                "callP95Microseconds": 11.792,
+                "firstCallMicroseconds": [
+                  346.917,
+                  377.208,
+                  338.542
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "unicode text",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 1.686042,
+                "median": 1.792958,
+                "runMedians": [
+                  1.80875,
+                  1.758875,
+                  1.792958
+                ],
+                "wallMedianMilliseconds": 1.802166,
+                "callMedianMicroseconds": 3.417,
+                "callP95Microseconds": 3.584,
+                "firstCallMicroseconds": [
+                  30.125,
+                  26.375,
+                  26.875
+                ]
+              },
+              "combined-rust": {
+                "least": 0.81625,
+                "median": 0.86725,
+                "runMedians": [
+                  0.860417,
+                  0.83475,
+                  0.870625
+                ],
+                "wallMedianMilliseconds": 0.868667,
+                "callMedianMicroseconds": 1.708,
+                "callP95Microseconds": 1.792,
+                "firstCallMicroseconds": [
+                  14.0,
+                  11.0,
+                  14.292
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "unicode text",
+            "work": "layout",
+            "result": "148.480 wide, 14.260 above, 73.200 below",
+            "builds": {
+              "combined-auto": {
+                "least": 40.090167,
+                "median": 41.090375,
+                "runMedians": [
+                  41.526292,
+                  40.271208,
+                  40.831291
+                ],
+                "wallMedianMilliseconds": 41.112542,
+                "callMedianMicroseconds": 81.25,
+                "callP95Microseconds": 90.417,
+                "firstCallMicroseconds": [
+                  279.542,
+                  226.958,
+                  247.75
+                ]
+              },
+              "combined-rust": {
+                "least": 39.804542,
+                "median": 40.709417,
+                "runMedians": [
+                  40.93325,
+                  40.02725,
+                  41.161583
+                ],
+                "wallMedianMilliseconds": 40.853083,
+                "callMedianMicroseconds": 80.5625,
+                "callP95Microseconds": 86.125,
+                "firstCallMicroseconds": [
+                  240.0,
+                  202.584,
+                  249.584
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "unicode text",
+            "work": "reading",
+            "result": "Math café é and αβγ 𝑥𝑦𝑧 with combining marks equals 𝒙 sub 1",
+            "builds": {
+              "combined-auto": {
+                "least": 1.185083,
+                "median": 1.21225,
+                "runMedians": [
+                  1.209584,
+                  1.223834,
+                  1.189458
+                ],
+                "wallMedianMilliseconds": 1.220667,
+                "callMedianMicroseconds": 2.25,
+                "callP95Microseconds": 2.5,
+                "firstCallMicroseconds": [
+                  7.375,
+                  6.5,
+                  6.917
+                ]
+              },
+              "combined-rust": {
+                "least": 1.088208,
+                "median": 1.154,
+                "runMedians": [
+                  1.209917,
+                  1.149709,
+                  1.124667
+                ],
+                "wallMedianMilliseconds": 1.154125,
+                "callMedianMicroseconds": 2.25,
+                "callP95Microseconds": 2.334,
+                "firstCallMicroseconds": [
+                  7.25,
+                  6.0,
+                  6.0
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "unicode text",
+            "work": "render",
+            "result": "157x96",
+            "builds": {
+              "combined-auto": {
+                "least": 6.386042,
+                "median": 6.51975,
+                "runMedians": [
+                  6.715292,
+                  6.572291,
+                  6.47075
+                ],
+                "wallMedianMilliseconds": 6.527667,
+                "callMedianMicroseconds": 13.083,
+                "callP95Microseconds": 15.292,
+                "firstCallMicroseconds": [
+                  372.375,
+                  311.5,
+                  327.292
+                ]
+              },
+              "combined-rust": {
+                "least": 6.226458,
+                "median": 6.43775,
+                "runMedians": [
+                  6.43775,
+                  6.759167,
+                  6.380208
+                ],
+                "wallMedianMilliseconds": 6.446375,
+                "callMedianMicroseconds": 12.666,
+                "callP95Microseconds": 14.583,
+                "firstCallMicroseconds": [
+                  420.708,
+                  424.625,
+                  457.708
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "x+1",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 0.972666,
+                "median": 1.011625,
+                "runMedians": [
+                  1.011625,
+                  1.058916,
+                  0.983375
+                ],
+                "wallMedianMilliseconds": 1.011708,
+                "callMedianMicroseconds": 2.042,
+                "callP95Microseconds": 2.167,
+                "firstCallMicroseconds": [
+                  20.25,
+                  22.041,
+                  23.25
+                ]
+              },
+              "combined-rust": {
+                "least": 0.398292,
+                "median": 0.402583,
+                "runMedians": [
+                  0.403958,
+                  0.40325,
+                  0.398958
+                ],
+                "wallMedianMilliseconds": 0.402708,
+                "callMedianMicroseconds": 0.792,
+                "callP95Microseconds": 0.834,
+                "firstCallMicroseconds": [
+                  8.625,
+                  8.959,
+                  7.542
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "x+1",
+            "work": "layout",
+            "result": "44.569 wide, 12.780 above, 0.800 below",
+            "builds": {
+              "combined-auto": {
+                "least": 21.158,
+                "median": 21.758208,
+                "runMedians": [
+                  22.20875,
+                  22.375834,
+                  21.440208
+                ],
+                "wallMedianMilliseconds": 21.767125,
+                "callMedianMicroseconds": 43.625,
+                "callP95Microseconds": 54.5,
+                "firstCallMicroseconds": [
+                  96.958,
+                  90.459,
+                  92.292
+                ]
+              },
+              "combined-rust": {
+                "least": 21.077458,
+                "median": 21.294083,
+                "runMedians": [
+                  21.192125,
+                  21.350125,
+                  21.294083
+                ],
+                "wallMedianMilliseconds": 21.310583,
+                "callMedianMicroseconds": 42.7915,
+                "callP95Microseconds": 45.25,
+                "firstCallMicroseconds": [
+                  88.125,
+                  99.541,
+                  77.417
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "x+1",
+            "work": "reading",
+            "result": "x plus 1",
+            "builds": {
+              "combined-auto": {
+                "least": 0.780333,
+                "median": 0.8425,
+                "runMedians": [
+                  0.800167,
+                  0.876209,
+                  0.842166
+                ],
+                "wallMedianMilliseconds": 0.844792,
+                "callMedianMicroseconds": 1.625,
+                "callP95Microseconds": 2.0,
+                "firstCallMicroseconds": [
+                  5.792,
+                  5.583,
+                  5.417
+                ]
+              },
+              "combined-rust": {
+                "least": 0.754917,
+                "median": 0.776208,
+                "runMedians": [
+                  0.758583,
+                  0.794208,
+                  0.776208
+                ],
+                "wallMedianMilliseconds": 0.776417,
+                "callMedianMicroseconds": 1.583,
+                "callP95Microseconds": 1.625,
+                "firstCallMicroseconds": [
+                  5.25,
+                  4.583,
+                  7.5
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "x+1",
+            "work": "render",
+            "result": "53x22",
+            "builds": {
+              "combined-auto": {
+                "least": 2.177,
+                "median": 2.4695,
+                "runMedians": [
+                  2.681,
+                  2.629125,
+                  2.418042
+                ],
+                "wallMedianMilliseconds": 2.475375,
+                "callMedianMicroseconds": 4.459,
+                "callP95Microseconds": 5.375,
+                "firstCallMicroseconds": [
+                  36.042,
+                  30.5,
+                  22.375
+                ]
+              },
+              "combined-rust": {
+                "least": 2.224667,
+                "median": 2.50175,
+                "runMedians": [
+                  2.438084,
+                  2.538667,
+                  2.331125
+                ],
+                "wallMedianMilliseconds": 2.502209,
+                "callMedianMicroseconds": 4.791,
+                "callP95Microseconds": 6.041,
+                "firstCallMicroseconds": [
+                  18.0,
+                  25.042,
+                  19.375
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "quadratic formula",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 3.23775,
+                "median": 3.488125,
+                "runMedians": [
+                  3.507542,
+                  3.42875,
+                  3.488125
+                ],
+                "wallMedianMilliseconds": 3.488209,
+                "callMedianMicroseconds": 6.833,
+                "callP95Microseconds": 7.875,
+                "firstCallMicroseconds": [
+                  27.334,
+                  29.833,
+                  27.167
+                ]
+              },
+              "combined-rust": {
+                "least": 1.784125,
+                "median": 1.924667,
+                "runMedians": [
+                  1.909791,
+                  1.980291,
+                  1.831708
+                ],
+                "wallMedianMilliseconds": 1.924833,
+                "callMedianMicroseconds": 3.792,
+                "callP95Microseconds": 3.917,
+                "firstCallMicroseconds": [
+                  11.0,
+                  15.834,
+                  8.916
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "quadratic formula",
+            "work": "layout",
+            "result": "131.163 wide, 30.474 above, 11.896 below",
+            "builds": {
+              "combined-auto": {
+                "least": 45.726292,
+                "median": 47.192083,
+                "runMedians": [
+                  48.129958,
+                  46.765,
+                  46.787042
+                ],
+                "wallMedianMilliseconds": 47.221875,
+                "callMedianMicroseconds": 94.333,
+                "callP95Microseconds": 106.625,
+                "firstCallMicroseconds": [
+                  155.167,
+                  180.583,
+                  134.416
+                ]
+              },
+              "combined-rust": {
+                "least": 45.964667,
+                "median": 46.912667,
+                "runMedians": [
+                  46.408583,
+                  47.178292,
+                  47.1875
+                ],
+                "wallMedianMilliseconds": 46.932791,
+                "callMedianMicroseconds": 93.6455,
+                "callP95Microseconds": 102.375,
+                "firstCallMicroseconds": [
+                  135.416,
+                  161.0,
+                  120.959
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "quadratic formula",
+            "work": "reading",
+            "result": "x equals start fraction minus b plus or minus the square root of b squared minus 4 a c end root over 2 a end fraction",
+            "builds": {
+              "combined-auto": {
+                "least": 2.524875,
+                "median": 2.743667,
+                "runMedians": [
+                  2.809084,
+                  2.656792,
+                  2.754166
+                ],
+                "wallMedianMilliseconds": 2.7475,
+                "callMedianMicroseconds": 5.5,
+                "callP95Microseconds": 6.333,
+                "firstCallMicroseconds": [
+                  11.75,
+                  10.917,
+                  11.167
+                ]
+              },
+              "combined-rust": {
+                "least": 2.421042,
+                "median": 2.630167,
+                "runMedians": [
+                  2.756875,
+                  2.621834,
+                  2.5055
+                ],
+                "wallMedianMilliseconds": 2.637333,
+                "callMedianMicroseconds": 5.5,
+                "callP95Microseconds": 5.667,
+                "firstCallMicroseconds": [
+                  12.125,
+                  10.0,
+                  10.583
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "quadratic formula",
+            "work": "render",
+            "result": "140x51",
+            "builds": {
+              "combined-auto": {
+                "least": 5.147334,
+                "median": 5.46925,
+                "runMedians": [
+                  5.497708,
+                  5.308084,
+                  5.479166
+                ],
+                "wallMedianMilliseconds": 5.477833,
+                "callMedianMicroseconds": 10.584,
+                "callP95Microseconds": 12.292,
+                "firstCallMicroseconds": [
+                  42.25,
+                  39.25,
+                  39.916
+                ]
+              },
+              "combined-rust": {
+                "least": 5.150833,
+                "median": 5.351125,
+                "runMedians": [
+                  5.31825,
+                  5.351125,
+                  5.360334
+                ],
+                "wallMedianMilliseconds": 5.35125,
+                "callMedianMicroseconds": 10.666,
+                "callP95Microseconds": 12.5,
+                "firstCallMicroseconds": [
+                  39.542,
+                  49.917,
+                  40.667
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "matrix",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 4.343375,
+                "median": 4.596959,
+                "runMedians": [
+                  4.5,
+                  4.763666,
+                  4.787584
+                ],
+                "wallMedianMilliseconds": 4.597209,
+                "callMedianMicroseconds": 9.5,
+                "callP95Microseconds": 9.958,
+                "firstCallMicroseconds": [
+                  36.166,
+                  30.625,
+                  30.417
+                ]
+              },
+              "combined-rust": {
+                "least": 2.537542,
+                "median": 2.710542,
+                "runMedians": [
+                  2.737,
+                  2.923959,
+                  2.5865
+                ],
+                "wallMedianMilliseconds": 2.710666,
+                "callMedianMicroseconds": 5.417,
+                "callP95Microseconds": 5.75,
+                "firstCallMicroseconds": [
+                  13.834,
+                  17.416,
+                  21.167
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "matrix",
+            "work": "layout",
+            "result": "129.331 wide, 40.460 above, 30.140 below",
+            "builds": {
+              "combined-auto": {
+                "least": 57.4975,
+                "median": 59.552417,
+                "runMedians": [
+                  63.780708,
+                  59.552417,
+                  58.4175
+                ],
+                "wallMedianMilliseconds": 59.598042,
+                "callMedianMicroseconds": 120.625,
+                "callP95Microseconds": 129.958,
+                "firstCallMicroseconds": [
+                  195.625,
+                  172.542,
+                  193.166
+                ]
+              },
+              "combined-rust": {
+                "least": 58.999792,
+                "median": 59.520041,
+                "runMedians": [
+                  59.271459,
+                  59.908667,
+                  59.442208
+                ],
+                "wallMedianMilliseconds": 59.564042,
+                "callMedianMicroseconds": 120.291,
+                "callP95Microseconds": 129.333,
+                "firstCallMicroseconds": [
+                  190.375,
+                  186.459,
+                  177.542
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "matrix",
+            "work": "reading",
+            "result": "A equals open bracket table with 3 rows row 1: a , b , c row 2: d , e , f row 3: g , h , i close bracket",
+            "builds": {
+              "combined-auto": {
+                "least": 3.340666,
+                "median": 3.541083,
+                "runMedians": [
+                  3.516459,
+                  3.445917,
+                  3.784292
+                ],
+                "wallMedianMilliseconds": 3.541209,
+                "callMedianMicroseconds": 7.792,
+                "callP95Microseconds": 8.042,
+                "firstCallMicroseconds": [
+                  13.958,
+                  13.083,
+                  13.25
+                ]
+              },
+              "combined-rust": {
+                "least": 3.251333,
+                "median": 3.462834,
+                "runMedians": [
+                  3.4945,
+                  3.46625,
+                  3.396417
+                ],
+                "wallMedianMilliseconds": 3.463,
+                "callMedianMicroseconds": 6.625,
+                "callP95Microseconds": 7.209,
+                "firstCallMicroseconds": [
+                  13.25,
+                  13.708,
+                  12.375
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "matrix",
+            "work": "render",
+            "result": "138x79",
+            "builds": {
+              "combined-auto": {
+                "least": 5.588583,
+                "median": 5.7285,
+                "runMedians": [
+                  6.083625,
+                  5.7285,
+                  5.636125
+                ],
+                "wallMedianMilliseconds": 5.728666,
+                "callMedianMicroseconds": 11.333,
+                "callP95Microseconds": 13.291,
+                "firstCallMicroseconds": [
+                  50.042,
+                  42.708,
+                  41.0
+                ]
+              },
+              "combined-rust": {
+                "least": 5.52475,
+                "median": 5.736792,
+                "runMedians": [
+                  5.998125,
+                  5.677042,
+                  5.71575
+                ],
+                "wallMedianMilliseconds": 5.736916,
+                "callMedianMicroseconds": 11.291,
+                "callP95Microseconds": 13.458,
+                "firstCallMicroseconds": [
+                  47.208,
+                  36.0,
+                  36.75
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "wrapped sum",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 3.349666,
+                "median": 3.482958,
+                "runMedians": [
+                  3.492,
+                  3.457584,
+                  3.578416
+                ],
+                "wallMedianMilliseconds": 3.4835,
+                "callMedianMicroseconds": 7.083,
+                "callP95Microseconds": 7.625,
+                "firstCallMicroseconds": [
+                  38.292,
+                  25.375,
+                  30.083
+                ]
+              },
+              "combined-rust": {
+                "least": 1.623792,
+                "median": 1.723583,
+                "runMedians": [
+                  1.785875,
+                  1.704667,
+                  1.675458
+                ],
+                "wallMedianMilliseconds": 1.725292,
+                "callMedianMicroseconds": 3.375,
+                "callP95Microseconds": 3.666,
+                "firstCallMicroseconds": [
+                  15.584,
+                  11.875,
+                  11.958
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "wrapped sum",
+            "work": "layout",
+            "result": "98.473 wide, 14.100 above, 73.500 below",
+            "builds": {
+              "combined-auto": {
+                "least": 56.486459,
+                "median": 58.975333,
+                "runMedians": [
+                  59.4395,
+                  59.853708,
+                  56.955459
+                ],
+                "wallMedianMilliseconds": 59.030458,
+                "callMedianMicroseconds": 116.542,
+                "callP95Microseconds": 128.708,
+                "firstCallMicroseconds": [
+                  190.167,
+                  145.5,
+                  184.667
+                ]
+              },
+              "combined-rust": {
+                "least": 58.62125,
+                "median": 59.695542,
+                "runMedians": [
+                  60.455667,
+                  58.96325,
+                  58.906916
+                ],
+                "wallMedianMilliseconds": 59.745334,
+                "callMedianMicroseconds": 118.959,
+                "callP95Microseconds": 127.375,
+                "firstCallMicroseconds": [
+                  176.291,
+                  153.125,
+                  157.0
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "wrapped sum",
+            "work": "reading",
+            "result": "a plus b plus c equals d plus e plus f plus g plus h plus i plus j plus k",
+            "builds": {
+              "combined-auto": {
+                "least": 2.549666,
+                "median": 2.826875,
+                "runMedians": [
+                  2.819167,
+                  2.989416,
+                  2.826
+                ],
+                "wallMedianMilliseconds": 2.826958,
+                "callMedianMicroseconds": 5.583,
+                "callP95Microseconds": 6.708,
+                "firstCallMicroseconds": [
+                  10.583,
+                  9.917,
+                  10.417
+                ]
+              },
+              "combined-rust": {
+                "least": 2.353584,
+                "median": 2.657375,
+                "runMedians": [
+                  2.657375,
+                  2.481625,
+                  2.9005
+                ],
+                "wallMedianMilliseconds": 2.657584,
+                "callMedianMicroseconds": 5.25,
+                "callP95Microseconds": 5.375,
+                "firstCallMicroseconds": [
+                  10.25,
+                  9.834,
+                  10.542
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "wrapped sum",
+            "work": "render",
+            "result": "107x96",
+            "builds": {
+              "combined-auto": {
+                "least": 7.241625,
+                "median": 7.679667,
+                "runMedians": [
+                  8.027542,
+                  7.679667,
+                  7.276375
+                ],
+                "wallMedianMilliseconds": 7.687958,
+                "callMedianMicroseconds": 14.833,
+                "callP95Microseconds": 17.209,
+                "firstCallMicroseconds": [
+                  50.875,
+                  40.708,
+                  50.25
+                ]
+              },
+              "combined-rust": {
+                "least": 7.298792,
+                "median": 7.685583,
+                "runMedians": [
+                  7.814083,
+                  7.535333,
+                  7.405125
+                ],
+                "wallMedianMilliseconds": 7.688375,
+                "callMedianMicroseconds": 14.417,
+                "callP95Microseconds": 15.833,
+                "firstCallMicroseconds": [
+                  50.167,
+                  41.916,
+                  55.375
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "mixed direction",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 1.543584,
+                "median": 1.651667,
+                "runMedians": [
+                  1.676042,
+                  1.651667,
+                  1.596375
+                ],
+                "wallMedianMilliseconds": 1.652,
+                "callMedianMicroseconds": 3.416,
+                "callP95Microseconds": 3.625,
+                "firstCallMicroseconds": [
+                  31.625,
+                  27.875,
+                  24.959
+                ]
+              },
+              "combined-rust": {
+                "least": 0.736916,
+                "median": 0.766083,
+                "runMedians": [
+                  0.7495,
+                  0.780959,
+                  0.769
+                ],
+                "wallMedianMilliseconds": 0.766542,
+                "callMedianMicroseconds": 1.541,
+                "callP95Microseconds": 1.584,
+                "firstCallMicroseconds": [
+                  14.167,
+                  13.167,
+                  13.208
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "mixed direction",
+            "work": "layout",
+            "result": "195.370 wide, 18.938 above, 11.700 below",
+            "builds": {
+              "combined-auto": {
+                "least": 45.858042,
+                "median": 47.621083,
+                "runMedians": [
+                  48.440333,
+                  47.621083,
+                  46.301667
+                ],
+                "wallMedianMilliseconds": 47.648875,
+                "callMedianMicroseconds": 94.584,
+                "callP95Microseconds": 100.333,
+                "firstCallMicroseconds": [
+                  193.875,
+                  177.417,
+                  150.333
+                ]
+              },
+              "combined-rust": {
+                "least": 46.202625,
+                "median": 46.971875,
+                "runMedians": [
+                  47.250208,
+                  46.512791,
+                  47.060458
+                ],
+                "wallMedianMilliseconds": 47.004333,
+                "callMedianMicroseconds": 94.333,
+                "callP95Microseconds": 100.416,
+                "firstCallMicroseconds": [
+                  174.583,
+                  170.666,
+                  174.334
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "mixed direction",
+            "work": "reading",
+            "result": "שלום 123 world مرحبا plus x over 2",
+            "builds": {
+              "combined-auto": {
+                "least": 1.091584,
+                "median": 1.169375,
+                "runMedians": [
+                  1.207792,
+                  1.136583,
+                  1.358
+                ],
+                "wallMedianMilliseconds": 1.182666,
+                "callMedianMicroseconds": 2.417,
+                "callP95Microseconds": 2.75,
+                "firstCallMicroseconds": [
+                  7.708,
+                  6.875,
+                  5.917
+                ]
+              },
+              "combined-rust": {
+                "least": 1.04675,
+                "median": 1.079083,
+                "runMedians": [
+                  1.053041,
+                  1.079542,
+                  1.092917
+                ],
+                "wallMedianMilliseconds": 1.079209,
+                "callMedianMicroseconds": 2.125,
+                "callP95Microseconds": 2.292,
+                "firstCallMicroseconds": [
+                  6.791,
+                  6.041,
+                  7.0
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "mixed direction",
+            "work": "render",
+            "result": "204x39",
+            "builds": {
+              "combined-auto": {
+                "least": 4.725875,
+                "median": 5.0645,
+                "runMedians": [
+                  5.557417,
+                  4.803459,
+                  4.866333
+                ],
+                "wallMedianMilliseconds": 5.073084,
+                "callMedianMicroseconds": 9.75,
+                "callP95Microseconds": 11.208,
+                "firstCallMicroseconds": [
+                  49.541,
+                  58.542,
+                  36.125
+                ]
+              },
+              "combined-rust": {
+                "least": 4.723333,
+                "median": 4.934666,
+                "runMedians": [
+                  4.95425,
+                  4.822458,
+                  4.903166
+                ],
+                "wallMedianMilliseconds": 4.94325,
+                "callMedianMicroseconds": 9.583,
+                "callP95Microseconds": 10.916,
+                "firstCallMicroseconds": [
+                  40.0,
+                  28.292,
+                  36.75
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "unicode text",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 1.617334,
+                "median": 1.732458,
+                "runMedians": [
+                  1.7715,
+                  1.694208,
+                  1.667625
+                ],
+                "wallMedianMilliseconds": 1.732875,
+                "callMedianMicroseconds": 3.417,
+                "callP95Microseconds": 3.584,
+                "firstCallMicroseconds": [
+                  30.5,
+                  28.458,
+                  25.917
+                ]
+              },
+              "combined-rust": {
+                "least": 0.803,
+                "median": 0.827417,
+                "runMedians": [
+                  0.852125,
+                  0.827417,
+                  0.808416
+                ],
+                "wallMedianMilliseconds": 0.82775,
+                "callMedianMicroseconds": 1.625,
+                "callP95Microseconds": 1.75,
+                "firstCallMicroseconds": [
+                  11.625,
+                  7.708,
+                  10.708
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "unicode text",
+            "work": "layout",
+            "result": "148.480 wide, 14.260 above, 73.200 below",
+            "builds": {
+              "combined-auto": {
+                "least": 39.378042,
+                "median": 40.122916,
+                "runMedians": [
+                  41.509292,
+                  39.911208,
+                  39.905125
+                ],
+                "wallMedianMilliseconds": 40.147,
+                "callMedianMicroseconds": 81.4375,
+                "callP95Microseconds": 86.125,
+                "firstCallMicroseconds": [
+                  165.042,
+                  141.333,
+                  125.167
+                ]
+              },
+              "combined-rust": {
+                "least": 39.990875,
+                "median": 40.520917,
+                "runMedians": [
+                  40.374417,
+                  40.16775,
+                  41.74425
+                ],
+                "wallMedianMilliseconds": 40.54375,
+                "callMedianMicroseconds": 81.708,
+                "callP95Microseconds": 86.584,
+                "firstCallMicroseconds": [
+                  131.792,
+                  107.583,
+                  126.417
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "unicode text",
+            "work": "reading",
+            "result": "Math café é and αβγ 𝑥𝑦𝑧 with combining marks equals 𝒙 sub 1",
+            "builds": {
+              "combined-auto": {
+                "least": 1.161833,
+                "median": 1.191,
+                "runMedians": [
+                  1.176834,
+                  1.188167,
+                  1.259958
+                ],
+                "wallMedianMilliseconds": 1.191125,
+                "callMedianMicroseconds": 2.416,
+                "callP95Microseconds": 2.542,
+                "firstCallMicroseconds": [
+                  10.542,
+                  7.0,
+                  7.333
+                ]
+              },
+              "combined-rust": {
+                "least": 1.121708,
+                "median": 1.151416,
+                "runMedians": [
+                  1.12675,
+                  1.314084,
+                  1.151416
+                ],
+                "wallMedianMilliseconds": 1.151625,
+                "callMedianMicroseconds": 2.333,
+                "callP95Microseconds": 2.541,
+                "firstCallMicroseconds": [
+                  7.833,
+                  6.125,
+                  7.209
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 8372224,
+            "formula": "unicode text",
+            "work": "render",
+            "result": "157x96",
+            "builds": {
+              "combined-auto": {
+                "least": 6.190458,
+                "median": 6.443042,
+                "runMedians": [
+                  7.15925,
+                  6.378791,
+                  6.257208
+                ],
+                "wallMedianMilliseconds": 6.452792,
+                "callMedianMicroseconds": 13.0,
+                "callP95Microseconds": 16.25,
+                "firstCallMicroseconds": [
+                  48.291,
+                  39.542,
+                  44.542
+                ]
+              },
+              "combined-rust": {
+                "least": 6.172166,
+                "median": 6.459083,
+                "runMedians": [
+                  6.419708,
+                  6.617292,
+                  6.324583
+                ],
+                "wallMedianMilliseconds": 6.459167,
+                "callMedianMicroseconds": 12.75,
+                "callP95Microseconds": 14.375,
+                "firstCallMicroseconds": [
+                  40.209,
+                  45.709,
+                  46.208
+                ]
+              }
+            }
+          }
+        ],
+        "resources": {
+          "combined-auto": [
+            {
+              "memoryBefore": {
+                "peakResidentBytes": 6078464,
+                "residentBytes": 6078464
+              },
+              "memoryAfter": {
+                "peakResidentBytes": 21512192,
+                "residentBytes": 21512192
+              },
+              "concurrentLayouts": [
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 294907583,
+                  "workers": 1,
+                  "layoutsPerSecond": 10172.678401423133
+                },
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 163953958,
+                  "workers": 4,
+                  "layoutsPerSecond": 18297.81992820204
+                }
+              ]
+            },
+            {
+              "memoryBefore": {
+                "peakResidentBytes": 6078464,
+                "residentBytes": 6078464
+              },
+              "memoryAfter": {
+                "peakResidentBytes": 21200896,
+                "residentBytes": 21200896
+              },
+              "concurrentLayouts": [
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 281863833,
+                  "workers": 1,
+                  "layoutsPerSecond": 10643.437180533907
+                },
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 161916541,
+                  "workers": 4,
+                  "layoutsPerSecond": 18528.063788121563
+                }
+              ]
+            },
+            {
+              "memoryBefore": {
+                "peakResidentBytes": 6078464,
+                "residentBytes": 6078464
+              },
+              "memoryAfter": {
+                "peakResidentBytes": 21430272,
+                "residentBytes": 21430272
+              },
+              "concurrentLayouts": [
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 278724500,
+                  "workers": 1,
+                  "layoutsPerSecond": 10763.316464824586
+                },
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 156573333,
+                  "workers": 4,
+                  "layoutsPerSecond": 19160.350888104298
+                }
+              ]
+            }
+          ],
+          "combined-rust": [
+            {
+              "memoryBefore": {
+                "peakResidentBytes": 6144000,
+                "residentBytes": 6144000
+              },
+              "memoryAfter": {
+                "peakResidentBytes": 21807104,
+                "residentBytes": 21807104
+              },
+              "concurrentLayouts": [
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 281876916,
+                  "workers": 1,
+                  "layoutsPerSecond": 10642.943177368948
+                },
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 153877667,
+                  "workers": 4,
+                  "layoutsPerSecond": 19496.006525755292
+                }
+              ]
+            },
+            {
+              "memoryBefore": {
+                "peakResidentBytes": 6144000,
+                "residentBytes": 6144000
+              },
+              "memoryAfter": {
+                "peakResidentBytes": 21970944,
+                "residentBytes": 21970944
+              },
+              "concurrentLayouts": [
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 280390667,
+                  "workers": 1,
+                  "layoutsPerSecond": 10699.357550299632
+                },
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 149900750,
+                  "workers": 4,
+                  "layoutsPerSecond": 20013.242095186313
+                }
+              ]
+            },
+            {
+              "memoryBefore": {
+                "peakResidentBytes": 6144000,
+                "residentBytes": 6144000
+              },
+              "memoryAfter": {
+                "peakResidentBytes": 22233088,
+                "residentBytes": 22233088
+              },
+              "concurrentLayouts": [
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 279353750,
+                  "workers": 1,
+                  "layoutsPerSecond": 10739.071875713142
+                },
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 159254167,
+                  "workers": 4,
+                  "layoutsPerSecond": 18837.811634781276
+                }
+              ]
+            }
+          ]
+        },
+        "resultDifferences": []
+      }
+    },
+    "ios": {
+      "host": {
+        "machine": "Mac17,6",
+        "chip": "Apple M5 Max",
+        "macOS": "27.2.1 (26B131)",
+        "xcode": "Xcode 27.2\nBuild version 27B52",
+        "swift": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.2.0"
+      },
+      "build": {
+        "combined-auto": {
+          "revision": "ecde89bfec09ded1c847aac9a3df5e476494e314",
+          "diffSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "coreBuiltFrom": "1d973a81b61d0a7dda2bb733eaaf5887ca58ad6e27b44d67abf35d692e591b10",
+          "encodingBackend": "native",
+          "graphemeBackend": "rust",
+          "xmlBackend": "native",
+          "inkBackend": "native",
+          "probeSHA256": "07c1e78533ffb9a1b1e97478d62c9559fcd21d6c11b70b228c71f52c1f6e012b",
+          "workloadSHA256": "30a4e92e900c213d349ae26eeabfc0d2cf9cbcd7b4a461d570db7d245a72546b",
+          "runnerSHA256": "48579b46c217d3b92c95d7290c7d1589ba841d343669e40342d3ff8cc37b157b",
+          "binarySHA256": "7ecb4c159741f5b8eec4bbb052785edf273f135a63d1d4e343fca8d2a1c61ae3"
+        },
+        "combined-rust": {
+          "revision": "ecde89bfec09ded1c847aac9a3df5e476494e314",
+          "diffSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "coreBuiltFrom": "1d973a81b61d0a7dda2bb733eaaf5887ca58ad6e27b44d67abf35d692e591b10",
+          "encodingBackend": "rust",
+          "graphemeBackend": "rust",
+          "xmlBackend": "rust",
+          "inkBackend": "rust",
+          "probeSHA256": "07c1e78533ffb9a1b1e97478d62c9559fcd21d6c11b70b228c71f52c1f6e012b",
+          "workloadSHA256": "30a4e92e900c213d349ae26eeabfc0d2cf9cbcd7b4a461d570db7d245a72546b",
+          "runnerSHA256": "48579b46c217d3b92c95d7290c7d1589ba841d343669e40342d3ff8cc37b157b",
+          "binarySHA256": "2168df16796a9207315f5267bb0989b487abc85fc25866eaeeeadb1dbde548d6"
+        }
+      },
+      "summary": {
+        "platform": "iOS simulator",
+        "system": "Version 27.2 (Build 24B8117)",
+        "simulator": {
+          "SIMULATOR_DEVICE_NAME": "MathMLMotif iPhone 17 Pro 1",
+          "SIMULATOR_MODEL_IDENTIFIER": "iPhone18,1",
+          "SIMULATOR_RUNTIME_BUILD_VERSION": "24B8117",
+          "SIMULATOR_RUNTIME_VERSION": "27.2"
+        },
+        "count": 500,
+        "rounds": 5,
+        "runs": 3,
+        "sizes": {
+          "combined-auto": {
+            "executableBytes": 2496224,
+            "strippedExecutableBytes": 2496224,
+            "coreArchiveBytes": 3483488,
+            "coreArchiveSHA256": "b4297b9302c5e0fc352be91053f8ba3f756051c19415facc2db6d1fd3e0965e7"
+          },
+          "combined-rust": {
+            "executableBytes": 2905280,
+            "strippedExecutableBytes": 2905280,
+            "coreArchiveBytes": 4084904,
+            "coreArchiveSHA256": "1a1f03800a3a787bf38326f8643c68c3855d209f4d41f3b19a8d7001651b0dd4"
+          }
+        },
+        "rows": [
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "x+1",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 1.78375,
+                "median": 1.9925,
+                "runMedians": [
+                  2.509625,
+                  1.953458,
+                  1.910791
+                ],
+                "wallMedianMilliseconds": 1.992667,
+                "callMedianMicroseconds": 3.75,
+                "callP95Microseconds": 5.583,
+                "firstCallMicroseconds": [
+                  283.333,
+                  92.25,
+                  91.333
+                ]
+              },
+              "combined-rust": {
+                "least": 0.423708,
+                "median": 0.46775,
+                "runMedians": [
+                  0.480541,
+                  0.479375,
+                  0.432334
+                ],
+                "wallMedianMilliseconds": 0.467916,
+                "callMedianMicroseconds": 0.917,
+                "callP95Microseconds": 1.208,
+                "firstCallMicroseconds": [
+                  1598.667,
+                  42.541,
+                  39.084
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "x+1",
+            "work": "layout",
+            "result": "44.569 wide, 12.780 above, 0.800 below",
+            "builds": {
+              "combined-auto": {
+                "least": 30.218333,
+                "median": 33.29925,
+                "runMedians": [
+                  43.651875,
+                  33.29925,
+                  31.773208
+                ],
+                "wallMedianMilliseconds": 33.396084,
+                "callMedianMicroseconds": 61.791,
+                "callP95Microseconds": 215.042,
+                "firstCallMicroseconds": [
+                  14283.458,
+                  6721.958,
+                  6357.417
+                ]
+              },
+              "combined-rust": {
+                "least": 29.522166,
+                "median": 34.213709,
+                "runMedians": [
+                  32.784917,
+                  52.089166,
+                  30.207708
+                ],
+                "wallMedianMilliseconds": 35.171084,
+                "callMedianMicroseconds": 62.6665,
+                "callP95Microseconds": 104.042,
+                "firstCallMicroseconds": [
+                  11302.958,
+                  8108.209,
+                  10863.459
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "x+1",
+            "work": "reading",
+            "result": "x plus 1",
+            "builds": {
+              "combined-auto": {
+                "least": 0.770875,
+                "median": 0.7825,
+                "runMedians": [
+                  0.966125,
+                  0.782125,
+                  0.776042
+                ],
+                "wallMedianMilliseconds": 0.782792,
+                "callMedianMicroseconds": 1.583,
+                "callP95Microseconds": 2.0,
+                "firstCallMicroseconds": [
+                  573.958,
+                  383.417,
+                  384.75
+                ]
+              },
+              "combined-rust": {
+                "least": 0.772209,
+                "median": 0.861125,
+                "runMedians": [
+                  0.861125,
+                  0.908875,
+                  0.789791
+                ],
+                "wallMedianMilliseconds": 0.861291,
+                "callMedianMicroseconds": 1.75,
+                "callP95Microseconds": 2.083,
+                "firstCallMicroseconds": [
+                  603.5,
+                  454.042,
+                  390.125
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "x+1",
+            "work": "render",
+            "result": "53x22",
+            "builds": {
+              "combined-auto": {
+                "least": 2.319959,
+                "median": 2.42625,
+                "runMedians": [
+                  4.528833,
+                  2.3905,
+                  2.42625
+                ],
+                "wallMedianMilliseconds": 2.440375,
+                "callMedianMicroseconds": 4.792,
+                "callP95Microseconds": 7.833,
+                "firstCallMicroseconds": [
+                  2376.083,
+                  1138.625,
+                  1183.5
+                ]
+              },
+              "combined-rust": {
+                "least": 2.262291,
+                "median": 2.452583,
+                "runMedians": [
+                  2.452583,
+                  3.222917,
+                  2.2775
+                ],
+                "wallMedianMilliseconds": 2.45275,
+                "callMedianMicroseconds": 4.667,
+                "callP95Microseconds": 6.833,
+                "firstCallMicroseconds": [
+                  1254.292,
+                  1420.625,
+                  1084.417
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "quadratic formula",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 4.315083,
+                "median": 4.790916,
+                "runMedians": [
+                  6.331125,
+                  4.347875,
+                  4.790916
+                ],
+                "wallMedianMilliseconds": 4.815875,
+                "callMedianMicroseconds": 8.791,
+                "callP95Microseconds": 12.0,
+                "firstCallMicroseconds": [
+                  74.459,
+                  46.084,
+                  44.417
+                ]
+              },
+              "combined-rust": {
+                "least": 1.919125,
+                "median": 2.009708,
+                "runMedians": [
+                  2.005,
+                  2.239333,
+                  1.953292
+                ],
+                "wallMedianMilliseconds": 2.0115,
+                "callMedianMicroseconds": 4.041,
+                "callP95Microseconds": 4.917,
+                "firstCallMicroseconds": [
+                  19.75,
+                  19.167,
+                  19.5
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "quadratic formula",
+            "work": "layout",
+            "result": "131.163 wide, 30.474 above, 11.896 below",
+            "builds": {
+              "combined-auto": {
+                "least": 55.322542,
+                "median": 59.107625,
+                "runMedians": [
+                  85.109791,
+                  57.730375,
+                  59.107625
+                ],
+                "wallMedianMilliseconds": 59.155791,
+                "callMedianMicroseconds": 118.375,
+                "callP95Microseconds": 424.791,
+                "firstCallMicroseconds": [
+                  8906.25,
+                  265.417,
+                  253.5
+                ]
+              },
+              "combined-rust": {
+                "least": 56.079541,
+                "median": 71.059458,
+                "runMedians": [
+                  82.770041,
+                  71.278917,
+                  56.691083
+                ],
+                "wallMedianMilliseconds": 74.665208,
+                "callMedianMicroseconds": 120.146,
+                "callP95Microseconds": 206.958,
+                "firstCallMicroseconds": [
+                  327.417,
+                  300.875,
+                  247.083
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "quadratic formula",
+            "work": "reading",
+            "result": "x equals start fraction minus b plus or minus the square root of b squared minus 4 a c end root over 2 a end fraction",
+            "builds": {
+              "combined-auto": {
+                "least": 2.729292,
+                "median": 2.921708,
+                "runMedians": [
+                  3.52175,
+                  2.768084,
+                  2.921292
+                ],
+                "wallMedianMilliseconds": 2.92225,
+                "callMedianMicroseconds": 5.708,
+                "callP95Microseconds": 6.917,
+                "firstCallMicroseconds": [
+                  16.375,
+                  12.125,
+                  12.458
+                ]
+              },
+              "combined-rust": {
+                "least": 2.753791,
+                "median": 2.987084,
+                "runMedians": [
+                  2.987084,
+                  3.290709,
+                  2.83425
+                ],
+                "wallMedianMilliseconds": 2.999792,
+                "callMedianMicroseconds": 5.875,
+                "callP95Microseconds": 7.208,
+                "firstCallMicroseconds": [
+                  14.25,
+                  13.125,
+                  12.542
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "quadratic formula",
+            "work": "render",
+            "result": "140x51",
+            "builds": {
+              "combined-auto": {
+                "least": 4.672083,
+                "median": 5.411375,
+                "runMedians": [
+                  8.064042,
+                  5.226625,
+                  5.127625
+                ],
+                "wallMedianMilliseconds": 5.549833,
+                "callMedianMicroseconds": 10.2705,
+                "callP95Microseconds": 42.583,
+                "firstCallMicroseconds": [
+                  218.541,
+                  217.458,
+                  187.792
+                ]
+              },
+              "combined-rust": {
+                "least": 4.377542,
+                "median": 5.2825,
+                "runMedians": [
+                  6.654583,
+                  5.2825,
+                  4.506417
+                ],
+                "wallMedianMilliseconds": 5.425334,
+                "callMedianMicroseconds": 10.5,
+                "callP95Microseconds": 24.0,
+                "firstCallMicroseconds": [
+                  268.584,
+                  409.292,
+                  259.5
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "matrix",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 5.531542,
+                "median": 5.88925,
+                "runMedians": [
+                  8.108792,
+                  5.578916,
+                  5.88925
+                ],
+                "wallMedianMilliseconds": 5.895792,
+                "callMedianMicroseconds": 11.1875,
+                "callP95Microseconds": 14.292,
+                "firstCallMicroseconds": [
+                  82.0,
+                  53.292,
+                  52.791
+                ]
+              },
+              "combined-rust": {
+                "least": 2.746875,
+                "median": 3.047209,
+                "runMedians": [
+                  3.235833,
+                  3.047209,
+                  2.774416
+                ],
+                "wallMedianMilliseconds": 3.105292,
+                "callMedianMicroseconds": 6.125,
+                "callP95Microseconds": 6.458,
+                "firstCallMicroseconds": [
+                  26.167,
+                  22.875,
+                  22.208
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "matrix",
+            "work": "layout",
+            "result": "129.331 wide, 40.460 above, 30.140 below",
+            "builds": {
+              "combined-auto": {
+                "least": 78.38575,
+                "median": 82.804709,
+                "runMedians": [
+                  128.840209,
+                  82.804709,
+                  81.217208
+                ],
+                "wallMedianMilliseconds": 83.94225,
+                "callMedianMicroseconds": 185.89600000000002,
+                "callP95Microseconds": 513.083,
+                "firstCallMicroseconds": [
+                  1746.417,
+                  337.875,
+                  315.25
+                ]
+              },
+              "combined-rust": {
+                "least": 73.735333,
+                "median": 90.376042,
+                "runMedians": [
+                  107.341292,
+                  90.376042,
+                  74.426625
+                ],
+                "wallMedianMilliseconds": 92.388,
+                "callMedianMicroseconds": 158.208,
+                "callP95Microseconds": 274.416,
+                "firstCallMicroseconds": [
+                  429.916,
+                  393.292,
+                  263.458
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "matrix",
+            "work": "reading",
+            "result": "A equals open bracket table with 3 rows row 1: a , b , c row 2: d , e , f row 3: g , h , i close bracket",
+            "builds": {
+              "combined-auto": {
+                "least": 3.558083,
+                "median": 4.424208,
+                "runMedians": [
+                  4.591166,
+                  4.445542,
+                  3.717541
+                ],
+                "wallMedianMilliseconds": 4.761042,
+                "callMedianMicroseconds": 7.584,
+                "callP95Microseconds": 9.583,
+                "firstCallMicroseconds": [
+                  17.0,
+                  19.0,
+                  13.875
+                ]
+              },
+              "combined-rust": {
+                "least": 3.55975,
+                "median": 3.937083,
+                "runMedians": [
+                  4.357167,
+                  3.937083,
+                  3.612708
+                ],
+                "wallMedianMilliseconds": 3.942833,
+                "callMedianMicroseconds": 7.584,
+                "callP95Microseconds": 8.333,
+                "firstCallMicroseconds": [
+                  16.958,
+                  14.5,
+                  14.458
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "matrix",
+            "work": "render",
+            "result": "138x79",
+            "builds": {
+              "combined-auto": {
+                "least": 5.237417,
+                "median": 7.074667,
+                "runMedians": [
+                  8.056084,
+                  7.074667,
+                  5.404375
+                ],
+                "wallMedianMilliseconds": 7.60675,
+                "callMedianMicroseconds": 11.291,
+                "callP95Microseconds": 16.0,
+                "firstCallMicroseconds": [
+                  299.584,
+                  387.583,
+                  389.083
+                ]
+              },
+              "combined-rust": {
+                "least": 4.953917,
+                "median": 5.6985,
+                "runMedians": [
+                  6.480792,
+                  5.6985,
+                  5.2205
+                ],
+                "wallMedianMilliseconds": 5.747292,
+                "callMedianMicroseconds": 11.042,
+                "callP95Microseconds": 29.458,
+                "firstCallMicroseconds": [
+                  335.042,
+                  340.875,
+                  271.583
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "wrapped sum",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 4.588709,
+                "median": 5.074083,
+                "runMedians": [
+                  5.551417,
+                  4.605625,
+                  5.074083
+                ],
+                "wallMedianMilliseconds": 5.214291,
+                "callMedianMicroseconds": 9.375,
+                "callP95Microseconds": 15.875,
+                "firstCallMicroseconds": [
+                  65.334,
+                  45.958,
+                  52.125
+                ]
+              },
+              "combined-rust": {
+                "least": 1.784583,
+                "median": 1.888,
+                "runMedians": [
+                  2.286125,
+                  1.851709,
+                  1.882875
+                ],
+                "wallMedianMilliseconds": 1.916792,
+                "callMedianMicroseconds": 3.667,
+                "callP95Microseconds": 5.208,
+                "firstCallMicroseconds": [
+                  30.792,
+                  24.958,
+                  19.667
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "wrapped sum",
+            "work": "layout",
+            "result": "98.473 wide, 14.100 above, 73.500 below",
+            "builds": {
+              "combined-auto": {
+                "least": 78.478,
+                "median": 84.336459,
+                "runMedians": [
+                  148.789167,
+                  79.961458,
+                  84.336459
+                ],
+                "wallMedianMilliseconds": 84.394208,
+                "callMedianMicroseconds": 178.66649999999998,
+                "callP95Microseconds": 435.459,
+                "firstCallMicroseconds": [
+                  381.333,
+                  286.5,
+                  355.167
+                ]
+              },
+              "combined-rust": {
+                "least": 75.592667,
+                "median": 92.672791,
+                "runMedians": [
+                  102.87725,
+                  101.692542,
+                  76.082583
+                ],
+                "wallMedianMilliseconds": 94.685125,
+                "callMedianMicroseconds": 162.041,
+                "callP95Microseconds": 364.291,
+                "firstCallMicroseconds": [
+                  300.5,
+                  272.292,
+                  260.208
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "wrapped sum",
+            "work": "reading",
+            "result": "a plus b plus c equals d plus e plus f plus g plus h plus i plus j plus k",
+            "builds": {
+              "combined-auto": {
+                "least": 2.554125,
+                "median": 2.790834,
+                "runMedians": [
+                  3.063,
+                  2.790834,
+                  2.68375
+                ],
+                "wallMedianMilliseconds": 2.805625,
+                "callMedianMicroseconds": 5.542,
+                "callP95Microseconds": 5.833,
+                "firstCallMicroseconds": [
+                  13.959,
+                  10.542,
+                  10.209
+                ]
+              },
+              "combined-rust": {
+                "least": 2.460041,
+                "median": 3.003,
+                "runMedians": [
+                  3.509875,
+                  2.930834,
+                  2.467291
+                ],
+                "wallMedianMilliseconds": 3.003583,
+                "callMedianMicroseconds": 5.791,
+                "callP95Microseconds": 6.792,
+                "firstCallMicroseconds": [
+                  13.917,
+                  10.083,
+                  10.875
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "wrapped sum",
+            "work": "render",
+            "result": "107x96",
+            "builds": {
+              "combined-auto": {
+                "least": 6.204125,
+                "median": 6.590333,
+                "runMedians": [
+                  13.280792,
+                  6.461959,
+                  6.378958
+                ],
+                "wallMedianMilliseconds": 6.625875,
+                "callMedianMicroseconds": 13.042,
+                "callP95Microseconds": 22.167,
+                "firstCallMicroseconds": [
+                  228.834,
+                  192.875,
+                  181.416
+                ]
+              },
+              "combined-rust": {
+                "least": 6.003334,
+                "median": 6.71125,
+                "runMedians": [
+                  10.646125,
+                  6.71125,
+                  6.038375
+                ],
+                "wallMedianMilliseconds": 6.755167,
+                "callMedianMicroseconds": 13.667,
+                "callP95Microseconds": 25.125,
+                "firstCallMicroseconds": [
+                  296.125,
+                  234.375,
+                  201.416
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "mixed direction",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 2.438083,
+                "median": 2.578708,
+                "runMedians": [
+                  3.73025,
+                  2.569916,
+                  2.463917
+                ],
+                "wallMedianMilliseconds": 2.584666,
+                "callMedianMicroseconds": 5.375,
+                "callP95Microseconds": 7.5,
+                "firstCallMicroseconds": [
+                  54.625,
+                  41.5,
+                  39.125
+                ]
+              },
+              "combined-rust": {
+                "least": 0.7635,
+                "median": 0.954542,
+                "runMedians": [
+                  1.088042,
+                  0.954542,
+                  0.767417
+                ],
+                "wallMedianMilliseconds": 1.021708,
+                "callMedianMicroseconds": 1.708,
+                "callP95Microseconds": 2.209,
+                "firstCallMicroseconds": [
+                  22.333,
+                  14.875,
+                  12.708
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "mixed direction",
+            "work": "layout",
+            "result": "195.370 wide, 18.938 above, 11.700 below",
+            "builds": {
+              "combined-auto": {
+                "least": 57.085292,
+                "median": 59.816333,
+                "runMedians": [
+                  89.618542,
+                  58.486875,
+                  59.575458
+                ],
+                "wallMedianMilliseconds": 60.009625,
+                "callMedianMicroseconds": 119.125,
+                "callP95Microseconds": 293.291,
+                "firstCallMicroseconds": [
+                  20401.0,
+                  5162.541,
+                  4686.416
+                ]
+              },
+              "combined-rust": {
+                "least": 55.552666,
+                "median": 63.789083,
+                "runMedians": [
+                  64.478333,
+                  66.9635,
+                  56.501791
+                ],
+                "wallMedianMilliseconds": 65.201584,
+                "callMedianMicroseconds": 116.792,
+                "callP95Microseconds": 238.292,
+                "firstCallMicroseconds": [
+                  8307.042,
+                  6602.625,
+                  4514.667
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "mixed direction",
+            "work": "reading",
+            "result": "שלום 123 world مرحبا plus x over 2",
+            "builds": {
+              "combined-auto": {
+                "least": 1.086708,
+                "median": 1.133417,
+                "runMedians": [
+                  1.435708,
+                  1.099292,
+                  1.133417
+                ],
+                "wallMedianMilliseconds": 1.133541,
+                "callMedianMicroseconds": 2.25,
+                "callP95Microseconds": 2.917,
+                "firstCallMicroseconds": [
+                  9.125,
+                  6.5,
+                  7.292
+                ]
+              },
+              "combined-rust": {
+                "least": 1.122542,
+                "median": 1.214959,
+                "runMedians": [
+                  1.407875,
+                  1.214959,
+                  1.182667
+                ],
+                "wallMedianMilliseconds": 1.27475,
+                "callMedianMicroseconds": 2.375,
+                "callP95Microseconds": 2.834,
+                "firstCallMicroseconds": [
+                  8.959,
+                  7.917,
+                  6.959
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "mixed direction",
+            "work": "render",
+            "result": "204x39",
+            "builds": {
+              "combined-auto": {
+                "least": 4.412875,
+                "median": 4.775125,
+                "runMedians": [
+                  6.882958,
+                  4.477333,
+                  4.775125
+                ],
+                "wallMedianMilliseconds": 4.776084,
+                "callMedianMicroseconds": 9.25,
+                "callP95Microseconds": 13.208,
+                "firstCallMicroseconds": [
+                  388.416,
+                  364.083,
+                  264.042
+                ]
+              },
+              "combined-rust": {
+                "least": 4.201125,
+                "median": 4.643791,
+                "runMedians": [
+                  7.361916,
+                  4.643791,
+                  4.268417
+                ],
+                "wallMedianMilliseconds": 4.647583,
+                "callMedianMicroseconds": 12.166,
+                "callP95Microseconds": 18.542,
+                "firstCallMicroseconds": [
+                  417.25,
+                  433.917,
+                  295.459
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "unicode text",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 2.531458,
+                "median": 2.725792,
+                "runMedians": [
+                  3.578958,
+                  2.592417,
+                  2.725792
+                ],
+                "wallMedianMilliseconds": 2.726041,
+                "callMedianMicroseconds": 5.416,
+                "callP95Microseconds": 7.416,
+                "firstCallMicroseconds": [
+                  45.708,
+                  34.208,
+                  37.0
+                ]
+              },
+              "combined-rust": {
+                "least": 0.8445,
+                "median": 0.880166,
+                "runMedians": [
+                  1.215875,
+                  0.879958,
+                  0.85225
+                ],
+                "wallMedianMilliseconds": 0.883458,
+                "callMedianMicroseconds": 1.792,
+                "callP95Microseconds": 2.458,
+                "firstCallMicroseconds": [
+                  24.375,
+                  12.958,
+                  9.375
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "unicode text",
+            "work": "layout",
+            "result": "148.480 wide, 14.260 above, 73.200 below",
+            "builds": {
+              "combined-auto": {
+                "least": 51.594459,
+                "median": 54.832666,
+                "runMedians": [
+                  80.335792,
+                  54.832666,
+                  51.96525
+                ],
+                "wallMedianMilliseconds": 54.940667,
+                "callMedianMicroseconds": 105.917,
+                "callP95Microseconds": 194.625,
+                "firstCallMicroseconds": [
+                  405.917,
+                  249.792,
+                  271.166
+                ]
+              },
+              "combined-rust": {
+                "least": 49.983542,
+                "median": 53.564708,
+                "runMedians": [
+                  64.430416,
+                  53.04075,
+                  50.969625
+                ],
+                "wallMedianMilliseconds": 53.821083,
+                "callMedianMicroseconds": 104.1455,
+                "callP95Microseconds": 138.083,
+                "firstCallMicroseconds": [
+                  460.25,
+                  278.042,
+                  220.209
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "unicode text",
+            "work": "reading",
+            "result": "Math café é and αβγ 𝑥𝑦𝑧 with combining marks equals 𝒙 sub 1",
+            "builds": {
+              "combined-auto": {
+                "least": 1.1525,
+                "median": 1.177,
+                "runMedians": [
+                  1.46075,
+                  1.176958,
+                  1.166333
+                ],
+                "wallMedianMilliseconds": 1.177291,
+                "callMedianMicroseconds": 2.459,
+                "callP95Microseconds": 3.0,
+                "firstCallMicroseconds": [
+                  9.167,
+                  7.125,
+                  6.708
+                ]
+              },
+              "combined-rust": {
+                "least": 1.2065,
+                "median": 1.258875,
+                "runMedians": [
+                  1.258875,
+                  1.222083,
+                  1.364625
+                ],
+                "wallMedianMilliseconds": 1.259041,
+                "callMedianMicroseconds": 2.541,
+                "callP95Microseconds": 2.833,
+                "firstCallMicroseconds": [
+                  7.042,
+                  7.583,
+                  7.5
+                ]
+              }
+            }
+          },
+          {
+            "thread": "512 KB thread",
+            "stackBytes": 536576,
+            "formula": "unicode text",
+            "work": "render",
+            "result": "157x96",
+            "builds": {
+              "combined-auto": {
+                "least": 5.700459,
+                "median": 6.232375,
+                "runMedians": [
+                  8.771458,
+                  5.815917,
+                  6.232375
+                ],
+                "wallMedianMilliseconds": 6.275916,
+                "callMedianMicroseconds": 12.8955,
+                "callP95Microseconds": 21.917,
+                "firstCallMicroseconds": [
+                  336.958,
+                  296.917,
+                  296.25
+                ]
+              },
+              "combined-rust": {
+                "least": 5.556833,
+                "median": 6.350042,
+                "runMedians": [
+                  6.407125,
+                  6.418583,
+                  5.732666
+                ],
+                "wallMedianMilliseconds": 6.4195,
+                "callMedianMicroseconds": 11.958,
+                "callP95Microseconds": 15.083,
+                "firstCallMicroseconds": [
+                  369.792,
+                  395.541,
+                  371.291
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "x+1",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 1.802959,
+                "median": 1.970167,
+                "runMedians": [
+                  2.669833,
+                  1.93125,
+                  1.891667
+                ],
+                "wallMedianMilliseconds": 1.975375,
+                "callMedianMicroseconds": 3.833,
+                "callP95Microseconds": 5.958,
+                "firstCallMicroseconds": [
+                  39.291,
+                  30.125,
+                  35.667
+                ]
+              },
+              "combined-rust": {
+                "least": 0.39675,
+                "median": 0.437416,
+                "runMedians": [
+                  0.49025,
+                  0.437416,
+                  0.413667
+                ],
+                "wallMedianMilliseconds": 0.437917,
+                "callMedianMicroseconds": 0.917,
+                "callP95Microseconds": 0.959,
+                "firstCallMicroseconds": [
+                  12.625,
+                  10.875,
+                  7.458
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "x+1",
+            "work": "layout",
+            "result": "44.569 wide, 12.780 above, 0.800 below",
+            "builds": {
+              "combined-auto": {
+                "least": 28.610209,
+                "median": 30.755958,
+                "runMedians": [
+                  55.019292,
+                  30.399167,
+                  30.51225
+                ],
+                "wallMedianMilliseconds": 31.770042,
+                "callMedianMicroseconds": 58.875,
+                "callP95Microseconds": 374.959,
+                "firstCallMicroseconds": [
+                  191.834,
+                  114.166,
+                  140.917
+                ]
+              },
+              "combined-rust": {
+                "least": 26.799125,
+                "median": 31.305084,
+                "runMedians": [
+                  41.171667,
+                  31.305084,
+                  27.351167
+                ],
+                "wallMedianMilliseconds": 31.479041,
+                "callMedianMicroseconds": 60.2295,
+                "callP95Microseconds": 116.5,
+                "firstCallMicroseconds": [
+                  158.583,
+                  155.042,
+                  94.667
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "x+1",
+            "work": "reading",
+            "result": "x plus 1",
+            "builds": {
+              "combined-auto": {
+                "least": 0.823667,
+                "median": 0.83275,
+                "runMedians": [
+                  0.956083,
+                  0.828875,
+                  0.829875
+                ],
+                "wallMedianMilliseconds": 0.833083,
+                "callMedianMicroseconds": 1.667,
+                "callP95Microseconds": 2.0,
+                "firstCallMicroseconds": [
+                  6.166,
+                  6.333,
+                  5.875
+                ]
+              },
+              "combined-rust": {
+                "least": 0.795708,
+                "median": 0.840791,
+                "runMedians": [
+                  0.854542,
+                  0.873542,
+                  0.806375
+                ],
+                "wallMedianMilliseconds": 0.852791,
+                "callMedianMicroseconds": 1.708,
+                "callP95Microseconds": 1.792,
+                "firstCallMicroseconds": [
+                  5.083,
+                  5.667,
+                  5.625
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "x+1",
+            "work": "render",
+            "result": "53x22",
+            "builds": {
+              "combined-auto": {
+                "least": 2.324875,
+                "median": 2.695333,
+                "runMedians": [
+                  4.18975,
+                  2.662291,
+                  2.376333
+                ],
+                "wallMedianMilliseconds": 2.695667,
+                "callMedianMicroseconds": 5.083,
+                "callP95Microseconds": 7.333,
+                "firstCallMicroseconds": [
+                  65.167,
+                  35.167,
+                  38.417
+                ]
+              },
+              "combined-rust": {
+                "least": 2.097625,
+                "median": 2.986292,
+                "runMedians": [
+                  3.017459,
+                  2.999125,
+                  2.177792
+                ],
+                "wallMedianMilliseconds": 3.125042,
+                "callMedianMicroseconds": 4.8125,
+                "callP95Microseconds": 9.041,
+                "firstCallMicroseconds": [
+                  45.5,
+                  59.5,
+                  31.0
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "quadratic formula",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 4.28675,
+                "median": 4.703833,
+                "runMedians": [
+                  5.859375,
+                  4.503875,
+                  4.703833
+                ],
+                "wallMedianMilliseconds": 4.75525,
+                "callMedianMicroseconds": 9.2915,
+                "callP95Microseconds": 11.667,
+                "firstCallMicroseconds": [
+                  52.459,
+                  37.042,
+                  37.709
+                ]
+              },
+              "combined-rust": {
+                "least": 1.896791,
+                "median": 2.043833,
+                "runMedians": [
+                  2.139834,
+                  2.136,
+                  1.921208
+                ],
+                "wallMedianMilliseconds": 2.043958,
+                "callMedianMicroseconds": 3.958,
+                "callP95Microseconds": 4.125,
+                "firstCallMicroseconds": [
+                  18.334,
+                  18.75,
+                  13.25
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "quadratic formula",
+            "work": "layout",
+            "result": "131.163 wide, 30.474 above, 11.896 below",
+            "builds": {
+              "combined-auto": {
+                "least": 55.920291,
+                "median": 59.477,
+                "runMedians": [
+                  111.646375,
+                  59.477,
+                  56.614792
+                ],
+                "wallMedianMilliseconds": 59.587833,
+                "callMedianMicroseconds": 119.354,
+                "callP95Microseconds": 471.792,
+                "firstCallMicroseconds": [
+                  293.333,
+                  200.791,
+                  181.875
+                ]
+              },
+              "combined-rust": {
+                "least": 53.556958,
+                "median": 59.599583,
+                "runMedians": [
+                  64.437459,
+                  58.926459,
+                  55.599292
+                ],
+                "wallMedianMilliseconds": 59.923625,
+                "callMedianMicroseconds": 112.271,
+                "callP95Microseconds": 256.958,
+                "firstCallMicroseconds": [
+                  215.083,
+                  345.708,
+                  149.042
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "quadratic formula",
+            "work": "reading",
+            "result": "x equals start fraction minus b plus or minus the square root of b squared minus 4 a c end root over 2 a end fraction",
+            "builds": {
+              "combined-auto": {
+                "least": 2.758667,
+                "median": 2.884708,
+                "runMedians": [
+                  3.548334,
+                  2.831041,
+                  2.848708
+                ],
+                "wallMedianMilliseconds": 2.885,
+                "callMedianMicroseconds": 5.75,
+                "callP95Microseconds": 6.875,
+                "firstCallMicroseconds": [
+                  14.542,
+                  11.084,
+                  13.875
+                ]
+              },
+              "combined-rust": {
+                "least": 2.65225,
+                "median": 2.732375,
+                "runMedians": [
+                  3.375125,
+                  2.732375,
+                  2.685917
+                ],
+                "wallMedianMilliseconds": 2.733791,
+                "callMedianMicroseconds": 5.458,
+                "callP95Microseconds": 6.625,
+                "firstCallMicroseconds": [
+                  13.125,
+                  11.459,
+                  14.75
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "quadratic formula",
+            "work": "render",
+            "result": "140x51",
+            "builds": {
+              "combined-auto": {
+                "least": 4.586333,
+                "median": 4.9115,
+                "runMedians": [
+                  7.151541,
+                  4.741292,
+                  4.9115
+                ],
+                "wallMedianMilliseconds": 4.912042,
+                "callMedianMicroseconds": 9.584,
+                "callP95Microseconds": 16.917,
+                "firstCallMicroseconds": [
+                  1617.875,
+                  56.333,
+                  63.041
+                ]
+              },
+              "combined-rust": {
+                "least": 4.491917,
+                "median": 4.851166,
+                "runMedians": [
+                  8.203417,
+                  4.551,
+                  4.851166
+                ],
+                "wallMedianMilliseconds": 4.869666,
+                "callMedianMicroseconds": 9.209,
+                "callP95Microseconds": 15.541,
+                "firstCallMicroseconds": [
+                  116.333,
+                  49.042,
+                  67.0
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "matrix",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 5.293875,
+                "median": 5.546208,
+                "runMedians": [
+                  9.048792,
+                  5.431167,
+                  5.514959
+                ],
+                "wallMedianMilliseconds": 5.55525,
+                "callMedianMicroseconds": 11.833,
+                "callP95Microseconds": 25.584,
+                "firstCallMicroseconds": [
+                  54.542,
+                  44.167,
+                  40.959
+                ]
+              },
+              "combined-rust": {
+                "least": 2.773583,
+                "median": 2.814334,
+                "runMedians": [
+                  3.662083,
+                  2.814334,
+                  2.776042
+                ],
+                "wallMedianMilliseconds": 2.820709,
+                "callMedianMicroseconds": 5.709,
+                "callP95Microseconds": 7.0,
+                "firstCallMicroseconds": [
+                  25.583,
+                  16.916,
+                  16.083
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "matrix",
+            "work": "layout",
+            "result": "129.331 wide, 40.460 above, 30.140 below",
+            "builds": {
+              "combined-auto": {
+                "least": 74.119459,
+                "median": 79.221542,
+                "runMedians": [
+                  123.899709,
+                  78.224208,
+                  77.369417
+                ],
+                "wallMedianMilliseconds": 79.366375,
+                "callMedianMicroseconds": 162.9795,
+                "callP95Microseconds": 298.459,
+                "firstCallMicroseconds": [
+                  368.459,
+                  247.291,
+                  260.958
+                ]
+              },
+              "combined-rust": {
+                "least": 71.418917,
+                "median": 76.882375,
+                "runMedians": [
+                  89.573375,
+                  76.882375,
+                  72.018916
+                ],
+                "wallMedianMilliseconds": 77.19175,
+                "callMedianMicroseconds": 151.917,
+                "callP95Microseconds": 310.5,
+                "firstCallMicroseconds": [
+                  391.375,
+                  237.584,
+                  234.584
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "matrix",
+            "work": "reading",
+            "result": "A equals open bracket table with 3 rows row 1: a , b , c row 2: d , e , f row 3: g , h , i close bracket",
+            "builds": {
+              "combined-auto": {
+                "least": 3.610417,
+                "median": 3.906125,
+                "runMedians": [
+                  4.52275,
+                  3.652666,
+                  3.906125
+                ],
+                "wallMedianMilliseconds": 3.974542,
+                "callMedianMicroseconds": 7.583,
+                "callP95Microseconds": 9.125,
+                "firstCallMicroseconds": [
+                  19.125,
+                  13.625,
+                  14.625
+                ]
+              },
+              "combined-rust": {
+                "least": 3.487292,
+                "median": 3.613917,
+                "runMedians": [
+                  4.453584,
+                  3.613917,
+                  3.518584
+                ],
+                "wallMedianMilliseconds": 3.614208,
+                "callMedianMicroseconds": 7.167,
+                "callP95Microseconds": 8.917,
+                "firstCallMicroseconds": [
+                  18.708,
+                  13.625,
+                  14.291
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "matrix",
+            "work": "render",
+            "result": "138x79",
+            "builds": {
+              "combined-auto": {
+                "least": 5.148084,
+                "median": 5.488042,
+                "runMedians": [
+                  7.272292,
+                  5.3695,
+                  5.368625
+                ],
+                "wallMedianMilliseconds": 5.551833,
+                "callMedianMicroseconds": 11.25,
+                "callP95Microseconds": 16.916,
+                "firstCallMicroseconds": [
+                  87.333,
+                  48.375,
+                  56.875
+                ]
+              },
+              "combined-rust": {
+                "least": 4.7125,
+                "median": 5.077708,
+                "runMedians": [
+                  7.982875,
+                  5.077708,
+                  4.829375
+                ],
+                "wallMedianMilliseconds": 5.078167,
+                "callMedianMicroseconds": 10.25,
+                "callP95Microseconds": 14.209,
+                "firstCallMicroseconds": [
+                  79.875,
+                  53.5,
+                  51.5
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "wrapped sum",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 4.325125,
+                "median": 4.536917,
+                "runMedians": [
+                  5.579,
+                  4.379375,
+                  4.536917
+                ],
+                "wallMedianMilliseconds": 4.5595,
+                "callMedianMicroseconds": 9.25,
+                "callP95Microseconds": 11.791,
+                "firstCallMicroseconds": [
+                  52.042,
+                  36.333,
+                  41.25
+                ]
+              },
+              "combined-rust": {
+                "least": 2.088541,
+                "median": 2.406375,
+                "runMedians": [
+                  2.416959,
+                  2.449083,
+                  2.235834
+                ],
+                "wallMedianMilliseconds": 2.406708,
+                "callMedianMicroseconds": 4.541,
+                "callP95Microseconds": 5.375,
+                "firstCallMicroseconds": [
+                  21.959,
+                  15.708,
+                  12.875
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "wrapped sum",
+            "work": "layout",
+            "result": "98.473 wide, 14.100 above, 73.500 below",
+            "builds": {
+              "combined-auto": {
+                "least": 77.67925,
+                "median": 89.30525,
+                "runMedians": [
+                  132.874708,
+                  86.130791,
+                  81.337
+                ],
+                "wallMedianMilliseconds": 90.200083,
+                "callMedianMicroseconds": 178.0625,
+                "callP95Microseconds": 568.166,
+                "firstCallMicroseconds": [
+                  347.625,
+                  230.458,
+                  248.167
+                ]
+              },
+              "combined-rust": {
+                "least": 71.536291,
+                "median": 79.605833,
+                "runMedians": [
+                  97.904209,
+                  79.605833,
+                  75.095417
+                ],
+                "wallMedianMilliseconds": 80.126333,
+                "callMedianMicroseconds": 156.0625,
+                "callP95Microseconds": 311.25,
+                "firstCallMicroseconds": [
+                  297.875,
+                  217.542,
+                  169.667
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "wrapped sum",
+            "work": "reading",
+            "result": "a plus b plus c equals d plus e plus f plus g plus h plus i plus j plus k",
+            "builds": {
+              "combined-auto": {
+                "least": 2.71925,
+                "median": 2.836292,
+                "runMedians": [
+                  3.381292,
+                  2.765625,
+                  2.82175
+                ],
+                "wallMedianMilliseconds": 2.8485,
+                "callMedianMicroseconds": 5.666,
+                "callP95Microseconds": 6.75,
+                "firstCallMicroseconds": [
+                  15.209,
+                  10.708,
+                  11.083
+                ]
+              },
+              "combined-rust": {
+                "least": 2.546417,
+                "median": 2.662042,
+                "runMedians": [
+                  3.308833,
+                  2.662042,
+                  2.554791
+                ],
+                "wallMedianMilliseconds": 2.662292,
+                "callMedianMicroseconds": 5.292,
+                "callP95Microseconds": 7.167,
+                "firstCallMicroseconds": [
+                  10.541,
+                  11.041,
+                  9.166
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "wrapped sum",
+            "work": "render",
+            "result": "107x96",
+            "builds": {
+              "combined-auto": {
+                "least": 6.291083,
+                "median": 6.933208,
+                "runMedians": [
+                  10.352208,
+                  6.933208,
+                  6.494
+                ],
+                "wallMedianMilliseconds": 6.944041,
+                "callMedianMicroseconds": 12.959,
+                "callP95Microseconds": 19.042,
+                "firstCallMicroseconds": [
+                  93.25,
+                  65.208,
+                  3235.0
+                ]
+              },
+              "combined-rust": {
+                "least": 6.092917,
+                "median": 6.237834,
+                "runMedians": [
+                  8.351083,
+                  6.125,
+                  6.193834
+                ],
+                "wallMedianMilliseconds": 6.243625,
+                "callMedianMicroseconds": 12.333,
+                "callP95Microseconds": 16.375,
+                "firstCallMicroseconds": [
+                  181.208,
+                  61.125,
+                  52.25
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "mixed direction",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 2.303,
+                "median": 2.690416,
+                "runMedians": [
+                  3.779125,
+                  2.690416,
+                  2.387292
+                ],
+                "wallMedianMilliseconds": 2.690583,
+                "callMedianMicroseconds": 5.125,
+                "callP95Microseconds": 8.917,
+                "firstCallMicroseconds": [
+                  42.0,
+                  34.292,
+                  33.667
+                ]
+              },
+              "combined-rust": {
+                "least": 0.786666,
+                "median": 0.824041,
+                "runMedians": [
+                  0.887333,
+                  0.793667,
+                  0.809959
+                ],
+                "wallMedianMilliseconds": 0.824208,
+                "callMedianMicroseconds": 1.625,
+                "callP95Microseconds": 1.875,
+                "firstCallMicroseconds": [
+                  19.25,
+                  13.708,
+                  9.708
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "mixed direction",
+            "work": "layout",
+            "result": "195.370 wide, 18.938 above, 11.700 below",
+            "builds": {
+              "combined-auto": {
+                "least": 56.323291,
+                "median": 60.510083,
+                "runMedians": [
+                  91.846,
+                  57.991375,
+                  58.743542
+                ],
+                "wallMedianMilliseconds": 60.805584,
+                "callMedianMicroseconds": 114.0,
+                "callP95Microseconds": 231.333,
+                "firstCallMicroseconds": [
+                  380.833,
+                  224.042,
+                  203.041
+                ]
+              },
+              "combined-rust": {
+                "least": 54.001,
+                "median": 55.836958,
+                "runMedians": [
+                  73.474,
+                  55.661125,
+                  55.608083
+                ],
+                "wallMedianMilliseconds": 56.044625,
+                "callMedianMicroseconds": 111.2705,
+                "callP95Microseconds": 349.667,
+                "firstCallMicroseconds": [
+                  395.5,
+                  234.75,
+                  175.167
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "mixed direction",
+            "work": "reading",
+            "result": "שלום 123 world مرحبا plus x over 2",
+            "builds": {
+              "combined-auto": {
+                "least": 1.0685,
+                "median": 1.13575,
+                "runMedians": [
+                  1.464459,
+                  1.13575,
+                  1.073416
+                ],
+                "wallMedianMilliseconds": 1.136541,
+                "callMedianMicroseconds": 2.25,
+                "callP95Microseconds": 4.583,
+                "firstCallMicroseconds": [
+                  8.5,
+                  6.708,
+                  7.125
+                ]
+              },
+              "combined-rust": {
+                "least": 1.138667,
+                "median": 1.207542,
+                "runMedians": [
+                  1.498708,
+                  1.207542,
+                  1.142208
+                ],
+                "wallMedianMilliseconds": 1.207875,
+                "callMedianMicroseconds": 2.334,
+                "callP95Microseconds": 2.875,
+                "firstCallMicroseconds": [
+                  8.625,
+                  7.0,
+                  6.917
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "mixed direction",
+            "work": "render",
+            "result": "204x39",
+            "builds": {
+              "combined-auto": {
+                "least": 4.369166,
+                "median": 4.67125,
+                "runMedians": [
+                  7.595583,
+                  4.571125,
+                  4.629166
+                ],
+                "wallMedianMilliseconds": 4.671959,
+                "callMedianMicroseconds": 9.417,
+                "callP95Microseconds": 14.875,
+                "firstCallMicroseconds": [
+                  81.333,
+                  48.625,
+                  54.0
+                ]
+              },
+              "combined-rust": {
+                "least": 4.325542,
+                "median": 5.272917,
+                "runMedians": [
+                  6.665167,
+                  5.272917,
+                  4.449583
+                ],
+                "wallMedianMilliseconds": 5.342041,
+                "callMedianMicroseconds": 9.7295,
+                "callP95Microseconds": 17.125,
+                "firstCallMicroseconds": [
+                  70.666,
+                  82.125,
+                  47.792
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "unicode text",
+            "work": "parse",
+            "result": "math",
+            "builds": {
+              "combined-auto": {
+                "least": 2.5075,
+                "median": 2.642125,
+                "runMedians": [
+                  3.658959,
+                  2.536583,
+                  2.528708
+                ],
+                "wallMedianMilliseconds": 2.64575,
+                "callMedianMicroseconds": 5.333,
+                "callP95Microseconds": 7.666,
+                "firstCallMicroseconds": [
+                  42.583,
+                  41.459,
+                  38.916
+                ]
+              },
+              "combined-rust": {
+                "least": 0.857584,
+                "median": 0.887125,
+                "runMedians": [
+                  0.999916,
+                  0.887125,
+                  0.859708
+                ],
+                "wallMedianMilliseconds": 0.887292,
+                "callMedianMicroseconds": 1.75,
+                "callP95Microseconds": 1.917,
+                "firstCallMicroseconds": [
+                  25.208,
+                  14.625,
+                  11.417
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "unicode text",
+            "work": "layout",
+            "result": "148.480 wide, 14.260 above, 73.200 below",
+            "builds": {
+              "combined-auto": {
+                "least": 50.846458,
+                "median": 53.738083,
+                "runMedians": [
+                  90.279875,
+                  53.738083,
+                  51.250584
+                ],
+                "wallMedianMilliseconds": 53.768792,
+                "callMedianMicroseconds": 109.083,
+                "callP95Microseconds": 225.083,
+                "firstCallMicroseconds": [
+                  276.75,
+                  208.041,
+                  193.375
+                ]
+              },
+              "combined-rust": {
+                "least": 50.552,
+                "median": 57.046791,
+                "runMedians": [
+                  66.614417,
+                  58.897291,
+                  51.645083
+                ],
+                "wallMedianMilliseconds": 57.691042,
+                "callMedianMicroseconds": 107.812,
+                "callP95Microseconds": 255.416,
+                "firstCallMicroseconds": [
+                  358.333,
+                  200.542,
+                  168.042
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "unicode text",
+            "work": "reading",
+            "result": "Math café é and αβγ 𝑥𝑦𝑧 with combining marks equals 𝒙 sub 1",
+            "builds": {
+              "combined-auto": {
+                "least": 1.148125,
+                "median": 1.217042,
+                "runMedians": [
+                  1.59125,
+                  1.172958,
+                  1.21375
+                ],
+                "wallMedianMilliseconds": 1.223625,
+                "callMedianMicroseconds": 2.458,
+                "callP95Microseconds": 3.041,
+                "firstCallMicroseconds": [
+                  8.667,
+                  7.292,
+                  6.708
+                ]
+              },
+              "combined-rust": {
+                "least": 1.12075,
+                "median": 1.236667,
+                "runMedians": [
+                  1.534083,
+                  1.236667,
+                  1.152959
+                ],
+                "wallMedianMilliseconds": 1.237292,
+                "callMedianMicroseconds": 2.458,
+                "callP95Microseconds": 3.042,
+                "firstCallMicroseconds": [
+                  8.875,
+                  7.958,
+                  6.0
+                ]
+              }
+            }
+          },
+          {
+            "thread": "main thread",
+            "stackBytes": 1048576,
+            "formula": "unicode text",
+            "work": "render",
+            "result": "157x96",
+            "builds": {
+              "combined-auto": {
+                "least": 5.941792,
+                "median": 6.432208,
+                "runMedians": [
+                  8.847042,
+                  6.108208,
+                  6.305667
+                ],
+                "wallMedianMilliseconds": 6.483875,
+                "callMedianMicroseconds": 12.875,
+                "callP95Microseconds": 23.125,
+                "firstCallMicroseconds": [
+                  73.625,
+                  51.333,
+                  64.25
+                ]
+              },
+              "combined-rust": {
+                "least": 5.61525,
+                "median": 5.887834,
+                "runMedians": [
+                  9.114958,
+                  5.887834,
+                  5.659292
+                ],
+                "wallMedianMilliseconds": 5.888,
+                "callMedianMicroseconds": 11.625,
+                "callP95Microseconds": 15.709,
+                "firstCallMicroseconds": [
+                  104.834,
+                  143.791,
+                  46.5
+                ]
+              }
+            }
+          }
+        ],
+        "resources": {
+          "combined-auto": [
+            {
+              "memoryBefore": {
+                "peakResidentBytes": 27787264,
+                "residentBytes": 27787264
+              },
+              "memoryAfter": {
+                "peakResidentBytes": 49938432,
+                "residentBytes": 49414144
+              },
+              "concurrentLayouts": [
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 582044875,
+                  "workers": 1,
+                  "layoutsPerSecond": 5154.241758421118
+                },
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 186407959,
+                  "workers": 4,
+                  "layoutsPerSecond": 16093.73342261636
+                }
+              ]
+            },
+            {
+              "memoryBefore": {
+                "peakResidentBytes": 27787264,
+                "residentBytes": 27787264
+              },
+              "memoryAfter": {
+                "peakResidentBytes": 54181888,
+                "residentBytes": 54181888
+              },
+              "concurrentLayouts": [
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 370302542,
+                  "workers": 1,
+                  "layoutsPerSecond": 8101.483678175777
+                },
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 157827042,
+                  "workers": 4,
+                  "layoutsPerSecond": 19008.149439941983
+                }
+              ]
+            },
+            {
+              "memoryBefore": {
+                "peakResidentBytes": 27787264,
+                "residentBytes": 27787264
+              },
+              "memoryAfter": {
+                "peakResidentBytes": 53854208,
+                "residentBytes": 53854208
+              },
+              "concurrentLayouts": [
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 358856542,
+                  "workers": 1,
+                  "layoutsPerSecond": 8359.88660895027
+                },
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 153708958,
+                  "workers": 4,
+                  "layoutsPerSecond": 19517.40509489369
+                }
+              ]
+            }
+          ],
+          "combined-rust": [
+            {
+              "memoryBefore": {
+                "peakResidentBytes": 27738112,
+                "residentBytes": 27738112
+              },
+              "memoryAfter": {
+                "peakResidentBytes": 54149120,
+                "residentBytes": 54149120
+              },
+              "concurrentLayouts": [
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 490816500,
+                  "workers": 1,
+                  "layoutsPerSecond": 6112.263952006503
+                },
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 277128875,
+                  "workers": 4,
+                  "layoutsPerSecond": 10825.288415001865
+                }
+              ]
+            },
+            {
+              "memoryBefore": {
+                "peakResidentBytes": 27738112,
+                "residentBytes": 27738112
+              },
+              "memoryAfter": {
+                "peakResidentBytes": 54493184,
+                "residentBytes": 54493184
+              },
+              "concurrentLayouts": [
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 412725125,
+                  "workers": 1,
+                  "layoutsPerSecond": 7268.760291731694
+                },
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 201293083,
+                  "workers": 4,
+                  "layoutsPerSecond": 14903.641770939541
+                }
+              ]
+            },
+            {
+              "memoryBefore": {
+                "peakResidentBytes": 27738112,
+                "residentBytes": 27738112
+              },
+              "memoryAfter": {
+                "peakResidentBytes": 54312960,
+                "residentBytes": 54312960
+              },
+              "concurrentLayouts": [
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 350127333,
+                  "workers": 1,
+                  "layoutsPerSecond": 8568.311346318113
+                },
+                {
+                  "calls": 3000,
+                  "wallNanoseconds": 159632208,
+                  "workers": 4,
+                  "layoutsPerSecond": 18793.199928676047
+                }
+              ]
+            }
+          ]
+        },
+        "resultDifferences": []
+      }
+    },
+    "deviceArchives": {
+      "auto": {
+        "bytes": 3488168,
+        "sha256": "ec2deca0a73259b6fd47452bb68e0e6139ee3022d00d16621a06a3cb6648d99c"
+      },
+      "rust": {
+        "bytes": 4089608,
+        "sha256": "22e9fd6338041c5b4acc72d802e7343a21f6f033701dff60c9f35ee230cf7bfe"
+      }
+    }
+  },
+  "hostedSizes": {
+    "windows-x64": {
+      "default": {
+        "bytes": 2641920,
+        "sha256": "34be9e0c7852e7ae1f849cbf725b840428306c4a7b9ff6696a5bb59fb6906659"
+      },
+      "rust": {
+        "bytes": 3117056,
+        "sha256": "5e1fee10c839d6f35636f802315071008fb1cf0968dc98b9186671c64ce71449"
+      }
+    },
+    "windows-arm64": {
+      "default": {
+        "bytes": 2323456,
+        "sha256": "ad7c54a8241e89d03e693b3dc7a415028b99c21b31597d3b55cdcb9d67a0b409"
+      },
+      "rust": {
+        "bytes": 2755584,
+        "sha256": "77a668d33b2ed09ac513d86a622fc21d23b4a43782ad86b0147950f853e740bb"
+      }
+    },
+    "android": {
+      "default": {
+        "bytes": 4836845,
+        "sha256": "8b9f0dda25deadcc7132bc1c37e8cccc0706160fb5cf6c1d0f3da9e19d1f7053",
+        "jni": {
+          "jni/arm64-v8a/libmathml_motif.so": {
+            "bytes": 2212000,
+            "compressedBytes": 1141995
+          },
+          "jni/armeabi-v7a/libmathml_motif.so": {
+            "bytes": 1645860,
+            "compressedBytes": 1059369
+          },
+          "jni/x86/libmathml_motif.so": {
+            "bytes": 2575036,
+            "compressedBytes": 1326378
+          },
+          "jni/x86_64/libmathml_motif.so": {
+            "bytes": 2472504,
+            "compressedBytes": 1219439
+          }
+        }
+      },
+      "rust": {
+        "bytes": 5457907,
+        "sha256": "230934b761f34fdc24dd08188580f6e16a7ff63e159b2db97bffdf37b6b28f53",
+        "jni": {
+          "jni/arm64-v8a/libmathml_motif.so": {
+            "bytes": 2417792,
+            "compressedBytes": 1296920
+          },
+          "jni/armeabi-v7a/libmathml_motif.so": {
+            "bytes": 1835036,
+            "compressedBytes": 1210610
+          },
+          "jni/x86/libmathml_motif.so": {
+            "bytes": 2789256,
+            "compressedBytes": 1485898
+          },
+          "jni/x86_64/libmathml_motif.so": {
+            "bytes": 2687688,
+            "compressedBytes": 1377155
+          }
+        }
+      }
+    }
+  }
+}
