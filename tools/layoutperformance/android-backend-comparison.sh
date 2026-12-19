@@ -19,6 +19,7 @@ adb="${ANDROID_HOME:?name the Android SDK}/platform-tools/adb"
 font=rust/target/test-fonts/STIXTwoMath.otf
 [[ -f $font ]] || scripts/fetch-test-fonts.sh rust/target/test-fonts
 
+failed=0
 for backend in native rust; do
     mkdir -p "$output/$backend"
     if [[ $component == graphemes ]]; then
@@ -39,9 +40,15 @@ for backend in native rust; do
     cp "$apk" "$output/$backend/probe.apk"
     cp android/build/outputs/aar/mathml-motif-release.aar "$output/$backend/package.aar"
     "$adb" install -r "$output/$backend/probe.apk"
-    "$adb" shell am instrument -w -r -e requireFonts true \
-        com.vocaro.mathmlmotif.test/androidx.test.runner.AndroidJUnitRunner > "$output/$backend/package-tests.log"
-    grep -Eq 'OK \([1-9][0-9]* tests?\)' "$output/$backend/package-tests.log"
+    if ! "$adb" shell am instrument -w -r -e requireFonts true \
+        com.vocaro.mathmlmotif.test/androidx.test.runner.AndroidJUnitRunner > "$output/$backend/package-tests.log"; then
+        [[ $component == ink ]] || exit 1
+        failed=1
+    fi
+    if ! grep -Eq 'OK \([1-9][0-9]* tests?\)' "$output/$backend/package-tests.log"; then
+        [[ $component == ink ]] || exit 1
+        failed=1
+    fi
 done
 
 python3 - "$output" "$adb" "$component" <<'PY'
@@ -56,9 +63,12 @@ config = [{"name": backend, "command": ["bash", "-c", command, "package-probe", 
            "artifacts": {"aar": str(output / backend / "package.aar")}} for backend in ("native", "rust")]
 (output / "builds.json").write_text(json.dumps(config, indent=2) + "\n")
 PY
-python3 tools/layoutperformance/platform_probe.py --compare "$output/builds.json" --output "$output/comparison" \
+comparison_options=()
+if [[ $component == ink ]]; then comparison_options=(--allow-result-differences); fi
+python3 tools/layoutperformance/platform_probe.py ${comparison_options[@]+"${comparison_options[@]}"} --compare "$output/builds.json" --output "$output/comparison" \
     --font "$font" --workload "tools/layoutperformance/data/$component.tsv"
 
 # Restore the regular application build after the comparison.
 env "$selection=auto" scripts/build-android.sh
 gradle --no-daemon -p android -Pkotlin.compiler.execution.strategy=in-process assembleRelease
+exit "$failed"

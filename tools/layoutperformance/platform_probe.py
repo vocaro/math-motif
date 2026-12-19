@@ -65,7 +65,7 @@ def collect(args):
         report = extract_report(child.stdout)
         (args.output / f"{stem}.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         reports[name].append(report)
-    validate(reports, args.count, args.rounds)
+    differences = validate(reports, args.count, args.rounds, args.allow_result_differences)
     summary = summarize(reports)
     first = reports[names[0]][0]
     expected = [(name.split("\t", 1)[0], operation) for name in args.workload.read_text(encoding="utf-8").splitlines()
@@ -74,7 +74,7 @@ def collect(args):
         raise RuntimeError("probe measured a different workload")
     (args.output / "summary.json").write_text(json.dumps({"platform": first["platform"], "system": first["system"],
         "simulator": first["simulator"], "count": args.count, "rounds": args.rounds, "runs": args.runs,
-        "sizes": files, "rows": summary, "resources": summarize_resources(reports)}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        "sizes": files, "rows": summary, "resources": summarize_resources(reports), "resultDifferences": differences}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(table(summary, names, args.count))
     print(json.dumps(files, indent=2))
 
@@ -83,6 +83,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--name")
     parser.add_argument("--compare", type=Path, help="JSON array of builds, each with name, command and artifacts")
+    parser.add_argument("--allow-result-differences", action="store_true", help="record cross-build result differences for experimental candidates")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--font", required=True, type=Path)
     parser.add_argument("--workload", type=Path, default=WORKLOAD)
