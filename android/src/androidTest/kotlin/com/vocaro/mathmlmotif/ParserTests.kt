@@ -75,7 +75,12 @@ class ParserTests {
             "<math><m:mi>x</m:mi></math>", "<math><mi a='1' a='2'>x</mi></math>",
             "<math><mi>\u0001</mi></math>", "<!DOCTYPE math SYSTEM 'file:///ignored'><math/>",
         )) {
-            refused<MathLayoutException.InvalidMarkup> { math(invalid) }
+            try {
+                math(invalid)
+                throw AssertionError("accepted invalid XML: $invalid")
+            } catch (_: MathLayoutException.InvalidMarkup) {
+                // Expected.
+            }
         }
     }
 
