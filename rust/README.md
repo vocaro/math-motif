@@ -367,10 +367,12 @@ the system's fonts and its encoding tables, and each system doing what it can in
   for fonts and Direct2D for drawing. A C++ header and a C# library in the repository's `windows/` call
   it. On other systems the crate is the C interface alone, which those packages' tests run on.
 
-stacker does not know where the stack of an Android thread ends, nor of an iOS one, and without that it
-goes on with a stack of its own at once, for every formula. ART refuses a call into Java from a stack
-that is not the thread's, so on Android `limits::with_stack` asks for the thread's own stack first, and
-the JNI layer makes a call from any other stack on a thread of its own.
+stacker does not know where the stack of an Android thread ends, nor of one on iOS, tvOS, watchOS or
+visionOS, and without that it goes on with a stack of its own at once, for every formula: 2 MB mapped
+and unmapped each time. So on Android and on Apple's systems `limits::with_stack` asks for the thread's
+own stack first, and stacker takes over only when less than 256 KB of it is left. ART refuses a call
+into Java from a stack that is not the thread's, so the JNI layer makes a call from any other stack on
+a thread of its own.
 
 ## Building and testing
 
