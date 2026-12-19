@@ -15,12 +15,12 @@ parser.add_argument("--output", type=pathlib.Path, default=pathlib.Path("doc/lic
 args = parser.parse_args()
 OUTPUT = args.output
 MANIFEST = ["--manifest-path", str(args.manifest), "--no-default-features", "--locked"]
-for feature in args.features or ["rust-graphemes,rust-bidi,rust-xml"]:
+for feature in args.features or ["encodings,rust-graphemes,rust-bidi,rust-xml"]:
     MANIFEST.extend(("--features", feature))
 TARGET = args.target
 
 def cargo(*arguments):
-    return subprocess.run(["cargo", *arguments], capture_output=True, text=True, check=True).stdout
+    return subprocess.run(["cargo", *arguments], capture_output=True, encoding="utf-8", check=True).stdout
 
 linked = set()
 for line in cargo("tree", *MANIFEST, "-e", "normal,no-proc-macro", "--target", TARGET, "--prefix", "none", "--format", "{p}").splitlines():
@@ -39,6 +39,6 @@ for package in sorted(packages, key=lambda package: package["name"]):
     if not texts:
         print(f"{package['name']}: no license file in the crate")
         parts.append("The crate has no license file. Authors: " + (", ".join(package["authors"]) or "not named"))
-    parts += [path.read_text().strip() for path in texts]
-OUTPUT.write_text("\n\n".join(parts) + "\n")
+    parts += [path.read_text(encoding="utf-8").strip() for path in texts]
+OUTPUT.write_text("\n\n".join(parts) + "\n", encoding="utf-8")
 print(f"{OUTPUT}: {len(packages)} crates")

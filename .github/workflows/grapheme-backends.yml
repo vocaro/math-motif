@@ -121,6 +121,7 @@ jobs:
           include-hidden-files: true
 
   android:
+    if: ${{ inputs.component != 'ink' }}
     strategy:
       fail-fast: false
       matrix:

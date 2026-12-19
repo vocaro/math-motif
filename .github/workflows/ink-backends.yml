@@ -9,8 +9,6 @@ on:
       - 'rust/src/font/face.rs'
       - 'rust/capi/src/font.rs'
       - 'rust/windows/src/fonts.rs'
-      - 'android/src/ink/**'
-      - 'android/src/main/kotlin/com/vocaro/mathmlmotif/Fonts.kt'
       - 'rust/Cargo.toml'
       - 'scripts/backend-options.sh'
       - 'tools/layoutperformance/data/ink.tsv'

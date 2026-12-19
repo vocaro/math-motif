@@ -56,7 +56,8 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "platforms;android-36" "build-tools;36.0.0"
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           scripts/build-android.sh
-          gradle -p android assembleRelease
+          scripts/fetch-test-fonts.sh rust/target/test-fonts
+          gradle -p android -PperformanceProbe assembleRelease assembleReleaseAndroidTest
           mkdir -p dist/android/licenses
           cp android/build/outputs/aar/mathml-motif-release.aar dist/android/mathml-motif.aar
           cp LICENSE dist/android/
@@ -71,6 +72,22 @@ jobs:
               assert {f'jni/{abi}/libmathml_motif.so' for abi in ('arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86')} <= set(archive.namelist())
           shutil.make_archive('dist/mathml-motif-android', 'zip', root)
           PY
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Test the release package on Android
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect
+          script: |
+            adb install -r "$(find android/build/outputs/apk/androidTest/release -name '*.apk' | head -1)"
+            adb shell am instrument -w -r -e requireFonts true com.vocaro.mathmlmotif.test/androidx.test.runner.AndroidJUnitRunner > dist/android-tests.log
+            cat dist/android-tests.log
+            grep -Eq 'OK \([1-9][0-9]* tests?\)' dist/android-tests.log
       - uses: actions/upload-artifact@v4
         with:
           name: release-asset-android
@@ -168,9 +185,42 @@ jobs:
           name: release-asset-nuget
           path: dist/MathMLMotif.*.nupkg
 
+  nuget-consume:
+    needs: [version, nuget]
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-asset-nuget
+          path: packages
+      - name: Consume the NuGet package as an application
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          dotnet new console --framework net10.0 --no-restore -o consumer
+          dotnet add consumer/consumer.csproj package MathMLMotif --version "$VERSION" --source "$PWD/packages"
+          cat > consumer/Program.cs <<'CS'
+          using MathMLMotif;
+          var formula = MathMLNode.Parse("<math><mi>x</mi><mo>+</mo><mn>1</mn></math>"u8);
+          using var layout = new MathLayout(formula, new MathStyle(28));
+          if (layout.Width <= 0) throw new Exception("The packaged native library could not lay out a formula.");
+          Console.WriteLine(layout.Width);
+          CS
+          dotnet run --project consumer --no-restore
+
   publish:
     if: github.event_name == 'release'
-    needs: [android, windows, nuget]
+    needs: [android, windows, nuget, nuget-consume]
     runs-on: ubuntu-latest
     permissions:
       contents: write

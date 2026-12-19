@@ -134,7 +134,9 @@ cargo test --manifest-path rust/Cargo.toml --package mathml-motif-windows
 `scripts/build-windows.sh` is the release build using the pinned Rust toolchain. Set
 `MATHML_MOTIF_ENCODINGS=rust` to select the Rust decoder, or pass `--features rust-encodings`
 to the Cargo build directly. Set `MATHML_MOTIF_GRAPHEMES=native` to select Windows ICU grapheme
-segmentation on Windows 10 version 1903 or newer. See [native backends](native-backends.md).
+segmentation, or `MATHML_MOTIF_BIDI=native` for ICU bidi analysis, on Windows 10 version 1903 or newer.
+`MATHML_MOTIF_INK=rust` selects Rust outline measurement in place of the default DirectWrite ink bounds.
+See [native backends](native-backends.md).
 
 The library and its import library are in `rust/target/release`. The C++ tests build with CMake, and
 the C# tests are a program of their own:

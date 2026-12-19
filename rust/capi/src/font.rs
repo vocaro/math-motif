@@ -34,9 +34,10 @@ pub struct MMLFontData {
     /// NULL to copy the bytes. Otherwise they are used where they are, and must stay there unchanged
     /// until `release` is called with `context`: once, on any thread, also when no face is made.
     pub release: Option<unsafe extern "C" fn(context: *mut c_void)>,
-    /// NULL to measure glyphs by their outlines. For a font that has pictures instead, or outlines in
-    /// Apple's `hvgl` table, which the core does not read: sets `ink` to what `glyph` covers, in design
-    /// units with y up, or returns false for nothing. Any thread may call it, and several at once.
+    /// NULL to measure glyphs by their outlines in a Rust ink build. Native ink builds require this
+    /// callback for every face. It also supports pictures and Apple's `hvgl` outlines in Rust builds:
+    /// sets `ink` to what `glyph` covers, in design units with y up, or returns false for nothing.
+    /// Any thread may call it, and several at once.
     pub ink: Option<unsafe extern "C" fn(context: *mut c_void, glyph: u16, ink: *mut MMLRect) -> bool>,
     pub context: *mut c_void,
 }

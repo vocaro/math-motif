@@ -13,6 +13,28 @@ or throughput is a starting point for retaining the faster implementation; the a
 size savings, memory and API availability also determine the default. Add component-specific
 workloads when the shared formulas do not exercise the affected work.
 
+The application build scripts accept independent `auto`, `native`, and `rust` selections for each
+supported service. The application defaults are:
+
+| Service | Apple | Android | Windows |
+| --- | --- | --- | --- |
+| Legacy XML encoding | Native | Native | Native |
+| Grapheme segmentation | Rust | Rust | Rust |
+| Bidirectional analysis | Rust | Native | Rust |
+| XML parsing | Native | Rust | Native |
+| Glyph ink measurement | Native | Rust | Native |
+
+A build using the complete set of Rust alternatives can be requested with:
+
+```sh
+MATHML_MOTIF_ENCODINGS=rust MATHML_MOTIF_GRAPHEMES=rust MATHML_MOTIF_BIDI=rust \
+    MATHML_MOTIF_XML=rust MATHML_MOTIF_INK=rust scripts/build-rust-core.sh
+```
+
+Use the same variables with `scripts/build-android.sh` or `scripts/build-windows.sh`. Standalone Cargo
+builds use the Rust implementations by default, and Linux CI explicitly exercises them together.
+The application bindings still use the platform's font discovery and graphics APIs to draw.
+
 ## Build-time encoding selection
 
 Application builds have a configurable legacy XML encoding decoder. Select it with the environment
@@ -151,34 +173,81 @@ The core resolves embedding levels for each paragraph, resets trailing whitespac
 wrapped lines, and orders runs before shaping. Android and Windows provide the public ICU bidi APIs.
 Select the implementation with `MATHML_MOTIF_BIDI=auto|native|rust`. Android defaults to native
 ICU, while Windows defaults to Rust to preserve support for Windows 10 releases before version 1903.
-Apple's SDK exposes direction
-through shaped CoreText runs but lacks a public API for resolving the complete embedding levels
+Apple's SDK exposes direction through shaped CoreText runs. The public API lacks an operation for resolving the complete embedding levels
 independently of shaping, so Apple always uses the Rust implementation. Direct Cargo builds select
 `rust-bidi` or `native-bidi` in the same manner as grapheme segmentation.
+
+### Bidirectional analysis measurements
+
+Measured December 19, 2026, using the [bidirectional workload](../tools/layoutperformance/data/bidi.tsv),
+with 200 calls in five rounds and three interleaved process executions per configuration. The
+[machine-readable comparison](../tools/layoutperformance/baselines/bidi-2026-12-19.json)
+records the complete workload and Unicode audit. The
+[hosted comparison](https://github.com/vocaro/mathml-motif/actions/runs/50525205874) passed on both
+Windows architectures and Android API 31 and 35. Sizes are uncompressed native-library bytes,
+and times are median individual layout wall times in microseconds.
+
+| Platform and binding | Native bytes | Rust bytes | Arabic and Latin, native / Rust (µs) | Wrapped text, native / Rust (µs) |
+| --- | ---: | ---: | ---: | ---: |
+| Android ARM64 Kotlin, API 35 | 2,212,656 | 2,254,416 | 117.48 / 117.81 | 638.92 / 640.98 |
+| Android x86_64 Kotlin, API 31 | 2,473,040 | 2,518,768 | 366.85 / 360.26 | 1,742.52 / 1,736.53 |
+| Android x86_64 Kotlin, API 35 | 2,473,040 | 2,518,768 | 200.92 / 203.13 | 1,176.66 / 1,164.13 |
+| Windows x64 C++ | 2,900,992 | 2,951,680 | 426.10 / 426.55 | 2,341.00 / 2,377.30 |
+| Windows x64 C# | 2,900,992 | 2,951,680 | 425.35 / 434.45 | 2,368.40 / 2,401.10 |
+| Windows ARM64 C++ | 2,543,616 | 2,593,280 | 321.30 / 324.25 | 1,894.60 / 1,868.95 |
+| Windows ARM64 C# | 2,543,616 | 2,593,280 | 330.25 / 329.70 | 1,888.45 / 1,874.65 |
+
+The native implementations save 42–51 KB per library. Their representative layout medians are
+within about two percent of the Rust medians. ICU ordinarily splits text at Unicode paragraph
+separators. The adapter analyzes these as segment separators to preserve the core's single-paragraph
+context. With that adjustment, every one of 12,288 stress cases matched the Rust visible-character
+order and direction on every tested runner. In 755 cases, the resolved levels or order still differed
+when the invisible directional formatting controls were included in the comparison. Both
+implementations produced the same package-probe results and passed the shared layout and shaping
+tests, including wrapped directional controls, along with the Android and Windows binding tests.
+
+Android's supported OS versions all expose the ICU APIs, so `auto` selects native bidi there. The
+Windows native option requires the combined ICU library from Windows 10 version 1903. The Rust
+default preserves support for earlier Windows 10 versions. Apple's CoreText exposes the direction
+of a shaped run, but the public SDK does not expose the pre-shaping embedding-level array this core
+needs to break lines independently of shaping.
 
 ## Build-time XML parser selection
 
 The Rust parser and native streaming parsers share the same bounded byte decoding and MathML tree
 contract. `MATHML_MOTIF_XML=auto|native|rust` selects the parser independently of the encoding and
 Unicode backends. The native options use Apple's libxml2 reader, Android's SDK pull parser in Kotlin,
-and Windows XmlLite. In the Android application build the native parser is hosted by the Kotlin
+and Windows XmlLite. `auto` selects the native parser on Apple and Windows, and Rust on Android.
+In the Android application build the native parser is hosted by the Kotlin
 binding; standalone Rust and C builds use the Rust XML parser by default.
 
 ## Build-time glyph ink selection
 
-Application builds can measure every glyph's ink through the same native font object used to draw
-it. Set `MATHML_MOTIF_INK=auto|native|rust` independently of the other backend selections. The native
-option uses CoreText glyph rectangles, Android's font glyph bounds, or DirectWrite design glyph
-metrics. The native build omits Rust's outline measurement code; the font host must supply a
+Apple and Windows application builds can measure every glyph's ink through the same native font object used to draw
+it, which is the default on those platforms. Set `MATHML_MOTIF_INK=auto|native|rust` independently of the other backend selections. The native
+option uses CoreText glyph rectangles or DirectWrite design glyph metrics. The native build omits Rust's outline measurement code; the font host must supply a
 measurer when loading each face. Rust remains the standalone default and continues to measure
 outlines, with native callbacks available for glyph types that the Rust outline reader does not
-support.
+support. Android retains Rust outline measurement because its SDK glyph measurements did not meet
+the existing layout precision tests.
 
 ## Other components
 
 Native font discovery and fallback are already standard on the application platforms. Their Rust
 alternative requires a way to give the native renderer the exact faces selected by the Rust font
-resolver. Other glyph metrics and text shaping
-are candidates for further native backends, subject to the same functional and performance policy.
+resolver. The remaining font-data code reads OpenType MATH tables, character-to-glyph mappings,
+variation coordinates, and design metrics for those same faces. Native ink measurement removes the
+outline-measuring portion while retaining the other font-data services needed by layout and shaping.
+
+The shaping engine needs per-glyph source clusters, explicit direction and script, surrounding text,
+and the OpenType `ssty` feature under the `math` script. Android's SDK
+[`PositionedGlyphs`](https://developer.android.com/reference/android/graphics/text/PositionedGlyphs)
+provides glyph IDs, positions and selected fonts, but no per-glyph source cluster array. Apple's
+CoreText automatically determines the script, which the previous Swift implementation found
+prevented `ssty` from applying to STIX Two Math's Latin characters. DirectWrite has richer shaping
+interfaces, including script analysis and glyph cluster mapping, but a candidate would need to
+preserve the math-script feature selection and the cluster semantics used for alignment and wrapping.
+The shared Rust shaper remains necessary for consistent output across these platforms. A compatible
+replacement can be measured using the same package probes and shaping fixtures.
 
 [Documentation index](../README.md#documentation)

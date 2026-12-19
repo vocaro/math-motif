@@ -11,10 +11,13 @@
 #             nothing else here downloads when CARGO_NET_OFFLINE=true is set
 #   MATHML_MOTIF_ENCODINGS=auto|native|rust selects the legacy XML encoding decoder.
 #   MATHML_MOTIF_GRAPHEMES=auto|native|rust selects the extended grapheme cluster implementation.
+#   MATHML_MOTIF_BIDI=auto|native|rust selects bidirectional analysis (Rust on Apple).
+#   MATHML_MOTIF_XML=auto|native|rust selects the XML parser.
+#   MATHML_MOTIF_INK=auto|native|rust selects glyph ink measurement.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-source "$root/scripts/backend-options.sh"
+source "$root/scripts/backend-options.sh" apple
 [[ $mathml_bidi_backend == rust ]] || { echo "Apple has no public bidi embedding-level API; select MATHML_MOTIF_BIDI=rust" >&2; exit 2; }
 output="$root/rust/apple/CMathMLMotif.xcframework"
 # What the core was built from, and for which platforms.
