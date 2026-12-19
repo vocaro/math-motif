@@ -5,8 +5,15 @@ on:
   push:
     paths:
       - '.github/workflows/platform-baseline.yml'
-      - 'tools/layoutperformance/**'
+      - 'tools/layoutperformance/PackageProbe.swift'
+      - 'tools/layoutperformance/package_probe.py'
+      - 'tools/layoutperformance/platform_probe.py'
+      - 'tools/layoutperformance/WindowsProbe.cpp'
+      - 'tools/layoutperformance/data/formulas.tsv'
+      - 'android/build.gradle.kts'
       - 'android/src/androidTest/kotlin/com/vocaro/mathmlmotif/PackageProbe.kt'
+      - 'windows/cpp/CMakeLists.txt'
+      - 'windows/dotnet/MathMLMotif.Tests/Program.cs'
       - 'windows/dotnet/MathMLMotif.Tests/PackageProbe.cs'
 
 permissions:
