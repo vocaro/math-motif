@@ -15,6 +15,7 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 source "$root/scripts/backend-options.sh"
+[[ $mathml_bidi_backend == rust ]] || { echo "Apple has no public bidi embedding-level API; select MATHML_MOTIF_BIDI=rust" >&2; exit 2; }
 output="$root/rust/apple/CMathMLMotif.xcframework"
 # What the core was built from, and for which platforms.
 record="$root/rust/apple/built-from"
@@ -76,7 +77,7 @@ case $mode in
     setup) exec "$cargo" fetch --manifest-path "$root/rust/Cargo.toml" --locked ;;
     test) exec "$cargo" test --manifest-path "$root/rust/Cargo.toml" --locked ;;
     test-native-graphemes) exec "$cargo" test --manifest-path "$root/rust/Cargo.toml" --locked \
-        -p mathml-motif --no-default-features --features native-graphemes --lib grapheme -- --nocapture ;;
+        -p mathml-motif --no-default-features --features native-graphemes,rust-bidi --lib grapheme -- --nocapture ;;
 esac
 installed=$(ls "$("$RUSTC" --print sysroot)/lib/rustlib")
 # The Mac's is left to the link below: in the environment it would also apply to Cargo's own build

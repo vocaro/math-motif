@@ -1,0 +1,23 @@
+name: Bidi backend comparison
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/bidi-backends.yml'
+      - '.github/workflows/grapheme-backends.yml'
+      - 'rust/src/bidi.rs'
+      - 'rust/src/bidi/**'
+      - 'rust/src/text.rs'
+      - 'rust/Cargo.toml'
+      - 'scripts/backend-options.sh'
+      - 'tools/layoutperformance/data/bidi.tsv'
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    uses: ./.github/workflows/grapheme-backends.yml
+    with:
+      component: bidi

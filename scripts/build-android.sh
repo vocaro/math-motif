@@ -33,12 +33,14 @@ done
 # configuration, and rebuild them if switching configurations. Stage the whole set before replacing it.
 previous=native
 [[ ! -f $output/.encoding-backend ]] || previous=$(cat "$output/.encoding-backend")
+previous_bidi=rust
+[[ ! -f $output/.bidi-backend ]] || previous_bidi=$(cat "$output/.bidi-backend")
 previous_graphemes=rust
 [[ ! -f $output/.grapheme-backend ]] || previous_graphemes=$(cat "$output/.grapheme-backend")
 mkdir -p "$work"
 staging=$(mktemp -d "$work/jni.stage.XXXXXX")
 trap 'rm -rf "$staging"' EXIT
-if [[ $previous == "$mathml_encoding_backend" && $previous_graphemes == "$mathml_grapheme_backend" ]]; then
+if [[ $previous == "$mathml_encoding_backend" && $previous_graphemes == "$mathml_grapheme_backend" && $previous_bidi == "$mathml_bidi_backend" ]]; then
     [[ ! -d $output ]] || cp -R "$output/." "$staging/"
 else
     for abi in arm64-v8a armeabi-v7a x86_64 x86; do
@@ -46,9 +48,9 @@ else
     done
 fi
 
-grapheme_libs=()
-if [[ $mathml_grapheme_backend == native ]]; then
-    grapheme_libs=(-licu)
+icu_libs=()
+if [[ $mathml_grapheme_backend == native || $mathml_bidi_backend == native ]]; then
+    icu_libs=(-licu)
 fi
 
 # By path: another Rust may come first in PATH.
@@ -77,10 +79,11 @@ for triple in arm64-v8a:aarch64-linux-android:aarch64-linux-android armeabi-v7a:
     "$tools/$compiler$api-clang" -std=c11 -O2 -fPIC -fvisibility=hidden -Wall -Wextra -Werror -I "$root/rust/capi/include" \
         -shared "$root/android/src/main/jni/mathml_motif_jni.c" "$work/target/$target/release/libmathml_motif_c.a" \
         -Wl,--exclude-libs,ALL -Wl,--gc-sections -Wl,--no-undefined -Wl,-z,max-page-size=16384 -Wl,-soname,libmathml_motif.so \
-        -s -ldl -llog -lm ${grapheme_libs[@]+"${grapheme_libs[@]}"} -o "$staging/$abi/libmathml_motif.so"
+        -s -ldl -llog -lm ${icu_libs[@]+"${icu_libs[@]}"} -o "$staging/$abi/libmathml_motif.so"
 done
 printf '%s\n' "$mathml_encoding_backend" > "$staging/.encoding-backend"
 printf '%s\n' "$mathml_grapheme_backend" > "$staging/.grapheme-backend"
+printf '%s\n' "$mathml_bidi_backend" > "$staging/.bidi-backend"
 old="$work/jni.old.$$"
 [[ ! -d $output ]] || mv "$output" "$old"
 if ! mv "$staging" "$output"; then

@@ -2,6 +2,11 @@ name: Grapheme backend comparison
 
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      component:
+        required: true
+        type: string
   push:
     paths:
       - '.github/workflows/grapheme-backends.yml'
@@ -25,6 +30,7 @@ env:
   TOOLCHAIN: 1.95.0
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
+  COMPONENT: ${{ inputs.component || 'graphemes' }}
 
 jobs:
   windows:
@@ -53,50 +59,55 @@ jobs:
           scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
           dotnet build windows/dotnet/MathMLMotif.Tests -c Release
           for backend in native rust; do
-            features=(--no-default-features --features "$backend-graphemes")
-            MATHML_MOTIF_GRAPHEMES=$backend scripts/build-windows.sh --target "${{ matrix.target }}"
+            case $COMPONENT in
+              graphemes) selection=MATHML_MOTIF_GRAPHEMES; features=(--no-default-features --features "$backend-graphemes,rust-bidi"); audit=grapheme ;;
+              bidi) selection=MATHML_MOTIF_BIDI; features=(--no-default-features --features "rust-graphemes,$backend-bidi"); audit=bidi ;;
+              *) exit 2 ;;
+            esac
+            env "$selection=$backend" scripts/build-windows.sh --target "${{ matrix.target }}"
             MATHML_FONT_DIRECTORY="$RUNNER_TEMP/fonts" cargo test --manifest-path rust/Cargo.toml --locked -p mathml-motif-windows --target "${{ matrix.target }}" "${features[@]}"
-            mkdir -p .build/graphemes-results
-            cargo test --manifest-path rust/Cargo.toml --locked -p mathml-motif --target "${{ matrix.target }}" "${features[@]}" --lib grapheme -- --nocapture 2>&1 | tee ".build/graphemes-results/audit-$backend.log"
-            library="$PWD/.build/graphemes/$backend"
+            mkdir -p .build/"$COMPONENT"-results
+            cargo test --manifest-path rust/Cargo.toml --locked -p mathml-motif --target "${{ matrix.target }}" "${features[@]}" --lib "$audit" -- --nocapture 2>&1 | tee ".build/$COMPONENT-results/audit-$backend.log"
+            library="$PWD/.build/$COMPONENT/$backend"
             mkdir -p "$library"
             cp "rust/target/${{ matrix.target }}/release/mathml_motif_windows.dll" "$library/"
             cp "rust/target/${{ matrix.target }}/release/mathml_motif_windows.dll.lib" "$library/"
-            cmake -S windows/cpp -B "rust/target/graphemes-cpp-$backend" -DMATHML_MOTIF_LIBRARY_DIR="$library" -DMATHML_MOTIF_BUILD_PROBE=ON
-            cmake --build "rust/target/graphemes-cpp-$backend" --config Release
-            ctest --test-dir "rust/target/graphemes-cpp-$backend" --build-config Release --output-on-failure
+            cmake -S windows/cpp -B "rust/target/$COMPONENT-cpp-$backend" -DMATHML_MOTIF_LIBRARY_DIR="$library" -DMATHML_MOTIF_BUILD_PROBE=ON
+            cmake --build "rust/target/$COMPONENT-cpp-$backend" --config Release
+            ctest --test-dir "rust/target/$COMPONENT-cpp-$backend" --build-config Release --output-on-failure
             MATHML_NATIVE_LIBRARY="$library/mathml_motif_windows.dll" dotnet windows/dotnet/MathMLMotif.Tests/bin/Release/net10.0/MathMLMotif.Tests.dll
           done
       - name: Compare both Windows backends on the same runner
         run: |
           python - "$RUNNER_TEMP/fonts/STIXTwoMath.otf" <<'PY'
-          import json, sys
+          import json, os, sys
           from pathlib import Path
           root = Path.cwd()
           font = str(Path(sys.argv[1]).resolve())
-          workload = str(root / "tools/layoutperformance/data/graphemes.tsv")
+          component = os.environ["COMPONENT"]
+          workload = str(root / "tools/layoutperformance/data" / f"{component}.tsv")
           managed = root / "windows/dotnet/MathMLMotif.Tests/bin/Release/net10.0"
           for language in ("cpp", "csharp"):
               builds = []
               for backend in ("native", "rust"):
-                  dll = str(root / ".build/graphemes" / backend / "mathml_motif_windows.dll")
+                  dll = str(root / ".build" / component / backend / "mathml_motif_windows.dll")
                   if language == "cpp":
-                      probe = str(root / "rust/target" / f"graphemes-cpp-{backend}" / "Release/mathml_motif_probe.exe")
+                      probe = str(root / "rust/target" / f"{component}-cpp-{backend}" / "Release/mathml_motif_probe.exe")
                       command = [probe, workload, font, "200", "5"]
                   else:
                       command = ["dotnet", str(managed / "MathMLMotif.Tests.dll"), "--probe", workload, font, "200", "5"]
                   builds.append({"name": backend, "command": command, "env": {"MATHML_NATIVE_LIBRARY": dll}, "artifacts": {"native": dll}})
-              (root / ".build/graphemes" / f"{language}.json").write_text(json.dumps(builds, indent=2))
+              (root / ".build" / component / f"{language}.json").write_text(json.dumps(builds, indent=2))
           PY
           for language in cpp csharp; do
-            python tools/layoutperformance/platform_probe.py --compare ".build/graphemes/$language.json" --output ".build/graphemes-results/$language" \
-              --font "$RUNNER_TEMP/fonts/STIXTwoMath.otf" --workload tools/layoutperformance/data/graphemes.tsv
+            python tools/layoutperformance/platform_probe.py --compare ".build/$COMPONENT/$language.json" --output ".build/$COMPONENT-results/$language" \
+              --font "$RUNNER_TEMP/fonts/STIXTwoMath.otf" --workload "tools/layoutperformance/data/$COMPONENT.tsv"
           done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: graphemes-${{ matrix.target }}
-          path: .build/graphemes-results/
+          name: ${{ env.COMPONENT }}-${{ matrix.target }}
+          path: .build/${{ env.COMPONENT }}-results/
           include-hidden-files: true
 
   android:
@@ -129,13 +140,13 @@ jobs:
           target: default
           disable-animations: true
           emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect
-          script: bash tools/layoutperformance/android-backend-comparison.sh .build/graphemes-results/android graphemes
+          script: bash tools/layoutperformance/android-backend-comparison.sh .build/${{ env.COMPONENT }}-results/android ${{ env.COMPONENT }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: graphemes-android-api-${{ matrix.api }}-x86_64
+          name: ${{ env.COMPONENT }}-android-api-${{ matrix.api }}-x86_64
           path: |
-            .build/graphemes-results/android/comparison/
-            .build/graphemes-results/android/*/package-tests.log
-            .build/graphemes-results/android/*/audit.log
+            .build/${{ env.COMPONENT }}-results/android/comparison/
+            .build/${{ env.COMPONENT }}-results/android/*/package-tests.log
+            .build/${{ env.COMPONENT }}-results/android/*/audit.log
           include-hidden-files: true
