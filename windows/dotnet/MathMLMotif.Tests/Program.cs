@@ -10,6 +10,8 @@ using MathMLMotif.Tests;
 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 NativeLibrary.SetDllImportResolver(typeof(MathMLNode).Assembly, Support.ResolveNativeLibrary);
 
+if (args.Length > 0 && args[0] == "--probe") return PackageProbe.Run(args[1..]);
+
 int passed = 0, skipped = 0;
 var failures = new List<string>();
 var pattern = args.Length > 0 ? args[0] : null;

@@ -151,24 +151,60 @@ qk simulator-pool release --mine
 ```
 
 Each run is a fresh process that `xcrun simctl spawn` starts in the simulator: three of each build
-by default, every second pass in reverse (before, after, after, before, before, after). A process
-parses `x+1` and the quadratic formula once. Then, on a thread with a 512 KB stack, which is what an
-app's secondary thread has, and again on its main thread, it lays each formula out at 20 points and
-reads it aloud: 200 calls that are not timed, then 15 rounds of 1,000 calls. A round's time is its
-thread's CPU time, from `CLOCK_THREAD_CPUTIME_ID`, and the wall time is kept beside it. `--runs`,
-`--rounds` and `--count` change the three numbers.
+by default, every second pass in reverse (before, after, after, before, before, after). The shared
+[formula workload](data/formulas.tsv) covers small and complex expressions, tables, line breaking,
+mixed direction, and Unicode text. On a thread with a 512 KB stack, which is what an app's secondary
+thread has, and again on its main thread, the probe separately parses, lays out at 20 points, reads,
+and renders each formula to a white bitmap. It uses STIX Two Math and reuses the parsed tree for layout
+and reading and the layout for rendering. Each operation has 200 calls that are not timed, then
+15 rounds of 1,000 calls by default. A round's time is its
+thread's CPU time, from `CLOCK_THREAD_CPUTIME_ID`, and the wall time is kept beside it. After the
+rounds, up to 1,000 warmed calls are timed individually to get a latency distribution without adding
+clock calls to the batch measurements. `--runs`, `--rounds` and `--count` change the three numbers.
 
-The run prints the least and the median of all of a build's rounds, 45 by default, for each thread,
-formula and kind of work. It fails unless every process reports the same system, stack sizes, layout
+The run prints the least and the median CPU time of all of a build's rounds, 45 by default, and the
+median and 95th percentile (nearest rank) of individual call wall times, for each thread, formula
+and kind of work. It fails unless every process reports the same system, stack sizes, layout
 sizes and readings. The new output folder keeps each process's log and rounds with the load average
 around it, each build's identity (checkout, revision, tracked diff hash, the core's source hash,
-probe and program hashes), the host's, and `summary.json`, which adds each run's own median. Its
+probe and program hashes, executable sizes before and after stripping a copy, and the linked
+Rust archive's size and hash), the host's, and `summary.json`, which adds each run's own median,
+batch wall median and the build sizes. Rebuild an older probe to collect the individual timings. Its
 `simulator` entry names the device and the runtime's exact build.
 
 `--platform macos` builds and runs the same probe on the Mac, with no `--device`.
 
-It does not time a device: a bare program cannot be started on one, where it would need an app
-around it, signed and installed. Nor does it time drawing. The process is not an app either: it has
+It does not time a physical iOS device: a bare program cannot be started on one, where it would need an app
+around it, signed and installed. The process is not an app either: it has
 no run loop and no bundle. For iOS its main thread is linked with the 1 MB that an app's has, where
 a command-line program's would have 8 MB, as the Mac build's does; each row records what its thread
 had as `stackBytes`.
+
+## Android and Windows package baselines
+
+The [platform baseline workflow](../../.github/workflows/platform-baseline.yml) builds the release
+Android AAR with all four ABIs and the x64 and ARM64 Windows DLLs, then runs the Kotlin, C++, and C#
+package probes. The shared workload is read from the same file and uses the pinned STIX Two Math
+font. The hosted Android run uses an x86_64 emulator. All package probes use 200 calls per round,
+five rounds, and three fresh executions for the baseline; to run Apple with the same counts, pass
+`--count 200 --rounds 5 --runs 3` to its runner.
+
+The workflow retains `summary.json`, the build and host identities, the artifact sizes and SHA-256
+hashes, and each raw report. Android's AAR size includes all ABIs, and the inventory records each
+native library's size separately. Windows records the native DLL, the C++ probe, and the managed
+library and C# probe. Apple records its static archive and both stripped and unstripped probe sizes.
+These sizes have different packaging boundaries; compare a platform's subsequent builds against
+its own baseline. Timing on different host machines, a VM, or an emulator is likewise not directly
+comparable across platforms. Mixed-direction text may use different installed fallback fonts.
+
+`platform_probe.py` runs an already-built package probe three times, or the requested number,
+rejects incomplete reports and changes in results between runs, and writes its data to a new output
+directory. The Windows C++ probe is enabled by `-DMATHML_MOTIF_BUILD_PROBE=ON` in CMake, and the C#
+test program accepts `--probe FORMULAS FONT COUNT ROUNDS`. The Android instrumentation probe is
+enabled with `-PperformanceProbe` for a release build and `-e performanceProbe true` when launched.
+See the workflow for complete build and invocation commands.
+
+The probes measure warm parsing, layout, reading, and bitmap rendering. They do not yet measure
+process startup, memory, or concurrent throughput on Android and Windows. `stackBytes` is zero on
+platforms where the probe does not measure its thread's stack. The separate concurrent probe above
+continues to measure the Apple layout engine's scaling.
