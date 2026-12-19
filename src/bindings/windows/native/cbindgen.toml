@@ -1,0 +1,27 @@
+language = "C"
+cpp_compat = true
+documentation_style = "c99"
+documentation_length = "full"
+style = "both"
+line_length = 100
+tab_width = 4
+no_includes = true
+usize_is_size_t = true
+includes = ["mathml_motif.h"]
+after_includes = "\n#if defined(_WIN32)"
+trailer = "#endif  // defined(_WIN32)\n\n#endif  /* MATHML_MOTIF_WINDOWS_H */"
+header = """
+// What the MathML Motif library for Windows has beside the core's C interface, mathml_motif.h, which
+// this includes. Generated from src/bindings/windows/native/src by cbindgen: do not edit.
+//
+// DirectWrite finds the math font and the fonts to fall back to, Windows decodes markup in encodings
+// that are not Unicode's, and Direct2D draws. Lengths are in Direct2D's units, device-independent
+// pixels, and where this file draws, y grows downward as it does there. The core's own structures keep
+// y up, as mathml_motif.h says.
+//
+// Every function may be called from any thread. A render target is drawn to by one thread at a time,
+// as Direct2D requires.
+
+#ifndef MATHML_MOTIF_WINDOWS_H
+#define MATHML_MOTIF_WINDOWS_H
+"""

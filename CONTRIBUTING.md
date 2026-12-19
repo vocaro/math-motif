@@ -3,6 +3,17 @@
 Thank you for helping. Open an issue to discuss a larger change before you start, and keep a change
 focused on one thing.
 
+## Repository layout
+
+- `src/core/` holds the portable Rust layout, parsing, and speech engine.
+- `src/capi/` holds the shared C ABI. The workspace manifest and lockfile are in `src/`.
+- `src/bindings/` contains one directory each for Apple, Android, and Windows, including the
+  Windows native Rust bridge alongside the C++ and C# bindings.
+- `tests/apple/` holds the Swift package tests. The shared fonts, MathML corpora, and reference
+  data are in `tests/fixtures/`. Other platform and crate tests follow their package conventions.
+- `scripts/` and `tools/` hold the build, test, and developer tools. Swift Package Manager
+  discovers the library from the root `Package.swift`.
+
 ## Requirements
 
 - [rustup](https://rustup.rs) with the pinned Rust 1.95 toolchain for the shared core.
@@ -12,11 +23,12 @@ focused on one thing.
 
 ## Setup
 
-Git does not have the built Rust core. For Apple development, after a clone and after any change to `rust/`, build it:
+Git does not have the built Rust core. For Apple development, after a clone and after any change to the shared Rust
+core or C interface, build it:
 
 ```sh
 scripts/build-rust-core.sh --setup   # once per Mac: installs the pinned Rust and its Apple targets
-scripts/build-rust-core.sh           # after a clone or a change to rust/
+scripts/build-rust-core.sh           # after a clone or a change to the Rust core
 ```
 
 Never commit the built library, and never add it to a release by hand.
@@ -36,22 +48,31 @@ swift test --jobs 2
 swift test --jobs 2 -c release -Xswiftc -enable-testing
 ```
 
+To verify the all-Rust configuration through the Swift package, run the separate Queuekeeper lane
+after the default gate. The lane rebuilds the linked core with every Rust backend override and
+runs the macOS debug, macOS optimized, and iOS simulator suites. The Android and Windows hosted
+test workflows also exercise both the default and all-Rust application builds.
+
+```sh
+qk run gate-apple-rust
+```
+
 Run the Rust tests:
 
 ```sh
-cargo test --manifest-path rust/Cargo.toml --locked
+cargo test --manifest-path src/Cargo.toml --locked
 ```
 
 Many of them use fonts and return early without them: STIX Two Math and STIX Two Text from macOS's
 font folder, and Noto Sans Arabic, Noto Sans Hebrew and Liberation Sans, which no system has by
 default. Fetch them, pinned and checked by hash, and name their folder (macOS has the STIX Two
-fonts itself, and finds the others in `rust/target/test-fonts`):
+fonts itself, and finds the others in `src/target/test-fonts`):
 
 ```sh
 scripts/fetch-test-fonts.sh /tmp/fonts
 MATHML_FONT_DIRECTORY=/tmp/fonts \
 MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf" \
-    cargo test --manifest-path rust/Cargo.toml --locked
+    cargo test --manifest-path src/Cargo.toml --locked
 ```
 
 `MATHML_REQUIRE_FONTS` makes a test that is missing one of those fonts fail instead. The shaping
@@ -66,11 +87,11 @@ To run them on an Android device or emulator that `adb` reaches, name the NDK an
 
 ```sh
 ANDROID_NDK_HOME=/path/to/ndk MATHML_FONT_DIRECTORY=/tmp/fonts \
-    scripts/android-cargo.sh test --manifest-path rust/Cargo.toml --locked --target aarch64-linux-android
+    scripts/android-cargo.sh test --manifest-path src/Cargo.toml --locked --target aarch64-linux-android
 ```
 
-The Android package (`android/`) has tests of its own, which run on a device or emulator too, and the
-Windows packages (`windows/`) have tests that run on any system for what needs no Windows:
+The Android package (`src/bindings/android/`) has tests of its own, which run on a device or emulator too, and the
+Windows packages (`src/bindings/windows/`) have tests that run on any system for what needs no Windows:
 [Android](doc/android.md#building) and [Windows](doc/windows.md#building-and-testing) say how.
 
 That is all a contributor needs. Maintainers also run the full release gate, `python3 scripts/gate.py`,
@@ -110,7 +131,7 @@ packages as workflow artifacts before publishing a release.
 
 - Use American spelling, except in localized user-facing text.
 - Change behavior and its tests together. Do not edit the pinned fixtures under
-  `Tests/MathMLMotifTests/ExternalFixtures/` to make a test pass; the manifests record where they
+  `tests/fixtures/ExternalFixtures/` to make a test pass; the manifests record where they
   came from.
 - Keep the documentation in `doc/` and the code comments true to the code, and add attribution
   under `doc/licenses/` for any third-party material you adapt.

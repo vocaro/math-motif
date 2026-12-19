@@ -67,8 +67,8 @@ def build(args):
     name = args.name or command("git", "rev-parse", "--short", "HEAD", cwd=checkout)
     # Without the checkout's own core, its manifest would take a release's.
     subprocess.run([checkout / "scripts/build-rust-core.sh", args.platform], check=True)
-    record = (checkout / "rust/apple/built-from").read_text().splitlines()
-    if args.platform not in record[1].split() or not (checkout / "rust/apple/CMathMLMotif.xcframework").is_dir():
+    record = (checkout / "src/bindings/apple/generated/built-from").read_text().splitlines()
+    if args.platform not in record[1].split() or not (checkout / "src/bindings/apple/generated/CMathMLMotif.xcframework").is_dir():
         raise RuntimeError(f"{checkout} has no core built for {args.platform}")
     work = BUILD / name / args.platform
     shutil.rmtree(work, ignore_errors=True)
@@ -91,7 +91,7 @@ def build(args):
         subprocess.run(swift, check=True)
         binary = Path(command(*swift, "--show-bin-path")) / "PackageProbe"
     slice_name = {"macos": "macos-arm64", "ios-simulator": "ios-arm64-simulator"}[args.platform]
-    archive = checkout / "rust/apple/CMathMLMotif.xcframework" / slice_name / "libmathml_motif.a"
+    archive = checkout / "src/bindings/apple/generated/CMathMLMotif.xcframework" / slice_name / "libmathml_motif.a"
     metadata = host() | {
         "name": name, "platform": args.platform, "checkout": str(checkout),
         "revision": command("git", "rev-parse", "HEAD", cwd=checkout),

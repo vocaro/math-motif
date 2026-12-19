@@ -6,10 +6,11 @@ on:
     paths:
       - '.github/workflows/ink-backends.yml'
       - '.github/workflows/grapheme-backends.yml'
-      - 'rust/src/font/face.rs'
-      - 'rust/capi/src/font.rs'
-      - 'rust/windows/src/fonts.rs'
-      - 'rust/Cargo.toml'
+      - 'src/core/src/font/face.rs'
+      - 'src/capi/src/font.rs'
+      - 'src/bindings/windows/native/src/fonts.rs'
+      - 'src/Cargo.toml'
+      - 'src/core/Cargo.toml'
       - 'scripts/backend-options.sh'
       - 'tools/layoutperformance/data/ink.tsv'
 

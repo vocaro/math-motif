@@ -25,9 +25,8 @@ quote() {
     echo "${quoted[*]}"
 }
 
-quiet shell mkdir -p "$device/bin" "$device/repository/rust/tests" "$device/repository/Tests/MathMLMotifTests"
-quiet push --sync "$root/rust/tests/fixtures" "$device/repository/rust/tests/"
-quiet push --sync "$root/Tests/MathMLMotifTests/ExternalFixtures" "$device/repository/Tests/MathMLMotifTests/"
+quiet shell mkdir -p "$device/bin" "$device/repository/tests"
+quiet push --sync "$root/tests/fixtures" "$device/repository/tests/"
 quiet push --sync "$program" "$device/bin/"
 
 settings=("MATHML_REPOSITORY=$device/repository")

@@ -91,7 +91,7 @@ class PathCaseTests(unittest.TestCase):
         self.assertEqual(gate.case_clashes(["doc/README.md", "doc/Readme.md", "doc/usage.md"]),
                          [["doc/README.md", "doc/Readme.md"]])
         self.assertEqual(gate.case_clashes(["tools/biditext/generate_font.py", "tools/speechreview/generate.py",
-                                            "Tests/MathMLMotifTests/BidiTextTests.swift"]), [])
+                                            "tests/apple/BidiTextTests.swift"]), [])
 
     def test_a_clash_in_the_index_fails_the_check(self):
         listing = subprocess.CompletedProcess([], 0, stdout=b"Tools/BidiText/generate_font.py\0tools/speechreview/generate.py\0")
@@ -116,7 +116,7 @@ class SetupTests(unittest.TestCase):
     """Setup is the provision lane that runs before every other lane: it fills gaps only."""
 
     # Setup's last step: the fonts that the Rust tests read and macOS lacks.
-    TEST_FONTS = [str(gate.ROOT / "scripts/fetch-test-fonts.sh"), str(gate.ROOT / "rust/target/test-fonts")]
+    TEST_FONTS = [str(gate.ROOT / "scripts/fetch-test-fonts.sh"), str(gate.ROOT / "src/target/test-fonts")]
 
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
@@ -703,7 +703,7 @@ class OutcomeTests(unittest.TestCase):
                                                         ("iOS simulator", "unmeasured", "no runtime")]), 1)
 
     def test_a_step_that_changes_the_checkout_fails_the_gate(self):
-        states = iter([b"", b" M Sources/MathMLMotif/Glyph.swift\0"])
+        states = iter([b"", b" M src/bindings/apple/Sources/MathMLMotif/Glyph.swift\0"])
         with mock.patch.object(gate, "tree", side_effect=lambda: next(states)), \
                 mock.patch.object(gate, "suites", return_value=[]), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(gate.gate(checks=[("step", lambda: "passed")]), 1)

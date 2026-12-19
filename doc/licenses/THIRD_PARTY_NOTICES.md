@@ -70,11 +70,11 @@ the revision used and the changes are in [W3C-LICENSE.txt](W3C-LICENSE.txt).
 
 The compiled Rust core contains the open-source crates listed with their license texts in
 [doc/licenses/RUST-CRATES.txt](RUST-CRATES.txt): read-fonts, skrifa, harfrust, roxmltree, unicode-bidi and
-those they use. `rust/tools/crate_licenses.py` writes that file.
+those they use. `tools/rust/crate_licenses.py` writes that file.
 
 ## Bundled test corpora
 
-Test resources under `Tests/MathMLMotifTests/ExternalFixtures/Corpus` contain:
+Test resources under `tests/fixtures/ExternalFixtures/Corpus` contain:
 
 - MathML excerpts from OpenStax *Precalculus 2e*, Jay Abramson and contributing authors,
   Rice University, pinned to `openstax/osbooks-college-algebra-bundle` revision
@@ -91,7 +91,7 @@ Test resources under `Tests/MathMLMotifTests/ExternalFixtures/Corpus` contain:
   rejection metadata for three incomplete script pairs.
 
 Each manifest records source URLs and hashes. The
-[corpus README](../../Tests/MathMLMotifTests/ExternalFixtures/Corpus/README.md) describes
+[corpus README](../../tests/fixtures/ExternalFixtures/Corpus/README.md) describes
 reproduction. Retain these resource licenses and attribution when redistributing the test
 corpora. They are included only in the test target; compiled libraries and apps do not
 bundle them by default, so the textbook license adds no acknowledgment requirement to
