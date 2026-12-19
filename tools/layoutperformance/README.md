@@ -7,6 +7,8 @@ all 120 serially, outside timing, then its workers attempt **480 cases total**, 
 the cases four times. It does not attempt each of the 120 cases 480 times. Invalid random
 formulas can be rejected: output distinguishes attempts, successful layouts, and rejections.
 Generating the 40 formulas also performs 40 natural-width layout attempts outside timing.
+This probe runs on the Mac alone. What an app pays for one layout, on the Mac or in the iOS simulator,
+is a second probe's to time: see [Layouts through the package](#layouts-through-the-package) below.
 
 The reference digest and counts are the Rust core's. Of the 120 cases it refuses 11, and the Swift engine
 that it replaced refused 10: one long text is close to the work limit at every width, and passes it at
@@ -115,3 +117,58 @@ matrix runs, and repeat it when such load was heavy.
 
 Record results with their limits and the exact compiler, runtime and machine; do not compare
 measurements from a different Xcode or macOS as though they were reruns.
+
+## Layouts through the package
+
+`package_probe.py` times single layouts as an app pays for them, in the iOS simulator or on the Mac.
+`PackageProbe.swift` is a program of its own that calls only the package's public interface:
+`MathLayout` and `accessibilityDescription`, with nothing `@testable`. The builder writes a package
+around it under `.build/layoutperformance/package-probe`, which depends on a checkout of MathML Motif
+by path, as an app does, and builds it in release: with `xcodebuild` for the simulator, with
+`swift build` for the Mac. The probe is in no test target, so neither the default suite nor the
+gate's simulator run ever builds it.
+
+Build it under ordinary admission, once for each checkout to compare. `--checkout` names another
+checkout, such as a worktree at the baseline's commit, and `--name` what to call the build (the
+checkout's short revision otherwise). The builder first builds that checkout's Rust core for the
+platform, since a checkout without one links a release's:
+
+```sh
+qk admit --here -- python3 tools/layoutperformance/package_probe.py build --name after
+qk admit --here -- python3 tools/layoutperformance/package_probe.py build \
+  --checkout ../baseline --name before
+```
+
+Take a simulator from the project's pool, run the builds under exclusive admission, and give the
+simulator back:
+
+```sh
+device=$(qk simulator-pool take --device iPhone-17-Pro --runtime iOS-27-2 --purpose "layout timing")
+qk admit --exclusive --here -- python3 tools/layoutperformance/package_probe.py run \
+  --device "$device" --probe before --probe after \
+  --output .build/layoutperformance/measurements/package
+qk simulator-pool release --mine
+```
+
+Each run is a fresh process that `xcrun simctl spawn` starts in the simulator: three of each build
+by default, every second pass in reverse (before, after, after, before, before, after). A process
+parses `x+1` and the quadratic formula once. Then, on a thread with a 512 KB stack, which is what an
+app's secondary thread has, and again on its main thread, it lays each formula out at 20 points and
+reads it aloud: 200 calls that are not timed, then 15 rounds of 1,000 calls. A round's time is its
+thread's CPU time, from `CLOCK_THREAD_CPUTIME_ID`, and the wall time is kept beside it. `--runs`,
+`--rounds` and `--count` change the three numbers.
+
+The run prints the least and the median of all of a build's rounds, 45 by default, for each thread,
+formula and kind of work. It fails unless every process reports the same system, stack sizes, layout
+sizes and readings. The new output folder keeps each process's log and rounds with the load average
+around it, each build's identity (checkout, revision, tracked diff hash, the core's source hash,
+probe and program hashes), the host's, and `summary.json`, which adds each run's own median. Its
+`simulator` entry names the device and the runtime's exact build.
+
+`--platform macos` builds and runs the same probe on the Mac, with no `--device`.
+
+It does not time a device: a bare program cannot be started on one, where it would need an app
+around it, signed and installed. Nor does it time drawing. The process is not an app either: it has
+no run loop and no bundle. For iOS its main thread is linked with the 1 MB that an app's has, where
+a command-line program's would have 8 MB, as the Mac build's does; each row records what its thread
+had as `stackBytes`.

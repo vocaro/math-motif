@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""Time layouts through the Swift package, in the iOS simulator or on the Mac. See README.md."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import statistics
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = Path(__file__).with_name("PackageProbe.swift")
+BUILD = ROOT / ".build/layoutperformance/package-probe"
+PLATFORMS = ("ios-simulator", "macos")
+# The probe is the one program of a package of its own, which depends on the checkout as an app would.
+MANIFEST = """// swift-tools-version: 6.2
+// Written by tools/layoutperformance/package_probe.py.
+import PackageDescription
+
+let package = Package(
+    name: "PackageProbe",
+    platforms: [.iOS("27.0"), .macOS("27.0")],
+    dependencies: [.package(name: "MathMLMotif", path: CHECKOUT)],
+    targets: [
+        .executableTarget(
+            name: "PackageProbe", dependencies: [.product(name: "MathMLMotif", package: "MathMLMotif")],
+            // An iOS app's main thread has 1 MB, where a command-line program's would have 8 MB.
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-stack_size", "-Xlinker", "0x100000"], .when(platforms: [.iOS]))]),
+    ]
+)
+"""
+
+
+def command(*args, cwd=ROOT):
+    return subprocess.check_output(args, cwd=cwd, text=True, stderr=subprocess.DEVNULL).strip()
+
+
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def host():
+    return {"machine": command("sysctl", "-n", "hw.model"), "chip": command("sysctl", "-n", "machdep.cpu.brand_string"),
+            "macOS": command("sw_vers", "-productVersion") + " (" + command("sw_vers", "-buildVersion") + ")",
+            "xcode": command("xcodebuild", "-version"), "swift": command("swift", "--version")}
+
+
+def build(args):
+    checkout = args.checkout.resolve()
+    name = args.name or command("git", "rev-parse", "--short", "HEAD", cwd=checkout)
+    # Without the checkout's own core, its manifest would take a release's.
+    subprocess.run([checkout / "scripts/build-rust-core.sh", args.platform], check=True)
+    record = (checkout / "rust/apple/built-from").read_text().splitlines()
+    if args.platform not in record[1].split() or not (checkout / "rust/apple/CMathMLMotif.xcframework").is_dir():
+        raise RuntimeError(f"{checkout} has no core built for {args.platform}")
+    work = BUILD / name / args.platform
+    shutil.rmtree(work, ignore_errors=True)
+    package = work / "package"
+    (package / "Sources/PackageProbe").mkdir(parents=True)
+    shutil.copyfile(SOURCE, package / "Sources/PackageProbe" / SOURCE.name)
+    (package / "Package.swift").write_text(MANIFEST.replace("CHECKOUT", json.dumps(str(checkout))))
+    if args.platform == "ios-simulator":
+        # The core has no slice for an Intel Mac's simulator.
+        subprocess.run(["xcodebuild", "build", "-scheme", "PackageProbe", "-configuration", "Release",
+                        "-destination", "generic/platform=iOS Simulator", "-derivedDataPath", work / "derived-data",
+                        "-jobs", "2", "-quiet", "ARCHS=arm64", "ONLY_ACTIVE_ARCH=NO"], cwd=package, check=True)
+        binary = work / "derived-data/Build/Products/Release-iphonesimulator/PackageProbe"
+    else:
+        swift = ["swift", "build", "--jobs", "2", "-c", "release", "--package-path", package, "--scratch-path", work / "scratch"]
+        subprocess.run(swift, check=True)
+        binary = Path(command(*swift, "--show-bin-path")) / "PackageProbe"
+    metadata = host() | {
+        "name": name, "platform": args.platform, "checkout": str(checkout),
+        "revision": command("git", "rev-parse", "HEAD", cwd=checkout),
+        "diffSHA256": sha256(command("git", "diff", "HEAD", "--", cwd=checkout).encode()),
+        "coreBuiltFrom": record[0], "probeSHA256": sha256(SOURCE.read_bytes()),
+        "runnerSHA256": sha256(Path(__file__).read_bytes()),
+        "binary": str(binary), "binarySHA256": sha256(binary.read_bytes()), "built": time.time(),
+    }
+    (work / "identity.json").write_text(json.dumps(metadata, indent=2) + "\n")
+    print(json.dumps(metadata), flush=True)
+
+
+def order(names, runs):
+    """Every second run reversed, so that no build always follows another: a, b, b, a, a, b."""
+    return [name for run in range(runs) for name in (names if run % 2 == 0 else names[::-1])]
+
+
+def key(row):
+    return row["thread"], row["formula"], row["work"]
+
+
+def validate(reports, count, rounds):
+    """Every run of every build must have timed the same work, with the same results."""
+    first = next(iter(reports.values()))[0]
+    for name, runs in reports.items():
+        for report in runs:
+            if (report["count"], report["rounds"]) != (count, rounds):
+                raise RuntimeError(f"{name}: ran {report['count']} calls and {report['rounds']} rounds")
+            if any(report[field] != first[field] for field in ("platform", "system", "simulator", "fontSize")):
+                raise RuntimeError(f"{name}: ran on another system")
+            if [key(row) for row in report["rows"]] != [key(row) for row in first["rows"]]:
+                raise RuntimeError(f"{name}: timed other work")
+            for row, expected in zip(report["rows"], first["rows"]):
+                if (row["result"], row["stackBytes"]) != (expected["result"], expected["stackBytes"]):
+                    raise RuntimeError(f"{name}: {' '.join(key(row))} gave {row['result']!r} on {row['stackBytes']} bytes, "
+                                       f"not {expected['result']!r} on {expected['stackBytes']}")
+                if len(row["cpuMilliseconds"]) != rounds or len(row["wallMilliseconds"]) != rounds:
+                    raise RuntimeError(f"{name}: {' '.join(key(row))} has not {rounds} rounds")
+
+
+def summarize(reports):
+    """For each piece of work and build: the least and the median of all its rounds' thread CPU time, and
+    each run's own median, in milliseconds for one round."""
+    rows = []
+    for index, row in enumerate(next(iter(reports.values()))[0]["rows"]):
+        builds = {}
+        for name, runs in reports.items():
+            rounds = [report["rows"][index]["cpuMilliseconds"] for report in runs]
+            everything = [value for process in rounds for value in process]
+            builds[name] = {"least": min(everything), "median": statistics.median(everything),
+                            "runMedians": [statistics.median(process) for process in rounds]}
+        rows.append({"thread": row["thread"], "stackBytes": row["stackBytes"], "formula": row["formula"],
+                     "work": row["work"], "result": row["result"], "builds": builds})
+    return rows
+
+
+def table(summary, names, count):
+    lines = ["| Thread | Formula | Work | " + " | ".join(f"{name}: least | {name}: median" for name in names) + " |",
+             "| --- | --- | --- | " + " | ".join("--- | ---" for _ in names) + " |"]
+    for row in summary:
+        times = " | ".join(f"{row['builds'][name]['least']:.2f} | {row['builds'][name]['median']:.2f}" for name in names)
+        lines.append(f"| {row['thread']} | {row['formula']} | {row['work']} | {times} |")
+    return f"Thread CPU time in milliseconds for {count:,} calls:\n\n" + "\n".join(lines)
+
+
+def run(args):
+    if len(set(args.probe)) != len(args.probe):
+        raise RuntimeError("name each build once")
+    probes = {}
+    for name in args.probe:
+        probes[name] = json.loads((BUILD / name / args.platform / "identity.json").read_text())
+        if sha256(Path(probes[name]["binary"]).read_bytes()) != probes[name]["binarySHA256"]:
+            raise RuntimeError(f"{name}: the program differs from the one that was built")
+    if args.platform == "ios-simulator" and not args.device:
+        raise RuntimeError("--device names the booted simulator to run in")
+    launcher = ["xcrun", "simctl", "spawn", args.device] if args.platform == "ios-simulator" else []
+    args.output.mkdir(parents=True, exist_ok=False)
+    (args.output / "identity.json").write_text(json.dumps({
+        "builds": probes, "host": host(), "started": time.time(), "argv": sys.argv,
+        "admission": {k: os.environ[k] for k in ("QUEUEKEEPER_ROOT",) if k in os.environ}}, indent=2) + "\n")
+    reports = {name: [] for name in args.probe}
+    for name in order(args.probe, args.runs):
+        stem = f"{name}-{len(reports[name])}"
+        before = os.getloadavg()
+        child = subprocess.run([*launcher, probes[name]["binary"], str(args.count), str(args.rounds)],
+                               capture_output=True, text=True, timeout=1800)
+        (args.output / f"{stem}.log").write_text(child.stdout + child.stderr)
+        matches = re.findall(r"^PROBE_JSON (.+)$", child.stdout, re.M)
+        if child.returncode or len(matches) != 1:
+            raise RuntimeError(f"{stem}: exited {child.returncode} with {len(matches)} results; inspect its log")
+        report = json.loads(matches[0])
+        (args.output / f"{stem}.json").write_text(json.dumps(
+            {"build": name, "report": report, "load": {"before": before, "after": os.getloadavg()}}, indent=2) + "\n")
+        reports[name].append(report)
+        print(json.dumps({"run": stem, "load": before[0], "leastCPU": {
+            " ".join(key(row)): min(row["cpuMilliseconds"]) for row in report["rows"]}}), flush=True)
+    validate(reports, args.count, args.rounds)
+    summary = summarize(reports)
+    first = reports[args.probe[0]][0]
+    (args.output / "summary.json").write_text(json.dumps({
+        "platform": first["platform"], "system": first["system"], "simulator": first["simulator"],
+        "count": args.count, "rounds": args.rounds, "runs": args.runs, "rows": summary}, indent=2) + "\n")
+    print(table(summary, args.probe, args.count), flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=["build", "run"])
+    parser.add_argument("--platform", choices=PLATFORMS, default="ios-simulator")
+    parser.add_argument("--checkout", type=Path, default=ROOT, help="build: the checkout of the package to time (this one)")
+    parser.add_argument("--name", help="build: what to call the build (the checkout's short revision)")
+    parser.add_argument("--probe", action="append", help="run: a build's name; repeat it to compare builds")
+    parser.add_argument("--device", help="run: the booted simulator's UDID")
+    parser.add_argument("--runs", type=int, default=3, help="run: processes of each build")
+    parser.add_argument("--rounds", type=int, default=15, help="run: timed rounds of each piece of work in a process")
+    parser.add_argument("--count", type=int, default=1000, help="run: calls in a round")
+    parser.add_argument("--output", type=Path, help="run: a new folder for the logs and results")
+    parsed = parser.parse_args()
+    if parsed.action == "build":
+        build(parsed)
+    elif not parsed.probe or parsed.output is None:
+        parser.error("run requires --probe and --output")
+    else:
+        run(parsed)
