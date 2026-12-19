@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -10,10 +11,12 @@ import shutil
 import statistics
 import subprocess
 import sys
+import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = Path(__file__).with_name("PackageProbe.swift")
+WORKLOAD = Path(__file__).with_name("data") / "formulas.tsv"
 BUILD = ROOT / ".build/layoutperformance/package-probe"
 PLATFORMS = ("ios-simulator", "macos")
 # The probe is the one program of a package of its own, which depends on the checkout as an app would.
@@ -49,6 +52,16 @@ def host():
             "xcode": command("xcodebuild", "-version"), "swift": command("swift", "--version")}
 
 
+def binary_sizes(binary, core):
+    """Measure the executable and its statically linked core; strip a copy so the probe is untouched."""
+    with tempfile.TemporaryDirectory() as directory:
+        stripped = Path(directory) / binary.name
+        shutil.copyfile(binary, stripped)
+        subprocess.run(["xcrun", "strip", "-S", "-x", stripped], check=True)
+        return {"executableBytes": binary.stat().st_size, "strippedExecutableBytes": stripped.stat().st_size,
+                "coreArchiveBytes": core.stat().st_size, "coreArchiveSHA256": sha256(core.read_bytes())}
+
+
 def build(args):
     checkout = args.checkout.resolve()
     name = args.name or command("git", "rev-parse", "--short", "HEAD", cwd=checkout)
@@ -62,6 +75,10 @@ def build(args):
     package = work / "package"
     (package / "Sources/PackageProbe").mkdir(parents=True)
     shutil.copyfile(SOURCE, package / "Sources/PackageProbe" / SOURCE.name)
+    formulas = [line.split("\t", 1) for line in WORKLOAD.read_text(encoding="utf-8").splitlines()]
+    entries = ",\n".join(f"    (name: {json.dumps(name, ensure_ascii=False)}, markup: {json.dumps(markup, ensure_ascii=False)})"
+                         for name, markup in formulas)
+    (package / "Sources/PackageProbe/Workload.swift").write_text("let formulas = [\n" + entries + "\n]\n", encoding="utf-8")
     (package / "Package.swift").write_text(MANIFEST.replace("CHECKOUT", json.dumps(str(checkout))))
     if args.platform == "ios-simulator":
         # The core has no slice for an Intel Mac's simulator.
@@ -73,13 +90,17 @@ def build(args):
         swift = ["swift", "build", "--jobs", "2", "-c", "release", "--package-path", package, "--scratch-path", work / "scratch"]
         subprocess.run(swift, check=True)
         binary = Path(command(*swift, "--show-bin-path")) / "PackageProbe"
+    slice_name = {"macos": "macos-arm64", "ios-simulator": "ios-arm64-simulator"}[args.platform]
+    archive = checkout / "rust/apple/CMathMLMotif.xcframework" / slice_name / "libmathml_motif.a"
     metadata = host() | {
         "name": name, "platform": args.platform, "checkout": str(checkout),
         "revision": command("git", "rev-parse", "HEAD", cwd=checkout),
         "diffSHA256": sha256(command("git", "diff", "HEAD", "--", cwd=checkout).encode()),
         "coreBuiltFrom": record[0], "probeSHA256": sha256(SOURCE.read_bytes()),
+        "workloadSHA256": sha256(WORKLOAD.read_bytes()),
         "runnerSHA256": sha256(Path(__file__).read_bytes()),
         "binary": str(binary), "binarySHA256": sha256(binary.read_bytes()), "built": time.time(),
+        "sizes": binary_sizes(binary, archive),
     }
     (work / "identity.json").write_text(json.dumps(metadata, indent=2) + "\n")
     print(json.dumps(metadata), flush=True)
@@ -111,19 +132,25 @@ def validate(reports, count, rounds):
                                        f"not {expected['result']!r} on {expected['stackBytes']}")
                 if len(row["cpuMilliseconds"]) != rounds or len(row["wallMilliseconds"]) != rounds:
                     raise RuntimeError(f"{name}: {' '.join(key(row))} has not {rounds} rounds")
+                if len(row.get("callNanoseconds", [])) != min(count, 1_000):
+                    raise RuntimeError(f"{name}: {' '.join(key(row))} has not {min(count, 1_000)} individual call samples")
 
 
 def summarize(reports):
-    """For each piece of work and build: the least and the median of all its rounds' thread CPU time, and
-    each run's own median, in milliseconds for one round."""
+    """Summarize batch CPU and wall times in milliseconds, and individual wall latency in microseconds."""
     rows = []
     for index, row in enumerate(next(iter(reports.values()))[0]["rows"]):
         builds = {}
         for name, runs in reports.items():
             rounds = [report["rows"][index]["cpuMilliseconds"] for report in runs]
             everything = [value for process in rounds for value in process]
+            wall = [value for report in runs for value in report["rows"][index]["wallMilliseconds"]]
+            calls = sorted(value / 1_000 for report in runs for value in report["rows"][index]["callNanoseconds"])
             builds[name] = {"least": min(everything), "median": statistics.median(everything),
-                            "runMedians": [statistics.median(process) for process in rounds]}
+                            "runMedians": [statistics.median(process) for process in rounds],
+                            "wallMedianMilliseconds": statistics.median(wall),
+                            "callMedianMicroseconds": statistics.median(calls),
+                            "callP95Microseconds": calls[math.ceil(0.95 * len(calls)) - 1]}
         rows.append({"thread": row["thread"], "stackBytes": row["stackBytes"], "formula": row["formula"],
                      "work": row["work"], "result": row["result"], "builds": builds})
     return rows
@@ -135,7 +162,13 @@ def table(summary, names, count):
     for row in summary:
         times = " | ".join(f"{row['builds'][name]['least']:.2f} | {row['builds'][name]['median']:.2f}" for name in names)
         lines.append(f"| {row['thread']} | {row['formula']} | {row['work']} | {times} |")
-    return f"Thread CPU time in milliseconds for {count:,} calls:\n\n" + "\n".join(lines)
+    latency = ["| Thread | Formula | Work | " + " | ".join(f"{name}: median | {name}: p95" for name in names) + " |",
+               "| --- | --- | --- | " + " | ".join("--- | ---" for _ in names) + " |"]
+    for row in summary:
+        times = " | ".join(f"{row['builds'][name]['callMedianMicroseconds']:.2f} | {row['builds'][name]['callP95Microseconds']:.2f}" for name in names)
+        latency.append(f"| {row['thread']} | {row['formula']} | {row['work']} | {times} |")
+    return (f"Thread CPU time in milliseconds for {count:,} calls:\n\n" + "\n".join(lines)
+            + "\n\nIndividual warmed call wall time in microseconds:\n\n" + "\n".join(latency))
 
 
 def run(args):
@@ -144,6 +177,8 @@ def run(args):
     probes = {}
     for name in args.probe:
         probes[name] = json.loads((BUILD / name / args.platform / "identity.json").read_text())
+        if "sizes" not in probes[name]:
+            raise RuntimeError(f"{name}: rebuild the probe to capture sizes and individual call timings")
         if sha256(Path(probes[name]["binary"]).read_bytes()) != probes[name]["binarySHA256"]:
             raise RuntimeError(f"{name}: the program differs from the one that was built")
     if args.platform == "ios-simulator" and not args.device:
@@ -174,7 +209,8 @@ def run(args):
     first = reports[args.probe[0]][0]
     (args.output / "summary.json").write_text(json.dumps({
         "platform": first["platform"], "system": first["system"], "simulator": first["simulator"],
-        "count": args.count, "rounds": args.rounds, "runs": args.runs, "rows": summary}, indent=2) + "\n")
+        "count": args.count, "rounds": args.rounds, "runs": args.runs,
+        "sizes": {name: info["sizes"] for name, info in probes.items()}, "rows": summary}, indent=2) + "\n")
     print(table(summary, args.probe, args.count), flush=True)
 
 

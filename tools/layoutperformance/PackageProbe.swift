@@ -7,13 +7,6 @@ import Foundation
 import MathMLMotif
 
 private let fontSize = 20.0
-private let formulas = [
-    (name: "x+1", markup: "<math><mi>x</mi><mo>+</mo><mn>1</mn></math>"),
-    (name: "quadratic formula", markup: """
-        <math><mi>x</mi><mo>=</mo><mfrac><mrow><mo>-</mo><mi>b</mi><mo>±</mo><msqrt><mrow><msup><mi>b</mi><mn>2</mn></msup>\
-        <mo>-</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow><mrow><mn>2</mn><mi>a</mi></mrow></mfrac></math>
-        """),
-]
 
 #if targetEnvironment(simulator)
 private let platform = "iOS simulator"
@@ -29,6 +22,7 @@ private struct Row: Codable, Sendable {
     /// What the work gives, which every build of the same formula must give too.
     var result: String
     var cpuMilliseconds: [Double] = [], wallMilliseconds: [Double] = []
+    var callNanoseconds: [UInt64] = []
 }
 
 private struct Report: Codable {
@@ -47,22 +41,47 @@ private func measure(_ row: inout Row, count: Int, rounds: Int, _ work: () -> Vo
         row.cpuMilliseconds.append(Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - cpu) / 1e6)
         row.wallMilliseconds.append(Double(clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - wall) / 1e6)
     }
+    // Keep the clock calls out of the batch measurements. Sample individual, warmed calls
+    // separately to measure the latency distribution without timing every call in every round.
+    autoreleasepool {
+        for _ in 0..<min(count, 1_000) {
+            let start = clock_gettime_nsec_np(CLOCK_UPTIME_RAW)
+            work()
+            row.callNanoseconds.append(clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - start)
+        }
+    }
 }
 
 /// Every formula's rows, measured on the calling thread. Each formula is parsed once, outside the timing.
 private func rows(thread: String, count: Int, rounds: Int) -> [Row] {
     let stack = pthread_get_stacksize_np(pthread_self())
-    let style = MathStyle(fontSize: fontSize, color: CGColor(gray: 0, alpha: 1))
+    let style = MathStyle(fontSize: fontSize, color: CGColor(gray: 0, alpha: 1), fontName: "STIXTwoMath-Regular")
     var rows: [Row] = []
     for formula in formulas {
-        let node = try! MathMLNode.parse(xml: Data(formula.markup.utf8))
+        let markup = Data(formula.markup.utf8)
+        let node = try! MathMLNode.parse(xml: markup)
         let layout = try! MathLayout(node, style: style)
-        var row = Row(thread: thread, stackBytes: stack, formula: formula.name, work: "layout",
+        var row = Row(thread: thread, stackBytes: stack, formula: formula.name, work: "parse", result: node.name)
+        measure(&row, count: count, rounds: rounds) { _ = try! MathMLNode.parse(xml: markup) }
+        rows.append(row)
+        row = Row(thread: thread, stackBytes: stack, formula: formula.name, work: "layout",
                       result: String(format: "%.3f wide, %.3f above, %.3f below", layout.width, layout.ascent, layout.descent))
         measure(&row, count: count, rounds: rounds) { _ = try! MathLayout(node, style: style) }
         rows.append(row)
         row = Row(thread: thread, stackBytes: stack, formula: formula.name, work: "reading", result: node.accessibilityDescription)
         measure(&row, count: count, rounds: rounds) { _ = node.accessibilityDescription }
+        rows.append(row)
+        let width = Int(ceil(layout.width)) + 8, height = Int(ceil(layout.ascent + layout.descent)) + 8
+        row = Row(thread: thread, stackBytes: stack, formula: formula.name, work: "render", result: "\(width)x\(height)")
+        measure(&row, count: count, rounds: rounds) {
+            let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                    bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            context.setFillColor(CGColor(gray: 1, alpha: 1))
+            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+            layout.draw(in: context, baselineOrigin: CGPoint(x: 4, y: 4 + layout.descent))
+            _ = context.data
+        }
         rows.append(row)
     }
     return rows

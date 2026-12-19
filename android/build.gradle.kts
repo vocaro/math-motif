@@ -13,6 +13,9 @@ android {
     namespace = "com.vocaro.mathmlmotif"
     compileSdk = 36
     buildToolsVersion = "36.0.0"
+    if (providers.gradleProperty("performanceProbe").isPresent) {
+        testBuildType = "release"
+    }
 
     defaultConfig {
         // Android 12, the first that draws glyphs by their numbers (Canvas.drawGlyphs) and says which
@@ -34,7 +37,7 @@ android {
         getByName("androidTest") {
             // The fonts of the Swift package's tests, which these lay out with too, the core's fixtures, and
             // the fonts that scripts/fetch-test-fonts.sh fetches there, if it has.
-            assets.srcDirs("../Tests/MathMLMotifTests/ExternalFixtures/fonts", "../rust/tests/fixtures", "../rust/target/test-fonts")
+            assets.srcDirs("../Tests/MathMLMotifTests/ExternalFixtures/fonts", "../rust/tests/fixtures", "../rust/target/test-fonts", "../tools/layoutperformance/data")
         }
     }
 }

@@ -1,0 +1,6 @@
+x+1	<math><mi>x</mi><mo>+</mo><mn>1</mn></math>
+quadratic formula	<math><mi>x</mi><mo>=</mo><mfrac><mrow><mo>-</mo><mi>b</mi><mo>±</mo><msqrt><mrow><msup><mi>b</mi><mn>2</mn></msup><mo>-</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow><mrow><mn>2</mn><mi>a</mi></mrow></mfrac></math>
+matrix	<math display="block"><mi>A</mi><mo>=</mo><mfenced open="[" close="]"><mtable><mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd><mtd><mi>c</mi></mtd></mtr><mtr><mtd><mi>d</mi></mtd><mtd><mi>e</mi></mtd><mtd><mi>f</mi></mtd></mtr><mtr><mtd><mi>g</mi></mtd><mtd><mi>h</mi></mtd><mtd><mi>i</mi></mtd></mtr></mtable></mfenced></math>
+wrapped sum	<math maxwidth="5em"><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo>=</mo><mi>d</mi><mo>+</mo><mi>e</mi><mo>+</mo><mi>f</mi><mo>+</mo><mi>g</mi><mo>+</mo><mi>h</mi><mo>+</mo><mi>i</mi><mo>+</mo><mi>j</mi><mo>+</mo><mi>k</mi></math>
+mixed direction	<math dir="rtl"><mtext>שלום 123 world مرحبا</mtext><mo>+</mo><mfrac><mi>x</mi><mn>2</mn></mfrac></math>
+unicode text	<math maxwidth="8em"><mtext>Math café é and αβγ 𝑥𝑦𝑧 with combining marks</mtext><mo>=</mo><msub><mi>𝒙</mi><mn>1</mn></msub></math>

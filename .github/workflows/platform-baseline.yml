@@ -1,0 +1,110 @@
+name: Platform performance baseline
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/platform-baseline.yml'
+      - 'tools/layoutperformance/**'
+      - 'android/src/androidTest/kotlin/com/vocaro/mathmlmotif/PackageProbe.kt'
+      - 'windows/dotnet/MathMLMotif.Tests/PackageProbe.cs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TOOLCHAIN: 1.95.0
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+          - runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build the production Windows library and probes
+        run: |
+          rustup toolchain install "$TOOLCHAIN" --profile minimal --target "${{ matrix.target }}"
+          rustup default "$TOOLCHAIN"
+          cargo build --manifest-path rust/Cargo.toml --locked --release -p mathml-motif-windows --target "${{ matrix.target }}"
+          cmake -S windows/cpp -B rust/target/windows-cpp -DMATHML_MOTIF_LIBRARY_DIR="${{ github.workspace }}/rust/target/${{ matrix.target }}/release" -DMATHML_MOTIF_BUILD_PROBE=ON
+          cmake --build rust/target/windows-cpp --config Release
+          dotnet build windows/dotnet/MathMLMotif.Tests -c Release
+          scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
+      - name: Capture C++ and C# baselines
+        env:
+          MATHML_NATIVE_LIBRARY: ${{ github.workspace }}/rust/target/${{ matrix.target }}/release/mathml_motif_windows.dll
+        run: |
+          font="$RUNNER_TEMP/fonts/STIXTwoMath.otf"
+          workload=tools/layoutperformance/data/formulas.tsv
+          cpp=rust/target/windows-cpp/Release/mathml_motif_probe.exe
+          managed=windows/dotnet/MathMLMotif.Tests/bin/Release/net10.0
+          python tools/layoutperformance/platform_probe.py --name cpp --output .build/baseline/cpp --font "$font" \
+            --artifact "native=$MATHML_NATIVE_LIBRARY" --artifact "probe=$cpp" -- "$cpp" "$workload" "$font" 200 5
+          python tools/layoutperformance/platform_probe.py --name csharp --output .build/baseline/csharp --font "$font" \
+            --artifact "native=$MATHML_NATIVE_LIBRARY" --artifact "managed=$managed/MathMLMotif.dll" \
+            --artifact "probe=$managed/MathMLMotif.Tests.dll" -- dotnet "$managed/MathMLMotif.Tests.dll" --probe "$workload" "$font" 200 5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: baseline-${{ matrix.target }}
+          path: .build/baseline/
+          include-hidden-files: true
+
+  android:
+    runs-on: ubuntu-latest
+    env:
+      NDK_VERSION: 29.0.14206865
+    steps:
+      - uses: actions/checkout@v6
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.9.1
+      - name: Build the production Android library and release probe
+        run: |
+          rustup toolchain install "$TOOLCHAIN" --profile minimal --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
+          rustup default "$TOOLCHAIN"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "platforms;android-36" "build-tools;36.0.0"
+          ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION" scripts/build-android.sh
+          scripts/fetch-test-fonts.sh rust/target/test-fonts
+          gradle -p android -PperformanceProbe assembleRelease assembleReleaseAndroidTest
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Capture Android baseline on an emulator
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect
+          script: |
+            adb install -r $(find android/build/outputs/apk/androidTest/release -name '*.apk' | head -1)
+            python3 tools/layoutperformance/platform_probe.py --name kotlin --output .build/baseline/android --font rust/target/test-fonts/STIXTwoMath.otf --artifact aar=android/build/outputs/aar/mathml-motif-release.aar -- adb shell am instrument -w -r -e performanceProbe true -e requireFonts true -e count 200 -e rounds 5 -e class com.vocaro.mathmlmotif.PackageProbe com.vocaro.mathmlmotif.test/androidx.test.runner.AndroidJUnitRunner
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: baseline-android-x86_64
+          path: .build/baseline/
+          include-hidden-files: true
