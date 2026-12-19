@@ -182,6 +182,8 @@ had as `stackBytes`.
 
 ## Android and Windows package baselines
 
+The first measurements are recorded in [platform baselines](../../doc/platform-baselines.md).
+
 The [platform baseline workflow](../../.github/workflows/platform-baseline.yml) builds the release
 Android AAR with all four ABIs and the x64 and ARM64 Windows DLLs, then runs the Kotlin, C++, and C#
 package probes. The shared workload is read from the same file and uses the pinned STIX Two Math
