@@ -99,10 +99,11 @@ final class RustFace: @unchecked Sendable {
     /// Tables of glyphs that the core cannot measure: PingFang's outlines, and Apple Color Emoji's pictures.
     private static let unread: [CTFontTableTag] = [0x6876676C /* hvgl */, 0x73626978 /* sbix */]
 
+    private static var usesNativeInk: Bool { MML_BUILD_NATIVE_INK != 0 }
+
     private static func face(_ data: NSData, index: UInt32, _ font: CTFont) -> OpaquePointer? {
         let variations = variations(font)
-        let useNativeInk = MML_BUILD_NATIVE_INK != 0
-        let isUnread = useNativeInk || unread.contains { CTFontCopyTable(font, $0, []) != nil }
+        let isUnread = usesNativeInk || unread.contains { CTFontCopyTable(font, $0, []) != nil }
         let bytes = MMLFontData(bytes: data.bytes.assumingMemoryBound(to: UInt8.self), length: data.length,
                                 release: { Unmanaged<Kept>.fromOpaque($0!).release() },
                                 ink: isUnread ? { context, glyph, ink in
@@ -111,7 +112,7 @@ final class RustFace: @unchecked Sendable {
                                                                                .default, &glyph, nil, 1)
                                     guard !rect.isNull else { return false }
                                     if rect.isEmpty {
-                                        guard MML_BUILD_NATIVE_INK != 0 else { return false }
+                                        guard RustFace.usesNativeInk else { return false }
                                         ink!.pointee = MMLRect(x: 0, y: 0, width: 0, height: 0)
                                         return true
                                     }

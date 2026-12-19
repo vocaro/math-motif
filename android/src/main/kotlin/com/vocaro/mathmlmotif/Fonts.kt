@@ -64,6 +64,10 @@ internal class InkMeasurer(private val font: Font, private val unitsPerEm: Float
     /** What `glyph` covers in design units with y up: x, y, width and height. `null` for nothing. */
     fun ink(glyph: Int): FloatArray? {
         val paint = Paint()
+        if (useNativeInk) {
+            paint.isLinearText = true
+            paint.isSubpixelText = true
+        }
         paint.textSize = unitsPerEm
         paint.hinting = Paint.HINTING_OFF
         val box = RectF()
