@@ -8,7 +8,7 @@ rust/Cargo.lock.
 import json, pathlib, subprocess
 
 OUTPUT = pathlib.Path("doc/licenses/RUST-CRATES.txt")
-MANIFEST = ["--manifest-path", "rust/capi/Cargo.toml", "--no-default-features", "--features", "rust-graphemes", "--locked"]
+MANIFEST = ["--manifest-path", "rust/capi/Cargo.toml", "--no-default-features", "--features", "rust-graphemes,rust-bidi", "--locked"]
 TARGET = "aarch64-apple-ios"
 
 def cargo(*arguments):

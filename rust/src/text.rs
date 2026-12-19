@@ -3,7 +3,7 @@
 //! The Swift engine shapes each token as one CoreText line. Here the same steps are done with
 //! established crates:
 //!
-//! 1. unicode-bidi resolves the paragraph's embedding levels and orders its runs visually
+//! 1. The selected bidi implementation resolves the paragraph's embedding levels and orders its runs visually
 //!    (UAX #9), with the base direction given or, when natural, taken from the first strong
 //!    character.
 //! 2. Each run is divided where the face or the script changes. A [`FontStack`] chooses each
@@ -23,7 +23,7 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use harfrust::{Buffer, ClusterLevel, Direction, Feature, Script, ShapeOptions, ShaperFont, Tag};
-use unicode_bidi::{Level, ParagraphBidiInfo};
+use crate::bidi::{self, Level, is_reset_at_line_end};
 
 use crate::font::{Face, FontStack};
 use crate::geometry::{Point, Rect};
@@ -236,8 +236,7 @@ impl Paragraph {
         if text.is_empty() {
             return paragraph;
         }
-        let bidi = ParagraphBidiInfo::new(text, base);
-        let (levels, mut runs) = bidi.visual_runs(0..text.len());
+        let bidi::Analysis { levels, mut runs, base } = bidi::paragraph(text, base);
         runs.sort_by_key(|run| run.start);
         for run in runs {
             for (range, advance) in parts(run, inlines) {
@@ -248,7 +247,7 @@ impl Paragraph {
             }
         }
         paragraph.levels = levels;
-        paragraph.base = bidi.paragraph_level;
+        paragraph.base = base;
         paragraph
     }
 
@@ -275,7 +274,7 @@ impl Paragraph {
         let features: &[Feature] = if self.script_level > 0 { &features } else { &[] };
         let mut pen = 0.0;
         let line_start = range.start;
-        for index in ParagraphBidiInfo::reorder_visual(&runs.iter().map(|(_, level)| *level).collect::<Vec<_>>()) {
+        for index in bidi::reorder_visual(&runs.iter().map(|(_, level)| *level).collect::<Vec<_>>()) {
             let (run, level) = &runs[index];
             let right_to_left = level.is_rtl();
             let first = self.pieces.partition_point(|piece| piece.0.end <= run.start);
@@ -313,13 +312,6 @@ impl Paragraph {
         line.width = pen;
         line
     }
-}
-
-/// Whether a character at the end of a line takes the paragraph's level (UAX #9, rule L1): white
-/// space, separators and directional controls.
-fn is_reset_at_line_end(character: char) -> bool {
-    use unicode_bidi::BidiClass::*;
-    matches!(unicode_bidi::bidi_class(character), B | S | WS | FSI | LRI | RLI | PDI | RLE | LRE | RLO | LRO | PDF | BN)
 }
 
 /// A range of the text with its face and script, and an object's advance.

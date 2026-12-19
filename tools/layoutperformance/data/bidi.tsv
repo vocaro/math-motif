@@ -1,0 +1,4 @@
+ASCII	<math><mtext>one term plus another term equals a result</mtext><mo>=</mo><mn>1234</mn></math>
+Arabic and Latin	<math dir="rtl"><mtext>سعر 123.45 USD (المجموع)</mtext><mo>=</mo><mn>٤٥٦</mn><mi>x</mi></math>
+Hebrew and numbers	<math><mtext>תוצאה (123) = x, ערך 456</mtext><mo>+</mo><mn>789</mn></math>
+Wrapped mixed direction	<math maxwidth="8em"><mtext>القيمة 123 (USD) هي مجموع 45+67 مع x و y ثم 890 (EUR) والنتيجة هي 100</mtext></math>

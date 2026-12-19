@@ -14,6 +14,7 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 source "$root/scripts/backend-options.sh"
+[[ $mathml_bidi_backend == rust ]] || { echo "Apple has no public bidi embedding-level API; select MATHML_MOTIF_BIDI=rust" >&2; exit 2; }
 output="$root/rust/apple/CMathMLMotif.xcframework"
 # What the core was built from, and for which platforms.
 record="$root/rust/apple/built-from"

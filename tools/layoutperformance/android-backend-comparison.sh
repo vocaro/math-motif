@@ -4,11 +4,12 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-output=${1:?usage: android-backend-comparison.sh OUTPUT [encoding|graphemes]}
+output=${1:?usage: android-backend-comparison.sh OUTPUT [encoding|graphemes|bidi]}
 component=${2:-encoding}
 case $component in
     encoding) selection=MATHML_MOTIF_ENCODINGS ;;
     graphemes) selection=MATHML_MOTIF_GRAPHEMES ;;
+    bidi) selection=MATHML_MOTIF_BIDI ;;
     *) echo "unknown component: $component" >&2; exit 2 ;;
 esac
 mkdir -p "$output"
@@ -20,15 +21,19 @@ font=rust/target/test-fonts/STIXTwoMath.otf
 
 for backend in native rust; do
     mkdir -p "$output/$backend"
-    if [[ $component == graphemes ]]; then
+    if [[ $component != encoding ]]; then
         case $("$adb" shell getprop ro.product.cpu.abi | tr -d '\r') in
             arm64-v8a) target=aarch64-linux-android ;;
             x86_64) target=x86_64-linux-android ;;
             *) echo "unsupported audit device ABI" >&2; exit 2 ;;
         esac
-        PATH="$(dirname "$adb"):$PATH" ANDROID_API=31 scripts/android-cargo.sh test --manifest-path rust/Cargo.toml \
-            --locked --target "$target" -p mathml-motif --no-default-features --features "$backend-graphemes" \
-            --lib grapheme -- --nocapture > "$output/$backend/audit.log" 2>&1
+        audit=bidi
+        features=rust-graphemes,"$backend-bidi"
+        if [[ $component == graphemes ]]; then features="$backend-graphemes,rust-bidi"; audit=grapheme; fi
+        CARGO=$(rustup which --toolchain 1.95.0 cargo) RUSTC=$(rustup which --toolchain 1.95.0 rustc) \
+            PATH="$(dirname "$adb"):$PATH" ANDROID_API=31 scripts/android-cargo.sh test --manifest-path rust/Cargo.toml \
+            --locked --target "$target" -p mathml-motif --no-default-features --features "$features" \
+            --lib "$audit" -- --nocapture > "$output/$backend/audit.log" 2>&1
         tail -20 "$output/$backend/audit.log"
     fi
     env "$selection=$backend" scripts/build-android.sh

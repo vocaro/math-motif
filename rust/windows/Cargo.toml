@@ -18,10 +18,12 @@ crate-type = ["cdylib", "lib"]
 mathml-motif-c = { path = "../capi", default-features = false }
 
 [features]
-default = ["rust-graphemes"]
+default = ["rust-graphemes", "rust-bidi"]
 rust-encodings = ["mathml-motif-c/encodings"]
 rust-graphemes = ["mathml-motif-c/rust-graphemes"]
 native-graphemes = ["mathml-motif-c/native-graphemes"]
+rust-bidi = ["mathml-motif-c/rust-bidi"]
+native-bidi = ["mathml-motif-c/native-bidi"]
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62.2", features = [

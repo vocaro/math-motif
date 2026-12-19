@@ -1,5 +1,6 @@
 //! MathML Motif core.
 
+mod bidi;
 pub mod display;
 pub mod error;
 pub mod font;
