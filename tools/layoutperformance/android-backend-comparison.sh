@@ -4,13 +4,17 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-output=${1:?usage: android-backend-comparison.sh OUTPUT [encoding|graphemes|bidi|xml]}
+output=${1:?usage: android-backend-comparison.sh OUTPUT [encoding|graphemes|bidi|xml|combined]}
 component=${2:-encoding}
+backends=(native rust)
+workload=$component.tsv
+runs=3
 case $component in
     encoding) selection=MATHML_MOTIF_ENCODINGS ;;
     graphemes) selection=MATHML_MOTIF_GRAPHEMES ;;
     bidi) selection=MATHML_MOTIF_BIDI ;;
     xml) selection=MATHML_MOTIF_XML ;;
+    combined) backends=(auto rust); workload=formulas.tsv; runs=8 ;;
     *) echo "unknown component: $component" >&2; exit 2 ;;
 esac
 mkdir -p "$output"
@@ -20,7 +24,7 @@ adb="${ANDROID_HOME:?name the Android SDK}/platform-tools/adb"
 font=rust/target/test-fonts/STIXTwoMath.otf
 [[ -f $font ]] || scripts/fetch-test-fonts.sh rust/target/test-fonts
 
-for backend in native rust; do
+for backend in "${backends[@]}"; do
     mkdir -p "$output/$backend"
     if [[ $component == bidi || $component == graphemes ]]; then
         case $("$adb" shell getprop ro.product.cpu.abi | tr -d '\r') in
@@ -45,7 +49,12 @@ for backend in native rust; do
             tail -10 "$output/$backend/core-tests.log"
         fi
     fi
-    MATHML_MOTIF_BIDI=rust MATHML_MOTIF_XML=rust MATHML_MOTIF_INK=rust env "$selection=$backend" scripts/build-android.sh
+    if [[ $component == combined ]]; then
+        MATHML_MOTIF_ENCODINGS=$backend MATHML_MOTIF_GRAPHEMES=$backend MATHML_MOTIF_BIDI=$backend \
+            MATHML_MOTIF_XML=$backend MATHML_MOTIF_INK=$backend scripts/build-android.sh
+    else
+        MATHML_MOTIF_BIDI=rust MATHML_MOTIF_XML=rust MATHML_MOTIF_INK=rust env "$selection=$backend" scripts/build-android.sh
+    fi
     gradle --no-daemon -p android -PperformanceProbe -Pkotlin.compiler.execution.strategy=in-process assembleRelease assembleReleaseAndroidTest
     apk=$(find android/build/outputs/apk/androidTest/release -name '*.apk' | head -1)
     cp "$apk" "$output/$backend/probe.apk"
@@ -56,21 +65,27 @@ for backend in native rust; do
     grep -Eq 'OK \([1-9][0-9]* tests?\)' "$output/$backend/package-tests.log"
 done
 
-python3 - "$output" "$adb" "$component" <<'PY'
+python3 - "$output" "$adb" "$workload" "${backends[@]}" <<'PY'
 import json
 from pathlib import Path
 import sys
-output, adb, component = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+output, adb, workload = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+backends = sys.argv[4:]
 command = ('set -e; "$1" install -r "$2"; "$1" shell am instrument -w -r -e performanceProbe true '
-           f'-e requireFonts true -e workload {component}.tsv -e count 200 -e rounds 5 '
+           f'-e requireFonts true -e workload {workload} -e count 200 -e rounds 5 '
            '-e class com.vocaro.mathmlmotif.PackageProbe com.vocaro.mathmlmotif.test/androidx.test.runner.AndroidJUnitRunner')
 config = [{"name": backend, "command": ["bash", "-c", command, "package-probe", adb, str(output / backend / "probe.apk")],
-           "artifacts": {"aar": str(output / backend / "package.aar")}} for backend in ("native", "rust")]
+           "artifacts": {"aar": str(output / backend / "package.aar")}} for backend in backends]
 (output / "builds.json").write_text(json.dumps(config, indent=2) + "\n")
 PY
 python3 tools/layoutperformance/platform_probe.py --compare "$output/builds.json" --output "$output/comparison" \
-    --font "$font" --workload "tools/layoutperformance/data/$component.tsv"
+    --font "$font" --workload "tools/layoutperformance/data/$workload" --runs "$runs"
 
 # Restore the regular application build after the comparison.
-env "$selection=auto" scripts/build-android.sh
+if [[ $component == combined ]]; then
+    MATHML_MOTIF_ENCODINGS=auto MATHML_MOTIF_GRAPHEMES=auto MATHML_MOTIF_BIDI=auto \
+        MATHML_MOTIF_XML=auto MATHML_MOTIF_INK=auto scripts/build-android.sh
+else
+    env "$selection=auto" scripts/build-android.sh
+fi
 gradle --no-daemon -p android -Pkotlin.compiler.execution.strategy=in-process assembleRelease

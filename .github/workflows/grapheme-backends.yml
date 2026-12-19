@@ -31,6 +31,8 @@ env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
   COMPONENT: ${{ inputs.component || 'graphemes' }}
+  WORKLOAD: ${{ inputs.component == 'combined' && 'formulas' || inputs.component || 'graphemes' }}
+  PROBE_RUNS: ${{ inputs.component == 'combined' && '8' || '3' }}
 
 jobs:
   windows:
@@ -58,15 +60,30 @@ jobs:
           rustup default "$TOOLCHAIN"
           scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
           dotnet build windows/dotnet/MathMLMotif.Tests -c Release
-          for backend in native rust; do
+          backends=(native rust)
+          if [[ $COMPONENT == combined ]]; then backends=(auto rust); fi
+          for backend in "${backends[@]}"; do
             case $COMPONENT in
               graphemes) selection=MATHML_MOTIF_GRAPHEMES; features=(--no-default-features --features "$backend-graphemes,rust-bidi,rust-xml"); audit=grapheme ;;
               bidi) selection=MATHML_MOTIF_BIDI; features=(--no-default-features --features "rust-graphemes,$backend-bidi,rust-xml"); audit=bidi ;;
               xml) selection=MATHML_MOTIF_XML; features=(--no-default-features --features "rust-graphemes,rust-bidi,$backend-xml"); audit=parser ;;
               ink) selection=MATHML_MOTIF_INK; features=(--no-default-features --features "rust-graphemes,rust-bidi,rust-xml"); if [[ $backend == native ]]; then features+=(--features native-ink); fi; audit=none ;;
+              combined)
+                export MATHML_MOTIF_ENCODINGS=$backend MATHML_MOTIF_GRAPHEMES=$backend MATHML_MOTIF_BIDI=$backend
+                export MATHML_MOTIF_XML=$backend MATHML_MOTIF_INK=$backend
+                source scripts/backend-options.sh windows
+                features=(--no-default-features --features "$mathml_grapheme_backend-graphemes,$mathml_bidi_backend-bidi,$mathml_xml_backend-xml")
+                if [[ $mathml_ink_backend == native ]]; then features+=(--features native-ink); fi
+                if [[ $mathml_encoding_backend == rust ]]; then features+=(--features rust-encodings); fi
+                audit=none
+                ;;
               *) exit 2 ;;
             esac
-            MATHML_MOTIF_BIDI=rust MATHML_MOTIF_XML=rust MATHML_MOTIF_INK=rust env "$selection=$backend" scripts/build-windows.sh --target "${{ matrix.target }}"
+            if [[ $COMPONENT == combined ]]; then
+              scripts/build-windows.sh --target "${{ matrix.target }}"
+            else
+              MATHML_MOTIF_BIDI=rust MATHML_MOTIF_XML=rust MATHML_MOTIF_INK=rust env "$selection=$backend" scripts/build-windows.sh --target "${{ matrix.target }}"
+            fi
             MATHML_FONT_DIRECTORY="$RUNNER_TEMP/fonts" cargo test --manifest-path rust/Cargo.toml --locked -p mathml-motif-windows --target "${{ matrix.target }}" "${features[@]}"
             mkdir -p .build/"$COMPONENT"-results
             if [[ $COMPONENT == bidi ]]; then
@@ -75,7 +92,7 @@ jobs:
             fi
             if [[ $COMPONENT == xml ]]; then
               cargo test --manifest-path rust/Cargo.toml --locked -p mathml-motif --target "${{ matrix.target }}" "${features[@]}" --features encodings --test parser -- --nocapture 2>&1 | tee ".build/$COMPONENT-results/audit-$backend.log"
-            elif [[ $COMPONENT != ink ]]; then
+            elif [[ $COMPONENT != ink && $COMPONENT != combined ]]; then
               cargo test --manifest-path rust/Cargo.toml --locked -p mathml-motif --target "${{ matrix.target }}" "${features[@]}" --lib "$audit" -- --nocapture 2>&1 | tee ".build/$COMPONENT-results/audit-$backend.log"
             fi
             library="$PWD/.build/$COMPONENT/$backend"
@@ -95,11 +112,12 @@ jobs:
           root = Path.cwd()
           font = str(Path(sys.argv[1]).resolve())
           component = os.environ["COMPONENT"]
-          workload = str(root / "tools/layoutperformance/data" / f"{component}.tsv")
+          workload = str(root / "tools/layoutperformance/data" / f"{os.environ['WORKLOAD']}.tsv")
+          backends = ("auto", "rust") if component == "combined" else ("native", "rust")
           managed = root / "windows/dotnet/MathMLMotif.Tests/bin/Release/net10.0"
           for language in ("cpp", "csharp"):
               builds = []
-              for backend in ("native", "rust"):
+              for backend in backends:
                   dll = str(root / ".build" / component / backend / "mathml_motif_windows.dll")
                   if language == "cpp":
                       probe = str(root / "rust/target" / f"{component}-cpp-{backend}" / "Release/mathml_motif_probe.exe")
@@ -111,7 +129,7 @@ jobs:
           PY
           for language in cpp csharp; do
             python tools/layoutperformance/platform_probe.py --compare ".build/$COMPONENT/$language.json" --output ".build/$COMPONENT-results/$language" \
-              --font "$RUNNER_TEMP/fonts/STIXTwoMath.otf" --workload "tools/layoutperformance/data/$COMPONENT.tsv"
+              --font "$RUNNER_TEMP/fonts/STIXTwoMath.otf" --workload "tools/layoutperformance/data/$WORKLOAD.tsv" --runs "$PROBE_RUNS"
           done
       - uses: actions/upload-artifact@v4
         if: always()
