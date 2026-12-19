@@ -103,6 +103,47 @@ across configurations and runs. The [second-host measurement record](../tools/la
 includes both iOS repeats, the macOS comparison, the individual process medians, and the
 host-load readings. The iOS timing represents a simulator.
 
+#### Combined Android and Windows comparisons
+
+The [combined backend comparison workflow](https://github.com/vocaro/mathml-motif/actions/runs/50536836231)
+compared the same six formulas using the selected application defaults and all-Rust alternatives.
+Both Windows architectures and both Android x86_64 API levels used the same runner for each pair.
+An Android 15 ARM64 emulator was also measured on the M1 Max under Queuekeeper exclusive admission,
+with both APKs prebuilt. Before its measured runs, six consecutive five-second CPU readings showed
+72.6–73.9 percent idle, and the one-minute host load stayed between 4.0 and 4.5 throughout timing.
+Each configuration ran eight interleaved process executions of five rounds of 200 calls per
+operation, followed by 200 individually timed warmed calls.
+
+Each row shows the short-formula sum of median parse and layout wall times and the range of relative
+changes across all six formulas. Positive changes indicate higher latency with the application
+defaults. Four-worker throughput is the median layouts per second across the process executions.
+
+| Platform and binding | `x+1`, native / Rust (µs) | Parse + layout change | Four-worker layouts/s, native / Rust |
+| --- | ---: | ---: | ---: |
+| Android ARM64 Kotlin, API 35 | 95.2 / 95.4 | −0.5% to +1.7% | 3,468 / 3,394 |
+| Android x86_64 Kotlin, API 31 | 153.0 / 150.5 | −0.7% to +1.6% | 5,469 / 5,405 |
+| Android x86_64 Kotlin, API 35 | 119.8 / 119.1 | −0.7% to +8.9% | 5,524 / 5,438 |
+| Windows x64 C++ | 202.6 / 208.6 | −2.9% to +2.8% | 5,230 / 5,356 |
+| Windows x64 C# | 200.3 / 198.3 | −2.7% to +1.3% | 4,989 / 5,067 |
+| Windows ARM64 C++ | 136.8 / 135.0 | +1.0% to +1.5% | 9,648 / 9,815 |
+| Windows ARM64 C# | 154.7 / 152.1 | +0.1% to +2.9% | 9,328 / 9,229 |
+
+The largest Android wall-time difference was the API 35 emulator's mixed-direction formula.
+Its combined median thread CPU time was 1.3 percent lower with the native defaults, suggesting
+that scheduling contributed to the observed wall-time difference. The same formula on the
+exclusively admitted ARM64 emulator had a 0.5 percent lower combined wall-time median.
+The Windows combined median changes stayed within three percent. Windows parsing alone was
+slower on the shared formulas with native XML, but its absolute cost remained small relative to
+layout. Windows thread CPU accounting had coarse granularity, so the warmed call wall-time
+distributions are the comparison's main timing measure.
+
+All package-probe results matched. Each Android configuration passed all 50 package tests on
+each emulator, and both Windows configurations passed the native Rust, C++, and C# tests on
+each architecture. These results support retaining the measured application defaults. The
+[combined Windows and Android measurement record](../tools/layoutperformance/baselines/combined-windows-android-2026-12-19.json)
+retains the binary sizes, host identities, per-formula summaries, individual process medians,
+and the ARM64 host's load readings.
+
 ## Build-time encoding selection
 
 Application builds have a configurable legacy XML encoding decoder. Select it with the environment
