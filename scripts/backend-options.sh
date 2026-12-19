@@ -6,7 +6,13 @@ case ${MATHML_MOTIF_ENCODINGS:-auto} in
     *) echo "MATHML_MOTIF_ENCODINGS must be auto, native or rust" >&2; exit 2 ;;
 esac
 
-mathml_cargo_backend_features=()
+case ${MATHML_MOTIF_GRAPHEMES:-auto} in
+    auto | rust) mathml_grapheme_backend=rust ;;
+    native) mathml_grapheme_backend=native ;;
+    *) echo "MATHML_MOTIF_GRAPHEMES must be auto, native or rust" >&2; exit 2 ;;
+esac
+
+mathml_cargo_backend_features=(--features "$mathml_grapheme_backend-graphemes")
 if [[ $mathml_encoding_backend == rust ]]; then
-    mathml_cargo_backend_features=(--features encodings)
+    mathml_cargo_backend_features+=(--features encodings)
 fi

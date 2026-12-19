@@ -3,7 +3,7 @@
 
 use std::borrow::Cow;
 
-use unicode_segmentation::UnicodeSegmentation;
+use crate::grapheme::graphemes;
 
 use super::numbers::digit;
 use crate::layout::{CarryLocation, LongDivision, StackAlignment};
@@ -267,6 +267,6 @@ impl SpatialWords {
 
     /// `text` spelled character by character.
     pub(super) fn spelled<'a>(&'a self, text: &'a str) -> Vec<&'a str> {
-        text.graphemes(true).map(|character| self.character(character)).collect()
+        graphemes(text).map(|character| self.character(character)).collect()
     }
 }

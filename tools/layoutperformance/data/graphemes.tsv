@@ -1,0 +1,4 @@
+ASCII stack	<math><mstack><mn>123456789</mn><msrow><mo>+</mo><mn>234567890</mn></msrow><msline/><mn>358024679</mn></mstack></math>
+Arabic stack	<math><mstack><mn>١٢٣٤٥٦٧٨٩</mn><msrow><mo>+</mo><mn>٢٣٤٥٦٧٨٩٠</mn></msrow><msline/><mn>٣٥٨٠٢٤٦٧٩</mn></mstack></math>
+Combining stack	<math><mstack><mi>ééééééééé</mi><mi>ééééééééé</mi><msline/></mstack></math>
+Combining separators	<math><mfenced separators="ééé"><mi>a</mi><mi>b</mi><mi>c</mi><mi>d</mi></mfenced></math>

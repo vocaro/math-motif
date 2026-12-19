@@ -36,13 +36,13 @@ jobs:
           rustup default "$TOOLCHAIN"
 
       - name: Build with encodings
-        run: cargo build --locked --workspace --target "$TARGET" --no-default-features --features encodings
+        run: cargo build --locked --workspace --target "$TARGET" --no-default-features --features encodings,rust-graphemes
 
       # A host that has encoding tables of its own leaves these out and hands over UTF-8.
       - name: Build without encodings
-        run: cargo build --locked --workspace --target "$TARGET" --no-default-features
+        run: cargo build --locked --workspace --target "$TARGET" --no-default-features --features rust-graphemes
 
       - name: Build the C interface for release
         run: |
-          cargo build --locked --release --package mathml-motif-c --target "$TARGET" --no-default-features --features encodings
+          cargo build --locked --release --package mathml-motif-c --target "$TARGET" --no-default-features --features encodings,rust-graphemes
           ls -l "target/$TARGET/release/mathml_motif_c.wasm"

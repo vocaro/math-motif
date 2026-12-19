@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, LazyLock};
 
-use unicode_segmentation::UnicodeSegmentation;
+use crate::grapheme::graphemes;
 
 use super::{English, French, German, Italian, Spanish, Vocabulary};
 
@@ -64,7 +64,7 @@ fn without_extensions(locale: &str) -> &str {
     let locale = locale.split('@').next().unwrap_or_default();
     let mut start = 0;
     for (index, part) in locale.split(['-', '_']).enumerate() {
-        if index > 0 && part.graphemes(true).count() == 1 {
+        if index > 0 && graphemes(part).count() == 1 {
             return &locale[..start - 1];
         }
         start += part.len() + 1;

@@ -16,7 +16,7 @@ read-fonts = "0.47.0"
 skrifa = "0.50.0"
 harfrust = "0.16.2"
 unicode-bidi = "0.3.18"
-unicode-segmentation = "1.14.0"
+unicode-segmentation = { version = "1.14.0", optional = true }
 roxmltree = "0.21.3"
 encoding_rs = { version = "0.8.44", optional = true }
 stacker = "0.1"
@@ -29,12 +29,16 @@ fontique = { version = "0.13.0", optional = true }
 libc = "0.2"
 
 [features]
-default = ["encodings", "system-fonts"]
+default = ["encodings", "system-fonts", "rust-graphemes"]
 # Markup in encodings other than UTF-8 and UTF-16, by the tables of encoding_rs. Where the system has
 # tables of its own, a host can leave these out and hand over UTF-8.
 encodings = ["dep:encoding_rs"]
 # Font discovery and fallback from the operating system, through fontique.
 system-fonts = ["dep:fontique"]
+# Extended grapheme clusters using the pinned Unicode tables. Native application builds can
+# select the platform's segmentation service instead.
+rust-graphemes = ["dep:unicode-segmentation"]
+native-graphemes = []
 
 # An app carries all of this core, so it is built for size: at `s` it lays formulas out as fast as at 3 without
 # link-time optimization, and is less than half as large. `z` is smaller still, and takes almost twice the time.
@@ -48,6 +52,8 @@ serde = "1"
 serde_json = { version = "1", features = ["unbounded_depth"] }
 # For the STIX oracle check, which no tool every system has can make: Windows lacks shasum and sha256sum.
 sha2 = "0.11"
+# The pinned Rust implementation is also the oracle for native backend comparisons.
+unicode-segmentation = "1.14.0"
 
 [target.'cfg(unix)'.dev-dependencies]
 libc = "0.2"

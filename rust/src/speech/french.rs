@@ -2,7 +2,7 @@
 // this engine's phrases. See doc/licenses/THIRD_PARTY_NOTICES.md and
 // doc/speech-wording-audit.md for sources, decisions and what remains uncertain.
 
-use unicode_segmentation::UnicodeSegmentation;
+use crate::grapheme::graphemes;
 
 use super::vocabulary::{Accents, ScriptPosition, SpatialWords, Symbols, Vocabulary, after, before, word, words};
 
@@ -205,7 +205,7 @@ impl French {
     /// whose names begin otherwise than they are written, need the author's `alttext`.
     fn de(&self, operand: &str) -> String {
         let opening = operand.split(' ').find(|word| !word.is_empty()).unwrap_or_default().to_lowercase();
-        let first = operand.graphemes(true).next().unwrap_or_default().to_lowercase();
+        let first = graphemes(operand).next().unwrap_or_default().to_lowercase();
         // The Canadian elision guide's words that keep "de".
         let keeps = matches!(opening.as_str(), "oui" | "onze" | "onzième" | "onzie\u{300}me");
         if operand.is_empty() {

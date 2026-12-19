@@ -10,7 +10,7 @@
 //! right-to-left context (3.6, 3.6.4, 3.6.5). The inherited direction applies inside tokens and
 //! carries; it never changes their columns, compass points or places.
 
-use unicode_segmentation::UnicodeSegmentation;
+use crate::grapheme::graphemes;
 
 use super::image::paired_text;
 use super::token::{normalized, unmarked};
@@ -585,7 +585,7 @@ impl Engine<'_> {
                     cell.attributes = child.attributes.clone();
                     cell.attributes.remove("mathbackground");
                     let inner = self.inherit(&cell, context);
-                    for character in text.graphemes(true) {
+                    for character in graphemes(&text) {
                         self.visit(depth)?;
                         // An `mglyph` takes one column, its whole `alt` too, and is no decimal point.
                         let glyph = if character == GLYPH_MARKER.encode_utf8(&mut [0; 4]) { glyphs.next() } else { None };
