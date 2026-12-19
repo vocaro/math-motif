@@ -6,7 +6,9 @@ use mathml_motif::mathml::Node;
 #[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
 use mathml_motif::mathml::parse;
 
-use crate::common::{MMLStatus, MMLString, MMLText, finish, free, own, slice};
+use crate::common::{MMLString, free, own};
+#[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
+use crate::common::{MMLStatus, MMLText, finish, slice};
 
 /// One MathML element, with its attributes, text and children.
 pub struct MMLNode {

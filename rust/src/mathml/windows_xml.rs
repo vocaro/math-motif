@@ -93,6 +93,7 @@ pub(super) fn parse_document(text: &str) -> Result<Node, Error> {
         if status.0 == 1 {
             break;
         } // S_FALSE, end of document
+        #[allow(non_upper_case_globals)] // Windows SDK constants carry their published names.
         match kind {
             XmlNodeType_Element => {
                 let empty = unsafe { reader.IsEmptyElement() }.as_bool();
