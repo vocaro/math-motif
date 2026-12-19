@@ -4,12 +4,13 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-output=${1:?usage: android-backend-comparison.sh OUTPUT [encoding|graphemes|bidi]}
+output=${1:?usage: android-backend-comparison.sh OUTPUT [encoding|graphemes|bidi|xml]}
 component=${2:-encoding}
 case $component in
     encoding) selection=MATHML_MOTIF_ENCODINGS ;;
     graphemes) selection=MATHML_MOTIF_GRAPHEMES ;;
     bidi) selection=MATHML_MOTIF_BIDI ;;
+    xml) selection=MATHML_MOTIF_XML ;;
     *) echo "unknown component: $component" >&2; exit 2 ;;
 esac
 mkdir -p "$output"
@@ -21,15 +22,15 @@ font=rust/target/test-fonts/STIXTwoMath.otf
 
 for backend in native rust; do
     mkdir -p "$output/$backend"
-    if [[ $component != encoding ]]; then
+    if [[ $component == bidi || $component == graphemes ]]; then
         case $("$adb" shell getprop ro.product.cpu.abi | tr -d '\r') in
             arm64-v8a) target=aarch64-linux-android ;;
             x86_64) target=x86_64-linux-android ;;
             *) echo "unsupported audit device ABI" >&2; exit 2 ;;
         esac
         audit=bidi
-        features=rust-graphemes,"$backend-bidi"
-        if [[ $component == graphemes ]]; then features="$backend-graphemes,rust-bidi"; audit=grapheme; fi
+        features=rust-graphemes,"$backend-bidi",rust-xml
+        if [[ $component == graphemes ]]; then features="$backend-graphemes,rust-bidi,rust-xml"; audit=grapheme; fi
         CARGO=$(rustup which --toolchain 1.95.0 cargo) RUSTC=$(rustup which --toolchain 1.95.0 rustc) \
             PATH="$(dirname "$adb"):$PATH" ANDROID_API=31 scripts/android-cargo.sh test --manifest-path rust/Cargo.toml \
             --locked --target "$target" -p mathml-motif --no-default-features --features "$features" \
@@ -44,7 +45,7 @@ for backend in native rust; do
             tail -10 "$output/$backend/core-tests.log"
         fi
     fi
-    MATHML_MOTIF_BIDI=rust env "$selection=$backend" scripts/build-android.sh
+    MATHML_MOTIF_BIDI=rust MATHML_MOTIF_XML=rust env "$selection=$backend" scripts/build-android.sh
     gradle --no-daemon -p android -PperformanceProbe -Pkotlin.compiler.execution.strategy=in-process assembleRelease assembleReleaseAndroidTest
     apk=$(find android/build/outputs/apk/androidTest/release -name '*.apk' | head -1)
     cp "$apk" "$output/$backend/probe.apk"

@@ -92,7 +92,7 @@ matching. Select their implementation with `MATHML_MOTIF_GRAPHEMES=auto|native|r
 build scripts as the encoding decoder. The two selections are independent. `auto` currently selects
 Rust on every platform. The standalone Rust
 and C packages enable `rust-graphemes` by default; to build without its Unicode tables, select
-`--no-default-features --features native-graphemes,rust-bidi` on a supported platform.
+`--no-default-features --features native-graphemes,rust-bidi,rust-xml` on a supported platform.
 
 The native options use CoreFoundation composed-character ranges on Apple and the public ICU
 character break iterator on Android and Windows. Android's API is available from API 31, the
@@ -156,11 +156,19 @@ through shaped CoreText runs but lacks a public API for resolving the complete e
 independently of shaping, so Apple always uses the Rust implementation. Direct Cargo builds select
 `rust-bidi` or `native-bidi` in the same manner as grapheme segmentation.
 
+## Build-time XML parser selection
+
+The Rust parser and native streaming parsers share the same bounded byte decoding and MathML tree
+contract. `MATHML_MOTIF_XML=auto|native|rust` selects the parser independently of the encoding and
+Unicode backends. The native options use Apple's libxml2 reader, Android's SDK pull parser in Kotlin,
+and Windows XmlLite. In the Android application build the native parser is hosted by the Kotlin
+binding; standalone Rust and C builds use the Rust XML parser by default.
+
 ## Other components
 
 Native font discovery and fallback are already standard on the application platforms. Their Rust
 alternative requires a way to give the native renderer the exact faces selected by the Rust font
-resolver. XML parsing, glyph metrics and text shaping
+resolver. Glyph metrics and text shaping
 are candidates for further native backends, subject to the same functional and performance policy.
 
 [Documentation index](../README.md#documentation)

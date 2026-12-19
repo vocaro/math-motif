@@ -35,9 +35,9 @@ cc -I capi/include capi/examples/describe.c target/release/libmathml_motif_c.a \
 
 On other systems, `cargo rustc --release --package mathml-motif-c --lib --crate-type staticlib --
 --print native-static-libs` lists what to link with the static library. It has been built only on macOS
-so far. `--no-default-features --features rust-graphemes,rust-bidi` leaves out the search of the system's fonts
+so far. `--no-default-features --features rust-graphemes,rust-bidi,rust-xml` leaves out the search of the system's fonts
 and legacy encoding tables, for a host that has its own. On Apple, Android or Windows,
-`--no-default-features --features native-graphemes,rust-bidi` uses the platform's Unicode segmentation.
+`--no-default-features --features native-graphemes,rust-bidi,rust-xml` uses the platform's Unicode segmentation.
 
 Build with Rust's default `panic = "unwind"`: the interface catches a panic and returns
 `MML_STATUS_INTERNAL` or NULL, where `abort` would end the host's process.

@@ -17,7 +17,7 @@ skrifa = "0.50.0"
 harfrust = "0.16.2"
 unicode-bidi = { version = "0.3.18", optional = true }
 unicode-segmentation = { version = "1.14.0", optional = true }
-roxmltree = "0.21.3"
+roxmltree = { version = "0.21.3", optional = true }
 encoding_rs = { version = "0.8.44", optional = true }
 stacker = "0.1"
 # 0.14 needs Rust 1.96; 0.13 reads fonts with read-fonts 0.46, which is only handed bytes.
@@ -28,8 +28,11 @@ fontique = { version = "0.13.0", optional = true }
 [target.'cfg(any(target_os = "android", target_vendor = "apple"))'.dependencies]
 libc = "0.2"
 
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62.2", optional = true, features = ["Win32_Data_Xml_XmlLite", "Win32_System_Com", "Win32_UI_Shell"] }
+
 [features]
-default = ["encodings", "system-fonts", "rust-graphemes", "rust-bidi"]
+default = ["encodings", "system-fonts", "rust-graphemes", "rust-bidi", "rust-xml"]
 # Markup in encodings other than UTF-8 and UTF-16, by the tables of encoding_rs. Where the system has
 # tables of its own, a host can leave these out and hand over UTF-8.
 encodings = ["dep:encoding_rs"]
@@ -41,6 +44,8 @@ rust-graphemes = ["dep:unicode-segmentation"]
 native-graphemes = []
 rust-bidi = ["dep:unicode-bidi"]
 native-bidi = []
+rust-xml = ["dep:roxmltree"]
+native-xml = ["dep:windows"]
 
 # An app carries all of this core, so it is built for size: at `s` it lays formulas out as fast as at 3 without
 # link-time optimization, and is less than half as large. `z` is smaller still, and takes almost twice the time.

@@ -17,13 +17,15 @@ mathml-motif = { path = "..", default-features = false }
 read-fonts = "0.47.0"
 
 [features]
-default = ["encodings", "system-fonts", "rust-graphemes", "rust-bidi"]
+default = ["encodings", "system-fonts", "rust-graphemes", "rust-bidi", "rust-xml"]
 encodings = ["mathml-motif/encodings"]
 system-fonts = ["mathml-motif/system-fonts"]
 rust-graphemes = ["mathml-motif/rust-graphemes"]
 native-graphemes = ["mathml-motif/native-graphemes"]
 rust-bidi = ["mathml-motif/rust-bidi"]
 native-bidi = ["mathml-motif/native-bidi"]
+rust-xml = ["mathml-motif/rust-xml"]
+native-xml = ["mathml-motif/native-xml"]
 
 [dev-dependencies]
 cbindgen = { version = "0.29.4", default-features = false }

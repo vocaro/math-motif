@@ -8,17 +8,20 @@ SCRIPT = Path(__file__).resolve().parents[1] / "backend-options.sh"
 
 
 class BackendOptionsTests(unittest.TestCase):
-    def select(self, value=None, graphemes=None, bidi=None, platform=""):
+    def select(self, value=None, graphemes=None, bidi=None, platform="", xml=None):
         environment = dict(os.environ)
         environment.pop("MATHML_MOTIF_ENCODINGS", None)
         environment.pop("MATHML_MOTIF_GRAPHEMES", None)
         environment.pop("MATHML_MOTIF_BIDI", None)
+        environment.pop("MATHML_MOTIF_XML", None)
         if value is not None:
             environment["MATHML_MOTIF_ENCODINGS"] = value
         if graphemes is not None:
             environment["MATHML_MOTIF_GRAPHEMES"] = graphemes
         if bidi is not None:
             environment["MATHML_MOTIF_BIDI"] = bidi
+        if xml is not None:
+            environment["MATHML_MOTIF_XML"] = xml
         return subprocess.run(["bash", "-c", 'source "$1" "$2"; echo "$mathml_encoding_backend $mathml_grapheme_backend ${mathml_cargo_backend_features[*]}"',
                                "backend-options", str(SCRIPT), platform], env=environment, capture_output=True, text=True)
 
@@ -27,29 +30,34 @@ class BackendOptionsTests(unittest.TestCase):
             with self.subTest(value=value):
                 result = self.select(value)
                 self.assertEqual(result.returncode, 0)
-                self.assertEqual(result.stdout.strip(), "native rust --features rust-graphemes,rust-bidi")
+                self.assertEqual(result.stdout.strip(), "native rust --features rust-graphemes,rust-bidi,rust-xml")
 
     def test_rust_selects_the_cargo_feature(self):
         result = self.select("rust")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout.strip(), "rust rust --features rust-graphemes,rust-bidi --features encodings")
+        self.assertEqual(result.stdout.strip(), "rust rust --features rust-graphemes,rust-bidi,rust-xml --features encodings")
 
     def test_native_graphemes_preserve_the_encoding_selection(self):
         result = self.select("rust", "native")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout.strip(), "rust native --features native-graphemes,rust-bidi --features encodings")
+        self.assertEqual(result.stdout.strip(), "rust native --features native-graphemes,rust-bidi,rust-xml --features encodings")
 
     def test_android_uses_the_native_bidi_default(self):
         result = self.select(platform="android")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout.strip(), "native rust --features rust-graphemes,native-bidi")
+        self.assertEqual(result.stdout.strip(), "native rust --features rust-graphemes,native-bidi,rust-xml")
         result = self.select(bidi="rust", platform="android")
-        self.assertEqual(result.stdout.strip(), "native rust --features rust-graphemes,rust-bidi")
+        self.assertEqual(result.stdout.strip(), "native rust --features rust-graphemes,rust-bidi,rust-xml")
 
     def test_native_bidi_selection(self):
         result = self.select(bidi="native")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout.strip(), "native rust --features rust-graphemes,native-bidi")
+        self.assertEqual(result.stdout.strip(), "native rust --features rust-graphemes,native-bidi,rust-xml")
+
+    def test_native_xml_selection(self):
+        result = self.select(xml="native")
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout.strip(), "native rust --features rust-graphemes,rust-bidi,native-xml")
 
     def test_invalid_selection_fails(self):
         result = self.select("unknown")
@@ -61,6 +69,9 @@ class BackendOptionsTests(unittest.TestCase):
         result = self.select(bidi="unknown")
         self.assertEqual(result.returncode, 2)
         self.assertIn("MATHML_MOTIF_BIDI", result.stderr)
+        result = self.select(xml="unknown")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("MATHML_MOTIF_XML", result.stderr)
 
 
 if __name__ == "__main__":
