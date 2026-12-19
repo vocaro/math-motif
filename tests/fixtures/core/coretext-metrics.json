@@ -5264,6 +5264,6 @@
       "xHeight" : 473
     }
   ],
-  "generator" : "rust\/tests\/fixtures\/coretext_metrics.swift",
+  "generator" : "tests\/fixtures\/core\/coretext_metrics.swift",
   "os" : "Version 27.2.1 (Build 26B131)"
 }

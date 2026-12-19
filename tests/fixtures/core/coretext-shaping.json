@@ -1156,7 +1156,7 @@
     },
     {
       "direction" : "natural",
-      "font" : "Tests\/MathMLMotifTests\/ExternalFixtures\/fonts\/MathMLBidiTest.ttf",
+      "font" : "tests\/fixtures\/ExternalFixtures\/fonts\/MathMLBidiTest.ttf",
       "postScriptName" : "MathMLBidiTest-Regular",
       "runs" : [
         {
@@ -1227,7 +1227,7 @@
     },
     {
       "direction" : "rtl",
-      "font" : "Tests\/MathMLMotifTests\/ExternalFixtures\/fonts\/MathMLBidiTest.ttf",
+      "font" : "tests\/fixtures\/ExternalFixtures\/fonts\/MathMLBidiTest.ttf",
       "postScriptName" : "MathMLBidiTest-Regular",
       "runs" : [
         {
@@ -1298,7 +1298,7 @@
     },
     {
       "direction" : "natural",
-      "font" : "Tests\/MathMLMotifTests\/ExternalFixtures\/fonts\/Ahem.ttf",
+      "font" : "tests\/fixtures\/ExternalFixtures\/fonts\/Ahem.ttf",
       "postScriptName" : "Ahem",
       "runs" : [
         {
@@ -2035,6 +2035,6 @@
       "width" : 5398.76171875
     }
   ],
-  "generator" : "rust\/tests\/fixtures\/coretext_shaping.swift",
+  "generator" : "tests\/fixtures\/core\/coretext_shaping.swift",
   "os" : "Version 27.2.1 (Build 26B131)"
 }
