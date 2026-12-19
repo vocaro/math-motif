@@ -1,0 +1,143 @@
+name: Glyph ink backend comparison
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/ink-backends.yml'
+      - 'scripts/backend-options.sh'
+      - 'scripts/build-android.sh'
+      - 'scripts/build-windows.sh'
+      - 'rust/src/font/face.rs'
+      - 'rust/capi/src/font.rs'
+      - 'rust/windows/src/fonts.rs'
+      - 'android/src/ink/**'
+      - 'android/src/main/kotlin/com/vocaro/mathmlmotif/Fonts.kt'
+      - 'rust/Cargo.toml'
+      - 'tools/layoutperformance/android-backend-comparison.sh'
+      - 'tools/layoutperformance/data/ink.tsv'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TOOLCHAIN: 1.95.0
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+          - runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build and test both Windows backends
+        run: |
+          rustup toolchain install "$TOOLCHAIN" --profile minimal --target "${{ matrix.target }}"
+          rustup default "$TOOLCHAIN"
+          scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
+          dotnet build windows/dotnet/MathMLMotif.Tests -c Release
+          for backend in native rust; do
+            features=(--no-default-features --features rust-graphemes)
+            if [[ $backend == native ]]; then features+=(--features native-ink); fi
+            MATHML_MOTIF_INK=$backend scripts/build-windows.sh --target "${{ matrix.target }}"
+            MATHML_FONT_DIRECTORY="$RUNNER_TEMP/fonts" cargo test --manifest-path rust/Cargo.toml --locked -p mathml-motif-windows --target "${{ matrix.target }}" "${features[@]}"
+            mkdir -p .build/ink-results
+            library="$PWD/.build/ink/$backend"
+            mkdir -p "$library"
+            cp "rust/target/${{ matrix.target }}/release/mathml_motif_windows.dll" "$library/"
+            cp "rust/target/${{ matrix.target }}/release/mathml_motif_windows.dll.lib" "$library/"
+            cmake -S windows/cpp -B "rust/target/ink-cpp-$backend" -DMATHML_MOTIF_LIBRARY_DIR="$library" -DMATHML_MOTIF_BUILD_PROBE=ON
+            cmake --build "rust/target/ink-cpp-$backend" --config Release
+            ctest --test-dir "rust/target/ink-cpp-$backend" --build-config Release --output-on-failure
+            MATHML_NATIVE_LIBRARY="$library/mathml_motif_windows.dll" dotnet windows/dotnet/MathMLMotif.Tests/bin/Release/net10.0/MathMLMotif.Tests.dll
+          done
+      - name: Compare both Windows backends on the same runner
+        run: |
+          python - "$RUNNER_TEMP/fonts/STIXTwoMath.otf" <<'PY'
+          import json, sys
+          from pathlib import Path
+          root = Path.cwd()
+          font = str(Path(sys.argv[1]).resolve())
+          workload = str(root / "tools/layoutperformance/data/ink.tsv")
+          managed = root / "windows/dotnet/MathMLMotif.Tests/bin/Release/net10.0"
+          for language in ("cpp", "csharp"):
+              builds = []
+              for backend in ("native", "rust"):
+                  dll = str(root / ".build/ink" / backend / "mathml_motif_windows.dll")
+                  if language == "cpp":
+                      probe = str(root / "rust/target" / f"ink-cpp-{backend}" / "Release/mathml_motif_probe.exe")
+                      command = [probe, workload, font, "200", "5"]
+                  else:
+                      command = ["dotnet", str(managed / "MathMLMotif.Tests.dll"), "--probe", workload, font, "200", "5"]
+                  builds.append({"name": backend, "command": command, "env": {"MATHML_NATIVE_LIBRARY": dll}, "artifacts": {"native": dll}})
+              (root / ".build/ink" / f"{language}.json").write_text(json.dumps(builds, indent=2))
+          PY
+          for language in cpp csharp; do
+            python tools/layoutperformance/platform_probe.py --compare ".build/ink/$language.json" --output ".build/ink-results/$language" \
+              --font "$RUNNER_TEMP/fonts/STIXTwoMath.otf" --workload tools/layoutperformance/data/ink.tsv
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ink-${{ matrix.target }}
+          path: .build/ink-results/
+          include-hidden-files: true
+
+  android:
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [31, 35]
+    runs-on: ubuntu-latest
+    env:
+      NDK_VERSION: 29.0.14206865
+    steps:
+      - uses: actions/checkout@v6
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.9.1
+      - name: Install the toolchains
+        run: |
+          rustup toolchain install "$TOOLCHAIN" --profile minimal --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
+          rustup default "$TOOLCHAIN"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "platforms;android-36" "build-tools;36.0.0"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build, test and compare both Android backends
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect
+          script: bash tools/layoutperformance/android-backend-comparison.sh .build/ink-results/android ink
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ink-android-api-${{ matrix.api }}-x86_64
+          path: |
+            .build/ink-results/android/comparison/
+            .build/ink-results/android/*/package-tests.log
+          include-hidden-files: true

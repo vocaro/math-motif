@@ -4,11 +4,12 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-output=${1:?usage: android-backend-comparison.sh OUTPUT [encoding|graphemes]}
+output=${1:?usage: android-backend-comparison.sh OUTPUT [encoding|graphemes|ink]}
 component=${2:-encoding}
 case $component in
     encoding) selection=MATHML_MOTIF_ENCODINGS ;;
     graphemes) selection=MATHML_MOTIF_GRAPHEMES ;;
+    ink) selection=MATHML_MOTIF_INK ;;
     *) echo "unknown component: $component" >&2; exit 2 ;;
 esac
 mkdir -p "$output"

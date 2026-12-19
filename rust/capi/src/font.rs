@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 #[cfg(feature = "system-fonts")]
 use mathml_motif::font::SystemFonts;
-use mathml_motif::font::{Bounds, Face, Fallback, FontBytes, FontStack};
+use mathml_motif::font::{MeasureInk, Bounds, Face, Fallback, FontBytes, FontStack};
 use read_fonts::types::Tag;
 
 use crate::common::{Context, MMLString, free, guarded, own, slice};
@@ -68,15 +68,14 @@ pub unsafe extern "C" fn mml_face_new(data: MMLFontData, index: u32, variations:
         None => Arc::new(unsafe { slice(data.bytes, data.length) }.to_vec()),
     };
     let variations: Vec<(Tag, f64)> = unsafe { slice(variations, variation_count) }.iter().map(|axis| (Tag::from_u32(axis.tag), axis.value)).collect();
-    let face = guarded(|| Face::from_bytes(bytes, index, &variations)).flatten();
-    let face = face.map(|face| match data.ink {
-        Some(measure) => face.with_ink(Box::new(move |glyph| {
+    let host_ink = data.ink.map(|measure| -> MeasureInk {
+        Box::new(move |glyph| {
             let mut ink = MMLRect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 };
             let is_drawn = unsafe { measure(context.pointer, glyph, &mut ink) };
             is_drawn.then_some(Bounds { x: ink.x, y: ink.y, width: ink.width, height: ink.height })
-        })),
-        None => face,
+        })
     });
+    let face = guarded(|| Face::from_bytes_with_ink(bytes, index, &variations, host_ink)).flatten();
     lend(face.map(Arc::new))
 }
 

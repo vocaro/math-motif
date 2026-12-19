@@ -145,11 +145,21 @@ configuration passed all 725 Swift release tests. The release gate exercises the
 alongside the standalone Rust configuration, which also runs in Linux CI and continues to be
 available for WebAssembly.
 
+## Build-time glyph ink selection
+
+Application builds can measure every glyph's ink through the same native font object used to draw
+it. Set `MATHML_MOTIF_INK=auto|native|rust` independently of the other backend selections. The native
+option uses CoreText glyph rectangles, Android's font glyph bounds, or DirectWrite design glyph
+metrics. The native build omits Rust's outline measurement code; the font host must supply a
+measurer when loading each face. Rust remains the standalone default and continues to measure
+outlines, with native callbacks available for glyph types that the Rust outline reader does not
+support.
+
 ## Other components
 
 Native font discovery and fallback are already standard on the application platforms. Their Rust
 alternative requires a way to give the native renderer the exact faces selected by the Rust font
-resolver. Bidirectional analysis, XML parsing, glyph metrics and text shaping
+resolver. Bidirectional analysis, XML parsing, other glyph metrics and text shaping
 are candidates for further native backends, subject to the same functional and performance policy.
 
 [Documentation index](../README.md#documentation)

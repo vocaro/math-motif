@@ -33,12 +33,14 @@ done
 # configuration, and rebuild them if switching configurations. Stage the whole set before replacing it.
 previous=native
 [[ ! -f $output/.encoding-backend ]] || previous=$(cat "$output/.encoding-backend")
+previous_ink=rust
+[[ ! -f $output/.ink-backend ]] || previous_ink=$(cat "$output/.ink-backend")
 previous_graphemes=rust
 [[ ! -f $output/.grapheme-backend ]] || previous_graphemes=$(cat "$output/.grapheme-backend")
 mkdir -p "$work"
 staging=$(mktemp -d "$work/jni.stage.XXXXXX")
 trap 'rm -rf "$staging"' EXIT
-if [[ $previous == "$mathml_encoding_backend" && $previous_graphemes == "$mathml_grapheme_backend" ]]; then
+if [[ $previous == "$mathml_encoding_backend" && $previous_graphemes == "$mathml_grapheme_backend" && $previous_ink == "$mathml_ink_backend" ]]; then
     [[ ! -d $output ]] || cp -R "$output/." "$staging/"
 else
     for abi in arm64-v8a armeabi-v7a x86_64 x86; do
@@ -81,6 +83,7 @@ for triple in arm64-v8a:aarch64-linux-android:aarch64-linux-android armeabi-v7a:
 done
 printf '%s\n' "$mathml_encoding_backend" > "$staging/.encoding-backend"
 printf '%s\n' "$mathml_grapheme_backend" > "$staging/.grapheme-backend"
+printf '%s\n' "$mathml_ink_backend" > "$staging/.ink-backend"
 old="$work/jni.old.$$"
 [[ ! -d $output ]] || mv "$output" "$old"
 if ! mv "$staging" "$output"; then

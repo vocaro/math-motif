@@ -28,7 +28,7 @@ sources() {
         ! -name '*.md' ! -name .DS_Store -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -d' ' -f1)
 }
 is_built_for() {
-    [[ -d $output && -f $record && $(sed -n 1p "$record") == "$(sources)" && $(sed -n 3p "$record") == "$mathml_encoding_backend" && $(sed -n 4p "$record") == "$mathml_grapheme_backend" ]] || return 1
+    [[ -d $output && -f $record && $(sed -n 1p "$record") == "$(sources)" && $(sed -n 3p "$record") == "$mathml_encoding_backend" && $(sed -n 4p "$record") == "$mathml_grapheme_backend" && $(sed -n 5p "$record") == "$mathml_ink_backend" ]] || return 1
     local platform
     for platform in "$@"; do [[ " $(sed -n 2p "$record") " == *" $platform "* ]] || return 1; done
 }
@@ -101,6 +101,11 @@ if [[ $mathml_encoding_backend == rust ]]; then
 else
     printf '\n#define MML_BUILD_RUST_ENCODINGS 0\n' >> "$headers/mathml_motif.h"
 fi
+if [[ $mathml_ink_backend == native ]]; then
+    printf '\n#define MML_BUILD_NATIVE_INK 1\n' >> "$headers/mathml_motif.h"
+else
+    printf '\n#define MML_BUILD_NATIVE_INK 0\n' >> "$headers/mathml_motif.h"
+fi
 printf 'module CMathMLMotif {\n    header "mathml_motif.h"\n    export *\n}\n' > "$headers/module.modulemap"
 echo '_mml_*' > "$work/staging/exported"
 
@@ -128,4 +133,4 @@ done
 xcodebuild -create-xcframework "${libraries[@]}" -output "$work/staging/CMathMLMotif.xcframework"
 rm -rf "$output" "$record"
 mv "$work/staging/CMathMLMotif.xcframework" "$output"
-printf '%s\n%s\n%s\n%s\n' "$built_from" "${platforms[*]}" "$mathml_encoding_backend" "$mathml_grapheme_backend" > "$record"
+printf '%s\n%s\n%s\n%s\n%s\n' "$built_from" "${platforms[*]}" "$mathml_encoding_backend" "$mathml_grapheme_backend" "$mathml_ink_backend" > "$record"

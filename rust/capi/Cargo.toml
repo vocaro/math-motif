@@ -22,6 +22,7 @@ encodings = ["mathml-motif/encodings"]
 system-fonts = ["mathml-motif/system-fonts"]
 rust-graphemes = ["mathml-motif/rust-graphemes"]
 native-graphemes = ["mathml-motif/native-graphemes"]
+native-ink = ["mathml-motif/native-ink"]
 
 [dev-dependencies]
 cbindgen = { version = "0.29.4", default-features = false }

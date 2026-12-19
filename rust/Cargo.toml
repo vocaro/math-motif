@@ -39,6 +39,8 @@ system-fonts = ["dep:fontique"]
 # select the platform's segmentation service instead.
 rust-graphemes = ["dep:unicode-segmentation"]
 native-graphemes = []
+# Use host-provided ink bounds and omit the outline-measuring code.
+native-ink = []
 
 # An app carries all of this core, so it is built for size: at `s` it lays formulas out as fast as at 3 without
 # link-time optimization, and is less than half as large. `z` is smaller still, and takes almost twice the time.

@@ -22,6 +22,7 @@ default = ["rust-graphemes"]
 rust-encodings = ["mathml-motif-c/encodings"]
 rust-graphemes = ["mathml-motif-c/rust-graphemes"]
 native-graphemes = ["mathml-motif-c/native-graphemes"]
+native-ink = ["mathml-motif-c/native-ink"]
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62.2", features = [

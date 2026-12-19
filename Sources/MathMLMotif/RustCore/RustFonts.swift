@@ -101,14 +101,20 @@ final class RustFace: @unchecked Sendable {
 
     private static func face(_ data: NSData, index: UInt32, _ font: CTFont) -> OpaquePointer? {
         let variations = variations(font)
-        let isUnread = unread.contains { CTFontCopyTable(font, $0, []) != nil }
+        let useNativeInk = MML_BUILD_NATIVE_INK != 0
+        let isUnread = useNativeInk || unread.contains { CTFontCopyTable(font, $0, []) != nil }
         let bytes = MMLFontData(bytes: data.bytes.assumingMemoryBound(to: UInt8.self), length: data.length,
                                 release: { Unmanaged<Kept>.fromOpaque($0!).release() },
                                 ink: isUnread ? { context, glyph, ink in
                                     var glyph = glyph
                                     let rect = CTFontGetBoundingRectsForGlyphs(Unmanaged<Kept>.fromOpaque(context!).takeUnretainedValue().font,
                                                                                .default, &glyph, nil, 1)
-                                    guard !rect.isNull, !rect.isEmpty else { return false }
+                                    guard !rect.isNull else { return false }
+                                    if rect.isEmpty {
+                                        guard MML_BUILD_NATIVE_INK != 0 else { return false }
+                                        ink!.pointee = MMLRect(x: 0, y: 0, width: 0, height: 0)
+                                        return true
+                                    }
                                     ink!.pointee = MMLRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height)
                                     return true
                                 } : nil,
