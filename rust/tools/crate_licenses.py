@@ -15,7 +15,7 @@ parser.add_argument("--output", type=pathlib.Path, default=pathlib.Path("doc/lic
 args = parser.parse_args()
 OUTPUT = args.output
 MANIFEST = ["--manifest-path", str(args.manifest), "--no-default-features", "--locked"]
-for feature in args.features or ["rust-graphemes"]:
+for feature in args.features or ["rust-graphemes,rust-bidi"]:
     MANIFEST.extend(("--features", feature))
 TARGET = args.target
 

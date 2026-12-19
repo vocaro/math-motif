@@ -92,7 +92,7 @@ matching. Select their implementation with `MATHML_MOTIF_GRAPHEMES=auto|native|r
 build scripts as the encoding decoder. The two selections are independent. `auto` currently selects
 Rust on every platform. The standalone Rust
 and C packages enable `rust-graphemes` by default; to build without its Unicode tables, select
-`--no-default-features --features native-graphemes` on a supported platform.
+`--no-default-features --features native-graphemes,rust-bidi` on a supported platform.
 
 The native options use CoreFoundation composed-character ranges on Apple and the public ICU
 character break iterator on Android and Windows. Android's API is available from API 31, the
@@ -145,11 +145,20 @@ configuration passed all 725 Swift release tests. The release gate exercises the
 alongside the standalone Rust configuration, which also runs in Linux CI and continues to be
 available for WebAssembly.
 
+## Build-time bidirectional analysis selection
+
+The core resolves embedding levels for each paragraph, resets trailing whitespace and controls on
+wrapped lines, and orders runs before shaping. Android and Windows provide the public ICU bidi APIs.
+Select the implementation with `MATHML_MOTIF_BIDI=auto|native|rust`. Apple's SDK exposes direction
+through shaped CoreText runs but lacks a public API for resolving the complete embedding levels
+independently of shaping, so Apple always uses the Rust implementation. Direct Cargo builds select
+`rust-bidi` or `native-bidi` in the same manner as grapheme segmentation.
+
 ## Other components
 
 Native font discovery and fallback are already standard on the application platforms. Their Rust
 alternative requires a way to give the native renderer the exact faces selected by the Rust font
-resolver. Bidirectional analysis, XML parsing, glyph metrics and text shaping
+resolver. XML parsing, glyph metrics and text shaping
 are candidates for further native backends, subject to the same functional and performance policy.
 
 [Documentation index](../README.md#documentation)
