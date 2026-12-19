@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build under ordinary heavy admission; measure under exclusive admission. See README.md."""
+"""Build under ordinary heavy admission; measure under exclusive admission. See doc/performance.md."""
 import argparse
 import hashlib
 import json

@@ -1,0 +1,738 @@
+# Developer guide
+
+Start with [Contributing](../CONTRIBUTING.md) for the review process and [the user guide](user-guide.md) for the behavior the bindings share. Run commands from the repository root unless a section specifies a different directory.
+
+| Task | Sections |
+| --- | --- |
+| Find the code | [Repository layout](#repository-layout) · [Requirements](#requirements) |
+| Build a binding | [Apple](#apple-builds) · [Android](#android-builds) · [Windows](#windows-builds) |
+| Check a change | [Running tests](#running-tests) · [Gate bounds](#gate-bounds) · [Performance](performance.md) |
+| Trace the [Rust core](#rust-core) | [Parser](#parser) · [Operator dictionary](#operator-dictionary) · [Fonts](#font-layer) · [Shaping](#shaping) · [Layout](#layout) · [Display list](#display-list) · [Speech](#speech) |
+| Embed the engine | [C interface](#c-interface) · [Regenerate the header](#regenerating-the-c-header) · [Native backends](#native-backends) |
+| Check reference data | [Stack tests](#worker-stack-coverage) · [Direction tests](#bidirectional-text-regressions) · [External validation](#external-mathml-validation) · [Bundled corpora](#bundled-corpora) · [Speech tests](#testing-custom-vocabularies) · [Wording audit](speech-wording-audit.md) |
+| Prepare a release | [README gallery](#regenerating-the-readme-gallery) · [Releasing](#releasing) · [Notices](licenses/THIRD_PARTY_NOTICES.md) |
+
+## Repository layout
+
+- `src/core/` holds the portable Rust layout, parsing, and speech engine.
+- `src/capi/` holds the shared C ABI. The workspace manifest and lockfile are in `src/`.
+- `src/bindings/` contains one directory each for Apple, Android, and Windows, including the Windows native Rust bridge alongside the C++ and C# bindings.
+- `tests/apple/` holds the Swift package tests. The shared fonts, MathML corpora, and reference data are in `tests/fixtures/`. Other platform and crate tests follow their package conventions.
+- `scripts/` and `tools/` hold the build, test, and developer tools. Swift Package Manager discovers the library from the root `Package.swift`.
+
+## Requirements
+
+- [rustup](https://rustup.rs) with the pinned Rust 1.95 toolchain for the shared core.
+- Apple builds use macOS 27, Xcode 27 and Swift 6.2.
+- Android builds use Gradle, the Android SDK and NDK described in the [Android guide](#android-builds).
+- Windows builds use Visual Studio's C++ toolchain, CMake and .NET 10 as described in the [Windows guide](#windows-builds).
+
+## Apple builds
+
+For a source checkout, build the core after cloning and after any change to the Rust core or C interface. The script writes `CMathMLMotif.xcframework` under `src/bindings/apple/generated/`. [Package.swift](../Package.swift) automatically uses that copy when present.
+
+```sh
+scripts/build-rust-core.sh --setup   # once per Mac: installs the pinned Rust and its Apple targets
+scripts/build-rust-core.sh           # after a clone or a change to the Rust core
+```
+
+Never commit the built library, and never add it to a release by hand.
+
+Install the Git hooks once per clone. They only warn when the built core is older than the sources:
+
+```sh
+git config core.hooksPath scripts/hooks
+```
+
+The default build targets Apple silicon Macs, the iOS simulator and iOS devices. Use `scripts/build-rust-core.sh macos` for just the Mac. The script reuses an up-to-date build. Run `scripts/build-rust-core.sh --check` to check freshness without rebuilding. The hooks do this after checkout, merge and rebase.
+
+The wrapper is `src/bindings/apple/Sources/MathMLMotif/RustCore`. It copies the tree into the core, finds the fonts with CoreText, the math font's fallbacks among them, and turns the core's commands into the boxes that the package draws.
+
+### In an app
+
+To try changes in an app, add the checkout as a local Swift package after building the core. The local dependency takes precedence over a dependency with the same package identity from a remote URL. SwiftPM may warn about the duplicate.
+
+In a tree that a host builds, one list of children may be under many parents. The core has every element apart, so the wrapper hands over at most four times the node bound, and refuses to lay out more.
+
+## Running tests
+
+### Swift tests
+
+Run both configurations on macOS.
+
+```sh
+swift test --jobs 2
+swift test --jobs 2 -c release -Xswiftc -enable-testing
+```
+
+To verify the all-Rust configuration through the Swift package, run the separate Queuekeeper lane after the default gate. The lane rebuilds the linked core with every Rust backend override and runs the macOS debug, macOS optimized, and iOS simulator suites. The Android and Windows hosted test workflows also exercise both the default and all-Rust application builds.
+
+```sh
+qk run gate-apple-rust
+```
+
+### Rust tests
+
+Run the workspace tests from the repository root.
+
+```sh
+cargo test --manifest-path src/Cargo.toml --locked
+```
+
+Many of them use fonts and return early without them: STIX Two Math and STIX Two Text from macOS's font folder, and Noto Sans Arabic, Noto Sans Hebrew and Liberation Sans, which no system has by default. Fetch them, pinned and checked by hash, and name their folder (macOS has the STIX Two fonts itself, and finds the others in `src/target/test-fonts`):
+
+```sh
+scripts/fetch-test-fonts.sh /tmp/fonts
+MATHML_FONT_DIRECTORY=/tmp/fonts \
+MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf" \
+    cargo test --manifest-path src/Cargo.toml --locked
+```
+
+`MATHML_REQUIRE_FONTS` makes a test that is missing one of those fonts fail instead. The shaping fixtures were recorded with CoreText against the fetched Noto fonts, and Liberation Sans stands in for Arial where macOS's is absent. On Linux the core needs fontconfig's headers to build (Debian's `libfontconfig-dev`), one shaping case needs an installed Chinese font to fall back to, such as `fonts-wqy-microhei`, and one test looks up Liberation Sans by its family name, which Debian's `fonts-liberation` installs. Android's own Roboto serves that test there.
+
+Queuekeeper users can run the workspace tests or the pinned gate lane from the checkout root.
+
+```sh
+qk run rust
+qk run gate-rust-core
+```
+
+The second is the gate's lane for the same tests, with the one Rust version that `scripts/build-rust-core.sh` names; the gate's other lanes test the whole package on the core they build. Both need [rustup](https://rustup.rs).
+
+To run them on an Android device or emulator that `adb` reaches, name the NDK and build through `scripts/android-cargo.sh`, which copies each test and the files it reads to the device:
+
+```sh
+ANDROID_NDK_HOME=/path/to/ndk MATHML_FONT_DIRECTORY=/tmp/fonts \
+    scripts/android-cargo.sh test --manifest-path src/Cargo.toml --locked --target aarch64-linux-android
+```
+
+For the binding tests, see [Android builds](#android-builds) and [Windows builds](#windows-builds).
+
+### Release gate
+
+Run `qk docs check` for documentation changes.
+
+Maintainers run `qk run gate` through [Queuekeeper](https://github.com/vocaro/queuekeeper). It supplies the Python modules for [scripts/gate.py](../scripts/gate.py) and runs the [configured lanes](../queuekeeper.json), including iOS simulator tests, external validation and documentation checks. See [Gate bounds](#gate-bounds) for the timeout measurements.
+
+## Android builds
+
+The Android package needs the pinned Rust toolchain with the four Android targets, the NDK, Gradle 9 and the SDK packages `platforms;android-36` and `build-tools;36.0.0`. `scripts/build-android.sh` links the core and [JNI layer](../src/bindings/android/src/main/jni) into `libmathml_motif.so` for each ABI under `src/target/android/jni`. Gradle packages the results.
+
+```sh
+ANDROID_NDK_HOME=/path/to/ndk scripts/build-android.sh
+gradle -p src/bindings/android assembleRelease
+```
+
+The release AAR is `src/bindings/android/build/outputs/aar/mathml-motif-release.aar`. Gradle uses the [backend selections](#native-backends) recorded by the native build script.
+
+To test, on a device or emulator that `adb` reaches:
+
+```sh
+ANDROID_NDK_HOME=/path/to/ndk scripts/build-android.sh arm64-v8a
+gradle -p src/bindings/android connectedDebugAndroidTest
+```
+
+The tests lay out in the fonts of the Swift package's tests and read the core's speech fixture. Those that need a MATH font take STIX Two Math from `src/target/test-fonts`, where `scripts/fetch-test-fonts.sh src/target/test-fonts` puts it, and are skipped without it. `RenderingProbe` writes PNGs of sample formulas for a person to look at; its comment says how.
+
+### Android platform services
+
+| Work | Android |
+| --- | --- |
+| Finding the fonts to fall back to | `TextRunShaper`, which names the system's font for a character |
+| Reading a font's bytes | `Font.getBuffer`, the mapped file, without a copy |
+| Measuring glyphs that are pictures or layers of color | `Font.getGlyphBounds` |
+| Markup in encodings other than Unicode's | `java.nio.charset.Charset` |
+| Resolving bidirectional character levels | ICU's bidirectional paragraph analysis |
+| Optional XML parsing | Android's SDK pull parser |
+| Drawing | `Canvas.drawGlyphs`, `drawPath`, `drawRect` and `drawBitmap` |
+
+Shaping and outline measurement stay in the core. The package's tests hold STIX Two Math layouts to the sizes the core gives on the other platforms.
+
+## Windows builds
+
+The [Windows bridge](../src/bindings/windows/native) combines the C interface and the DirectWrite and Direct2D services into `mathml_motif_windows.dll`. The [C++ header](../src/bindings/windows/cpp) and [.NET library](../src/bindings/windows/dotnet) both call this DLL. From a shell with the Visual Studio C++ tools, CMake, .NET 10 and the pinned Rust toolchain, run the following.
+
+```sh
+scripts/build-windows.sh
+cargo test --manifest-path src/Cargo.toml --package mathml-motif-windows
+```
+
+The release build script selects the [application defaults](#native-backends). Direct Cargo builds default to the Rust implementations.
+
+The library and its import library are in `src/target/release`. The C++ tests build with CMake, and the C# tests are a program of their own:
+
+```sh
+cmake -S src/bindings/windows/cpp -B src/target/windows-cpp -DMATHML_MOTIF_LIBRARY_DIR="$PWD/src/target/release"
+cmake --build src/target/windows-cpp --config Release
+ctest --test-dir src/target/windows-cpp --build-config Release --output-on-failure
+dotnet run --project src/bindings/windows/dotnet/MathMLMotif.Tests
+```
+
+On other systems the library is the C interface alone, and the same commands run the tests of both packages that need no font of the system's and draw nothing: parsing, layout in the test fonts, and the core's speech fixture. What DirectWrite and Direct2D do is tested on Windows alone, by GitHub's runners ([the workflow](../.github/workflows/windows.yml)).
+
+### Windows platform services
+
+| Work | Windows |
+| --- | --- |
+| Finding the math font by name | DirectWrite's font set, by PostScript name |
+| Finding the fonts to fall back to | `IDWriteFontFallback::MapCharacters` |
+| Reading a font's bytes | The font file's own stream, where DirectWrite has it mapped |
+| Measuring glyph ink | `IDWriteFontFace::GetDesignGlyphMetrics` |
+| Markup in encodings other than Unicode's | The registry's character sets and `MultiByteToWideChar` |
+| XML parsing | XmlLite |
+| Optional bidirectional analysis and grapheme segmentation | ICU on Windows 10 version 1903 or newer |
+| Drawing | `ID2D1RenderTarget`: glyph runs, with a color font's layers, geometries and bitmaps |
+
+Shaping and mathematics-specific metrics stay in the core. The native and Rust ink backends passed the platform's package tests and the shared geometry comparisons.
+
+The layer is written in Rust, with Microsoft's `windows` crate for the calls, so that it builds with the core into the one library and is checked by the compiler against the same declarations wherever it is built. `src/bindings/windows/native/include/mathml_motif_windows.h` declares it for C.
+
+Windows native tests run on the GitHub Actions x64 and ARM64 runners. The [Windows workflow](../.github/workflows/windows.yml) tests the SDK and the Rust encoding override, and the [encoding comparison workflow](../.github/workflows/encoding-backends.yml) measures both backends on the same runner. To qualify a topic branch from a Mac checkout, push it and dispatch the Windows workflow with `gh workflow run windows.yml --ref BRANCH`. The results are available in Actions.
+
+## Rust core
+
+The [Rust crate](../src/core) parses markup into a tree. Layout turns the tree into boxes and a display list. Speech walks the same tree independently, so it needs neither fonts nor a drawing context. All three platform bindings call the core through the [C interface](#c-interface).
+
+The descriptions below assume the standalone Cargo defaults. See [native backends](#native-backends) for the services each application build delegates to the platform.
+
+The [`swift-*` fixtures](../tests/fixtures/core) contain reference measurements and readings from the pre-1.0 Swift engine. The current Swift package uses the Rust core, so it cannot regenerate these independent references.
+
+Module paths such as `layout/table.rs` below are relative to [`src/core/src/`](../src/core/src).
+
+### Font layer
+
+`font` reads the OpenType MATH table with [read-fonts](https://github.com/googlefonts/fontations), with this policy:
+
+- Constants in ems, with Latin Modern–like fallbacks and implausible script percentages replaced.
+- Italics corrections, top accent attachments, extended shapes, MathKernInfo and glyph constructions, with at most 64 variants and 32 parts.
+- `VariationIndex` deltas from the GDEF 1.3 item variation store, at coordinates normalized with `fvar` and `avar` 1.0. read-fonts parses and evaluates the store; this crate adds the limits and refuses malformed stores and `avar` 2 as a whole.
+- Device corrections only with a device scale (`layout::Style::device_scale`), converted back to design units at the actual size, with ppem rounded half up.
+- Cambria Math's swapped minimum heights swapped back, as HarfBuzz does.
+
+The reader treats a truncated glyph construction or italics-correction array as missing. It sums variation deltas in read-fonts' 16.16 fixed point.
+
+#### Faces
+
+`font::Face` loads a font from its bytes with [skrifa](https://github.com/googlefonts/fontations): character-to-glyph mapping, advances, vertical metrics, exact ink bounds from the outlines, and the MATH table at the instance's variation settings. skrifa applies the variations to outlines and metrics, `avar` 2 included; the MATH table's own coordinates still come from `fvar` and `avar` 1.0. On Apple platforms the Swift wrapper finds installed fonts with CoreText and passes their bytes; elsewhere the host passes them. skrifa reads no outlines from Apple's `hvgl` table, which has PingFang's: for such a font, and for one of pictures, the host measures the ink (`Face::with_ink`).
+
+`src/core/tests/face.rs` checks every face against CoreText's measurements in `tests/fixtures/core/coretext-metrics.json`, for the project's test fonts and, when installed, the system's STIX Two Math. Tests take STIX Two Math and STIX Two Text from the folder that `MATHML_FONT_DIRECTORY` names when it is set, as on Linux, where `scripts/fetch-test-fonts.sh` fetches release v2.13 b171: the same files as macOS 27's, byte for byte. It also checks every MATH record of STIX Two Math against fontTools's ([external validation](#independently-decoded-font-data)). Regenerate the fixture on a Mac with `qk admit --here -- swift tests/fixtures/core/coretext_metrics.swift > tests/fixtures/core/coretext-metrics.json`.
+
+### Shaping
+
+`text::shape` turns a token's text into positioned glyphs. The default `unicode-bidi` backend resolves levels and visual runs. The core splits the text where the face or script changes, and [harfrust](https://github.com/harfbuzz/harfrust) shapes each piece, at 64 times the font's units per em so that variations keep fractional advances. A `font::FontStack` chooses each character's face: its own faces in order, then a `font::Fallback`. `font::SystemFonts`, behind the default `system-fonts` feature, asks the operating system through [fontique](https://github.com/linebender/parley). fontique is held at 0.13, the last release that builds with Rust 1.95; it reads fonts with its own read-fonts 0.46 and is only handed bytes. Where it knows no font for a character, as for mathematical alphanumerics, the math fonts in `font/fallback.rs` are tried by name.
+
+At script levels 1 and 2, the shaper selects the OpenType `math` script and enables `ssty` for Latin, Greek and common text. STIX Two Math registers its script forms only under `math`. CoreText's automatic `latn` selection would leave those forms unused.
+
+For a right-to-left override (U+202E), the shaper kerns Latin letters in visual order. CoreText uses logical pairs, which can change spacing by about a tenth of an em for “WA”.
+
+HarfBuzz spaces text by the `trak` table of a font that has one and a `STAT`, such as PingFang, and CoreText does not. harfrust has no switch for it, so it shapes with a copy of such a font without the table.
+
+`src/core/tests/shaping.rs` checks 22 cases against CoreText in `tests/fixtures/core/coretext-shaping.json`: glyphs, positions and clusters of the case's own font, and that characters CoreText takes from a fallback fall back here too. Regenerate the fixture on this Mac with `qk admit --here -- swift tests/fixtures/core/coretext_shaping.swift > tests/fixtures/core/coretext-shaping.json`. Without `--here`, [Queuekeeper](https://github.com/vocaro/queuekeeper) may run it on another Mac and mix that Mac's status lines into its output.
+
+### Parser
+
+`mathml::parse` builds a `mathml::Node` tree using roxmltree by default.
+
+- **Encodings:** UTF-8, UTF-16 with a byte order mark or starting with `<`, or the ASCII-compatible encoding the XML declaration names. Malformed bytes are invalid markup. The encodings other than UTF-8 and UTF-16 are encoding_rs's, behind the default `encodings` feature; the Swift package leaves them out, and Foundation decodes those.
+- **Entities:** only XML's predefined and numeric references. roxmltree refuses any document type declaration, in every encoding.
+- **Tree:** namespaces are dropped, and text is kept only in tokens. A token's descendants add their text to it, but only its direct children are kept. An `mglyph` marks its place with U+FFFC; a typed U+FFFC is dropped.
+- **Limits:** 4 MiB, 64 levels and 20,000 elements (`limits`). The tree is walked and dropped without recursion, so deep markup cannot exhaust the stack.
+
+A `malignmark`'s `token_text_offset` counts UTF-8 bytes in Rust and UTF-16 units in Swift.
+
+### Operator dictionary
+
+`operator::entry(text, form)` returns spacing, properties and the line-break class. The generator writes MathML Core's entries to `src/core/src/operator/core.rs` (1,177 entries, from w3c/mathml-core's `tables/operator-dictionary.html`). `src/core/src/operator/overlay.rs` adds by hand what Core leaves out:
+
+- line-break classes for operators whose spacing alone gives the wrong break priority
+- accents
+- 56 additional entries, such as `lim` and the combining accents
+- inline-axis stretching for those accents
+
+The overlay changes three entries. It spaces `:` as a relation and `\` as a set difference, and lets `|` stretch between operands. [Operator tests](../src/core/tests/operators.rs) document the expected differences from the reference table, including the thin spaces around products such as `×`.
+
+A product is a binary operator under TeX's rule 5, so the minus in `a × −b` is a sign with no space.
+
+For vertical bars, `pair_bars` in [`layout/row.rs`](../src/core/src/layout/row.rs) counts the bars in each bracketed group and in the surrounding row. An even count produces unspaced opening and closing pairs, as in `|x| + |y|`. An odd count keeps relation spacing on all bars, including the inner pair in `{x | |x| < 1}` when written as one row. Explicit `form`, `lspace` or `rspace` attributes take precedence.
+
+To regenerate, from the repository root, with a checkout of [w3c/mathml-core](https://github.com/w3c/mathml-core):
+
+```sh
+python3 tools/rust/operator_dictionary.py generate PATH/TO/mathml-core
+python3 tools/rust/math_variants.py PATH/TO/mathml-core
+```
+
+### Layout
+
+`layout::layout(node, fonts, style)` lays a `mathml::Node` tree out into nested boxes of glyph runs and rectangles. The layout modules handle the following elements and attributes.
+
+- tokens (`mi`, `mn`, `mo`, `mtext`, `ms`) and `mspace`
+- rows (`math`, `mrow`, `mstyle`, `mphantom`, `mfenced`, `semantics`, `maction`)
+- inherited attributes: `displaystyle`, `scriptlevel`, `mathsize`, `mathcolor`, `mathvariant`, `dir`
+- operator forms and spacing, TeX's rule for unary operators, and the thin space after a function name
+- display-size large operators, `mathbackground`, and a result that covers its ink
+- vertical stretching (`layout/stretch.rs`): fences, bars and arrows cover the rest of their row, within `minsize` and `maxsize`, by the MATH table's size variants and glyph assemblies, or drawn when the font has neither
+- fractions and radicals (`layout/fraction.rs`): `mfrac` with `linethickness`, `numalign`, `denomalign` and `bevelled`, `msqrt` and `mroot`
+- scripts (`layout/scripts.rs`): `msub`, `msup`, `msubsup` and `mmultiscripts` with the MATH table's cut-in kerns, and `munder`, `mover` and `munderover` with accents, movable limits and horizontal stretching to the widest child, again by variants, assemblies or a drawn bar, brace or arrow
+- `mpadded` with relative values and pseudo-units, `menclose` and `merror` (`layout/enclose.rs`)
+- tables (`layout/table.rs`): `mtable`, `mtr` and `mlabeledtr` with row and column spans, `rowalign`, `columnalign`, `align`, spacing, lines, frame, labels on either side, `columnwidth`, `width`, `equalrows` and `equalcolumns`, and cells that are stretchy operators stretched to cover their row or column
+- alignment groups in tables (`layout/align.rs`): `maligngroup`, `malignmark` in rows and tokens, `groupalign` on the table, its rows, cells and groups and on `mstyle`, `decimalpoint` and `alignmentscope`, with groups that break across rows aligned as broken
+- elementary math (`layout/stack.rs`): `mstack` with `msgroup`, `msrow`, `mscarries`, `mscarry` and `msline`, their columns, positions, carries, crossouts and rules, and `mlongdiv` in its ten `longdivstyle`s. A number takes a column for each grapheme cluster, found with [unicode-segmentation](https://github.com/unicode-rs/unicode-segmentation)
+
+#### Line breaking in the core
+
+`layout::lines(node, fonts, style, maximum_width, first_row_maximum_width)` breaks a formula into rows. The following rules apply in `layout/lines.rs` and `layout/paragraph.rs`.
+
+- breaks at operators, relations sooner than sums and sums sooner than products, an outer level sooner than an inner, with no break beside a sign, a fence, a script or a function application
+- `linebreak` (`newline`, `nobreak`, `goodbreak`, `badbreak`) on `mo`, `mspace` and `mstyle`, `linebreakstyle` and `infixlinebreakstyle` (`before`, `after`, `duplicate`), `linebreakmultchar` and `lineleading`
+- `indentalign`, `indentshift` and their `first` and `last` forms, and `indenttarget` with `indentalign="id"`; a display formula indents rows after its first by an em
+- `mtext` breaking between words, only at U+0020 spaces. The words of left-to-right text are cut from the whole of it shaped. Text with anything that runs right to left (`layout/logical.rs`) breaks in logical order, and each row is shaped from its part of the text with the levels the whole paragraph gives it, in its own visual order. Trying rows shapes text over and over, so one layout pass can exhaust `limits::TEXT_WORK`. An `mtext` of 2,000 short Hebrew words that must break is refused as `LimitExceeded`
+- a row base of a script, which breaks with its scripts held to it
+- a row with a background, `mpadded` and `merror` content, and the row base of an under- or overscript, each rebuilt around the part of its content on each row, a stretchy annotation stretched to that part
+- a bracket pair that ends up on one row, sized to that row
+- wrapping (`layout/wrap.rs`): a fraction's parts, a radicand, enclosed content and table cells too wide for the line stack into rows inside them, and a row of the other direction is broken before it becomes one unit. The formula is laid out again until what wraps leaves room for what stands beside it: narrower where a row still overflows, each part with its own width when one shared width cannot choose which should wrap, and wider again where it wrapped further than the line asked. A `fit` column fills the line, and a percentage table `width` is relative to it
+- `maxwidth` on `math`, and the width of the widest unit that cannot break
+
+#### Operator forms and images
+
+An operator in a script position after the base takes postfix form under MathML Core. Its spacing and accent flags come from the postfix entry: `^` and `_` are infix operators but postfix accents.
+
+For `mglyph`, the host fills `Style::images` with sizes and optional metrics keyed by `src`. The core places the image in the display list and the host draws it. If `src` is present but unresolved, layout falls back to `alt`. Only an element without `src` can use MathML 2's `fontfamily` and `index`. The core checks the font stack and `Fallback::face_named`. `SystemFonts` matches family names, while CoreText also recognizes full and PostScript names.
+
+[Image operators](user-guide.md#image-operators) stretch or grow as a unit only when their attributes request it. The Rust implementation in [`layout/image.rs`](../src/core/src/layout/image.rs) does not kern an `alt` on a background with its neighbors.
+
+#### Styling and regression fixtures
+
+`Style::script_forms` enables the font's `ssty` forms at script levels by default (see [Shaping](#shaping)). The reference layout tests disable these forms to match the STIX Two Math glyphs in the fixtures.
+
+`length` parses MathML lengths, `display::Color::parse` parses colors and `variant` applies `mathvariant`. The [variant generator](../tools/rust/math_variants.py) writes MathML Core's mappings, including the Arabic mathematical alphabet and bold digamma, to [`variant/core.rs`](../src/core/src/variant/core.rs).
+
+[Layout tests](../src/core/tests/layout.rs) compare 656 reference formulas, including wrapped rows, alignment groups, elementary math, images and bidirectional text. They check formula and row metrics, the widest unbreakable unit and the positions of marked backgrounds and strokes within 0.01 point. Cases with different operator spacing are covered separately by the [operator tests](../src/core/tests/operators.rs).
+
+Layout recurses once per level of markup up to `limits::DEPTH`. See [worker stack coverage](#worker-stack-coverage) for how the core handles deep formulas on small stacks.
+
+### Speech
+
+`speech::read(node, locale, catalog)` returns a [spoken description](user-guide.md#spoken-readings) and a single `Reading::language` tag. The host chooses a voice for that language.
+
+- **A host's vocabulary** implements the `speech::Vocabulary` trait and goes into a `speech::Catalog` for the calls that use it, under the [extension contract](user-guide.md#custom-vocabularies). A trait object stands where Swift has a type. One difference: `primed` and `carries` have defaults, made of the vocabulary's own words, so a host need not write them. There is no counterpart of `MathRegionalVocabulary`; a vocabulary may call the built-in ones.
+- **Locales** are BCP 47 tags, or POSIX or ICU identifiers. A three-letter language code becomes the two-letter one where Foundation's does. Grandfathered tags such as `i-klingon` are English. `en-Latn-GB` selects `en` because the catalog requires an exact match before falling back to the base language.
+- **Bounds** limit traversal by node count, depth and text length. The reader omits content beyond these limits and uses the same stack management as layout.
+- **Digits** in a stack are named in every script, by Unicode's Numeric_Value (`speech/numbers.rs`).
+- **Large operators** are those of this crate's operator dictionary.
+
+[Speech tests](../src/core/tests/speech.rs) compare 730 reference formulas in all six built-in vocabularies, with cases covering each word.
+
+#### Testing custom vocabularies
+
+`SpeechVocabularyAPITests` imports the public API without `@testable`. Its synthetic `qaa` provider independently supplies every term and required composition, including a non-space joiner, count templates, nested fraction/root/power boundaries, accents, prime sequences, carry-group composition, and stack geometry. `qaa` belongs to the [private-use language range in RFC 5646 §2.2.1](https://www.rfc-editor.org/rfc/rfc5646.html#section-2.2.1); the sentinel fixture is not a natural-language translation. A `qaa-ZZ` regional fixture changes symbols and power composition. Tests cover exact script/region matching, base and whole-English fallback, malformed/incomplete providers, first-registration precedence, per-call isolation, selected voice tags, and literal author `mtext`/`ms`/image `alt` words. Existing token normalization and mathematical-symbol naming remain.
+
+`SpeechLocaleBoundsTests` exercises source node/depth/text budgets, stack group collection, and small thread stacks for that complete fixture, its region, `en-GB`, and English fallback. The existing five-language phrase fixtures continue to pin all unqualified default readings.
+
+For a change to spoken wording, check the [source audit](speech-wording-audit.md) and regenerate the [native-speaker review packet](speech-wording-audit.md#review-material) on a Mac with STIX Two Math installed. The generator builds the macOS core and writes readings, images and a checklist to `.build/speech-review/`.
+
+```sh
+python3 tools/speechreview/generate.py
+```
+
+### Display list
+
+`display::DisplayList` is what a layout draws, in points with y up: glyph runs naming their face, filled rectangles, stroked or filled paths, dashed paths and image placeholders, nested in offset groups as boxes are in the engine. `geometry` holds the points, rectangles, transforms and paths; rounded rectangles, ellipses and arcs become cubic Béziers, so any renderer can draw them.
+
+## C interface
+
+A static and a dynamic library, `mathml_motif_c`, with one header, [`include/mathml_motif.h`](../src/capi/include/mathml_motif.h), which documents every function. It is for hosts in any language that can call C. The Swift package is built on it (see [Apple builds](#apple-builds)), and so are the packages for [Android](user-guide.md#android), through a JNI layer, and for [Windows](user-guide.md#windows).
+
+A host:
+
+1. makes an `MMLFace` from a font file's bytes, and `MMLFonts` from its faces and a fallback: the operating system's, or the host's own functions;
+2. parses markup into an `MMLNode`, or builds one;
+3. lays it out with an `MMLStyle`, to a width, into an `MMLLayout`;
+4. draws each row's `MMLCommand`s: glyphs, rectangles, paths and images, in points with y up, with the bytes, index and variation settings of the layout's own faces;
+5. reads it aloud with `mml_node_read`, in a built-in vocabulary or its own.
+
+[`examples/describe.c`](../src/capi/examples/describe.c) does all of it but the drawing.
+
+Collect `mglyph` sources from the tree and supply each image's metrics by `src` before calling layout. The Swift wrapper does this through the app's image provider. Text offsets in the C interface count UTF-8 bytes. Swift offsets count UTF-16 units.
+
+### Building the C library
+
+From `src/`, on a Mac:
+
+```sh
+cargo build --release --package mathml-motif-c
+cc -I capi/include capi/examples/describe.c target/release/libmathml_motif_c.a \
+    -liconv -framework Foundation -framework CoreText -framework CoreFoundation -lobjc -o describe
+./describe /System/Library/Fonts/Supplemental/STIXTwoMath.otf
+```
+
+On other systems, `cargo rustc --release --package mathml-motif-c --lib --crate-type staticlib -- --print native-static-libs` lists what to link with the static library. The standalone core and C interface are also built in Linux, Android, Windows, and WebAssembly CI. `--no-default-features --features rust-graphemes,rust-bidi,rust-xml` leaves out the search of the system's fonts and legacy encoding tables, for a host that has its own. On Apple, Android or Windows, `--no-default-features --features native-graphemes,rust-bidi,rust-xml` uses the platform's Unicode segmentation. Android and Windows also support `native-bidi`. Apple and Windows support `native-xml`; the Android native XML option is specific to the Kotlin package, which supplies its parser. The `native-ink` feature requires an ink callback in every `MMLFontData` and is intended for hosts with an appropriate font service. See [native backends](#native-backends).
+
+Build with Rust's default `panic = "unwind"`: the interface catches a panic and returns `MML_STATUS_INTERNAL` or NULL, where `abort` would end the host's process.
+
+### Regenerating the C header
+
+[cbindgen](https://github.com/mozilla/cbindgen) writes the header from the sources, and a test fails when it is out of date. After changing the interface, run this from `src/`.
+
+```sh
+UPDATE_HEADER=1 cargo test --package mathml-motif-c --test header
+```
+
+Use the version of the header that matches the library you link.
+
+### C interface tests
+
+The [Rust tests](#rust-tests) include the C interface. [`interface.rs`](../src/capi/tests/interface.rs) compares layout and speech results across the C and Rust APIs. It also exercises host-supplied vocabularies, fallback faces, images and resource lifetimes. [`program.rs`](../src/capi/tests/program.rs) compiles the header as C99, C17 and C++11 and runs the example with the system C compiler.
+
+## Native backends
+
+Application builds use public SDK or operating-system facilities when they provide the behavior MathML Motif needs and achieve comparable performance. This reduces the code and data distributed with an app and allows the platform to make use of its font and text services. The mathematical layout engine, MathML semantics, operator dictionary, and mathematical speech remain shared.
+
+Every proposed replacement must pass the relevant functional tests and be measured against the Rust implementation on the target platform, with the same workload, fonts, toolchain and OS. [Platform baselines](performance.md#platform-baselines) provide reference sizes and timings. In a controlled comparison, a reproducible regression of about 20 percent in representative end-to-end latency or throughput is a starting point for retaining the faster implementation; the absolute cost, size savings, memory and API availability also determine the default. Add component-specific workloads when the shared formulas do not exercise the affected work.
+
+The application build scripts accept independent `auto`, `native`, and `rust` selections for each supported service. The application defaults are:
+
+| Service | Apple | Android | Windows |
+| --- | --- | --- | --- |
+| Legacy XML encoding | Native | Native | Native |
+| Grapheme segmentation | Rust | Rust | Rust |
+| Bidirectional analysis | Rust | Native | Rust |
+| XML parsing | Native | Rust | Native |
+| Glyph ink measurement | Native | Rust | Native |
+
+A build using the complete set of Rust alternatives can be requested with:
+
+```sh
+MATHML_MOTIF_ENCODINGS=rust MATHML_MOTIF_GRAPHEMES=rust MATHML_MOTIF_BIDI=rust \
+    MATHML_MOTIF_XML=rust MATHML_MOTIF_INK=rust scripts/build-rust-core.sh
+```
+
+Use the same variables with `scripts/build-android.sh` or `scripts/build-windows.sh`. Standalone Cargo builds use the Rust implementations by default, and Linux CI explicitly exercises them together. The application bindings still use the platform's font discovery and graphics APIs to draw.
+
+The [performance report](performance.md#backend-comparisons) gives the measurements behind these choices.
+
+### Build-time encoding selection
+
+Application builds have a configurable legacy XML encoding decoder. Select it with the environment variable `MATHML_MOTIF_ENCODINGS` when building from a checkout:
+
+| Selection | Behavior |
+| --- | --- |
+| `auto` (default) | Use the platform's selected default, currently the native decoder on each platform. |
+| `native` | Use Foundation, Java Charset, or Windows code pages. |
+| `rust` | Use the Rust core's `encoding_rs` tables for supported legacy encodings. |
+
+```sh
+MATHML_MOTIF_ENCODINGS=rust scripts/build-rust-core.sh
+MATHML_MOTIF_ENCODINGS=rust scripts/build-android.sh
+MATHML_MOTIF_ENCODINGS=rust scripts/build-windows.sh
+```
+
+On Apple, the local XCFramework's generated C header exposes a compile-time constant to the Swift wrapper, matching the linked Rust build. Android records its selection in the generated JNI directory: Gradle compiles the corresponding Kotlin source set and the build script rebuilds previously built ABIs when switching selections. Windows can also select the Cargo feature `rust-encodings` directly when building the `mathml-motif-windows` package. Switch back with `MATHML_MOTIF_ENCODINGS=native` and repeat the build command. Published Apple archives use the native default. Standalone Rust and C builds continue to use their Cargo feature defaults.
+
+The legacy character set names and mappings are those of the selected decoder, so they can vary between implementations and OS versions. The shared XML parser enforces the same MathML tree contract, input limits and rejection of document type declarations in both configurations.
+
+### Build-time grapheme segmentation selection
+
+Extended grapheme clusters are used for stack columns, fences, spoken characters and locale matching. Select their implementation with `MATHML_MOTIF_GRAPHEMES=auto|native|rust` in the same build scripts as the encoding decoder. The two selections are independent. `auto` currently selects Rust on every platform. The standalone Rust and C packages enable `rust-graphemes` by default; to build without its Unicode tables, select `--no-default-features --features native-graphemes,rust-bidi,rust-xml` on a supported platform.
+
+The native options use CoreFoundation composed-character ranges on Apple and the public ICU character break iterator on Android and Windows. Android's API is available from API 31, the package's minimum. The Windows native option requires Windows 10 version 1903 or newer, which provides the combined ICU library. The Rust option supports the package's full OS range and uses the same pinned Unicode rules across platforms. Native boundary rules can differ according to the OS Unicode version and character range API.
+
+### Build-time bidirectional analysis selection
+
+The core resolves embedding levels for each paragraph, resets trailing whitespace and controls on wrapped lines, and orders runs before shaping. Android and Windows provide the public ICU bidi APIs. Select the implementation with `MATHML_MOTIF_BIDI=auto|native|rust`. Android defaults to native ICU, while Windows defaults to Rust to preserve support for Windows 10 releases before version 1903. Apple's SDK exposes direction through shaped CoreText runs. The public API lacks an operation for resolving the complete embedding levels independently of shaping, so Apple always uses the Rust implementation. Direct Cargo builds select `rust-bidi` or `native-bidi` in the same manner as grapheme segmentation.
+
+### Build-time XML parser selection
+
+The Rust parser and native streaming parsers share the same bounded byte decoding and MathML tree contract. `MATHML_MOTIF_XML=auto|native|rust` selects the parser independently of the encoding and Unicode backends. The native options use Apple's libxml2 reader, Android's SDK pull parser in Kotlin, and Windows XmlLite. `auto` selects the native parser on Apple and Windows, and Rust on Android. In the Android application build the native parser is hosted by the Kotlin binding; standalone Rust and C builds use the Rust XML parser by default.
+
+### Build-time glyph ink selection
+
+Apple and Windows application builds can measure every glyph's ink through the same native font object used to draw it, which is the default on those platforms. Set `MATHML_MOTIF_INK=auto|native|rust` independently of the other backend selections. The native option uses CoreText glyph rectangles or DirectWrite design glyph metrics. The native build omits Rust's outline measurement code; the font host must supply a measurer when loading each face. Rust remains the standalone default and continues to measure outlines, with native callbacks available for glyph types that the Rust outline reader does not support. Android retains Rust outline measurement because its SDK glyph measurements did not meet the existing layout precision tests.
+
+### Font discovery and shaping
+
+Native font discovery and fallback are already standard on the application platforms. Their Rust alternative requires a way to give the native renderer the exact faces selected by the Rust font resolver. The remaining font-data code reads OpenType MATH tables, character-to-glyph mappings, variation coordinates, and design metrics for those same faces. Native ink measurement removes the outline-measuring portion while retaining the other font-data services needed by layout and shaping.
+
+The shaping engine needs per-glyph source clusters, explicit direction and script, surrounding text, and the OpenType `ssty` feature under the `math` script. Android's SDK [`PositionedGlyphs`](https://developer.android.com/reference/android/graphics/text/PositionedGlyphs) provides glyph IDs, positions and selected fonts. The source cluster array is absent. Apple's CoreText automatically determines the script, which prevents `ssty` from applying to STIX Two Math's Latin characters. DirectWrite has richer shaping interfaces, including script analysis and glyph cluster mapping. A candidate would need to preserve the math-script feature selection and the cluster semantics used for alignment and wrapping. The shared Rust shaper remains necessary for consistent output across these platforms. A compatible replacement can be measured using the same package probes and shaping fixtures.
+
+## Worker stack coverage
+
+Layout and speech recurse once per level of markup. When the calling thread has less than 256 KB of stack left, `limits::with_stack` can continue on a 2 MB segment. On Android and Apple platforms the core first checks the thread’s own stack. This avoids allocating a new segment for every formula on systems where `stacker` cannot find the stack bounds.
+
+Android's runtime refuses calls into Java from a stack outside the thread's own stack. If a callback starts on a separate segment, the JNI layer makes the call on another thread.
+
+`WorkerDepthTests` asserts these 64-level shapes on an **exactly 512 KB** worker in debug and release, against an 8 MB reference worker. Leaves are `mi` containing `x`; structural siblings are `mn` containing `1`. Fixtures use the default math font, 12-point style, default attributes, no images and unconstrained width. Geometry, drawing-item counts, ink bounds, a 128×128-pixel rendering and all five base-language readings are compared with the reference and repeated runs.
+
+| Shape | Wrappers above the leaf |
+| --- | --- |
+| Single-child `mrow`, `msqrt`, `mstyle`, `mpadded`, `semantics` | 63 |
+| Numerator-nested `mfrac`, base-nested `msup`, radicand-nested `mroot` | 63 |
+| Single-cell `mtable` → `mtr` → `mtd` | 21 tables (63 element levels) |
+| Script-nested `msub`, base-nested `munderover` | 48, plus 15 outer `mrow` |
+
+Additional fixed 64-level tests cover the same shape matrix with inherited `dir="rtl"`, and RTL table alignment through 58 nested rows, including a wrapped neighboring-element target. Geometry, drawing-item counts, ink, pixels and all five base-language readings match the 8 MB reference on an exactly 512 KB worker, including repeated runs. Generated sign reflection keeps the font's glyph runs and introduces no extra drawing-tree depth.
+
+The same shapes are laid out and read on exactly 128 KB and 256 KB stacks too, in debug and release, and compared with the 8 MB reference.
+
+[LineBreakingFuzzTests](../tests/apple/LineBreakingFuzzTests.swift) flags generated layouts with more than 100,000 drawing items. That threshold is a test assertion. The [user guide](user-guide.md#bounds-and-limitations) lists the limits enforced during layout.
+
+### Measuring worker depth
+
+Set `MATHML_MEASURE_WORKER_DEPTH=1` to report the deepest successful pure chain in each fixture; it does not replace the assertions of the 64-level mixed-shape matrix. After integration changes, run it with each complete suite and retain the output for the actual compiler/platform. On iOS the flag must reach the test process: a plain `xcodebuild test` skips `testMeasureWorkerDepth`, so pass it with xcodebuild's `TEST_RUNNER_` prefix.
+
+## Bidirectional text regressions
+
+`BidiTextTests` uses the original purpose-built `MathMLBidiTest.ttf` fixture, generated by [generate_font.py](../tools/biditext/generate_font.py) with fontTools 4.66.1. Its design units are 1,000 per em, character advances 500, and space advances 250. Glyphs are rectangles with known extents; Arabic `isol`, `init`, `medi` and `fina` substitutions have distinct glyph IDs. The fixture and generator are dedicated to the public domain under CC0 1.0.
+
+The assertions were written from the [Unicode Bidirectional Algorithm](https://www.unicode.org/reports/tr9/) rules: word ranges are selected in logical order, numbers keep their internal left-to-right order inside RTL, odd embedding levels reverse the Hebrew letter runs and word placement, brackets mirror at odd levels, and embedding/isolate context survives a soft line boundary. They explicitly list expected visual glyph sequences; they do not derive expected results by invoking the library or another CoreText line. The Arabic sequence `بت تب` has initial then final forms in each two-letter word, giving the visual glyph sequence `beh.fina`, `teh.init`, space, `teh.fina`, `beh.init`. The final word stays on the next logical line.
+
+The fixture checksum is pinned. The core resolves direction for the full token before selecting lines. A control opened before the line can still affect its contents. Breaking at logical word boundaries preserves combining sequences and Arabic joining within a word. See [Shaping](#shaping) and [Line breaking](user-guide.md#line-breaking).
+
+Regression coverage includes exact advances, neutral punctuation, bracket mirroring, embedded numbers, RLO/PDF, LRI/PDI, NBSP and narrow NBSP, fallback-font ink containment, formula neighbors, author paragraph-edge spaces, numeric parentheses in an inherited RTL stack, and consistency of the reported minimum wrapping width. System fallback font shapes are deliberately not used as a glyph-ID oracle.
+
+Mixed-token cases also give inline images known widths and baseline offsets. For the RTL line `אב [13-point image] גד`, the two 20-point Hebrew words and two 5-point spaces produce a 63-point line; its image occupies x = 25 through 38, between the reversed visual words. Adjacent 11-point and 17-point images appear physically in reverse order under RTL while keeping their logical source ownership. Tests cover decorated Arabic fallbacks, explicit LTR token overrides, RLO across an image line, authored edge spaces and image offsets above and below the baseline. Separate integration tests compare repeated layouts and complete versus per-row bitmap drawing, verify wrapped token marks, and retry the reported minimum after removing a smaller authored cap.
+
+`RTLSchemaTests` checks numeric component placements, sign contours, Arabic/Hebrew and mixed nesting, token shaping, explicit table marks, wrapping minima and ink containment with STIX and a non-MATH fallback font. `MathKernTests` independently checks physical RTL corners with synthetic font data. `WorkerDepthTests` compares the 64-level RTL schema matrix on exact 512 KB and 8 MB stacks, including geometry, drawing items, ink, pixels and all base-language readings.
+
+### Elementary math regressions
+
+`ElementaryMathTests` verifies the physical policy under inherited LTR and RTL contexts:
+
+| Requirement | Coverage |
+| --- | --- |
+| Column coordinates and alignment | Every `stackalign` and `charalign`, signed positions and group shifts, source operator order, Arabic digits and inherited decimal separators. |
+| Carries and rules | Every compass point, overridden carry locations, all crossout slopes, asymmetric overhang and ink containment. |
+| Long division | Every supported frame with numeric operands; inherited Arabic/Hebrew mixed token operands and carries, explicit token overrides, frame separators and ink containment. |
+| Speech | Identical logical stack coordinates in all five base languages and identical division frame coordinates under either direction. |
+
+`DirectionalityScopeTests` checks that invalid direction attributes on table, row, cell and style contexts retain inherited RTL alignment policy, while a valid LTR override changes back to LTR column and group progression. `BidiTextTests` checks logical token wrapping with paragraph bidi context and numeric parentheses in an RTL stack. These tests verify the supported token and elementary scope; separate `RTLSchemaTests` cover structural RTL layout.
+
+## External MathML validation
+
+The harness checks selected standards cases, font data, and real-world inputs.
+
+### Pinned standards subset
+
+[`ExternalFixtures/manifest.json`](../tests/fixtures/ExternalFixtures/manifest.json) contains **81 individual numeric assertions from five WPT files**, at revision `38d608e1005d6d7f0fecefb3b7b14109ab3c3b1d`. Cases cover fraction/stack parameters, script shifts/gaps, under/over limits, and radical parameters. This is a count of assertions, not 81 distinct upstream HTML documents.
+
+[`supplemental.json`](../tests/fixtures/ExternalFixtures/supplemental.json) adds eight checks from two more WPT files at that revision: six grouping-operator spacing cases and two table-cell `mrow` equivalences. The original Ahem font is included unchanged for operator measurements. Source markup, hashes and transformations are recorded separately from the 81-case numeric manifest. These checks run in the same `ExternalValidationTests` class; set `MATHML_EXTERNAL_SUPPLEMENT_REPORT` to export their measurements. Their expectations are upstream geometry assertions, not library baselines.
+
+Each case carries its upstream provenance (file, revision and test identifier), and the original upstream HTML files and BSD license are included. Thirty-six purpose-built fonts are repackaged from WOFF as sfnt using fontTools, with unchanged MATH bytes and glyph metrics, and recorded with their PostScript names. No STIX font is distributed.
+
+CSS backgrounds become MathML `mathbackground`; CSS `mspace {font-size:10px}` becomes `mathsize="10px"`. These measured rectangles have the same geometric meaning as the upstream DOM boxes. The two measured backgrounds are red and blue. For measurements the library's foreground glyphs/rules are drawn transparently in an extra pass; the ordinary opaque draw still supplies bounds checks and gallery images.
+
+Coordinates in reports are points/CSS pixels, relative to the baseline, with **y down**. This requires negating CoreGraphics y-up top/bottom coordinates. The 1-point upstream tolerance is retained; it exceeds the 0.25-point raster quantization.
+
+The manifest explains exclusions for CSS and DOM integration, MathKernInfo, operator spacing, delimiter sizing and stretchy-arrow labels. The numeric subset also excludes one symbolic radical-width assertion and table spans. `MathKernTests` and `TableSpanTests` cover kerning and spans independently. See [Supported markup](user-guide.md#supported-markup) for the operator and script policies.
+
+`reviewed-outcomes.json` records known discrepancies with their classification and observed values. Set `MATHML_STRICT_EXTERNAL=1` to check the upstream expectations even for those cases.
+
+### Batch rendering and reference gallery
+
+Run from the repository root on supported macOS/Xcode:
+
+```sh
+swift run MathMLExternalRender \
+  tests/fixtures/ExternalFixtures/manifest.json external-validation-output
+```
+
+The renderer exports PNGs and `mathmlmotif.json`: root width/ascent/descent, rows, unbreakable width, ink bounds by color, measured background rectangles, readings, clipping observations, registered font identity, platform, a hash of the input manifest, and the actual baseline origin in each PNG's pixel coordinates. Per-case errors, the batch raster budget and the distinct measurements are kept separate: ink bounds, advances and reference boxes are different quantities, and an oversized image is rejected by the batch raster budget rather than drawn.
+
+The reference adapter uses pinned Playwright **1.62.1**, including its pinned browser revisions. Install Node 20+ and pnpm, then:
+
+```sh
+cd tools/externalvalidation
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+cd ../..
+node tools/externalvalidation/references.cjs \
+  tests/fixtures/ExternalFixtures/manifest.json external-validation-output chromium
+```
+
+Use `firefox` or `webkit` as the final argument after installing those Playwright engines. The published reference results cover Chromium only. The tool loads every fixture font explicitly before measuring, parses input as XML into an isolated DOM, and reports anything the adapter cannot reproduce as a per-case reference error rather than a library failure; its allowlist admits only MathML presentation elements and attributes.
+
+Use a Python 3.14 virtual environment for the gallery, which imports the shared toolkit.
+
+```sh
+python3.14 -m venv /tmp/mathml-validation-venv
+/tmp/mathml-validation-venv/bin/pip install -r tools/externalvalidation/requirements.txt
+/tmp/mathml-validation-venv/bin/python tools/externalvalidation/gallery.py \
+  tests/fixtures/ExternalFixtures/manifest.json external-validation-output
+```
+
+Open `external-validation-output/index.html`. It is a standalone gallery with source markup, engine metadata, side-by-side images, baseline-aligned overlays, absolute RGB difference maps, outcome filtering, and numeric discrepancies. `comparison.json` groups results by feature and includes exclusions, errors and issue links. Clipped results and changed/newly passing known discrepancies require review; a failed reference assertion is categorized as an unsuitable reference/test. The shared report rules also cover report validation and how geometry and pixels decide outcomes.
+
+For arbitrary inputs the renderer accepts a manifest with `cases` containing safe unique `id`, standalone `markup`, optional `fontSize` (default 20), and optional `maximumWidth`. Sizes and width constraints must be finite and positive; invalid values are reported per case. An optional `images` object gives an `mglyph`'s image by its `src`: `width` and `height` in points, and optionally a `color` (`red`, `blue`, `gray` or `transparent`) it is filled with, `stretchDirection`, `italicCorrection` and `topAccentAttachment`. Without it, every `mglyph` shows its `alt` text. An optional `fonts` array supplies local paths, PostScript names and SHA-256 hashes. Corpus cases without registered fonts use system STIX Two Math. The browser adapter reports cases with `maximumWidth` constraints as unsupported references; matching browser line breaking requires separate implementation and review.
+
+### Independently decoded font data
+
+`stix-fonttools.json` records fontTools **4.63.0** expectations for the installed STIX Two Math: all 56 constants, coverage-keyed italic/accent values, minimum connector overlap, variants, assemblies, and glyph IDs. The Rust core's `src/core/tests/face.rs` queries every glyph, including absent coverage entries. Lengths in constants are em units; percentages remain percentages; glyph measurements remain font design units. This static-font oracle checks unadjusted metrics only. It is decoded by fontTools, not by the library, and bound to the hash of the installed font table, so a different system font skips visibly instead of being compared with another font's values. MathKernInfo and Device/VariationIndex records have independent synthetic byte and point-placement expectations in the Rust core's `src/core/tests/math_kern.rs`, `src/core/tests/math_adjustment.rs` and `src/core/tests/math_variation.rs`, including a generated variable-font fixture. The original CC0 fixture can be regenerated with fontTools 4.63.0 using `python3 tools/mathvariation/generate_font.py`; its SHA-256 is `b54cfe1902fd9cfe82d7280b0bd4bbd918326c18d07ec04567c7d23a91f1905e`. Its invariant rectangular outline and independent MATH/GDEF records establish a 4-point axis at the default and a 10-point axis at weight 650 (20-point font size), after `avar` remaps the normalized weight 0.5 to 0.75.
+
+The MATH table hash must match the installed font; `MATHML_REQUIRE_FONT_ORACLE=1` makes a mismatch fail instead of skip. To run against an updated installed font, independently decode it into a temporary oracle (review changes before updating the pinned JSON):
+
+```sh
+/tmp/mathml-validation-venv/bin/python tools/externalvalidation/font_oracle.py \
+  /System/Library/Fonts/Supplemental/STIXTwoMath.otf /tmp/stix-oracle.json
+MATHML_FONT_ORACLE=/tmp/stix-oracle.json MATHML_REQUIRE_FONT_ORACLE=1 \
+  cargo test --manifest-path src/Cargo.toml --test face
+```
+
+### Real-world corpus
+
+#### Bundled corpora
+
+`ExternalCorpusTests` runs offline in the regular suite using two checked-in datasets:
+
+- 100 textbook equations selected from 2,100 distinct formulas in eight OpenStax Precalculus 2e modules. The pinned revision `4922e46ebc04326979e19392ccc2384cb8b9076c` specifies CC-BY-4.0 in its LICENSE, README and collection metadata. Current upstream editions use different terms. Sampling uses the existing display/complexity/rare-element strata and seed 52.
+- 296 distinct MathML inputs from four SRE Mathspeak files at the project's existing pinned Apache-2.0 revision. All 293 valid formulas must render, and the three incomplete script pairs must produce their recorded `invalidMarkup("mmultiscripts")` error.
+
+Every valid bundled input checks its hash, finite/bounded dimensions, deterministic layout and raster ink containment. A bounds rejection or raster-budget exclusion fails the bundled check. These are robustness checks. Each corpus is pinned by byte count and SHA-256 with its license recorded, and tests never download anything. The textbook sample includes 52 inline and 48 display formulas; it covers functions, complex numbers, logarithms, trigonometric identities, matrices, geometric sequences, limits and derivatives. The SRE corpus adds nested roots, embellished operators, annotations and tensors. This is broader structural coverage, not a claim of representative coverage of all mathematical documents.
+
+They are test-target resources, bundled with their full licenses, notices, source license evidence and per-case provenance. See the [corpus files](../tests/fixtures/ExternalFixtures/Corpus) and [third-party notices](licenses/THIRD_PARTY_NOTICES.md). `MATHML_CORPUS_REPORT` exports the combined results. `MATHML_CORPUS_MANIFEST` adds a local manifest to the bundled cases, preserving the external importer/report workflow.
+
+##### Regenerating the bundled corpora
+
+Use Python with `lxml==6.0.2`. From the repository root:
+
+```sh
+python3 tools/externalvalidation/bundle_corpora.py --cache /tmp/mathml-corpus-sources --download --verify
+```
+
+The script downloads missing files only when `--download` is supplied, verifies every source against `tools/externalvalidation/bundled-corpus-pins.json`, and compares deterministic regeneration with the checked-in resources. Run without `--verify` to write the regenerated bundle. With the cache populated, omit `--download` for a fully offline regeneration. The textbook sampler uses seed 52 and round-robin display/complexity/rare-element strata; SRE includes every distinct input in the four pinned files, merging speech-preference duplicates. Cases are not selected based on renderer results.
+
+Keep the pinned textbook revision when regenerating. The upstream edition has changed its license.
+
+#### OpenStax Calculus sample
+
+This sample contains 100 equations from six pinned OpenStax Calculus CNXML modules. All 100 pass the layout invariants and render in both MathML Motif and Chromium. The visual review covers 24 pairs and leaves some differences unclassified.
+
+The sources and derived corpus retain **CC-BY-NC-SA-4.0**, so they stay outside the repository. The offline importer checks the six exact source hashes and the license hash and uses seed 52; display mode is inferred from CNXML equation wrappers only when MathML omits it.
+
+For research validation under the source license, acquire the pinned local inputs:
+
+```sh
+python3 - <<'PY'
+import json
+import urllib.request
+from pathlib import Path
+pins = json.loads(Path('tools/externalvalidation/openstax-pins.json').read_text())
+root = Path('/tmp/mathml-openstax-input'); root.mkdir(exist_ok=True)
+base = f'https://raw.githubusercontent.com/{pins["repository"]}/{pins["revision"]}/'
+for source in pins['sources'] + [{'file': 'LICENSE', 'path': 'LICENSE'}]:
+    raw = urllib.request.urlopen(base + source['path'], timeout=30).read()
+    (root / source['file']).write_bytes(raw)
+PY
+/tmp/mathml-validation-venv/bin/python tools/externalvalidation/import_openstax.py \
+  /tmp/mathml-openstax-input /tmp/mathml-openstax-corpus
+MATHML_CORPUS_MANIFEST=/tmp/mathml-openstax-corpus/manifest.json \
+  MATHML_CORPUS_REPORT=/tmp/openstax-results.json swift test --jobs 2 --filter ExternalCorpusTests
+swift run MathMLExternalRender /tmp/mathml-openstax-corpus/manifest.json /tmp/openstax-gallery
+node tools/externalvalidation/references.cjs \
+  /tmp/mathml-openstax-corpus/manifest.json /tmp/openstax-gallery chromium
+/tmp/mathml-validation-venv/bin/python tools/externalvalidation/gallery.py \
+  /tmp/mathml-openstax-corpus/manifest.json /tmp/openstax-gallery
+```
+
+The gallery initially labels all corpus inputs `unreviewed`; review records its dispositions under the same shared rules. The committed results identify the 24 inspected inputs and describe the selection policy. Corpus `pass` means only a limited visual review found no obvious defect; it is not a standards claim.
+
+#### Sampling a local HTML corpus
+
+The command below requests 1,000 equations from a local corpus. For the [ar5iv April 2024 release](https://sigmathling.kwarc.info/resources/ar5iv-dataset-2024/), obtain access under its license agreement and supply a local subset of the `no_problem` HTML files. The importer accepts UTF-8 HTML containing presentation MathML. It does not download data or accept agreements. For another corpus, supply its own license and source metadata.
+
+```sh
+/tmp/mathml-validation-venv/bin/python tools/externalvalidation/sample_corpus.py \
+  /path/to/licensed/html /tmp/mathml-corpus --count 1000 --seed 52 \
+  --release ar5iv-04-2024-no_problem --license C-UDA-1.0 \
+  --source-url https://sigmathling.kwarc.info/resources/ar5iv-dataset-2024/
+MATHML_CORPUS_MANIFEST=/tmp/mathml-corpus/manifest.json \
+  MATHML_CORPUS_REPORT=/tmp/corpus-results.json swift test --jobs 2 --filter ExternalCorpusTests
+swift run MathMLExternalRender /tmp/mathml-corpus/manifest.json /tmp/corpus-gallery
+```
+
+Sampling is deterministic from a recorded seed and stratified by inline/display mode, logarithmic node count and rarest element. Each case also records its original source file, element/attribute usage and complexity. Token text/annotations are retained. Built-in HTML entities resolve to Unicode; no external entity loads. The pinned lxml bundles libxml2 2.14; with an older libxml2 (a different parser can change the text it reports), only its unknown-tag diagnostic for MathML and HTML5 elements is tolerated. Such a parser excludes a source that uses an HTML5-only reference or fills its 100-diagnostic log, rather than sampling markup that could differ. Input-limit exclusions and shortfalls below the requested sample count are explicit. Start with a bounded source subset; this importer keeps candidate markup in memory and does not stream the full 318 GB dataset.
+
+Corpus tests verify each markup hash and check finite/bounded dimensions, determinism, and ink containment when the raster budget permits. At 2x, they allow one point (the public contract's two device pixels) for bitmap quantization/smoothing. Robustness success remains `unreviewed` for typography. Differential comparisons and manual review classify outcomes, input-limit errors included, as a pass, a bug, an intentional difference, an unsupported feature, invalid or out-of-bounds input, or an unsuitable reference or test.
+
+### Updating fixtures and lanes
+
+Obtain a WPT checkout at the exact manifest revision, including the selected `mathml` sources and `fonts/math` files. The importer is deliberately restricted to reviewed arithmetic expressions and rectangle assertions.
+
+```sh
+/tmp/mathml-validation-venv/bin/python tools/externalvalidation/import_wpt.py \
+  /path/to/pinned/wpt tests/fixtures/ExternalFixtures
+/tmp/mathml-validation-venv/bin/python tools/externalvalidation/convert_fonts.py \
+  /path/to/pinned/wpt tests/fixtures/ExternalFixtures
+/tmp/mathml-validation-venv/bin/python tools/externalvalidation/import_wpt_supplement.py \
+  /path/to/pinned/wpt tests/fixtures/ExternalFixtures
+/tmp/mathml-validation-venv/bin/python -m unittest discover \
+  -s tools/externalvalidation -p test_tools.py
+```
+
+The importer and converter reject source/font hash mismatches using `wpt-pins.json`. Changing the WPT revision and pins is the explicit source review. Review `reviewed-outcomes.json` independently of imports; a review may change only an entry's classification, issue reference and observed value, never the expectation.
+
+Run tooling regressions with the pinned dependencies. The optional integration tests exercise per-case renderer errors and PNG origins; without these environment variables they skip:
+
+```sh
+swift build --product MathMLExternalRender
+MATHML_NATIVE_RENDERER="$(swift build --show-bin-path)/MathMLExternalRender" \
+  MATHML_BROWSER_NODE="$(command -v node)" \
+  /tmp/mathml-validation-venv/bin/python -m unittest discover \
+  -s tools/externalvalidation -p test_tools.py
+```
+
+The `external-debug` and `external-release` Queuekeeper lanes run the pinned subset, the font oracle and the bundled corpora in debug and release and keep their JSON reports ([bounds](#time-limits)). The normal `swift test` suite includes them as well. These Swift checks run on the maintainer Macs. Broader corpus/browser/fuzz jobs remain on demand, with no periodic scheduler.
+
+## Gate bounds
+
+The lanes, their commands and timeouts are in [queuekeeper.json](../queuekeeper.json) and [scripts/gate.py](../scripts/gate.py). Maintainers run them through [Queuekeeper](https://github.com/vocaro/queuekeeper); contributors only need the commands in [Running tests](#running-tests). The times are from Apple silicon Macs running macOS 27 and Xcode 27, built from cold or warm caches, and are a guide, not a promise.
+
+### Why every test is `@MainActor`
+
+Every test runs on the main thread's 8 MB stack, as under XCTest. On a 512 KB cooperative thread, where Swift Testing otherwise runs it, freeing the deepest test trees can overflow the stack.
+
+### The iOS runtime pin
+
+The gate selects one iOS runtime deliberately (iOS 27.2, not the seeds that share its version number) so that every run uses the same simulator. The package's iOS 27.0 deployment target is unchanged.
+
+### Time limits
+
+- **Per-test limit, 600 s.** Chosen, not measured. The whole gate, one lane at a time, took about 850 s from cold builds, so no single test comes near it.
+- **Each lane's `timeout`.** A backstop for a hang the per-test limit cannot see, such as a build that stops answering. Each is more than twice its lane's longest passing run on the slowest machine measured. The suites took roughly 280 to 660 s for the debug lane, 60 to 390 s for the optimized lane and 280 to 700 s for the iOS lane on a quiet machine, and about twice that on a loaded one, so the whole gate and the iOS lane have 3000 s, the debug lane 2400 s and the optimized lane 2100 s. The iOS lane's limit also leaves a hung test its 600 s first.
+- **The Rust core lane, 2100 s.** It runs the same tests as the optimized suite, whose longest pass beside other work took three times as long as the core's own tests.
+- **The `docs` lane, 10 s.** The checker takes about half a second; the rest is room for host load.
+- **The `gate-corpus` lane, 310 s.** A cold pass over the pinned 100 OpenStax and 296 SRE cases took about 150 s on the slower machine; warm runs take a few seconds. The lane reads cached sources; downloads and first-time Chromium setup belong to `provision`.
+- **The `provision` lane, 40 s.** From empty caches it measured about 15 to 20 s: it creates the virtual environments, fetches the 17 pinned corpus source files and the locked packages, and downloads Chromium.
+- **The gate's 8-minute warning budget.** With warm build products the gate occupies the machine for 250 to 430 s in the measured runs. Eight minutes rounds above the slowest warm run. These times exclude waiting for admission, provisioning and transfer.
+- **Parallelism.** The gate group runs its lanes at once, with two jobs for every build, one test process per suite, one test at a time, and no parallel testing on iOS.
+- **External-validation lanes.** The `external-debug` and `external-release` filter selects six tests, and both lanes run at once.
+
+### Remaining waits
+
+No test holds a wall-clock limit that a busy host can break. The complexity guards compare the thread CPU time of a larger input with a smaller one's, which leaves out time spent waiting for a core. The remaining waits only bound a hang, far above what a quiet host takes: two minutes for a Chromium case that draws in a fraction of a second, for example.
+
+## Regenerating the README gallery
+
+The [README gallery](../README.md#rendering-examples) renders the checked-in [MathML examples](examples/mathml) with [RenderGallery.swift](examples/RenderGallery.swift). On macOS 27 with Xcode 27, run these commands from the repository root:
+
+```sh
+scripts/build-rust-core.sh macos
+swift build
+gallery_build="$(swift build --show-bin-path)"
+swiftc -swift-version 6 -target "$(uname -m)-apple-macosx27.0" -parse-as-library \
+  -I "$gallery_build" -L "$gallery_build" -lMathMLMotif -lmathml_motif \
+  -I src/bindings/apple/generated/CMathMLMotif.xcframework/macos-arm64/Headers/CMathMLMotif \
+  doc/examples/RenderGallery.swift -o .build/render-gallery
+.build/render-gallery
+```
+
+This writes four PNGs to `doc/renderings/`. Each uses STIX Two Math at 28 points, centered on a white canvas at 2× resolution: 320 × 120 points for the gallery and 160 × 120 points for the quick start's result. If you change a MathML example, update the corresponding markup in the README as well.
+
+## Releasing
+
+On a Mac, run `scripts/package-release.sh VERSION` from committed sources. It builds for Apple silicon Macs, iOS devices and the simulator, writes `src/target/release/CMathMLMotif.xcframework.zip` and updates the URL and checksum in `Package.swift`. Commit that change, tag it `vVERSION`, and create the GitHub release with the archive. The [Android and Windows release workflow](../.github/workflows/release-artifacts.yml) builds and attaches the Android AAR archive, Windows x64 and ARM64 SDK archives, and the .NET NuGet package after the release is published. A maintainer can also dispatch that workflow for a version to verify the packages as workflow artifacts before publishing a release.
+
+When packing the .NET library, `dotnet pack` uses Python 3 to generate the NuGet README from the [Windows section](user-guide.md#windows) of the user guide. Keep the `## Windows` heading and put its subsections under `###` headings. The [generator](../scripts/nuget_readme.py) converts local links to GitHub URLs. To preview the result from the repository root, run `python3 scripts/nuget_readme.py .build/nuget/README.md`.
+
+After a change to `src/Cargo.lock`, regenerate the crate license report with `python3 tools/rust/crate_licenses.py`. Check the [redistribution instructions](licenses/THIRD_PARTY_NOTICES.md#redistributing-mathmlmotif) and the reports for each packaged target before publishing.
+
+[Documentation index](../README.md#documentation)

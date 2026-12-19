@@ -157,7 +157,7 @@ public enum MathWord
 /// One language's way of reading a formula aloud. The speaker walks the tree and hands each construct's
 /// spoken parts to <see cref="Compose"/>, so every language puts its own words in its own order: "x
 /// squared" is "x au carré", "x vector" is "vecteur x". Nothing here is optional: a language that
-/// lacked a word would otherwise borrow another's in the middle of a reading. doc/speech-locales.md says
+/// lacked a word would otherwise borrow another's in the middle of a reading. doc/user-guide.md#custom-vocabularies says
 /// what a vocabulary must supply.
 /// </summary>
 public interface IMathVocabulary

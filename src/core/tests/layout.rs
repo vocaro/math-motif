@@ -1,5 +1,5 @@
 //! Layout of tokens and rows, against the Swift engine (`tests/fixtures/core/swift-layout.json`, what that
-//! engine drew of `tests/fixtures/core/swift-layout-manifest.json`; see src/core/README.md), with STIX Two
+//! engine drew of `tests/fixtures/core/swift-layout-manifest.json`; see doc/developer-guide.md#rust-core), with STIX Two
 //! Math at 20 points. The cases avoid the operators whose spacing changed with MathML Core's
 //! dictionary.
 

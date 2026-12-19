@@ -1,4 +1,4 @@
-//! Readings against the Swift engine's (`tests/fixtures/core/swift-speech.jsonl`; see src/core/README.md), and what the fixture cannot show: language selection, a host's
+//! Readings against the Swift engine's (`tests/fixtures/core/swift-speech.jsonl`; see doc/developer-guide.md#rust-core), and what the fixture cannot show: language selection, a host's
 //! vocabulary, and the bounds. Some formulas and readings in the fixture are adapted from MathCAT (MIT)
 //! and Speech Rule Engine (Apache-2.0); see doc/licenses/THIRD_PARTY_NOTICES.md.
 

@@ -1016,7 +1016,7 @@ constexpr std::size_t word_count = MML_WORD_COUNT;
 /// One language's way of reading a formula aloud. The speaker walks the tree and hands each construct's
 /// spoken parts to `compose`, so every language puts its own words in its own order: "x squared" is "x au
 /// carre", "x vector" is "vecteur x". Nothing here is optional: a language that lacked a word would
-/// otherwise borrow another's in the middle of a reading. doc/speech-locales.md says what a vocabulary
+/// otherwise borrow another's in the middle of a reading. doc/user-guide.md#custom-vocabularies says what a vocabulary
 /// must supply.
 ///
 /// The core calls these from any thread, and several at once, so they must not change anything. An

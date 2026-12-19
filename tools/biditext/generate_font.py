@@ -1,5 +1,5 @@
 """Generate the original, CC0 bidi test font with fontTools 4.66.1.
-No system font or library output supplies the expected order. See doc/bidi-text-tests.md.
+No system font or library output supplies the expected order. See doc/developer-guide.md#bidirectional-text-regressions.
 """
 from pathlib import Path
 from fontTools.fontBuilder import FontBuilder

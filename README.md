@@ -13,10 +13,7 @@
   A portable engine for mathematical typography.
 </p>
 
-MathML Motif typesets, draws and reads presentation MathML in native applications for Apple platforms,
-Android and Windows. The [shared Rust core](src/core/README.md) provides mathematical layout, text shaping,
-and spoken descriptions for screen readers. Layouts are immutable and thread-safe, so applications can
-prepare formulas off the main thread and draw them using the platform's graphics API.
+MathML Motif typesets, draws and reads presentation MathML in native applications for Apple platforms, Android and Windows. The [shared Rust core](doc/developer-guide.md#rust-core) provides mathematical layout, text shaping, and spoken descriptions for screen readers. Layouts are immutable and thread-safe, so applications can prepare formulas off the main thread and draw them using the platform's graphics API.
 
 ## Installation
 
@@ -27,17 +24,13 @@ prepare formulas off the main thread and draw them using the platform's graphics
 | Windows | C++, Direct2D/DirectWrite | Windows 10, C++17 | Architecture-specific SDK archive |
 | Windows | C#, Direct2D or pixel buffer | Windows 10, .NET 10 | NuGet package with x64 and ARM64 native libraries |
 
-Get the packages from [GitHub Releases](https://github.com/vocaro/mathml-motif/releases). The
-cross-platform release workflow builds the Android and Windows packages for new releases; they can
-also be built from any checkout. Select your platform's guide for installation, fonts, and build
-instructions.
+Choose a package from [GitHub Releases](https://github.com/vocaro/mathml-motif/releases). The platform guides cover installation and drawing.
 
-- [Apple/Swift](doc/usage.md): add `.package(url: "https://github.com/vocaro/mathml-motif.git", from: "1.0.0")` and depend on the `MathMLMotif` product.
-- [Android/Kotlin](doc/android.md): extract the AAR from the Android release archive or build it from source.
-- [Windows/C++ and C#](doc/windows.md): use the Windows SDK archive or local NuGet package, or build from source.
+- [Apple with Swift](doc/user-guide.md#apple) uses the `MathMLMotif` product in Swift Package Manager.
+- [Android with Kotlin](doc/user-guide.md#android) uses the AAR in the Android release archive.
+- [Windows with C++ or C#](doc/user-guide.md#windows) uses the SDK archive or NuGet package.
 
-Developers consuming packaged binaries do not need Rust. Contributors can build the core for each
-platform and select its [native backends](doc/native-backends.md).
+Packaged binaries require no Rust installation. To build from source, see the [developer guide](doc/developer-guide.md#requirements).
 
 ## Features
 
@@ -107,13 +100,11 @@ layout.Draw(renderTarget, 0, layout.Ascent);
 
 <p align="center"><img src="doc/renderings/quick-start.png" width="160" height="120" alt="The fraction a over b squared"></p>
 
-See the platform guides for [Apple](doc/usage.md), [Android](doc/android.md), and
-[Windows](doc/windows.md) for layout bounds, drawing contexts, fonts, and spoken readings.
+See [Placing a formula](doc/user-guide.md#placing-a-formula) for a comparison of baseline coordinates across platforms.
 
 ## Rendering examples
 
-Rendered by MathML Motif on macOS 27 with STIX Two Math at 28 points.
-The PNGs use a white background and 2× resolution.
+Rendered by MathML Motif on macOS 27 with STIX Two Math at 28 points. The PNGs use a white background and 2× resolution.
 
 <table>
 <tr><th align="left">MathML</th><th align="center">macOS rendering</th></tr>
@@ -162,37 +153,17 @@ The PNGs use a white background and 2× resolution.
 </tr>
 </table>
 
-The [MathML files](doc/examples/mathml) and [macOS renderer](doc/examples/RenderGallery.swift)
-are included; see [how to regenerate the images](doc/usage.md#regenerating-the-readme-gallery).
+The [MathML files](doc/examples/mathml) and [macOS renderer](doc/examples/RenderGallery.swift) are included; see [how to regenerate the images](doc/developer-guide.md#regenerating-the-readme-gallery).
 
 ## Documentation
 
-- [Apple](doc/usage.md): the Swift package, parsing, layout and drawing.
-- [Android](doc/android.md): the Kotlin package, its fonts and how to build it.
-- [Windows](doc/windows.md): the C++ and C# packages and the library they load.
-- [Line breaking](doc/line-breaking.md): wrapping formulas and placing rows.
-- [Table alignment groups](doc/alignment-groups.md): internal alignment points and staged interactions.
-- [Images](doc/images.md): supplying images for `mglyph`.
-- [Spoken readings](doc/speech.md): accessibility and language selection.
-- [Speech wording audit](doc/speech-wording-audit.md): sources for the spoken wording, and what still needs review by native speakers.
-- [Native-speaker review packet](tools/speechreview): generates recorded readings, rendered examples and a checklist for that review.
-- [Supported markup](doc/markup.md): elements, attributes and layout rules.
-- [Fonts](doc/fonts.md): font selection and fallbacks.
-- [Bounds and limitations](doc/limits.md): input limits and unsupported behavior.
-- [Directionality](doc/directionality.md): RTL schemas, token shaping and mixed nesting.
-- [Elementary direction](doc/elementary-direction.md): RTL token contents and MathML 3's LTR columns.
-- [Gate bounds and measurements](doc/gate-measurements.md): why the gate's limits are what they are.
-- [Concurrent layout performance](doc/concurrent-layout.md): runtime ownership costs and measured limits.
-- [Platform performance baselines](doc/platform-baselines.md): package sizes, layout and rendering timings, and concurrency across the native bindings.
-- [Native backends](doc/native-backends.md): platform implementation selection and build-time overrides.
-- [External validation](doc/external-validation.md): pinned standards, reference rendering, font checks and corpus sampling.
-- [Notices](doc/notices.md): speech attribution, redistribution instructions, specification and
-  font acknowledgments.
-- [Swift examples](doc/examples): source code linked from the guides.
-- [Changelog](CHANGELOG.md): release history.
-- [Contributing](CONTRIBUTING.md) and [security](SECURITY.md): building, testing and reporting vulnerabilities.
+- [User guide](doc/user-guide.md) covers [supported markup](doc/user-guide.md#supported-markup), [line breaking](doc/user-guide.md#line-breaking), [speech](doc/user-guide.md#spoken-readings) and [limits](doc/user-guide.md#bounds-and-limitations). See also the [Swift examples](doc/examples).
+- [Developer guide](doc/developer-guide.md) covers builds, tests, the [Rust core](doc/developer-guide.md#rust-core), the [C interface](doc/developer-guide.md#c-interface) and [platform backends](doc/developer-guide.md#native-backends).
+- [Related work](doc/related-work.md) compares native renderers, web typesetting and math accessibility tools.
+- [Performance and benchmarks](doc/performance.md) and the [speech wording audit](doc/speech-wording-audit.md) document measurements, sources and [open review questions](doc/speech-wording-audit.md#remaining-human-review).
+- [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 ## License
 
 Copyright 2026 Vocaro Technologies LLC\
-[MIT License](LICENSE)
+[MIT License](LICENSE) · [Third-party notices and redistribution](doc/licenses/THIRD_PARTY_NOTICES.md#redistributing-mathmlmotif)

@@ -60,7 +60,7 @@ import Testing
                     if input.required { #expect(rasterFits, "Bundled case must be raster checked: \(sample.id)") }
                     var coversInk = true
                     // The public drawing contract allows two device pixels for bitmap
-                    // quantization/smoothing (doc/line-breaking.md). At 2x that is one point.
+                    // quantization/smoothing (doc/user-guide.md#line-breaking). At 2x that is one point.
                     let tolerance: CGFloat = 1 + 1e-9
                     if rasterFits, let ink = Rendering(layout, scale: 2).bounds() {
                         coversInk = CGRect(x: 0, y: -layout.descent, width: layout.width,

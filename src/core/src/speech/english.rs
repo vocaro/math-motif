@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 use super::vocabulary::{Accents, ScriptPosition, SpatialWords, Symbols, Vocabulary, after, word, words};
 
 /// English, and the reading of every locale without a vocabulary of its own. The phrases follow
-/// doc/speech.md.
+/// doc/user-guide.md#spoken-readings.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum English {
     General,

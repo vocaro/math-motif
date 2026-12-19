@@ -2,7 +2,7 @@
 //
 //     describe FONT [FORMULA [WIDTH]]
 //
-// FONT is a font file with a MATH table and FORMULA is MathML. src/capi/README.md says how to build it.
+// FONT is a font file with a MATH table and FORMULA is MathML. doc/developer-guide.md#c-interface says how to build it.
 
 #include "mathml_motif.h"
 

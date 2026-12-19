@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Attribute sampled layout CPU to call sites across sampled cells. See README.md."""
+"""Attribute sampled layout CPU to call sites across sampled cells. See doc/performance.md."""
 import argparse
 from collections import defaultdict
 import json

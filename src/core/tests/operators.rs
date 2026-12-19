@@ -1,5 +1,5 @@
 //! The operator dictionary, against the Swift engine's table (`tests/fixtures/core/swift-operator-dictionary.json`;
-//! see src/core/README.md). Every difference is listed in
+//! see doc/developer-guide.md#rust-core). Every difference is listed in
 //! `REVIEWED` with its reason; MathML Core's values are taken where it lists the operator.
 
 use mathml_motif::operator::{self, BreakClass, Entry, Flags, Form};

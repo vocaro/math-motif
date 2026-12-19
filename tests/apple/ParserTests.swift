@@ -110,7 +110,7 @@ import Testing
         for document in documents { assertInvalid(document) }
     }
 
-    /// doc/limits.md: "refuses document type declarations, so no entity expands and nothing external loads".
+    /// The XML parser rejects document type declarations. See doc/user-guide.md#bounds.
     @Test("testDocumentTypeDeclarationsAreRefused") @MainActor func testDocumentTypeDeclarationsAreRefused() {
         let internalSubset = #"<!DOCTYPE math [<!ENTITY a "aaaa">]><math><mi>&a;</mi></math>"#
         let external = #"<!DOCTYPE math PUBLIC "-//W3C//DTD MathML 3.0//EN" "http://www.w3.org/Math/DTD/mathml3/mathml3.dtd"><math><mi>x</mi></math>"#
