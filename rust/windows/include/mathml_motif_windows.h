@@ -61,10 +61,7 @@ const MMLFonts *mmlw_fonts_core(const struct MMLWFonts *fonts);
 
 // `mml_node_parse`, also for a document whose XML declaration names a legacy encoding.
 // The build selects Windows code pages or the Rust core's encoding tables.
-MMLStatus mmlw_node_parse(const uint8_t *data,
-                          size_t length,
-                          MMLNode **result,
-                          MMLText **detail);
+MMLStatus mmlw_node_parse(const uint8_t *data, size_t length, MMLNode **result, MMLText **detail);
 
 // Draws the row at `index` of a layout that was made with `fonts`, with the left end of its baseline
 // at (`x`, `y`), into `render_target`, an `ID2D1RenderTarget *`, between its BeginDraw and EndDraw.

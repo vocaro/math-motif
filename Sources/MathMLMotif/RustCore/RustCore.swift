@@ -7,10 +7,11 @@ enum RustCore {
     /// How deep a tree is handed over. The core refuses to lay out, and leaves out of a reading, what is
     /// deeper than this, so a host's deeper tree costs no more.
     private static let depth = MathLimits.depth + 2
+    // Generated with the XCFramework's linked Rust build.
+    private static var coreDecodesLegacyEncodings: Bool { MML_BUILD_RUST_ENCODINGS != 0 }
 
     static func parse(_ data: Data) throws -> MathMLNode {
-        // The constant in the XCFramework's header is generated with the linked Rust build.
-        let data = MML_BUILD_RUST_ENCODINGS == 0 ? try unicode(data) : data
+        let data = coreDecodesLegacyEncodings ? data : try unicode(data)
         var node: OpaquePointer?, detail: OpaquePointer?
         let status = data.withUnsafeBytes {
             mml_node_parse($0.baseAddress?.assumingMemoryBound(to: UInt8.self), $0.count, &node, &detail)
@@ -22,10 +23,27 @@ enum RustCore {
 
     /// `data`, as UTF-8 if its XML declaration names an encoding that is not Unicode's. Foundation has the
     /// tables for those, so the core is built without them. What else is wrong with a document the core finds.
+    private static let xmlStart = Data("<?xml".utf8), xmlEnd = Data("?>".utf8), encodingLabel = Data("encoding".utf8)
+
+    /// XML declarations use ASCII-compatible syntax. Read the encoding label from its bytes to
+    /// avoid constructing a regular expression and a string for every legacy-encoded formula.
+    private static func encodingName(in data: Data) -> String? {
+        guard data.starts(with: xmlStart), let end = data.range(of: xmlEnd)?.lowerBound,
+              var index = data[..<end].range(of: encodingLabel)?.upperBound else { return nil }
+        func whitespace(_ byte: UInt8) -> Bool { byte == 0x20 || (0x09...0x0D).contains(byte) }
+        while index < end && whitespace(data[index]) { index += 1 }
+        guard index < end && data[index] == 0x3D else { return nil }
+        index += 1
+        while index < end && whitespace(data[index]) { index += 1 }
+        guard index < end && (data[index] == 0x22 || data[index] == 0x27) else { return nil }
+        let quote = data[index]
+        index += 1
+        guard let close = data[index..<end].firstIndex(of: quote) else { return nil }
+        return String(decoding: data[index..<close], as: UTF8.self)
+    }
+
     private static func unicode(_ data: Data) throws -> Data {
-        guard data.count <= 4 * 1024 * 1024, data.starts(with: Data("<?xml".utf8)),
-              let end = data.range(of: Data("?>".utf8))?.lowerBound,
-              let name = String(decoding: data[..<end], as: UTF8.self).firstMatch(of: /encoding\s*=\s*["']([^"']*)["']/)?.1,
+        guard data.count <= 4 * 1024 * 1024, let name = encodingName(in: data),
               !name.lowercased().hasPrefix("utf") else { return data }
         let encoding = CFStringConvertIANACharSetNameToEncoding(String(name) as CFString)
         guard encoding != kCFStringEncodingInvalidId,
