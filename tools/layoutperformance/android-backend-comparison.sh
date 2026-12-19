@@ -26,7 +26,8 @@ for backend in native rust; do
             x86_64) target=x86_64-linux-android ;;
             *) echo "unsupported audit device ABI" >&2; exit 2 ;;
         esac
-        PATH="$(dirname "$adb"):$PATH" ANDROID_API=31 scripts/android-cargo.sh test --manifest-path rust/Cargo.toml \
+        CARGO=$(rustup which --toolchain 1.95.0 cargo) RUSTC=$(rustup which --toolchain 1.95.0 rustc) \
+            PATH="$(dirname "$adb"):$PATH" ANDROID_API=31 scripts/android-cargo.sh test --manifest-path rust/Cargo.toml \
             --locked --target "$target" -p mathml-motif --no-default-features --features "$backend-graphemes" \
             --lib grapheme -- --nocapture > "$output/$backend/audit.log" 2>&1
         tail -20 "$output/$backend/audit.log"
