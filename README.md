@@ -32,7 +32,7 @@ cross-platform release workflow builds the Android and Windows packages for new 
 also be built from any checkout. Select your platform's guide for installation, fonts, and build
 instructions.
 
-- [Apple/Swift](doc/usage.md): add `.package(url: "https://github.com/vocaro/mathml-motif.git", from: "1.0.0")` and depend on the `MathMLMotif` product.
+- [Apple/Swift](doc/usage.md): add `.package(url: "https://github.com/vocaro/mathml-motif.git", from: "1.1.0")` and depend on the `MathMLMotif` product.
 - [Android/Kotlin](doc/android.md): extract the AAR from the Android release archive or build it from source.
 - [Windows/C++ and C#](doc/windows.md): use the Windows SDK archive or local NuGet package, or build from source.
 

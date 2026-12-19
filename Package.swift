@@ -11,8 +11,8 @@ let core: Target = FileManager.default.fileExists(atPath: Context.packageDirecto
     : .binaryTarget(
         name: "CMathMLMotif",
         // Written by scripts/package-release.sh.
-        url: "https://github.com/vocaro/mathml-motif/releases/download/v1.0.0/CMathMLMotif.xcframework.zip",
-        checksum: "6e9b893cb40bce1b5bf19775513850b6a097ac35f67353f7242fbc22f80c0b53")
+        url: "https://github.com/vocaro/mathml-motif/releases/download/v1.1.0/CMathMLMotif.xcframework.zip",
+        checksum: "685063f0749d441eb600b273b88f5c49064c6501c19eb8378b82e66875d84c25")
 
 let package = Package(
     name: "MathMLMotif",

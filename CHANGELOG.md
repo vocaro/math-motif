@@ -1,6 +1,6 @@
 # Release notes
 
-## Unreleased
+## 1.1.0 — 2026-12-19
 
 - Adds an Android package in Kotlin (`android/`), for Android 12 and later: the Swift package's
   parsing, layout, images and spoken readings, drawn into any `android.graphics.Canvas`. Android finds
