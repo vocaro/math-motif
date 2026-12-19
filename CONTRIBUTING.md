@@ -5,12 +5,14 @@ focused on one thing.
 
 ## Requirements
 
-- macOS 27 with Xcode 27 and Swift 6.2.
-- [rustup](https://rustup.rs). The core is written in Rust, and the Swift package links it.
+- [rustup](https://rustup.rs) with the pinned Rust 1.95 toolchain for the shared core.
+- Apple builds use macOS 27, Xcode 27 and Swift 6.2.
+- Android builds use Gradle, the Android SDK and NDK described in the [Android guide](doc/android.md#building).
+- Windows builds use Visual Studio's C++ toolchain, CMake and .NET 10 as described in the [Windows guide](doc/windows.md#building-and-testing).
 
 ## Setup
 
-Git does not have the built Rust core. After a clone, and after any change to `rust/`, build it:
+Git does not have the built Rust core. For Apple development, after a clone and after any change to `rust/`, build it:
 
 ```sh
 scripts/build-rust-core.sh --setup   # once per Mac: installs the pinned Rust and its Apple targets
