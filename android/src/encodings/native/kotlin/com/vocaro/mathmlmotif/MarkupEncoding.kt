@@ -6,13 +6,15 @@ import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
 import java.util.Locale
 
+private val xmlOpening = "<?xml".toByteArray(Charsets.US_ASCII)
+private val encodingDeclaration = Regex("""encoding\s*=\s*["']([^"']*)["']""")
+
 /** Transcodes legacy XML encodings with the Android SDK before passing the markup to the core. */
 internal fun markupInUnicode(data: ByteArray): ByteArray {
-    val opening = "<?xml".toByteArray(Charsets.US_ASCII)
-    if (data.size > 4 shl 20 || data.size < opening.size || !opening.indices.all { data[it] == opening[it] }) return data
+    if (data.size > 4 shl 20 || data.size < xmlOpening.size || !xmlOpening.indices.all { data[it] == xmlOpening[it] }) return data
     val end = (0 until data.size - 1).firstOrNull { data[it] == '?'.code.toByte() && data[it + 1] == '>'.code.toByte() } ?: return data
     val declaration = String(data, 0, end, Charsets.ISO_8859_1)
-    val name = Regex("""encoding\s*=\s*["']([^"']*)["']""").find(declaration)?.groupValues?.get(1) ?: return data
+    val name = encodingDeclaration.find(declaration)?.groupValues?.get(1) ?: return data
     if (name.lowercase(Locale.ROOT).startsWith("utf")) return data
     val text = try {
         val decoder = Charset.forName(name).newDecoder()

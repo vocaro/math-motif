@@ -85,7 +85,7 @@ import Testing
         #expect(try parse("\u{FEFF}" + body) == expected, "UTF-8 with a byte order mark")
         #expect(try parse("<?xml version=\"1.0\" encoding=\"UTF-16\"?>" + body, encoding: .utf16) == expected)
         #expect(try MathMLNode.parse(xml: Data("<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><math><mi>\u{E9}</mi></math>".unicodeScalars.map { UInt8($0.value) })) == MathMLNode(name: "math", children: [MathMLNode(name: "mi", text: "é")]))
-        // Encodings that only the system has tables for.
+        // Legacy encodings supported by both decoding backends.
         for (name, encoding, text) in [("Shift_JIS", CFStringEncodings.shiftJIS, "漢字"), ("Big5", .big5, "漢字"), ("EUC-KR", .EUC_KR, "한글"),
                                        ("windows-1251", .windowsCyrillic, "мир")] {
             let encoding = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(encoding.rawValue)))
