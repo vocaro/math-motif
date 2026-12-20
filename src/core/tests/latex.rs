@@ -36,12 +36,10 @@ fn equivalent_mathml_has_identical_tree_and_speech() {
         layout::{Style, layout},
     };
     use std::sync::Arc;
-    let font = std::fs::read(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../tests/fixtures/ExternalFixtures/fonts/MathMLBidiTest.ttf"),
-    )
-    .unwrap();
-    let fonts = FontStack::new(Arc::new(Face::new(Arc::from(font), 0, &[]).unwrap()));
+    let font = include_bytes!("../../../tests/fixtures/ExternalFixtures/fonts/MathMLBidiTest.ttf");
+    let fonts = FontStack::new(Arc::new(
+        Face::new(Arc::from(font.as_slice()), 0, &[]).unwrap(),
+    ));
     for case in cases.as_array().unwrap() {
         let name = case["name"].as_str().unwrap();
         let style = Style {
