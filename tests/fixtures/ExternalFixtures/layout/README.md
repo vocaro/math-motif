@@ -18,3 +18,19 @@ For corpus coverage the bindings also consume the existing pinned
 three specified invalid-markup outcomes, with the existing Apple corpus tests
 also checking raster containment. The corpus is robustness coverage; with platform
 font fallback the exact geometry may differ.
+
+`shared-adversarial.tsv` tests the host parser, reading and layout APIs with
+hostile MathML and LaTeX. Each tab-separated row has a case ID, input format
+(`xml` or `latex`), expected outcome, prefix, repeated fragment, suffix,
+and repeat count. Concatenating the prefix, the repeated fragment and the suffix
+produces the exact input. This keeps multi-megabyte budget cases compact.
+
+A `layout` case must lay out, an `invalid` case must report invalid markup, and
+a `limit` case must report the public resource-limit error. `bounded` cases
+allow layout or a typed refusal so that platform parser differences do not
+obscure robustness regressions. Successful layouts must have finite, bounded
+geometry and draw into a fixed 64 × 64 pixel context on platforms with raster
+support. Successful parses are also read twice. The fixture includes 48 fixed
+character mutations of six XML and LaTeX seeds, generated with a pseudorandom
+seed of `0x4d415448`. The cases are checked in so that every binding encounters
+identical inputs without relying on language-specific random number generators.
