@@ -96,7 +96,7 @@ Review complete utterances in English, French, German, Spanish and Italian. The 
 
 ### Review material
 
-[Generate the review packet](developer-guide.md#testing-custom-vocabularies) to see 54 examples with MathML inputs, rendered images, readings and case-specific questions. The [Rust vocabularies](../src/core/src/speech) and [Swift providers](../src/bindings/apple/Sources/MathMotif/Speech) contain the corresponding templates.
+[Generate the review packet](developer-guide.md#testing-custom-vocabularies) to see 54 examples with MathML inputs, rendered images, readings and case-specific questions. Send a reviewer the standalone `review-<language>.html` file for their language. It includes the readings, concealed context with embedded images, and a response template. It opens in a browser without a repository or separate images. The [Rust vocabularies](../src/core/src/speech) and [Swift providers](../src/bindings/apple/Sources/MathMotif/Speech) contain the corresponding templates.
 
 | Case IDs | Review focus |
 | --- | --- |

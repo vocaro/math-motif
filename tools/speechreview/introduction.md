@@ -6,7 +6,7 @@ The [wording audit](../../doc/speech-wording-audit.md#remaining-human-review) al
 
 ## How to review
 
-1. Choose your language and state the region or mathematical teaching convention you know. Review S, C, D and P cases; French reviewers also review F cases. A partial review is useful: record exactly which case IDs you covered.
+1. Choose the standalone HTML file for your language from the links below. Open it in a browser and state the region or mathematical teaching convention you know. Review S, C, D and P cases; French reviewers also review F cases. A partial review is useful: record exactly which case IDs you covered.
 2. Read the utterance aloud, or listen through a host voice if available. Before consulting the image or intended structure, paraphrase what you understood. Then compare the input/image and check whether columns, positions, crossouts and expression boundaries are recoverable.
 3. Mark each case **accept**, **revise**, **unclear** or **not reviewed**. For a revision, give the complete replacement utterance and explain the ambiguity or regional preference. Do not silently replace literal author text or infer an arithmetic operation from a spatial label.
 4. Send the response template below to the maintainers, for example in an issue on the project's repository. Translation review and listening/user findings are recorded separately; listening is useful QA, not a gate on sourced vocabulary.
@@ -63,4 +63,4 @@ Follow the [Apple setup instructions](../../doc/developer-guide.md#apple-builds)
 qk admit --here -- python3 tools/speechreview/generate.py
 ```
 
-The generator builds the macOS Rust core, compiles the Swift library sources, parses [`cases.json`](../../tools/speechreview/cases.json), and writes this packet, exact locale [`readings.json`](readings.json), and rendered PNG examples under `.build/speech-review/`. Edit [`introduction.md`](../../tools/speechreview/introduction.md) for review instructions or `cases.json` for example inputs/prompts, then regenerate. Example IDs stay stable so feedback remains attributable across revisions. The snapshot revision identifies library code, not a claim that uncommitted vocabulary changes have been reviewed.
+The generator builds the macOS Rust core, compiles the Swift library sources, parses [`cases.json`](../../tools/speechreview/cases.json), and writes this packet, exact locale [`readings.json`](readings.json), one self-contained `review-<language>.html` file per language, and rendered PNG examples under `.build/speech-review/`. Edit [`introduction.md`](../../tools/speechreview/introduction.md) for review instructions or `cases.json` for example inputs/prompts, then regenerate. Example IDs stay stable so feedback remains attributable across revisions. The snapshot revision identifies library code, not a claim that uncommitted vocabulary changes have been reviewed.
