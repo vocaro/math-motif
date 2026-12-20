@@ -1,5 +1,5 @@
 import CoreGraphics
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// Intersections between independently implemented image, table, and anchor features.

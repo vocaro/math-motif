@@ -7,7 +7,7 @@ import Darwin
 import Foundation
 import Synchronization
 import XCTest
-@testable import MathMLMotif
+@testable import MathMotif
 
 // Each sample holds the interrupted PC and LR, then the return addresses of the frame-pointer
 // chain, bounded by the worker's own stack. Darwin's arm64 ABI keeps frame pointers.

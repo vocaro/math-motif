@@ -3,8 +3,8 @@
 use std::f64::consts::{FRAC_PI_2, PI};
 use std::sync::Arc;
 
-use mathml_motif::display::{Color, DisplayList, Item, Row};
-use mathml_motif::geometry::{Affine, Path, PathElement, Point, Rect};
+use math_motif::display::{Color, DisplayList, Item, Row};
+use math_motif::geometry::{Affine, Path, PathElement, Point, Rect};
 
 fn close(a: f64, b: f64, tolerance: f64) -> bool {
     (a - b).abs() <= tolerance

@@ -1,7 +1,7 @@
 import CoreGraphics
 import CoreText
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// `mglyph` (MathML 3, 3.2.1.2): parsing, sizing, drawing the provider's image, and `alt` without one.

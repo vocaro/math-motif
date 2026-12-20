@@ -8,9 +8,9 @@ import re
 import subprocess
 
 KINDS = ("leafImage", "boundary", "external", "leaf", "inclusive", "callers", "inside")
-LIBRARY_IMAGE = "MathMLMotifTests"
+LIBRARY_IMAGE = "MathMotifTests"
 LAYOUT_ENTRY = "RustCore.lines("
-PROBE = re.compile(r"ZZContentionProbe|XCTest|MathMLMotifTests\.")
+PROBE = re.compile(r"ZZContentionProbe|XCTest|MathMotifTests\.")
 WAITS = re.compile(r"__ulock_wait|__psynch_|semaphore_wait|_pthread_cond_wait|mach_msg")
 
 
@@ -59,7 +59,7 @@ def attribute(rows, stacks, names, leaf_pattern=None, up=3, inside_pattern=None)
         # frames run leaf first; the boundary is the innermost library frame and its callee.
         inner = next(i for i, f in enumerate(frames) if library(f))
         callee = label(frames[inner - 1]) if inner else "(library code)"
-        keys = {"leafImage": "MathMLMotif" if library(leaf) else leaf[0],
+        keys = {"leafImage": "MathMotif" if library(leaf) else leaf[0],
                 "boundary": label(frames[inner]) + "  ->  " + callee,
                 "external": callee, "leaf": label(leaf)}
         labels = [label(f) for f in frames]

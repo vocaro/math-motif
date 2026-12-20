@@ -1,4 +1,4 @@
-# Contributing to MathML Motif
+# Contributing to Math Motif
 
 ## Building and testing
 

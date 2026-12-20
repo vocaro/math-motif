@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// `mtable`, `mtr`, `mtd` and `mlabeledtr` (MathML 3, 3.5), measured with cells of known sizes.

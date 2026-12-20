@@ -1,7 +1,7 @@
 import CoreGraphics
 import CoreText
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// Line breaking against formulas nobody wrote: a seeded generator builds `MathMLNode` trees,

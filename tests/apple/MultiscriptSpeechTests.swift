@@ -1,9 +1,9 @@
 // Selected script names and the tensor fixture adapted from pinned MathCAT (MIT) and
-// Speech Rule Engine (Apache-2.0). Modified for MathML Motif's source order, explicit
+// Speech Rule Engine (Apache-2.0). Modified for Math Motif's source order, explicit
 // sides and compound closing phrases; see doc/licenses/THIRD_PARTY_NOTICES.md and
 // doc/speech-wording-audit.md for exact sources and remaining uncertainty.
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 @Suite(.timeLimit(.minutes(10))) struct MultiscriptSpeechTests: MathTestCase {

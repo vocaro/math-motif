@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// The elements that group or adjust other content (MathML 3, 3.3 and 3.7): `math`, `mrow`,

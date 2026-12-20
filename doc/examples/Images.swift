@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-import MathMLMotif
+import MathMotif
 
 func style(images: [String: CGImage]) -> MathStyle {
     let provider = MathImageProvider { source in images[source] }

@@ -11,10 +11,10 @@ on:
       - 'tools/layoutperformance/WindowsProbe.cpp'
       - 'tools/layoutperformance/data/formulas.tsv'
       - 'src/bindings/android/build.gradle.kts'
-      - 'src/bindings/android/src/androidTest/kotlin/com/vocaro/mathmlmotif/PackageProbe.kt'
+      - 'src/bindings/android/src/androidTest/kotlin/com/vocaro/mathmotif/PackageProbe.kt'
       - 'src/bindings/windows/cpp/CMakeLists.txt'
-      - 'src/bindings/windows/dotnet/MathMLMotif.Tests/Program.cs'
-      - 'src/bindings/windows/dotnet/MathMLMotif.Tests/PackageProbe.cs'
+      - 'src/bindings/windows/dotnet/MathMotif.Tests/Program.cs'
+      - 'src/bindings/windows/dotnet/MathMotif.Tests/PackageProbe.cs'
 
 permissions:
   contents: read
@@ -52,23 +52,23 @@ jobs:
           rustup toolchain install "$TOOLCHAIN" --profile minimal --target "${{ matrix.target }}"
           rustup default "$TOOLCHAIN"
           scripts/build-windows.sh --target "${{ matrix.target }}"
-          cmake -S src/bindings/windows/cpp -B src/target/windows-cpp -DMATHML_MOTIF_LIBRARY_DIR="${{ github.workspace }}/src/target/${{ matrix.target }}/release" -DMATHML_MOTIF_BUILD_PROBE=ON
+          cmake -S src/bindings/windows/cpp -B src/target/windows-cpp -DMATH_MOTIF_LIBRARY_DIR="${{ github.workspace }}/src/target/${{ matrix.target }}/release" -DMATH_MOTIF_BUILD_PROBE=ON
           cmake --build src/target/windows-cpp --config Release
-          dotnet build src/bindings/windows/dotnet/MathMLMotif.Tests -c Release
+          dotnet build src/bindings/windows/dotnet/MathMotif.Tests -c Release
           scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
       - name: Capture C++ and C# baselines
         env:
-          MATHML_NATIVE_LIBRARY: ${{ github.workspace }}/src/target/${{ matrix.target }}/release/mathml_motif_windows.dll
+          MATHML_NATIVE_LIBRARY: ${{ github.workspace }}/src/target/${{ matrix.target }}/release/math_motif_windows.dll
         run: |
           font="$RUNNER_TEMP/fonts/STIXTwoMath.otf"
           workload=tools/layoutperformance/data/formulas.tsv
-          cpp=src/target/windows-cpp/Release/mathml_motif_probe.exe
-          managed=src/bindings/windows/dotnet/MathMLMotif.Tests/bin/Release/net10.0
+          cpp=src/target/windows-cpp/Release/math_motif_probe.exe
+          managed=src/bindings/windows/dotnet/MathMotif.Tests/bin/Release/net10.0
           python tools/layoutperformance/platform_probe.py --name cpp --output .build/baseline/cpp --font "$font" \
             --artifact "native=$MATHML_NATIVE_LIBRARY" --artifact "probe=$cpp" -- "$cpp" "$workload" "$font" 200 5
           python tools/layoutperformance/platform_probe.py --name csharp --output .build/baseline/csharp --font "$font" \
-            --artifact "native=$MATHML_NATIVE_LIBRARY" --artifact "managed=$managed/MathMLMotif.dll" \
-            --artifact "probe=$managed/MathMLMotif.Tests.dll" -- dotnet "$managed/MathMLMotif.Tests.dll" --probe "$workload" "$font" 200 5
+            --artifact "native=$MATHML_NATIVE_LIBRARY" --artifact "managed=$managed/MathMotif.dll" \
+            --artifact "probe=$managed/MathMotif.Tests.dll" -- dotnet "$managed/MathMotif.Tests.dll" --probe "$workload" "$font" 200 5
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -108,7 +108,7 @@ jobs:
           emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect
           script: |
             adb install -r $(find src/bindings/android/build/outputs/apk/androidTest/release -name '*.apk' | head -1)
-            python3 tools/layoutperformance/platform_probe.py --name kotlin --output .build/baseline/android --font src/target/test-fonts/STIXTwoMath.otf --artifact aar=src/bindings/android/build/outputs/aar/mathml-motif-release.aar -- adb shell am instrument -w -r -e performanceProbe true -e requireFonts true -e count 200 -e rounds 5 -e class com.vocaro.mathmlmotif.PackageProbe com.vocaro.mathmlmotif.test/androidx.test.runner.AndroidJUnitRunner
+            python3 tools/layoutperformance/platform_probe.py --name kotlin --output .build/baseline/android --font src/target/test-fonts/STIXTwoMath.otf --artifact aar=src/bindings/android/build/outputs/aar/math-motif-release.aar -- adb shell am instrument -w -r -e performanceProbe true -e requireFonts true -e count 200 -e rounds 5 -e class com.vocaro.mathmotif.PackageProbe com.vocaro.mathmotif.test/androidx.test.runner.AndroidJUnitRunner
       - uses: actions/upload-artifact@v4
         if: always()
         with:

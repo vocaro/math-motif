@@ -8,9 +8,9 @@ use std::thread;
 
 mod common;
 
-use mathml_motif::font::{Face, FontStack, MathKernCorner::TopRight, MathTable, VariationStore};
-use mathml_motif::layout::{Style, lines};
-use mathml_motif::mathml::parse;
+use math_motif::font::{Face, FontStack, MathKernCorner::TopRight, MathTable, VariationStore};
+use math_motif::layout::{Style, lines};
+use math_motif::mathml::parse;
 
 #[derive(Clone, Default)]
 struct Fixture {

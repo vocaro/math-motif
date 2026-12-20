@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-280 -280 560 560"
+     width="560" height="560" role="img" aria-labelledby="title">
+  <title id="title">Math Motif</title>
+  <defs>
+    <path id="brace" d="
+      M 0 -264
+      C 7 -223 31 -207 68 -199
+      C 102 -192 118 -176 118 -150
+      C 118 -104 64 -71 6 -6
+      C 42 -61 79 -92 79 -126
+      C 79 -174 4 -169 0 -254
+      C -4 -169 -79 -174 -79 -126
+      C -79 -92 -42 -61 -6 -6
+      C -64 -71 -118 -104 -118 -150
+      C -118 -176 -102 -192 -68 -199
+      C -31 -207 -7 -223 0 -264 Z"/>
+  </defs>
+  <g fill="#E0EAFF">
+    <use href="#brace"/>
+    <use href="#brace" transform="rotate(180)"/>
+  </g>
+  <g fill="#779BFF">
+    <use href="#brace" transform="rotate(90)"/>
+    <use href="#brace" transform="rotate(270)"/>
+  </g>
+</svg>

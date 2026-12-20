@@ -28,7 +28,7 @@ for line in cargo("tree", *MANIFEST, "-e", "normal,no-proc-macro", "--target", T
     linked.add((name, version.removeprefix("v")))
 packages = [package for package in json.loads(cargo("metadata", *MANIFEST, "--filter-platform", TARGET, "--format-version", "1"))["packages"]
             if (package["name"], package["version"]) in linked and package["source"]]
-parts = ["Rust crates in MathMLMotif's compiled core, with their licenses. Written by tools/rust/crate_licenses.py."]
+parts = ["Rust crates in MathMotif's compiled core, with their licenses. Written by tools/rust/crate_licenses.py."]
 for package in sorted(packages, key=lambda package: package["name"]):
     directory = pathlib.Path(package["manifest_path"]).parent
     texts = sorted(path for path in directory.iterdir() if path.is_file() and path.name.upper().startswith(("LICENSE", "LICENCE", "COPYING", "COPYRIGHT", "NOTICE", "UNLICENSE")))

@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// Functional coverage: every formula of `FormulaCorpus` must lay out properly. Each is

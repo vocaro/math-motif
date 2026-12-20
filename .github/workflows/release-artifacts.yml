@@ -6,7 +6,7 @@ on:
       - '.github/workflows/release-artifacts.yml'
       - 'tools/rust/crate_licenses.py'
       - 'scripts/nuget_readme.py'
-      - 'src/bindings/windows/dotnet/MathMLMotif/MathMLMotif.csproj'
+      - 'src/bindings/windows/dotnet/MathMotif/MathMotif.csproj'
   workflow_dispatch:
     inputs:
       version:
@@ -60,7 +60,7 @@ jobs:
           scripts/fetch-test-fonts.sh src/target/test-fonts
           gradle -p src/bindings/android -PperformanceProbe assembleRelease assembleReleaseAndroidTest
           mkdir -p dist/android/licenses
-          cp src/bindings/android/build/outputs/aar/mathml-motif-release.aar dist/android/mathml-motif.aar
+          cp src/bindings/android/build/outputs/aar/math-motif-release.aar dist/android/math-motif.aar
           cp LICENSE dist/android/
           cp doc/licenses/* dist/android/licenses/
           source scripts/backend-options.sh android
@@ -69,9 +69,9 @@ jobs:
           from pathlib import Path
           import shutil, zipfile
           root = Path('dist/android')
-          with zipfile.ZipFile(root / 'mathml-motif.aar') as archive:
-              assert {f'jni/{abi}/libmathml_motif.so' for abi in ('arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86')} <= set(archive.namelist())
-          shutil.make_archive('dist/mathml-motif-android', 'zip', root)
+          with zipfile.ZipFile(root / 'math-motif.aar') as archive:
+              assert {f'jni/{abi}/libmath_motif.so' for abi in ('arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86')} <= set(archive.namelist())
+          shutil.make_archive('dist/math-motif-android', 'zip', root)
           PY
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
@@ -86,13 +86,13 @@ jobs:
           emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect
           script: |
             adb install -r "$(find src/bindings/android/build/outputs/apk/androidTest/release -name '*.apk' | head -1)"
-            adb shell am instrument -w -r -e requireFonts true com.vocaro.mathmlmotif.test/androidx.test.runner.AndroidJUnitRunner > dist/android-tests.log
+            adb shell am instrument -w -r -e requireFonts true com.vocaro.mathmotif.test/androidx.test.runner.AndroidJUnitRunner > dist/android-tests.log
             cat dist/android-tests.log
             grep -Eq 'OK \([1-9][0-9]* tests?\)' dist/android-tests.log
       - uses: actions/upload-artifact@v4
         with:
           name: release-asset-android
-          path: dist/mathml-motif-android.zip
+          path: dist/math-motif-android.zip
 
   windows:
     needs: version
@@ -123,29 +123,29 @@ jobs:
           scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
           scripts/build-windows.sh --target "${{ matrix.target }}"
           library="$PWD/src/target/${{ matrix.target }}/release"
-          cmake -S src/bindings/windows/cpp -B .build/windows-cpp -DMATHML_MOTIF_LIBRARY_DIR="$library"
+          cmake -S src/bindings/windows/cpp -B .build/windows-cpp -DMATH_MOTIF_LIBRARY_DIR="$library"
           cmake --build .build/windows-cpp --config Release
           ctest --test-dir .build/windows-cpp --build-config Release --output-on-failure
-          MATHML_NATIVE_LIBRARY="$library/mathml_motif_windows.dll" dotnet run --project src/bindings/windows/dotnet/MathMLMotif.Tests -c Release
+          MATHML_NATIVE_LIBRARY="$library/math_motif_windows.dll" dotnet run --project src/bindings/windows/dotnet/MathMotif.Tests -c Release
       - name: Package the SDK and native NuGet input
         run: |
           library="$PWD/src/target/${{ matrix.target }}/release"
           sdk=dist/sdk
           mkdir -p "$sdk/include" "$sdk/lib" "$sdk/bin" "$sdk/licenses" dist/runtime
-          cp src/bindings/windows/cpp/include/mathml_motif.hpp src/capi/include/mathml_motif.h src/bindings/windows/native/include/mathml_motif_windows.h "$sdk/include/"
-          cp "$library/mathml_motif_windows.dll.lib" "$sdk/lib/"
-          cp "$library/mathml_motif_windows.dll" "$sdk/bin/"
-          cp "$library/mathml_motif_windows.dll" dist/runtime/
+          cp src/bindings/windows/cpp/include/math_motif.hpp src/capi/include/math_motif.h src/bindings/windows/native/include/math_motif_windows.h "$sdk/include/"
+          cp "$library/math_motif_windows.dll.lib" "$sdk/lib/"
+          cp "$library/math_motif_windows.dll" "$sdk/bin/"
+          cp "$library/math_motif_windows.dll" dist/runtime/
           cp LICENSE "$sdk/"
           cp doc/licenses/* "$sdk/licenses/"
           source scripts/backend-options.sh windows
           python tools/rust/crate_licenses.py --manifest src/bindings/windows/native/Cargo.toml --target "${{ matrix.target }}" "${mathml_cargo_backend_features[@]}" --output "$sdk/licenses/RUST-CRATES.txt"
           cp "$sdk/licenses/RUST-CRATES.txt" dist/runtime/
-          python -c "import shutil; shutil.make_archive('dist/mathml-motif-${{ matrix.rid }}', 'zip', 'dist/sdk')"
+          python -c "import shutil; shutil.make_archive('dist/math-motif-${{ matrix.rid }}', 'zip', 'dist/sdk')"
       - uses: actions/upload-artifact@v4
         with:
           name: release-asset-${{ matrix.rid }}
-          path: dist/mathml-motif-${{ matrix.rid }}.zip
+          path: dist/math-motif-${{ matrix.rid }}.zip
       - uses: actions/upload-artifact@v4
         with:
           name: runtime-${{ matrix.rid }}
@@ -171,22 +171,22 @@ jobs:
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          dotnet pack src/bindings/windows/dotnet/MathMLMotif -c Release -o dist -p:PackageVersion="$VERSION" -p:NativeArtifactDirectory="$PWD/runtimes"
+          dotnet pack src/bindings/windows/dotnet/MathMotif -c Release -o dist -p:PackageVersion="$VERSION" -p:NativeArtifactDirectory="$PWD/runtimes"
           python3 - <<'PY'
           from pathlib import Path
           import zipfile
           from scripts.nuget_readme import GUIDE, render
-          package, = Path('dist').glob('MathMLMotif.*.nupkg')
+          package, = Path('dist').glob('MathMotif.*.nupkg')
           with zipfile.ZipFile(package) as archive:
               assert archive.read('README.md').decode('utf-8') == render(GUIDE.read_text(encoding='utf-8'))
-              required = {'lib/net10.0/MathMLMotif.dll', 'LICENSE'}
-              required.update(f'runtimes/{rid}/native/mathml_motif_windows.dll' for rid in ('win-x64', 'win-arm64'))
+              required = {'lib/net10.0/MathMotif.dll', 'LICENSE'}
+              required.update(f'runtimes/{rid}/native/math_motif_windows.dll' for rid in ('win-x64', 'win-arm64'))
               assert required <= set(archive.namelist()), required - set(archive.namelist())
           PY
       - uses: actions/upload-artifact@v4
         with:
           name: release-asset-nuget
-          path: dist/MathMLMotif.*.nupkg
+          path: dist/MathMotif.*.nupkg
 
   nuget-consume:
     needs: [version, nuget]
@@ -211,9 +211,9 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           dotnet new console --framework net10.0 --no-restore -o consumer
-          dotnet add consumer/consumer.csproj package MathMLMotif --version "$VERSION" --source "$PWD/packages"
+          dotnet add consumer/consumer.csproj package MathMotif --version "$VERSION" --source "$PWD/packages"
           cat > consumer/Program.cs <<'CS'
-          using MathMLMotif;
+          using MathMotif;
           var formula = MathMLNode.Parse("<math><mi>x</mi><mo>+</mo><mn>1</mn></math>"u8);
           using var layout = new MathLayout(formula, new MathStyle(28));
           if (layout.Width <= 0) throw new Exception("The packaged native library could not lay out a formula.");
@@ -239,7 +239,7 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           existing=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | select(.state == "uploaded") | .name')
-          for asset in assets/mathml-motif-android.zip assets/mathml-motif-win-x64.zip assets/mathml-motif-win-arm64.zip assets/MathMLMotif.*.nupkg; do
+          for asset in assets/math-motif-android.zip assets/math-motif-win-x64.zip assets/math-motif-win-arm64.zip assets/MathMotif.*.nupkg; do
             name=${asset##*/}
             # A draft release can already contain validated packages.
             if grep -Fxq "$name" <<< "$existing"; then

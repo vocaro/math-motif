@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// Scripts and limits (MathML 3, 3.4; MathML Core 3.4): `msub`, `msup`, `msubsup`,

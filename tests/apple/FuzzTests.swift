@@ -1,7 +1,7 @@
 import CoreGraphics
 import Darwin
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// A seeded generator of hostile `MathMLNode` trees: every element the engine knows and some it

@@ -9,8 +9,8 @@
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 
-use mathml_motif::font::{Face, Fallback, FontStack};
-use mathml_motif::text::{BaseDirection, shape};
+use math_motif::font::{Face, Fallback, FontStack};
+use math_motif::text::{BaseDirection, shape};
 use read_fonts::types::Tag;
 use serde_json::Value;
 
@@ -42,8 +42,8 @@ fn load_at(font: &str, variations: &[(Tag, f64)]) -> Option<Arc<Face>> {
 
 #[cfg(feature = "system-fonts")]
 fn system() -> Option<Arc<dyn Fallback>> {
-    static FONTS: OnceLock<Arc<mathml_motif::font::SystemFonts>> = OnceLock::new();
-    Some(FONTS.get_or_init(|| Arc::new(mathml_motif::font::SystemFonts::new())).clone())
+    static FONTS: OnceLock<Arc<math_motif::font::SystemFonts>> = OnceLock::new();
+    Some(FONTS.get_or_init(|| Arc::new(math_motif::font::SystemFonts::new())).clone())
 }
 
 #[cfg(not(feature = "system-fonts"))]

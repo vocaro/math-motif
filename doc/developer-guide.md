@@ -29,7 +29,7 @@ Start with [Contributing](../CONTRIBUTING.md) for the review process and [the us
 
 ## Apple builds
 
-For a source checkout, build the core after cloning and after any change to the Rust core or C interface. The script writes `CMathMLMotif.xcframework` under `src/bindings/apple/generated/`. [Package.swift](../Package.swift) automatically uses that copy when present.
+For a source checkout, build the core after cloning and after any change to the Rust core or C interface. The script writes `CMathMotif.xcframework` under `src/bindings/apple/generated/`. [Package.swift](../Package.swift) automatically uses that copy when present.
 
 ```sh
 scripts/build-rust-core.sh --setup   # once per Mac: installs the pinned Rust and its Apple targets
@@ -46,7 +46,7 @@ git config core.hooksPath scripts/hooks
 
 The default build targets Apple silicon Macs, the iOS simulator and iOS devices. Use `scripts/build-rust-core.sh macos` for just the Mac. The script reuses an up-to-date build. Run `scripts/build-rust-core.sh --check` to check freshness without rebuilding. The hooks do this after checkout, merge and rebase.
 
-The wrapper is `src/bindings/apple/Sources/MathMLMotif/RustCore`. It copies the tree into the core, finds the fonts with CoreText, the math font's fallbacks among them, and turns the core's commands into the boxes that the package draws.
+The wrapper is `src/bindings/apple/Sources/MathMotif/RustCore`. It copies the tree into the core, finds the fonts with CoreText, the math font's fallbacks among them, and turns the core's commands into the boxes that the package draws.
 
 ### In an app
 
@@ -116,14 +116,14 @@ Maintainers run `qk run gate` through [Queuekeeper](https://github.com/vocaro/qu
 
 ## Android builds
 
-The Android package needs the pinned Rust toolchain with the four Android targets, the NDK, Gradle 9 and the SDK packages `platforms;android-36` and `build-tools;36.0.0`. `scripts/build-android.sh` links the core and [JNI layer](../src/bindings/android/src/main/jni) into `libmathml_motif.so` for each ABI under `src/target/android/jni`. Gradle packages the results.
+The Android package needs the pinned Rust toolchain with the four Android targets, the NDK, Gradle 9 and the SDK packages `platforms;android-36` and `build-tools;36.0.0`. `scripts/build-android.sh` links the core and [JNI layer](../src/bindings/android/src/main/jni) into `libmath_motif.so` for each ABI under `src/target/android/jni`. Gradle packages the results.
 
 ```sh
 ANDROID_NDK_HOME=/path/to/ndk scripts/build-android.sh
 gradle -p src/bindings/android assembleRelease
 ```
 
-The release AAR is `src/bindings/android/build/outputs/aar/mathml-motif-release.aar`. Gradle uses the [backend selections](#native-backends) recorded by the native build script.
+The release AAR is `src/bindings/android/build/outputs/aar/math-motif-release.aar`. Gradle uses the [backend selections](#native-backends) recorded by the native build script.
 
 To test, on a device or emulator that `adb` reaches:
 
@@ -150,11 +150,11 @@ Shaping and outline measurement stay in the core. The package's tests hold STIX 
 
 ## Windows builds
 
-The [Windows bridge](../src/bindings/windows/native) combines the C interface and the DirectWrite and Direct2D services into `mathml_motif_windows.dll`. The [C++ header](../src/bindings/windows/cpp) and [.NET library](../src/bindings/windows/dotnet) both call this DLL. From a shell with the Visual Studio C++ tools, CMake, .NET 10 and the pinned Rust toolchain, run the following.
+The [Windows bridge](../src/bindings/windows/native) combines the C interface and the DirectWrite and Direct2D services into `math_motif_windows.dll`. The [C++ header](../src/bindings/windows/cpp) and [.NET library](../src/bindings/windows/dotnet) both call this DLL. From a shell with the Visual Studio C++ tools, CMake, .NET 10 and the pinned Rust toolchain, run the following.
 
 ```sh
 scripts/build-windows.sh
-cargo test --manifest-path src/Cargo.toml --package mathml-motif-windows
+cargo test --manifest-path src/Cargo.toml --package math-motif-windows
 ```
 
 The release build script selects the [application defaults](#native-backends). Direct Cargo builds default to the Rust implementations.
@@ -162,10 +162,10 @@ The release build script selects the [application defaults](#native-backends). D
 The library and its import library are in `src/target/release`. The C++ tests build with CMake, and the C# tests are a program of their own:
 
 ```sh
-cmake -S src/bindings/windows/cpp -B src/target/windows-cpp -DMATHML_MOTIF_LIBRARY_DIR="$PWD/src/target/release"
+cmake -S src/bindings/windows/cpp -B src/target/windows-cpp -DMATH_MOTIF_LIBRARY_DIR="$PWD/src/target/release"
 cmake --build src/target/windows-cpp --config Release
 ctest --test-dir src/target/windows-cpp --build-config Release --output-on-failure
-dotnet run --project src/bindings/windows/dotnet/MathMLMotif.Tests
+dotnet run --project src/bindings/windows/dotnet/MathMotif.Tests
 ```
 
 On other systems the library is the C interface alone, and the same commands run the tests of both packages that need no font of the system's and draw nothing: parsing, layout in the test fonts, and the core's speech fixture. What DirectWrite and Direct2D do is tested on Windows alone, by GitHub's runners ([the workflow](../.github/workflows/windows.yml)).
@@ -185,7 +185,7 @@ On other systems the library is the C interface alone, and the same commands run
 
 Shaping and mathematics-specific metrics stay in the core. The native and Rust ink backends passed the platform's package tests and the shared geometry comparisons.
 
-The layer is written in Rust, with Microsoft's `windows` crate for the calls, so that it builds with the core into the one library and is checked by the compiler against the same declarations wherever it is built. `src/bindings/windows/native/include/mathml_motif_windows.h` declares it for C.
+The layer is written in Rust, with Microsoft's `windows` crate for the calls, so that it builds with the core into the one library and is checked by the compiler against the same declarations wherever it is built. `src/bindings/windows/native/include/math_motif_windows.h` declares it for C.
 
 Windows native tests run on the GitHub Actions x64 and ARM64 runners. The [Windows workflow](../.github/workflows/windows.yml) tests the SDK and the Rust encoding override, and the [encoding comparison workflow](../.github/workflows/encoding-backends.yml) measures both backends on the same runner. To qualify a topic branch from a Mac checkout, push it and dispatch the Windows workflow with `gh workflow run windows.yml --ref BRANCH`. The results are available in Actions.
 
@@ -231,23 +231,23 @@ HarfBuzz spaces text by the `trak` table of a font that has one and a `STAT`, su
 
 ### Input formats
 
-Both parsers are enabled by default. Set `MATHML_MOTIF_INPUT_FORMATS` to `mathml`, `latex`, or `both` when running `scripts/build-rust-core.sh`, `scripts/build-android.sh`, or `scripts/build-windows.sh`. The selected configuration is part of the Apple build record and Android ABI staging. For instance:
+Both parsers are enabled by default. Set `MATH_MOTIF_INPUT_FORMATS` to `mathml`, `latex`, or `both` when running `scripts/build-rust-core.sh`, `scripts/build-android.sh`, or `scripts/build-windows.sh`. The selected configuration is part of the Apple build record and Android ABI staging. For instance:
 
 ```sh
-MATHML_MOTIF_INPUT_FORMATS=both scripts/build-rust-core.sh
-MATHML_MOTIF_INPUT_FORMATS=latex scripts/build-android.sh
-MATHML_MOTIF_INPUT_FORMATS=both scripts/build-windows.sh
+MATH_MOTIF_INPUT_FORMATS=both scripts/build-rust-core.sh
+MATH_MOTIF_INPUT_FORMATS=latex scripts/build-android.sh
+MATH_MOTIF_INPUT_FORMATS=both scripts/build-windows.sh
 ```
 
 For Cargo builds, select `rust-xml` or `native-xml` for MathML and `latex` for LaTeX. Use `--no-default-features` to omit MathML and its XML decoding dependencies, selecting the desired bidi, grapheme and font features explicitly. `encodings` is only needed for legacy XML encodings. For example, from `src/`:
 
 ```sh
-cargo test -p mathml-motif-c --no-default-features --features rust-xml,rust-graphemes,rust-bidi --test formats
-cargo test -p mathml-motif-c --test formats
-cargo test -p mathml-motif-c --no-default-features --features latex,rust-graphemes,rust-bidi --test formats
-cargo test -p mathml-motif --features latex --test latex
-cargo test -p mathml-motif --no-default-features --features latex,rust-graphemes,rust-bidi --test latex
-cargo tree -p mathml-motif-c --no-default-features --features latex,rust-graphemes,rust-bidi -e normal
+cargo test -p math-motif-c --no-default-features --features rust-xml,rust-graphemes,rust-bidi --test formats
+cargo test -p math-motif-c --test formats
+cargo test -p math-motif-c --no-default-features --features latex,rust-graphemes,rust-bidi --test formats
+cargo test -p math-motif --features latex --test latex
+cargo test -p math-motif --no-default-features --features latex,rust-graphemes,rust-bidi --test latex
+cargo tree -p math-motif-c --no-default-features --features latex,rust-graphemes,rust-bidi -e normal
 ```
 
 The parser entry points select the input format explicitly: Rust `latex::parse` or `mathml::parse`, C `mml_node_parse_latex` or `mml_node_parse`, Swift `MathMLNode.parse(latex:)` or `parse(xml:)`, Kotlin `MathMLNode.parseLatex` or `parse`, C++ `Node::parse_latex` or `parse`, and C# `MathMLNode.ParseLatex` or `Parse`. C and platform bindings report an unsupported error when the requested parser is unavailable. Both parsers produce the same presentation tree for layout and speech.
@@ -256,7 +256,7 @@ LaTeX input is UTF-8 math without surrounding dollar signs or document markup. T
 
 The shared `tests/fixtures/core/input-formats.json` corpus records equivalent formulas and their intended display mode for parser, layout and speech regression tests. Use its LaTeX strings and display modes as the starting cases for the SwiftMath and AndroidMath comparisons (#20 and #21).
 
-The proposed project display name is **Math Motif**, with repository and Rust crate name `math-motif` and Swift/.NET module name `MathMotif`. Renaming is deferred to a separate migration after format support is established. That migration would update package URLs, import names, C and native library identities, Maven/NuGet coordinates, release asset names and checksums, and documentation. Compatibility aliases and GitHub redirects should be planned for existing users.
+Math Motif 2.0 renames the repository to `math-motif`, the Rust crates to `math-motif`, `math-motif-c` and `math-motif-windows`, the Swift package and .NET assembly to `MathMotif`, the Android namespace to `com.vocaro.mathmotif`, the C++ namespace and native libraries to `math_motif`, and the build environment variable prefix to `MATH_MOTIF_`. Existing presentation-tree types such as `MathMLNode` and the C ABI entry points support both formats. The new binaries use renamed release assets. Release 1.1.0 and older tags use the old MathML Motif identities.
 
 ### Parser
 
@@ -370,7 +370,7 @@ python3 tools/speechreview/generate.py
 
 ## C interface
 
-A static and a dynamic library, `mathml_motif_c`, with one header, [`include/mathml_motif.h`](../src/capi/include/mathml_motif.h), which documents every function. It is for hosts in any language that can call C. The Swift package is built on it (see [Apple builds](#apple-builds)), and so are the packages for [Android](user-guide.md#android), through a JNI layer, and for [Windows](user-guide.md#windows).
+A static and a dynamic library, `math_motif_c`, with one header, [`include/math_motif.h`](../src/capi/include/math_motif.h), which documents every function. It is for hosts in any language that can call C. The Swift package is built on it (see [Apple builds](#apple-builds)), and so are the packages for [Android](user-guide.md#android), through a JNI layer, and for [Windows](user-guide.md#windows).
 
 A host:
 
@@ -389,13 +389,13 @@ Collect `mglyph` sources from the tree and supply each image's metrics by `src` 
 From `src/`, on a Mac:
 
 ```sh
-cargo build --release --package mathml-motif-c
-cc -I capi/include capi/examples/describe.c target/release/libmathml_motif_c.a \
+cargo build --release --package math-motif-c
+cc -I capi/include capi/examples/describe.c target/release/libmath_motif_c.a \
     -liconv -framework Foundation -framework CoreText -framework CoreFoundation -lobjc -o describe
 ./describe /System/Library/Fonts/Supplemental/STIXTwoMath.otf
 ```
 
-On other systems, `cargo rustc --release --package mathml-motif-c --lib --crate-type staticlib -- --print native-static-libs` lists what to link with the static library. The standalone core and C interface are also built in Linux, Android, Windows, and WebAssembly CI. `--no-default-features --features rust-graphemes,rust-bidi,rust-xml` leaves out the search of the system's fonts and legacy encoding tables, for a host that has its own. On Apple, Android or Windows, `--no-default-features --features native-graphemes,rust-bidi,rust-xml` uses the platform's Unicode segmentation. Android and Windows also support `native-bidi`. Apple and Windows support `native-xml`; the Android native XML option is specific to the Kotlin package, which supplies its parser. The `native-ink` feature requires an ink callback in every `MMLFontData` and is intended for hosts with an appropriate font service. See [native backends](#native-backends).
+On other systems, `cargo rustc --release --package math-motif-c --lib --crate-type staticlib -- --print native-static-libs` lists what to link with the static library. The standalone core and C interface are also built in Linux, Android, Windows, and WebAssembly CI. `--no-default-features --features rust-graphemes,rust-bidi,rust-xml` leaves out the search of the system's fonts and legacy encoding tables, for a host that has its own. On Apple, Android or Windows, `--no-default-features --features native-graphemes,rust-bidi,rust-xml` uses the platform's Unicode segmentation. Android and Windows also support `native-bidi`. Apple and Windows support `native-xml`; the Android native XML option is specific to the Kotlin package, which supplies its parser. The `native-ink` feature requires an ink callback in every `MMLFontData` and is intended for hosts with an appropriate font service. See [native backends](#native-backends).
 
 Build with Rust's default `panic = "unwind"`: the interface catches a panic and returns `MML_STATUS_INTERNAL` or NULL, where `abort` would end the host's process.
 
@@ -404,7 +404,7 @@ Build with Rust's default `panic = "unwind"`: the interface catches a panic and 
 [cbindgen](https://github.com/mozilla/cbindgen) writes the header from the sources, and a test fails when it is out of date. After changing the interface, run this from `src/`.
 
 ```sh
-UPDATE_HEADER=1 cargo test --package mathml-motif-c --test header
+UPDATE_HEADER=1 cargo test --package math-motif-c --test header
 ```
 
 Use the version of the header that matches the library you link.
@@ -415,7 +415,7 @@ The [Rust tests](#rust-tests) include the C interface. [`interface.rs`](../src/c
 
 ## Native backends
 
-Application builds use public SDK or operating-system facilities when they provide the behavior MathML Motif needs and achieve comparable performance. This reduces the code and data distributed with an app and allows the platform to make use of its font and text services. The mathematical layout engine, MathML semantics, operator dictionary, and mathematical speech remain shared.
+Application builds use public SDK or operating-system facilities when they provide the behavior Math Motif needs and achieve comparable performance. This reduces the code and data distributed with an app and allows the platform to make use of its font and text services. The mathematical layout engine, MathML semantics, operator dictionary, and mathematical speech remain shared.
 
 Every proposed replacement must pass the relevant functional tests and be measured against the Rust implementation on the target platform, with the same workload, fonts, toolchain and OS. [Platform baselines](performance.md#platform-baselines) provide reference sizes and timings. In a controlled comparison, a reproducible regression of about 20 percent in representative end-to-end latency or throughput is a starting point for retaining the faster implementation; the absolute cost, size savings, memory and API availability also determine the default. Add component-specific workloads when the shared formulas do not exercise the affected work.
 
@@ -432,8 +432,8 @@ The application build scripts accept independent `auto`, `native`, and `rust` se
 A build using the complete set of Rust alternatives can be requested with:
 
 ```sh
-MATHML_MOTIF_ENCODINGS=rust MATHML_MOTIF_GRAPHEMES=rust MATHML_MOTIF_BIDI=rust \
-    MATHML_MOTIF_XML=rust MATHML_MOTIF_INK=rust scripts/build-rust-core.sh
+MATH_MOTIF_ENCODINGS=rust MATH_MOTIF_GRAPHEMES=rust MATH_MOTIF_BIDI=rust \
+    MATH_MOTIF_XML=rust MATH_MOTIF_INK=rust scripts/build-rust-core.sh
 ```
 
 Use the same variables with `scripts/build-android.sh` or `scripts/build-windows.sh`. Standalone Cargo builds use the Rust implementations by default, and Linux CI explicitly exercises them together. The application bindings still use the platform's font discovery and graphics APIs to draw.
@@ -442,7 +442,7 @@ The [performance report](performance.md#backend-comparisons) gives the measureme
 
 ### Build-time encoding selection
 
-Application builds have a configurable legacy XML encoding decoder. Select it with the environment variable `MATHML_MOTIF_ENCODINGS` when building from a checkout:
+Application builds have a configurable legacy XML encoding decoder. Select it with the environment variable `MATH_MOTIF_ENCODINGS` when building from a checkout:
 
 | Selection | Behavior |
 | --- | --- |
@@ -451,32 +451,32 @@ Application builds have a configurable legacy XML encoding decoder. Select it wi
 | `rust` | Use the Rust core's `encoding_rs` tables for supported legacy encodings. |
 
 ```sh
-MATHML_MOTIF_ENCODINGS=rust scripts/build-rust-core.sh
-MATHML_MOTIF_ENCODINGS=rust scripts/build-android.sh
-MATHML_MOTIF_ENCODINGS=rust scripts/build-windows.sh
+MATH_MOTIF_ENCODINGS=rust scripts/build-rust-core.sh
+MATH_MOTIF_ENCODINGS=rust scripts/build-android.sh
+MATH_MOTIF_ENCODINGS=rust scripts/build-windows.sh
 ```
 
-On Apple, the local XCFramework's generated C header exposes a compile-time constant to the Swift wrapper, matching the linked Rust build. Android records its selection in the generated JNI directory: Gradle compiles the corresponding Kotlin source set and the build script rebuilds previously built ABIs when switching selections. Windows can also select the Cargo feature `rust-encodings` directly when building the `mathml-motif-windows` package. Switch back with `MATHML_MOTIF_ENCODINGS=native` and repeat the build command. Published Apple archives use the native default. Standalone Rust and C builds continue to use their Cargo feature defaults.
+On Apple, the local XCFramework's generated C header exposes a compile-time constant to the Swift wrapper, matching the linked Rust build. Android records its selection in the generated JNI directory: Gradle compiles the corresponding Kotlin source set and the build script rebuilds previously built ABIs when switching selections. Windows can also select the Cargo feature `rust-encodings` directly when building the `math-motif-windows` package. Switch back with `MATH_MOTIF_ENCODINGS=native` and repeat the build command. Published Apple archives use the native default. Standalone Rust and C builds continue to use their Cargo feature defaults.
 
 The legacy character set names and mappings are those of the selected decoder, so they can vary between implementations and OS versions. The shared XML parser enforces the same MathML tree contract, input limits and rejection of document type declarations in both configurations.
 
 ### Build-time grapheme segmentation selection
 
-Extended grapheme clusters are used for stack columns, fences, spoken characters and locale matching. Select their implementation with `MATHML_MOTIF_GRAPHEMES=auto|native|rust` in the same build scripts as the encoding decoder. The two selections are independent. `auto` currently selects Rust on every platform. The standalone Rust and C packages enable `rust-graphemes` by default; to build without its Unicode tables, select `--no-default-features --features native-graphemes,rust-bidi,rust-xml` on a supported platform.
+Extended grapheme clusters are used for stack columns, fences, spoken characters and locale matching. Select their implementation with `MATH_MOTIF_GRAPHEMES=auto|native|rust` in the same build scripts as the encoding decoder. The two selections are independent. `auto` currently selects Rust on every platform. The standalone Rust and C packages enable `rust-graphemes` by default; to build without its Unicode tables, select `--no-default-features --features native-graphemes,rust-bidi,rust-xml` on a supported platform.
 
 The native options use CoreFoundation composed-character ranges on Apple and the public ICU character break iterator on Android and Windows. Android's API is available from API 31, the package's minimum. The Windows native option requires Windows 10 version 1903 or newer, which provides the combined ICU library. The Rust option supports the package's full OS range and uses the same pinned Unicode rules across platforms. Native boundary rules can differ according to the OS Unicode version and character range API.
 
 ### Build-time bidirectional analysis selection
 
-The core resolves embedding levels for each paragraph, resets trailing whitespace and controls on wrapped lines, and orders runs before shaping. Android and Windows provide the public ICU bidi APIs. Select the implementation with `MATHML_MOTIF_BIDI=auto|native|rust`. Android defaults to native ICU, while Windows defaults to Rust to preserve support for Windows 10 releases before version 1903. Apple's SDK exposes direction through shaped CoreText runs. The public API lacks an operation for resolving the complete embedding levels independently of shaping, so Apple always uses the Rust implementation. Direct Cargo builds select `rust-bidi` or `native-bidi` in the same manner as grapheme segmentation.
+The core resolves embedding levels for each paragraph, resets trailing whitespace and controls on wrapped lines, and orders runs before shaping. Android and Windows provide the public ICU bidi APIs. Select the implementation with `MATH_MOTIF_BIDI=auto|native|rust`. Android defaults to native ICU, while Windows defaults to Rust to preserve support for Windows 10 releases before version 1903. Apple's SDK exposes direction through shaped CoreText runs. The public API lacks an operation for resolving the complete embedding levels independently of shaping, so Apple always uses the Rust implementation. Direct Cargo builds select `rust-bidi` or `native-bidi` in the same manner as grapheme segmentation.
 
 ### Build-time XML parser selection
 
-The Rust parser and native streaming parsers share the same bounded byte decoding and MathML tree contract. `MATHML_MOTIF_XML=auto|native|rust` selects the parser independently of the encoding and Unicode backends. The native options use Apple's libxml2 reader, Android's SDK pull parser in Kotlin, and Windows XmlLite. `auto` selects the native parser on Apple and Windows, and Rust on Android. In the Android application build the native parser is hosted by the Kotlin binding; standalone Rust and C builds use the Rust XML parser by default.
+The Rust parser and native streaming parsers share the same bounded byte decoding and MathML tree contract. `MATH_MOTIF_XML=auto|native|rust` selects the parser independently of the encoding and Unicode backends. The native options use Apple's libxml2 reader, Android's SDK pull parser in Kotlin, and Windows XmlLite. `auto` selects the native parser on Apple and Windows, and Rust on Android. In the Android application build the native parser is hosted by the Kotlin binding; standalone Rust and C builds use the Rust XML parser by default.
 
 ### Build-time glyph ink selection
 
-Apple and Windows application builds can measure every glyph's ink through the same native font object used to draw it, which is the default on those platforms. Set `MATHML_MOTIF_INK=auto|native|rust` independently of the other backend selections. The native option uses CoreText glyph rectangles or DirectWrite design glyph metrics. The native build omits Rust's outline measurement code; the font host must supply a measurer when loading each face. Rust remains the standalone default and continues to measure outlines, with native callbacks available for glyph types that the Rust outline reader does not support. Android retains Rust outline measurement because its SDK glyph measurements did not meet the existing layout precision tests.
+Apple and Windows application builds can measure every glyph's ink through the same native font object used to draw it, which is the default on those platforms. Set `MATH_MOTIF_INK=auto|native|rust` independently of the other backend selections. The native option uses CoreText glyph rectangles or DirectWrite design glyph metrics. The native build omits Rust's outline measurement code; the font host must supply a measurer when loading each face. Rust remains the standalone default and continues to measure outlines, with native callbacks available for glyph types that the Rust outline reader does not support. Android retains Rust outline measurement because its SDK glyph measurements did not meet the existing layout precision tests.
 
 ### Font discovery and shaping
 
@@ -565,7 +565,7 @@ swift run MathMLExternalRender \
   tests/fixtures/ExternalFixtures/manifest.json external-validation-output
 ```
 
-The renderer exports PNGs and `mathmlmotif.json`: root width/ascent/descent, rows, unbreakable width, ink bounds by color, measured background rectangles, readings, clipping observations, registered font identity, platform, a hash of the input manifest, and the actual baseline origin in each PNG's pixel coordinates. Per-case errors, the batch raster budget and the distinct measurements are kept separate: ink bounds, advances and reference boxes are different quantities, and an oversized image is rejected by the batch raster budget rather than drawn.
+The renderer exports PNGs and `mathmotif.json`: root width/ascent/descent, rows, unbreakable width, ink bounds by color, measured background rectangles, readings, clipping observations, registered font identity, platform, a hash of the input manifest, and the actual baseline origin in each PNG's pixel coordinates. Per-case errors, the batch raster budget and the distinct measurements are kept separate: ink bounds, advances and reference boxes are different quantities, and an oversized image is rejected by the batch raster budget rather than drawn.
 
 The reference adapter uses pinned Playwright **1.62.1**, including its pinned browser revisions. Install Node 20+ and pnpm, then:
 
@@ -633,7 +633,7 @@ Keep the pinned textbook revision when regenerating. The upstream edition has ch
 
 #### OpenStax Calculus sample
 
-This sample contains 100 equations from six pinned OpenStax Calculus CNXML modules. All 100 pass the layout invariants and render in both MathML Motif and Chromium. The visual review covers 24 pairs and leaves some differences unclassified.
+This sample contains 100 equations from six pinned OpenStax Calculus CNXML modules. All 100 pass the layout invariants and render in both Math Motif and Chromium. The visual review covers 24 pairs and leaves some differences unclassified.
 
 The sources and derived corpus retain **CC-BY-NC-SA-4.0**, so they stay outside the repository. The offline importer checks the six exact source hashes and the license hash and uses seed 52; display mode is inferred from CNXML equation wrappers only when MathML omits it.
 
@@ -748,8 +748,8 @@ scripts/build-rust-core.sh macos
 swift build
 gallery_build="$(swift build --show-bin-path)"
 swiftc -swift-version 6 -target "$(uname -m)-apple-macosx27.0" -parse-as-library \
-  -I "$gallery_build" -L "$gallery_build" -lMathMLMotif -lmathml_motif \
-  -I src/bindings/apple/generated/CMathMLMotif.xcframework/macos-arm64/Headers/CMathMLMotif \
+  -I "$gallery_build" -L "$gallery_build" -lMathMotif -lmath_motif \
+  -I src/bindings/apple/generated/CMathMotif.xcframework/macos-arm64/Headers/CMathMotif \
   doc/examples/RenderGallery.swift -o .build/render-gallery
 .build/render-gallery
 ```
@@ -758,10 +758,10 @@ This writes four PNGs to `doc/renderings/`. Each uses STIX Two Math at 28 points
 
 ## Releasing
 
-On a Mac, run `scripts/package-release.sh VERSION` from committed sources. It builds for Apple silicon Macs, iOS devices and the simulator, writes `src/target/release/CMathMLMotif.xcframework.zip` and updates the URL and checksum in `Package.swift`. Commit that change, tag it `vVERSION`, and create the GitHub release with the archive. The [Android and Windows release workflow](../.github/workflows/release-artifacts.yml) builds and attaches the Android AAR archive, Windows x64 and ARM64 SDK archives, and the .NET NuGet package after the release is published. A maintainer can also dispatch that workflow for a version to verify the packages as workflow artifacts before publishing a release.
+On a Mac, run `scripts/package-release.sh VERSION` from committed sources. It builds for Apple silicon Macs, iOS devices and the simulator, writes `src/target/release/CMathMotif.xcframework.zip` and updates the URL and checksum in `Package.swift`. Commit that change, tag it `vVERSION`, and create the GitHub release with the archive. The [Android and Windows release workflow](../.github/workflows/release-artifacts.yml) builds and attaches the Android AAR archive, Windows x64 and ARM64 SDK archives, and the .NET NuGet package after the release is published. A maintainer can also dispatch that workflow for a version to verify the packages as workflow artifacts before publishing a release.
 
 When packing the .NET library, `dotnet pack` uses Python 3 to generate the NuGet README from the [Windows section](user-guide.md#windows) of the user guide. Keep the `## Windows` heading and put its subsections under `###` headings. The [generator](../scripts/nuget_readme.py) converts local links to GitHub URLs. To preview the result from the repository root, run `python3 scripts/nuget_readme.py .build/nuget/README.md`.
 
-After a change to `src/Cargo.lock`, regenerate the crate license report with `python3 tools/rust/crate_licenses.py`. Check the [redistribution instructions](licenses/THIRD_PARTY_NOTICES.md#redistributing-mathmlmotif) and the reports for each packaged target before publishing.
+After a change to `src/Cargo.lock`, regenerate the crate license report with `python3 tools/rust/crate_licenses.py`. Check the [redistribution instructions](licenses/THIRD_PARTY_NOTICES.md#redistributing-mathmotif) and the reports for each packaged target before publishing.
 
 [Documentation index](../README.md#documentation)

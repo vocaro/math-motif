@@ -1,5 +1,5 @@
 language = "C"
-include_guard = "MATHML_MOTIF_H"
+include_guard = "MATH_MOTIF_H"
 cpp_compat = true
 documentation_style = "c99"
 documentation_length = "full"
@@ -10,7 +10,7 @@ no_includes = true
 usize_is_size_t = true
 sys_includes = ["stdbool.h", "stddef.h", "stdint.h"]
 header = """
-// The C interface to the MathML Motif core. Generated from src/capi/src by cbindgen: do not edit.
+// The C interface to the Math Motif core. Generated from src/capi/src by cbindgen: do not edit.
 // doc/developer-guide.md#c-interface says how to build the library and how to regenerate this file.
 //
 // Lengths are in points, with y up. Text is UTF-8 with a length, and need not end in a zero byte;

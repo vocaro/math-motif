@@ -1,7 +1,7 @@
 //! MathKernInfo: synthetic design-unit data. Ported from the table-level tests of
 //! `MathKernTests.swift`; the placement tests move with the layout engine.
 
-use mathml_motif::font::{MathKernCorner, MathTable};
+use math_motif::font::{MathKernCorner, MathTable};
 use MathKernCorner::*;
 
 const GLYPH_INFO: usize = 224;

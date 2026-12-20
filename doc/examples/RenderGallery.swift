@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
-import MathMLMotif
+import MathMotif
 import UniformTypeIdentifiers
 
 /// Regenerates the README's PNGs from the MathML files in doc/examples/mathml on macOS.

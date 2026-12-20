@@ -55,7 +55,7 @@ jobs:
       - name: Build for release
         run: |
           cargo build --manifest-path src/Cargo.toml --locked --workspace --release --target "${{ matrix.target }}"
-          ls -l "src/target/${{ matrix.target }}/release/mathml_motif_c.dll"
+          ls -l "src/target/${{ matrix.target }}/release/math_motif_c.dll"
 
       - name: Fetch the test fonts
         run: scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
@@ -71,11 +71,11 @@ jobs:
       - name: Build the library for Windows apps
         run: |
           scripts/build-windows.sh --target "${{ matrix.target }}"
-          ls -l "src/target/${{ matrix.target }}/release/mathml_motif_windows.dll" "src/target/${{ matrix.target }}/release/mathml_motif_windows.dll.lib"
+          ls -l "src/target/${{ matrix.target }}/release/math_motif_windows.dll" "src/target/${{ matrix.target }}/release/math_motif_windows.dll.lib"
 
       - name: Test the C++ package
         run: |
-          cmake -S src/bindings/windows/cpp -B src/target/windows-cpp -DMATHML_MOTIF_LIBRARY_DIR="${{ github.workspace }}/src/target/${{ matrix.target }}/release"
+          cmake -S src/bindings/windows/cpp -B src/target/windows-cpp -DMATH_MOTIF_LIBRARY_DIR="${{ github.workspace }}/src/target/${{ matrix.target }}/release"
           cmake --build src/target/windows-cpp --config Release
           ctest --test-dir src/target/windows-cpp --build-config Release --output-on-failure
 
@@ -86,16 +86,16 @@ jobs:
 
       - name: Test the C# package
         env:
-          MATHML_NATIVE_LIBRARY: ${{ github.workspace }}/src/target/${{ matrix.target }}/release/mathml_motif_windows.dll
-        run: dotnet run --project src/bindings/windows/dotnet/MathMLMotif.Tests
+          MATHML_NATIVE_LIBRARY: ${{ github.workspace }}/src/target/${{ matrix.target }}/release/math_motif_windows.dll
+        run: dotnet run --project src/bindings/windows/dotnet/MathMotif.Tests
 
       - name: Test the all-Rust backend overrides through the native bindings
         env:
           MATHML_FONT_DIRECTORY: ${{ runner.temp }}/fonts
-          MATHML_NATIVE_LIBRARY: ${{ github.workspace }}/src/target/${{ matrix.target }}/release/mathml_motif_windows.dll
+          MATHML_NATIVE_LIBRARY: ${{ github.workspace }}/src/target/${{ matrix.target }}/release/math_motif_windows.dll
         run: |
-          cargo test --manifest-path src/Cargo.toml --locked --package mathml-motif-windows --features rust-encodings --target "${{ matrix.target }}"
-          MATHML_MOTIF_ENCODINGS=rust MATHML_MOTIF_GRAPHEMES=rust MATHML_MOTIF_BIDI=rust MATHML_MOTIF_XML=rust MATHML_MOTIF_INK=rust scripts/build-windows.sh --target "${{ matrix.target }}"
+          cargo test --manifest-path src/Cargo.toml --locked --package math-motif-windows --features rust-encodings --target "${{ matrix.target }}"
+          MATH_MOTIF_ENCODINGS=rust MATH_MOTIF_GRAPHEMES=rust MATH_MOTIF_BIDI=rust MATH_MOTIF_XML=rust MATH_MOTIF_INK=rust scripts/build-windows.sh --target "${{ matrix.target }}"
           cp "$MATHML_NATIVE_LIBRARY" src/target/windows-cpp/Release/
           ctest --test-dir src/target/windows-cpp --build-config Release --output-on-failure
-          dotnet run --project src/bindings/windows/dotnet/MathMLMotif.Tests
+          dotnet run --project src/bindings/windows/dotnet/MathMotif.Tests

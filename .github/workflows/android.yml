@@ -37,11 +37,11 @@ jobs:
         backend: [auto, rust]
     runs-on: ubuntu-latest
     env:
-      MATHML_MOTIF_ENCODINGS: ${{ matrix.backend }}
-      MATHML_MOTIF_GRAPHEMES: ${{ matrix.backend }}
-      MATHML_MOTIF_BIDI: ${{ matrix.backend }}
-      MATHML_MOTIF_XML: ${{ matrix.backend }}
-      MATHML_MOTIF_INK: ${{ matrix.backend }}
+      MATH_MOTIF_ENCODINGS: ${{ matrix.backend }}
+      MATH_MOTIF_GRAPHEMES: ${{ matrix.backend }}
+      MATH_MOTIF_BIDI: ${{ matrix.backend }}
+      MATH_MOTIF_XML: ${{ matrix.backend }}
+      MATH_MOTIF_INK: ${{ matrix.backend }}
     steps:
       - uses: actions/checkout@v6
 
@@ -66,13 +66,13 @@ jobs:
         run: |
           for target in aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android; do
               scripts/android-cargo.sh build --manifest-path src/Cargo.toml --locked --workspace --release --target "$target"
-              ls -l "src/target/$target/release/libmathml_motif_c.so"
+              ls -l "src/target/$target/release/libmath_motif_c.so"
           done
 
       - name: Build the package's native library
         run: |
           scripts/build-android.sh
-          ls -l src/target/android/jni/*/libmathml_motif.so
+          ls -l src/target/android/jni/*/libmath_motif.so
 
       # The package's tests carry STIX Two Math from where the core's tests look for fetched fonts.
       - name: Fetch the test fonts

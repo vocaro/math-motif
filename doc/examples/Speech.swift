@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-import MathMLMotif
+import MathMotif
 
 func reading(of formula: MathMLNode) -> String {
     let reading = formula.accessibilityDescription(locale: Locale(identifier: "fr-CA"))

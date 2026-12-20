@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-import MathMLMotif
+import MathMotif
 
 func drawQuotient(in context: CGContext) throws {
     let markup = #"<math display="block"><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>"#

@@ -4,7 +4,7 @@ use std::borrow::Cow;
 use std::ffi::{CStr, c_char, c_void};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use mathml_motif::Error;
+use math_motif::Error;
 
 /// Text that belongs to someone else.
 #[repr(C)]

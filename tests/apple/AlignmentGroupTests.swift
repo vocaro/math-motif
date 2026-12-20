@@ -1,7 +1,7 @@
 import CoreGraphics
 import CoreText
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// MathML 3 3.5.5: exact space geometry plus the specification's seven-group equations.

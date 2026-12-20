@@ -1,7 +1,7 @@
 import CoreGraphics
 import CoreText
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// MathML 3 3.1.5: progression reverses, vertical shifts and child glyphs do not.

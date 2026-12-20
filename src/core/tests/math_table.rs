@@ -2,7 +2,7 @@
 //! (https://learn.microsoft.com/typography/opentype/spec/math) must read back as written, and
 //! no truncated or corrupted table may crash it. Ported from `MathTableTests.swift`.
 
-use mathml_motif::font::{MathConstants, MathTable};
+use math_motif::font::{MathConstants, MathTable};
 
 /// Big-endian bytes.
 #[derive(Default, Clone)]

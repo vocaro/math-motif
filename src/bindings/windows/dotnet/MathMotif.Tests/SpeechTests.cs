@@ -1,0 +1,150 @@
+using System.Globalization;
+using System.Text.Json;
+using MathMotif;
+using static MathMotif.Tests.Support;
+
+namespace MathMotif.Tests;
+
+public sealed class SpeechTests
+{
+    [Test]
+    public void AFormulaIsReadInEnglish()
+    {
+        Check.Equal("x squared plus 1", Formula("<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></math>").AccessibilityDescription);
+        Check.Equal("1 plus 2 over 3", Formula("<math><mn>1</mn><mo>+</mo><mfrac><mn>2</mn><mn>3</mn></mfrac></math>").AccessibilityDescription);
+    }
+
+    [Test]
+    public void ALocaleSelectsItsVocabulary()
+    {
+        MathMLNode formula = Formula("<math><mo>(</mo><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn><mo>)</mo></math>");
+        Check.Equal(new MathReading("parenthèse ouvrante x au carré plus 1 parenthèse fermante", "fr"), formula.GetAccessibilityDescription(new CultureInfo("fr-FR")));
+        Check.Equal("de", formula.GetAccessibilityDescription(new CultureInfo("de")).Language);
+        Check.Equal(new MathReading("open round bracket x squared plus 1 close round bracket", "en-GB"), formula.GetAccessibilityDescription(new CultureInfo("en-GB")));
+        Check.Equal(new MathReading("open paren x squared plus 1 close paren", "en"), formula.GetAccessibilityDescription(new CultureInfo("ja-JP")));
+        Check.Equal("en", formula.GetAccessibilityDescription(CultureInfo.InvariantCulture).Language);
+    }
+
+    [Test]
+    public void TheBuiltInLanguagesAreListed()
+    {
+        Check.SequenceEqual(new[] { "en", "fr", "de", "es", "it" }, MathReading.Languages);
+        Check.True(new HashSet<string> { "en", "fr", "de", "es", "it", "en-GB" }.SetEquals(MathReading.SupportedLocales));
+    }
+
+    private static MathMLNode Tree(JsonElement value)
+    {
+        Dictionary<string, string>? attributes = null;
+        if (value.TryGetProperty("attributes", out JsonElement map))
+        {
+            attributes = map.EnumerateObject().ToDictionary(pair => pair.Name, pair => pair.Value.GetString()!);
+        }
+        List<MathMLNode>? children = null;
+        if (value.TryGetProperty("children", out JsonElement list)) children = list.EnumerateArray().Select(Tree).ToList();
+        string text = value.TryGetProperty("text", out JsonElement content) ? content.GetString()! : "";
+        return new MathMLNode(value.GetProperty("name").GetString()!, attributes, children, text);
+    }
+
+    /// <summary>Every formula of the core's speech fixture, in every vocabulary: what the Swift engine read.</summary>
+    [Test]
+    public void TheFixturesFormulasReadAsTheCoreReadsThem()
+    {
+        int count = 0;
+        foreach (string line in File.ReadLines(Fixture("tests/fixtures/core/swift-speech.jsonl")).Where(line => line.Trim().Length > 0))
+        {
+            using JsonDocument fixture = JsonDocument.Parse(line, new JsonDocumentOptions { MaxDepth = 1024 });
+            MathMLNode node = Tree(fixture.RootElement.GetProperty("tree"));
+            foreach (JsonProperty reading in fixture.RootElement.GetProperty("readings").EnumerateObject())
+            {
+                MathReading read = node.GetAccessibilityDescription(reading.Name);
+                Check.Equal(reading.Value.GetString()!, read.Text, line);
+                Check.Equal(reading.Name, read.Language, line);
+                count++;
+            }
+        }
+        Check.Equal(6 * 730, count);
+    }
+
+    /// <summary>A vocabulary whose words are their names, and whose phrases show what they were given.</summary>
+    private class Named(string language, MathWord? missing = null) : IMathVocabulary
+    {
+        public string Language { get; } = language;
+
+        public IReadOnlyDictionary<MathWord, string> Words { get; } =
+            Enum.GetValues<MathWord>().Where(word => word != missing).ToDictionary(word => word, word => ToSnake(word.ToString()));
+
+        public IReadOnlySet<MathWord> AccentsBefore { get; } = new HashSet<MathWord> { MathWord.AccentVector };
+
+        public IReadOnlyDictionary<string, string> OrdinalRoots { get; } = new Dictionary<string, string> { ["4"] = "fourth" };
+
+        public virtual string Compose(MathPhrase phrase, IReadOnlyList<string> parts, long number, bool flag) => phrase switch
+        {
+            MathPhrase.Join => string.Join(" ", parts.Where(part => part.Length > 0)),
+            _ => $"{ToSnake(phrase.ToString())}({string.Join(", ", parts)}; {number}; {(flag ? "true" : "false")})",
+        };
+
+        private static string ToSnake(string name) => string.Concat(name.Select((character, index) => index > 0 && (char.IsUpper(character) || (char.IsDigit(character) && !char.IsDigit(name[index - 1]))) ? "_" + char.ToLowerInvariant(character) : char.ToLowerInvariant(character).ToString()));
+    }
+
+    private sealed class Failing() : Named("tlh")
+    {
+        public override string Compose(MathPhrase phrase, IReadOnlyList<string> parts, long number, bool flag) =>
+            phrase == MathPhrase.Squared ? throw new InvalidOperationException("no") : string.Join(" ", parts);
+    }
+
+    [Test]
+    public void AHostsVocabularyReadsInItsOwnWords()
+    {
+        var catalog = new MathVocabularyCatalog(new IMathVocabulary[] { new Named("tlh"), new Named("vo", MathWord.Plus) });
+        // The one with a word missing is left out.
+        Check.SequenceEqual(new[] { "tlh" }.Concat(MathReading.SupportedLocales), catalog.Languages);
+        MathMLNode formula = Formula("<math><msup><mi>𝔸</mi><mn>2</mn></msup><mo>+</mo><mroot><mi>é</mi><mn>4</mn></mroot><mo>+</mo><mover><mi>v</mi><mo>→</mo></mover></math>");
+        MathReading reading = formula.GetAccessibilityDescription("tlh", catalog);
+        Check.Equal("tlh", reading.Language);
+        Check.Equal("squared(𝔸; 0; false) plus ordinal_root(é, fourth; 0; false) plus accent(accent_vector, v; 0; true)", reading.Text);
+        // Other locales read as they do without it.
+        Check.Equal("fr", formula.GetAccessibilityDescription(new CultureInfo("fr"), catalog).Language);
+        Check.Equal("en", formula.GetAccessibilityDescription("vo", catalog).Language);
+    }
+
+    [Test]
+    public void AVocabularyThatThrowsLeavesItsPhraseOut()
+    {
+        MathReading reading = Formula("<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></math>")
+            .GetAccessibilityDescription("tlh", new MathVocabularyCatalog(new IMathVocabulary[] { new Failing() }));
+        Check.Equal("tlh", reading.Language);
+        Check.True(reading.Text.EndsWith("plus 1"), reading.Text);
+    }
+
+    [Test]
+    public void ADeepTreeOfAHostsIsReadAsFarAsTheBounds()
+    {
+        var deep = new MathMLNode("mn", text: "7");
+        for (int level = 0; level < 5_000; level++) deep = new MathMLNode("mrow", children: new[] { new MathMLNode("mn", text: "1"), deep });
+        string reading = deep.AccessibilityDescription;
+        Check.True(reading.StartsWith("1 1 1") && !reading.Contains('7'), reading);
+    }
+
+    [Test]
+    public void AReadingOfAHostsVocabularyCanBeMadeOnManyThreads()
+    {
+        var catalog = new MathVocabularyCatalog(new IMathVocabulary[] { new Named("tlh") });
+        MathMLNode formula = Formula("<math><mfrac><mn>1</mn><mn>2</mn></mfrac></math>");
+        string expected = formula.GetAccessibilityDescription("tlh", catalog).Text;
+        var texts = new System.Collections.Concurrent.ConcurrentBag<string>();
+        var threads = Enumerable.Range(0, 4).Select(_ => new Thread(() =>
+        {
+            for (int count = 0; count < 20; count++) texts.Add(formula.GetAccessibilityDescription("tlh", catalog).Text);
+        })).ToList();
+        threads.ForEach(thread => thread.Start());
+        threads.ForEach(thread => thread.Join());
+        Check.Equal(80, texts.Count);
+        Check.True(texts.All(text => text == expected));
+    }
+
+    [Test]
+    public void TextPastTheBasicPlaneIsReadWhole()
+    {
+        Check.Equal("😀 𝔸", Formula("<math><mtext>😀 𝔸</mtext></math>").AccessibilityDescription);
+    }
+}

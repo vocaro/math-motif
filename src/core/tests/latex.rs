@@ -1,6 +1,6 @@
 #![cfg(feature = "latex")]
 
-use mathml_motif::{
+use math_motif::{
     Error,
     latex::parse,
     limits,
@@ -31,7 +31,7 @@ fn equivalent_mathml_has_identical_tree_and_speech() {
         "../../../tests/fixtures/core/input-formats.json"
     ))
     .unwrap();
-    use mathml_motif::{
+    use math_motif::{
         font::{Face, FontStack},
         layout::{Style, layout},
     };
@@ -50,7 +50,7 @@ fn equivalent_mathml_has_identical_tree_and_speech() {
         };
         let latex = parse(case["latex"].as_str().unwrap().as_bytes()).unwrap();
         let mathml =
-            mathml_motif::mathml::parse(case["mathml"].as_str().unwrap().as_bytes()).unwrap();
+            math_motif::mathml::parse(case["mathml"].as_str().unwrap().as_bytes()).unwrap();
         assert_eq!(latex, mathml, "{name}");
         let drawn_latex = layout(&latex, &fonts, &style).unwrap().root;
         let drawn_mathml = layout(&mathml, &fonts, &style).unwrap().root;

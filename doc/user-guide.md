@@ -1,6 +1,6 @@
 # User guide
 
-MathML Motif takes presentation MathML or LaTeX math and produces an immutable layout and a spoken description. You can prepare layouts on a background thread and reuse them when redrawing. Your app supplies the drawing surface and exposes the description to assistive technology.
+Math Motif takes presentation MathML or LaTeX math and produces an immutable layout and a spoken description. You can prepare layouts on a background thread and reuse them when redrawing. Your app supplies the drawing surface and exposes the description to assistive technology.
 
 | Task | Start here |
 | --- | --- |
@@ -11,7 +11,24 @@ MathML Motif takes presentation MathML or LaTeX math and produces an immutable l
 | Mix writing directions | [Directionality](#directionality) · [Elementary math](#elementary-direction-and-columns) |
 | Choose a font or supply an image | [Fonts](#fonts) · [Images](#images) · [Image operators](#image-operators) |
 | Provide accessible text | [Spoken readings](#spoken-readings) · [Custom vocabularies](#custom-vocabularies) |
-| Ship an app | [Redistribution and notices](licenses/THIRD_PARTY_NOTICES.md#redistributing-mathmlmotif) |
+| Ship an app | [Redistribution and notices](licenses/THIRD_PARTY_NOTICES.md#redistributing-mathmotif) |
+
+## Upgrading to Math Motif 2.0
+
+Math Motif 2.0 is in preparation. The renamed source tree can be built using the developer guide. The last published release uses the MathML Motif name. When 2.0 is published, update your dependency URL to `https://github.com/vocaro/math-motif` and migrate the following names.
+
+| Previous name | 2.0 name |
+| --- | --- |
+| Swift product and import `MathMLMotif` | `MathMotif` |
+| Android namespace `com.vocaro.mathmlmotif` | `com.vocaro.mathmotif` |
+| C# NuGet package and namespace `MathMLMotif` | `MathMotif` |
+| C++ header `mathml_motif.hpp`, namespace `mathml_motif` | `math_motif.hpp`, namespace `math_motif` |
+| C header `mathml_motif.h`, Windows header `mathml_motif_windows.h` | `math_motif.h`, `math_motif_windows.h` |
+| Native libraries `mathml_motif_c`, `mathml_motif_windows`, `mathml_motif` | `math_motif_c`, `math_motif_windows`, `math_motif` |
+| Swift binary target `CMathMLMotif` | `CMathMotif` |
+| Build options prefixed with `MATHML_MOTIF_` | `MATH_MOTIF_` |
+
+The presentation-tree API `MathMLNode` and native `mml_*` functions support both formats.
 
 ## Placing a formula
 
@@ -32,10 +49,10 @@ The Swift package requires Xcode 27 and Swift 6.2. It supports iOS, iPadOS and m
 
 ```swift
 // In the package's dependencies array
-.package(url: "https://github.com/vocaro/mathml-motif.git", from: "1.1.0")
+.package(url: "https://github.com/vocaro/math-motif.git", from: "2.0.0")
 
 // In the target's dependencies array
-.product(name: "MathMLMotif", package: "mathml-motif")
+.product(name: "MathMotif", package: "math-motif")
 ```
 
 SwiftPM downloads the compiled core. For a local checkout, follow the [Apple build instructions](developer-guide.md#apple-builds).
@@ -43,7 +60,7 @@ SwiftPM downloads the compiled core. For a local checkout, follow the [Apple bui
 ```swift
 import CoreGraphics
 import Foundation
-import MathMLMotif
+import MathMotif
 
 // `context` is the CGContext supplied by your drawing code.
 let markup = #"<math display="block"><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>"#
@@ -59,17 +76,17 @@ Build a `MathMLNode` from your own DOM or use `MathMLNode.parse(xml:)`. If layou
 
 ## Android
 
-The Kotlin library [`com.vocaro.mathmlmotif`](../src/bindings/android) draws directly into an `android.graphics.Canvas`. It shares parsing, layout and speech with the Swift package.
+The Kotlin library [`com.vocaro.mathmotif`](../src/bindings/android) draws directly into an `android.graphics.Canvas`. It shares parsing, layout and speech with the Swift package.
 
 It needs Android 12 (API level 31): the first version that draws glyphs by their numbers (`Canvas.drawGlyphs`) and says which font it falls back to for a character (`TextRunShaper`).
 
 ### Android installation
 
-Download the Android ZIP from a [GitHub release](https://github.com/vocaro/mathml-motif/releases) that includes Android artifacts, and extract `mathml-motif.aar` into the app's `libs/` directory. Add it to the Android module's Gradle dependencies:
+Download the Android ZIP from a [GitHub release](https://github.com/vocaro/math-motif/releases) that includes Android artifacts, and extract `math-motif.aar` into the app's `libs/` directory. Add it to the Android module's Gradle dependencies:
 
 ```kotlin
 dependencies {
-    implementation(files("libs/mathml-motif.aar"))
+    implementation(files("libs/math-motif.aar"))
 }
 ```
 
@@ -79,9 +96,9 @@ The archive contains the Kotlin library and the native core for all four Android
 
 ```kotlin
 import java.util.Locale
-import com.vocaro.mathmlmotif.MathLayout
-import com.vocaro.mathmlmotif.MathMLNode
-import com.vocaro.mathmlmotif.MathStyle
+import com.vocaro.mathmotif.MathLayout
+import com.vocaro.mathmotif.MathMLNode
+import com.vocaro.mathmotif.MathStyle
 
 val markup = """<math display="block"><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>"""
 val formula = MathMLNode.parse(markup.toByteArray())
@@ -123,21 +140,21 @@ A host's own vocabulary implements `MathVocabulary` and goes into a `MathVocabul
 
 ## Windows
 
-On Windows 10 or later, C++ and C# apps load `mathml_motif_windows.dll`. DirectWrite selects fonts and Direct2D draws the formula. Both bindings use device-independent pixels and measure y downward from the first row's baseline.
+On Windows 10 or later, C++ and C# apps load `math_motif_windows.dll`. DirectWrite selects fonts and Direct2D draws the formula. Both bindings use device-independent pixels and measure y downward from the first row's baseline.
 
 | Package | Where | What it is |
 | --- | --- | --- |
-| C++ | [`src/bindings/windows/cpp`](https://github.com/vocaro/mathml-motif/tree/main/src/bindings/windows/cpp) | One header, `mathml_motif.hpp`, for C++17: namespace `mathml_motif` |
-| C# | [`src/bindings/windows/dotnet`](https://github.com/vocaro/mathml-motif/tree/main/src/bindings/windows/dotnet) | A class library for .NET 10: namespace `MathMLMotif` |
+| C++ | [`src/bindings/windows/cpp`](https://github.com/vocaro/math-motif/tree/main/src/bindings/windows/cpp) | One header, `math_motif.hpp`, for C++17: namespace `math_motif` |
+| C# | [`src/bindings/windows/dotnet`](https://github.com/vocaro/math-motif/tree/main/src/bindings/windows/dotnet) | A class library for .NET 10: namespace `MathMotif` |
 
 ### Windows installation
 
-Select the Windows x64 or ARM64 SDK ZIP from a [GitHub release](https://github.com/vocaro/mathml-motif/releases) that includes Windows artifacts. For C++, add the archive's `include/` directory to the compiler's include path, link `lib/mathml_motif_windows.dll.lib`, and put `bin/mathml_motif_windows.dll` beside the executable.
+Select the Windows x64 or ARM64 SDK ZIP from a [GitHub release](https://github.com/vocaro/math-motif/releases) that includes Windows artifacts. For C++, add the archive's `include/` directory to the compiler's include path, link `lib/math_motif_windows.dll.lib`, and put `bin/math_motif_windows.dll` beside the executable.
 
-For C#, download the `MathMLMotif` NuGet package (`.nupkg`) from the same release into a local package directory, and add it to the project using that directory as a NuGet source:
+For C#, download the `MathMotif` NuGet package (`.nupkg`) from the same release into a local package directory, and add it to the project using that directory as a NuGet source:
 
 ```sh
-dotnet add package MathMLMotif --source /path/to/packages
+dotnet add package MathMotif --source /path/to/packages
 ```
 
 The NuGet package carries native x64 and ARM64 DLLs and selects the correct one for the application's runtime. For older releases and development builds, [build from a checkout](developer-guide.md#windows-builds).
@@ -145,9 +162,9 @@ The NuGet package carries native x64 and ARM64 DLLs and selects the correct one 
 ### Drawing with C++
 
 ```cpp
-#include "mathml_motif.hpp"
+#include "math_motif.hpp"
 
-namespace mm = mathml_motif;
+namespace mm = math_motif;
 
 mm::Node formula = mm::Node::parse(R"(<math display="block"><mfrac><mi>a</mi><mi>b</mi></mfrac></math>)");
 mm::Style style;
@@ -166,14 +183,14 @@ mm::Reading reading = mm::read(formula, "en-GB");
 - A `Layout` is immutable and cheap to copy; several threads may use one.
 - `and`, `or`, `not` and `union` are words of C++, so those of a vocabulary are `Word::logical_and`, `logical_or`, `logical_not` and `set_union`.
 
-The SDK archive contains all required headers. From a checkout, add `src/capi/include` and `src/bindings/windows/native/include` to the include path and link `mathml_motif_windows.dll.lib`.
+The SDK archive contains all required headers. From a checkout, add `src/capi/include` and `src/bindings/windows/native/include` to the include path and link `math_motif_windows.dll.lib`.
 
 ### Drawing with .NET
 
 ```csharp
 using System;
 using System.Globalization;
-using MathMLMotif;
+using MathMotif;
 
 MathMLNode formula = MathMLNode.Parse("<math display=\"block\"><mfrac><mi>a</mi><mi>b</mi></mfrac></math>"u8);
 using var layout = new MathLayout(formula, new MathStyle(28) { IsDisplay = true });
@@ -206,7 +223,7 @@ An image for an `mglyph` is pixels: blue, green, red and alpha, with the colors 
 
 Readings are the core's, as [the speech guide](#spoken-readings) describes, in the vocabulary for a BCP 47 tag or a `CultureInfo`. A host's vocabulary has the core's own shape, as on [Android](#android-readings): its words by `Word`, and one `compose` for every `Phrase`.
 
-See [Placing a formula](#placing-a-formula) for the shared layout rules and [redistribution instructions](licenses/THIRD_PARTY_NOTICES.md#redistributing-mathmlmotif) for the notices to include with your app.
+See [Placing a formula](#placing-a-formula) for the shared layout rules and [redistribution instructions](licenses/THIRD_PARTY_NOTICES.md#redistributing-mathmotif) for the notices to include with your app.
 
 ## LaTeX input
 
@@ -221,7 +238,7 @@ Pass a LaTeX math string to the format-specific parser. For example, the followi
 
 Use the resulting node with the existing layout and accessibility APIs. Set display style through the layout style as with MathML. The parser accepts math expressions without surrounding dollar signs or a LaTeX document preamble. It supports fractions, radicals, scripts, matrices, scalable delimiters and many named mathematical symbols. The [developer guide](developer-guide.md#input-formats) lists the precise syntax and parsing bounds.
 
-Both parsers are included by default. When building your own library, set `MATHML_MOTIF_INPUT_FORMATS=mathml` or `latex` to include a single format. A request for an omitted parser or an unknown LaTeX command produces the existing unsupported error. Malformed math produces an invalid markup error, and expressions past the parsing bounds produce a limit exceeded error.
+Both parsers are included by default. When building your own library, set `MATH_MOTIF_INPUT_FORMATS=mathml` or `latex` to include a single format. A request for an omitted parser or an unknown LaTeX command produces the existing unsupported error. Malformed math produces an invalid markup error, and expressions past the parsing bounds produce a limit exceeded error.
 
 ## Supported markup
 
@@ -463,9 +480,9 @@ The host supplies the image named by an `mglyph` element's `src` attribute. See 
 
 ### Image operators
 
-MathML Motif preserves an `mo` containing `mglyph` at its author-sized dimensions and baseline by default, in inline and display math. This includes text beside the image. `width`, `height` and `valign` first establish each image's geometry according to [MathML 3 §3.2.1.2.2](https://www.w3.org/TR/MathML3/chapter3.html#presm.mglyph). Dictionary defaults continue to supply spacing, fences, accents and limit behavior, but do not scale or reposition image tokens.
+Math Motif preserves an `mo` containing `mglyph` at its author-sized dimensions and baseline by default, in inline and display math. This includes text beside the image. `width`, `height` and `valign` first establish each image's geometry according to [MathML 3 §3.2.1.2.2](https://www.w3.org/TR/MathML3/chapter3.html#presm.mglyph). Dictionary defaults continue to supply spacing, fences, accents and limit behavior, but do not scale or reposition image tokens.
 
-An explicit `stretchy="true"` on the `mo` opts into MathML Motif's affine geometry extension. [MathML 3 §3.2.5.8](https://www.w3.org/TR/MathML3/chapter3.html#presm.mo.stretch) leaves reasonable stretch directions to the renderer. The renderer-specific `imagestretchdirection="horizontal"` or `"vertical"` attribute on the core `mo` chooses the whole token's axis. Invalid values are ignored. This attribute is not inherited from `mstyle` or a wrapper; put it on the `mo`. Without it, actual operator text determines direction: a recognized horizontal arrow/accent character stretches horizontally; other nonempty text stretches vertically. An image-only token with exactly one `mglyph` can instead use its host-supplied `MathImage.stretchDirection`. Without a hint, or with multiple image children, the direction is vertical. `alt` does not name an operator or choose a direction. Direction never enables geometry by itself: the core `mo` still needs explicit `stretchy="true"`, and display enlargement still needs explicit `largeop="true"`. These opt-ins are not inherited either; inherited `displaystyle`, `mathsize` and script style continue to control layout normally.
+An explicit `stretchy="true"` on the `mo` opts into Math Motif's affine geometry extension. [MathML 3 §3.2.5.8](https://www.w3.org/TR/MathML3/chapter3.html#presm.mo.stretch) leaves reasonable stretch directions to the renderer. The renderer-specific `imagestretchdirection="horizontal"` or `"vertical"` attribute on the core `mo` chooses the whole token's axis. Invalid values are ignored. This attribute is not inherited from `mstyle` or a wrapper; put it on the `mo`. Without it, actual operator text determines direction: a recognized horizontal arrow/accent character stretches horizontally; other nonempty text stretches vertically. An image-only token with exactly one `mglyph` can instead use its host-supplied `MathImage.stretchDirection`. Without a hint, or with multiple image children, the direction is vertical. `alt` does not name an operator or choose a direction. Direction never enables geometry by itself: the core `mo` still needs explicit `stretchy="true"`, and display enlargement still needs explicit `largeop="true"`. These opt-ins are not inherited either; inherited `displaystyle`, `mathsize` and script style continue to control layout normally.
 
 For an image-only labeled arrow, no visible operator text is necessary:
 

@@ -1,7 +1,7 @@
 import CoreGraphics
 import CoreText
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 // Shared helpers for the test suite: parsing and laying out a formula body, the font's

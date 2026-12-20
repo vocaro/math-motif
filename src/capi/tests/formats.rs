@@ -1,4 +1,4 @@
-use mathml_motif_c::{
+use math_motif_c::{
     common::{MMLStatus, MMLText, mml_text_free},
     node::{MMLNode, mml_node_free, mml_node_parse, mml_node_parse_latex},
 };

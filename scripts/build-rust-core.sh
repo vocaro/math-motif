@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the Rust core that the Swift package links: src/bindings/apple/generated/CMathMLMotif.xcframework, for this Mac,
+# Builds the Rust core that the Swift package links: src/bindings/apple/generated/CMathMotif.xcframework, for this Mac,
 # the iOS simulator and iOS devices, or for the platforms named alone: macos, ios-simulator, ios. Git
 # does not have the result. A core that is already built from the same sources is kept.
 #
@@ -9,18 +9,18 @@
 #   --test-native-graphemes    audits the platform grapheme backend with the same Rust
 #   --setup   installs that Rust and its Apple targets if they are missing, and fetches the crates;
 #             nothing else here downloads when CARGO_NET_OFFLINE=true is set
-#   MATHML_MOTIF_ENCODINGS=auto|native|rust selects the legacy XML encoding decoder.
-#   MATHML_MOTIF_GRAPHEMES=auto|native|rust selects the extended grapheme cluster implementation.
-#   MATHML_MOTIF_BIDI=auto|native|rust selects bidirectional analysis (Rust on Apple).
-#   MATHML_MOTIF_XML=auto|native|rust selects the XML parser.
-# MATHML_MOTIF_INPUT_FORMATS=mathml|latex|both selects input parsers.
-#   MATHML_MOTIF_INK=auto|native|rust selects glyph ink measurement.
+#   MATH_MOTIF_ENCODINGS=auto|native|rust selects the legacy XML encoding decoder.
+#   MATH_MOTIF_GRAPHEMES=auto|native|rust selects the extended grapheme cluster implementation.
+#   MATH_MOTIF_BIDI=auto|native|rust selects bidirectional analysis (Rust on Apple).
+#   MATH_MOTIF_XML=auto|native|rust selects the XML parser.
+# MATH_MOTIF_INPUT_FORMATS=mathml|latex|both selects input parsers.
+#   MATH_MOTIF_INK=auto|native|rust selects glyph ink measurement.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 source "$root/scripts/backend-options.sh" apple
-[[ $mathml_bidi_backend == rust ]] || { echo "Apple has no public bidi embedding-level API; select MATHML_MOTIF_BIDI=rust" >&2; exit 2; }
-output="$root/src/bindings/apple/generated/CMathMLMotif.xcframework"
+[[ $mathml_bidi_backend == rust ]] || { echo "Apple has no public bidi embedding-level API; select MATH_MOTIF_BIDI=rust" >&2; exit 2; }
+output="$root/src/bindings/apple/generated/CMathMotif.xcframework"
 # What the core was built from, and for which platforms.
 record="$root/src/bindings/apple/generated/built-from"
 work="$root/src/target/apple"
@@ -50,7 +50,7 @@ done
 
 if [[ $mode == check ]]; then
     is_built_for && exit 0
-    echo "MathMLMotif: the Rust core is $([[ -d $output ]] && echo "older than its sources" || echo "not built"); run scripts/build-rust-core.sh" >&2
+    echo "MathMotif: the Rust core is $([[ -d $output ]] && echo "older than its sources" || echo "not built"); run scripts/build-rust-core.sh" >&2
     exit 1
 fi
 # The build lanes of one checkout share its core: the first builds it, and the others wait.
@@ -81,7 +81,7 @@ case $mode in
     setup) exec "$cargo" fetch --manifest-path "$root/src/Cargo.toml" --locked ;;
     test) exec "$cargo" test --manifest-path "$root/src/Cargo.toml" --locked ;;
     test-native-graphemes) exec "$cargo" test --manifest-path "$root/src/Cargo.toml" --locked \
-        -p mathml-motif --no-default-features --features native-graphemes,rust-bidi,rust-xml --lib grapheme -- --nocapture ;;
+        -p math-motif --no-default-features --features native-graphemes,rust-bidi,rust-xml --lib grapheme -- --nocapture ;;
 esac
 installed=$(ls "$("$RUSTC" --print sysroot)/lib/rustlib")
 # The Mac's is left to the link below: in the environment it would also apply to Cargo's own build
@@ -98,21 +98,21 @@ built_from=$(sources)
 rm -rf "$work/staging"
 # In a folder of their own: Xcode puts the headers of every such library in an app into one folder, and
 # two files named module.modulemap there end the build.
-headers="$work/staging/headers/CMathMLMotif"
+headers="$work/staging/headers/CMathMotif"
 mkdir -p "$headers" "$(dirname "$output")"
-cp "$root/src/capi/include/mathml_motif.h" "$headers/"
+cp "$root/src/capi/include/math_motif.h" "$headers/"
 if [[ $mathml_encoding_backend == rust ]]; then
-    printf '\n#define MML_BUILD_RUST_ENCODINGS 1\n' >> "$headers/mathml_motif.h"
+    printf '\n#define MML_BUILD_RUST_ENCODINGS 1\n' >> "$headers/math_motif.h"
 else
-    printf '\n#define MML_BUILD_RUST_ENCODINGS 0\n' >> "$headers/mathml_motif.h"
+    printf '\n#define MML_BUILD_RUST_ENCODINGS 0\n' >> "$headers/math_motif.h"
 fi
 if [[ $mathml_ink_backend == native ]]; then
-    printf '\n#define MML_BUILD_NATIVE_INK 1\n' >> "$headers/mathml_motif.h"
+    printf '\n#define MML_BUILD_NATIVE_INK 1\n' >> "$headers/math_motif.h"
 else
-    printf '\n#define MML_BUILD_NATIVE_INK 0\n' >> "$headers/mathml_motif.h"
+    printf '\n#define MML_BUILD_NATIVE_INK 0\n' >> "$headers/math_motif.h"
 fi
 {
-    printf 'module CMathMLMotif {\n    header "mathml_motif.h"\n    export *\n'
+    printf 'module CMathMotif {\n    header "math_motif.h"\n    export *\n'
     if [[ $mathml_xml_backend == native ]]; then printf '    link "xml2"\n'; fi
     printf '}\n'
 } > "$headers/module.modulemap"
@@ -127,19 +127,19 @@ for pair in aarch64-apple-darwin:macos aarch64-apple-ios-sim:ios-simulator aarch
         exit 1
     fi
     # CoreText finds the fonts, so the core's own search of the system's is left out.
-    "$cargo" rustc --manifest-path "$root/src/Cargo.toml" --package mathml-motif-c --lib --crate-type staticlib \
+    "$cargo" rustc --manifest-path "$root/src/Cargo.toml" --package math-motif-c --lib --crate-type staticlib \
         --release --locked --no-default-features ${mathml_cargo_backend_features[@]+"${mathml_cargo_backend_features[@]}"} --target "$target" --target-dir "$work/target"
     mkdir -p "$work/staging/$target"
     # One object with only the interface visible, so that an app may link another Rust library too.
     sdk=macosx; [[ $platform == ios ]] && sdk=iphoneos; [[ $platform == ios-simulator ]] && sdk=iphonesimulator
     xcrun --sdk "$sdk" ld -r -arch arm64 -platform_version "$platform" 27.0 "$(xcrun --sdk "$sdk" --show-sdk-version)" \
-        -exported_symbols_list "$work/staging/exported" -force_load "$work/target/$target/release/libmathml_motif_c.a" \
-        -o "$work/staging/$target/mathml_motif_c.o"
-    xcrun libtool -static -o "$work/staging/$target/libmathml_motif.a" "$work/staging/$target/mathml_motif_c.o"
-    libraries+=(-library "$work/staging/$target/libmathml_motif.a" -headers "$work/staging/headers")
+        -exported_symbols_list "$work/staging/exported" -force_load "$work/target/$target/release/libmath_motif_c.a" \
+        -o "$work/staging/$target/math_motif_c.o"
+    xcrun libtool -static -o "$work/staging/$target/libmath_motif.a" "$work/staging/$target/math_motif_c.o"
+    libraries+=(-library "$work/staging/$target/libmath_motif.a" -headers "$work/staging/headers")
     platforms+=("$platform")
 done
-xcodebuild -create-xcframework "${libraries[@]}" -output "$work/staging/CMathMLMotif.xcframework"
+xcodebuild -create-xcframework "${libraries[@]}" -output "$work/staging/CMathMotif.xcframework"
 rm -rf "$output" "$record"
-mv "$work/staging/CMathMLMotif.xcframework" "$output"
+mv "$work/staging/CMathMotif.xcframework" "$output"
 printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n' "$built_from" "${platforms[*]}" "$mathml_encoding_backend" "$mathml_grapheme_backend" "$mathml_xml_backend" "$mathml_ink_backend" "$mathml_input_formats" > "$record"

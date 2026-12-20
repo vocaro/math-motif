@@ -1,7 +1,7 @@
 // Tests of the C++ package, which is its own test runner: it runs every test, prints each failure with
 // its file and line, and returns nonzero if any failed. Sizes are those the core gives for the same
 // formula and font on a Mac, through its C interface (src/capi/examples/describe.c prints them).
-#include "mathml_motif.hpp"
+#include "math_motif.hpp"
 
 #include <array>
 #include <atomic>
@@ -17,7 +17,7 @@
 #include <wincodec.h>
 #endif
 
-using namespace mathml_motif;
+using namespace math_motif;
 
 // MARK: Runner
 
@@ -98,7 +98,7 @@ namespace {
 
 // MARK: Support
 
-const std::string root = MATHML_MOTIF_ROOT;
+const std::string root = MATH_MOTIF_ROOT;
 const std::string fonts_directory = root + "/tests/fixtures/ExternalFixtures/fonts/";
 const std::string ahem = fonts_directory + "Ahem.ttf";
 

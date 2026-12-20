@@ -1,4 +1,4 @@
-//! The C interface to the MathML Motif core. `include/mathml_motif.h` is generated from these files
+//! The C interface to the Math Motif core. `include/math_motif.h` is generated from these files
 //! and documents it; `tests/header.rs` keeps it current.
 //!
 //! Each `unsafe` function requires what the header says of its arguments: pointers that are NULL or

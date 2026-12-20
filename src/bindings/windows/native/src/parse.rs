@@ -1,7 +1,7 @@
 //! Markup in encodings that are not Unicode's, decoded by Windows or the Rust core.
 
-use mathml_motif_c::common::{MMLStatus, MMLText};
-use mathml_motif_c::node::{MMLNode, mml_node_parse};
+use math_motif_c::common::{MMLStatus, MMLText};
+use math_motif_c::node::{MMLNode, mml_node_parse};
 #[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
 use windows::Win32::Foundation::{ERROR_INVALID_FLAGS, ERROR_SUCCESS, GetLastError};
 #[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]

@@ -78,7 +78,7 @@ const { chromium, firefox, webkit } = require('playwright');
           const baseline = document.createElement('span'); baseline.id = 'baseline'; host.append(baseline);
           document.body.append(host);
           // The reviewed WPT subset fixes mspace and mo sizes with CSS. mathsize is the
-          // equivalent accepted by MathML Motif but is not a MathML Core browser attribute.
+          // equivalent accepted by Math Motif but is not a MathML Core browser attribute.
           for (const el of math.querySelectorAll('[mathsize]')) el.style.fontSize = el.getAttribute('mathsize');
           await document.fonts.ready;
           const origin = baseline.getBoundingClientRect();

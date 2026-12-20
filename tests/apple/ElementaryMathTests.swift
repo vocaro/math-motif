@@ -1,7 +1,7 @@
 import CoreGraphics
 import CoreText
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// Elementary math (MathML 3, 3.6): `mstack`, `mlongdiv` and their rows, carries and lines.

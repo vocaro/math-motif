@@ -1,9 +1,9 @@
 //! `mathml::parse`: what it reads, what it drops, and what it refuses. Ported from the Swift
 //! engine's `ParserTests`.
 
-use mathml_motif::Error;
-use mathml_motif::limits;
-use mathml_motif::mathml::{Node, parse};
+use math_motif::Error;
+use math_motif::limits;
+use math_motif::mathml::{Node, parse};
 
 fn read(xml: &str) -> Result<Node, Error> {
     parse(xml.as_bytes())

@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-import MathMLMotif
+import MathMotif
 
 func drawBroken(_ formula: MathMLNode, style: MathStyle, in context: CGContext) throws {
     // A display formula in a 320-point column: every row, stacked under the first row's baseline.

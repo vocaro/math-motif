@@ -29,7 +29,7 @@ Skip this.
 ## Next
 Skip this too.
 """
-        self.assertEqual(nuget_readme.render(guide), """# MathML Motif for Windows
+        self.assertEqual(nuget_readme.render(guide), """# Math Motif for Windows
 
 ## Installing
 ```text
@@ -40,7 +40,7 @@ Skip this too.
 
     def test_published_links_resolve_to_their_sections(self):
         readme = nuget_readme.render(nuget_readme.GUIDE.read_text(encoding="utf-8"))
-        self.assertIn("dotnet add package MathMLMotif", readme)
+        self.assertIn("dotnet add package MathMotif", readme)
         self.assertIn("```csharp", readme)
         self.assertIn(nuget_readme.GUIDE_URL + "#fonts", readme)
         root = nuget_readme.GUIDE.parents[1]
@@ -49,7 +49,7 @@ Skip this too.
                 url = urlsplit(link)
                 self.assertEqual(url.scheme, "https")
                 self.assertTrue(url.netloc)
-                match = re.match(r"/vocaro/mathml-motif/(blob|tree)/main/(.+)", url.path)
+                match = re.match(r"/vocaro/math-motif/(blob|tree)/main/(.+)", url.path)
                 if match:
                     target = root / match[2]
                     self.assertTrue(target.is_file() if match[1] == "blob" else target.is_dir())

@@ -192,7 +192,7 @@ class RendererIntegrationTests(unittest.TestCase):
             cases.append({'id':'width', 'markup':'<math><mi>x</mi></math>', 'maximumWidth':0})
             manifest = root/'manifest.json'; manifest.write_text(json.dumps({'cases':cases}))
             subprocess.run([os.environ['MATHML_NATIVE_RENDERER'], str(manifest), str(root)], check=True, capture_output=True)
-            report = json.loads((root/'mathmlmotif.json').read_text())
+            report = json.loads((root/'mathmotif.json').read_text())
             valid, *errors = report['cases']
             self.assertNotIn('error', valid)
             self.assertTrue(all('error' in case for case in errors))

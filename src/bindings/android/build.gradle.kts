@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "com.vocaro"
-version = "1.1.0"
+version = "2.0.0"
 
 // The Rust core and the JNI layer for each ABI, which scripts/build-android.sh builds and Git does
 // not have.
@@ -15,7 +15,7 @@ val xmlBackend = nativeLibraries.resolve(".xml-backend").takeIf { it.isFile }?.r
 require(xmlBackend in listOf("native", "rust", "none")) { "Rebuild the native libraries: invalid XML backend $xmlBackend" }
 
 android {
-    namespace = "com.vocaro.mathmlmotif"
+    namespace = "com.vocaro.mathmotif"
     compileSdk = 36
     buildToolsVersion = "36.0.0"
     if (providers.gradleProperty("performanceProbe").isPresent) {

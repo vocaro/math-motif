@@ -10,21 +10,21 @@ SCRIPT = Path(__file__).resolve().parents[1] / "backend-options.sh"
 class BackendOptionsTests(unittest.TestCase):
     def select(self, value=None, graphemes=None, bidi=None, platform="", xml=None, ink=None):
         environment = dict(os.environ)
-        environment.pop("MATHML_MOTIF_ENCODINGS", None)
-        environment.pop("MATHML_MOTIF_GRAPHEMES", None)
-        environment.pop("MATHML_MOTIF_BIDI", None)
-        environment.pop("MATHML_MOTIF_XML", None)
-        environment.pop("MATHML_MOTIF_INK", None)
+        environment.pop("MATH_MOTIF_ENCODINGS", None)
+        environment.pop("MATH_MOTIF_GRAPHEMES", None)
+        environment.pop("MATH_MOTIF_BIDI", None)
+        environment.pop("MATH_MOTIF_XML", None)
+        environment.pop("MATH_MOTIF_INK", None)
         if value is not None:
-            environment["MATHML_MOTIF_ENCODINGS"] = value
+            environment["MATH_MOTIF_ENCODINGS"] = value
         if graphemes is not None:
-            environment["MATHML_MOTIF_GRAPHEMES"] = graphemes
+            environment["MATH_MOTIF_GRAPHEMES"] = graphemes
         if bidi is not None:
-            environment["MATHML_MOTIF_BIDI"] = bidi
+            environment["MATH_MOTIF_BIDI"] = bidi
         if xml is not None:
-            environment["MATHML_MOTIF_XML"] = xml
+            environment["MATH_MOTIF_XML"] = xml
         if ink is not None:
-            environment["MATHML_MOTIF_INK"] = ink
+            environment["MATH_MOTIF_INK"] = ink
         return subprocess.run(["bash", "-c", 'source "$1" "$2"; echo "$mathml_encoding_backend $mathml_grapheme_backend ${mathml_cargo_backend_features[*]}"',
                                "backend-options", str(SCRIPT), platform], env=environment, capture_output=True, text=True)
 
@@ -79,19 +79,19 @@ class BackendOptionsTests(unittest.TestCase):
     def test_invalid_selection_fails(self):
         result = self.select("unknown")
         self.assertEqual(result.returncode, 2)
-        self.assertIn("MATHML_MOTIF_ENCODINGS", result.stderr)
+        self.assertIn("MATH_MOTIF_ENCODINGS", result.stderr)
         result = self.select(graphemes="unknown")
         self.assertEqual(result.returncode, 2)
-        self.assertIn("MATHML_MOTIF_GRAPHEMES", result.stderr)
+        self.assertIn("MATH_MOTIF_GRAPHEMES", result.stderr)
         result = self.select(bidi="unknown")
         self.assertEqual(result.returncode, 2)
-        self.assertIn("MATHML_MOTIF_BIDI", result.stderr)
+        self.assertIn("MATH_MOTIF_BIDI", result.stderr)
         result = self.select(xml="unknown")
         self.assertEqual(result.returncode, 2)
-        self.assertIn("MATHML_MOTIF_XML", result.stderr)
+        self.assertIn("MATH_MOTIF_XML", result.stderr)
         result = self.select(ink="unknown")
         self.assertEqual(result.returncode, 2)
-        self.assertIn("MATHML_MOTIF_INK", result.stderr)
+        self.assertIn("MATH_MOTIF_INK", result.stderr)
 
 
 if __name__ == "__main__":

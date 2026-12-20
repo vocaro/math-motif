@@ -50,20 +50,20 @@ jobs:
           rustup toolchain install "$TOOLCHAIN" --profile minimal --target "${{ matrix.target }}"
           rustup default "$TOOLCHAIN"
           scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
-          dotnet build src/bindings/windows/dotnet/MathMLMotif.Tests -c Release
+          dotnet build src/bindings/windows/dotnet/MathMotif.Tests -c Release
           for backend in native rust; do
             features=()
             if [[ $backend == rust ]]; then features=(--features rust-encodings); fi
-            MATHML_MOTIF_GRAPHEMES=rust MATHML_MOTIF_BIDI=rust MATHML_MOTIF_XML=rust MATHML_MOTIF_INK=rust MATHML_MOTIF_ENCODINGS=$backend scripts/build-windows.sh --target "${{ matrix.target }}"
-            MATHML_FONT_DIRECTORY="$RUNNER_TEMP/fonts" cargo test --manifest-path src/Cargo.toml --locked -p mathml-motif-windows --target "${{ matrix.target }}" "${features[@]}"
+            MATH_MOTIF_GRAPHEMES=rust MATH_MOTIF_BIDI=rust MATH_MOTIF_XML=rust MATH_MOTIF_INK=rust MATH_MOTIF_ENCODINGS=$backend scripts/build-windows.sh --target "${{ matrix.target }}"
+            MATHML_FONT_DIRECTORY="$RUNNER_TEMP/fonts" cargo test --manifest-path src/Cargo.toml --locked -p math-motif-windows --target "${{ matrix.target }}" "${features[@]}"
             library="$PWD/.build/encoding/$backend"
             mkdir -p "$library"
-            cp "src/target/${{ matrix.target }}/release/mathml_motif_windows.dll" "$library/"
-            cp "src/target/${{ matrix.target }}/release/mathml_motif_windows.dll.lib" "$library/"
-            cmake -S src/bindings/windows/cpp -B "src/target/encoding-cpp-$backend" -DMATHML_MOTIF_LIBRARY_DIR="$library" -DMATHML_MOTIF_BUILD_PROBE=ON
+            cp "src/target/${{ matrix.target }}/release/math_motif_windows.dll" "$library/"
+            cp "src/target/${{ matrix.target }}/release/math_motif_windows.dll.lib" "$library/"
+            cmake -S src/bindings/windows/cpp -B "src/target/encoding-cpp-$backend" -DMATH_MOTIF_LIBRARY_DIR="$library" -DMATH_MOTIF_BUILD_PROBE=ON
             cmake --build "src/target/encoding-cpp-$backend" --config Release
             ctest --test-dir "src/target/encoding-cpp-$backend" --build-config Release --output-on-failure
-            MATHML_NATIVE_LIBRARY="$library/mathml_motif_windows.dll" dotnet src/bindings/windows/dotnet/MathMLMotif.Tests/bin/Release/net10.0/MathMLMotif.Tests.dll
+            MATHML_NATIVE_LIBRARY="$library/math_motif_windows.dll" dotnet src/bindings/windows/dotnet/MathMotif.Tests/bin/Release/net10.0/MathMotif.Tests.dll
           done
       - name: Compare both Windows backends on the same runner
         run: |
@@ -73,16 +73,16 @@ jobs:
           root = Path.cwd()
           font = str(Path(sys.argv[1]).resolve())
           workload = str(root / "tools/layoutperformance/data/encoding.tsv")
-          managed = root / "src/bindings/windows/dotnet/MathMLMotif.Tests/bin/Release/net10.0"
+          managed = root / "src/bindings/windows/dotnet/MathMotif.Tests/bin/Release/net10.0"
           for language in ("cpp", "csharp"):
               builds = []
               for backend in ("native", "rust"):
-                  dll = str(root / ".build/encoding" / backend / "mathml_motif_windows.dll")
+                  dll = str(root / ".build/encoding" / backend / "math_motif_windows.dll")
                   if language == "cpp":
-                      probe = str(root / "src/target" / f"encoding-cpp-{backend}" / "Release/mathml_motif_probe.exe")
+                      probe = str(root / "src/target" / f"encoding-cpp-{backend}" / "Release/math_motif_probe.exe")
                       command = [probe, workload, font, "200", "5"]
                   else:
-                      command = ["dotnet", str(managed / "MathMLMotif.Tests.dll"), "--probe", workload, font, "200", "5"]
+                      command = ["dotnet", str(managed / "MathMotif.Tests.dll"), "--probe", workload, font, "200", "5"]
                   builds.append({"name": backend, "command": command, "env": {"MATHML_NATIVE_LIBRARY": dll}, "artifacts": {"native": dll}})
               (root / ".build/encoding" / f"{language}.json").write_text(json.dumps(builds, indent=2))
           PY

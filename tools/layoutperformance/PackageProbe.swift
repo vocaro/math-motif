@@ -4,7 +4,7 @@
 import CoreGraphics
 import Darwin
 import Foundation
-import MathMLMotif
+import MathMotif
 
 private let fontSize = 20.0
 

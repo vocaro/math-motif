@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-import MathMLMotif
+import MathMotif
 import Testing
 
 /// End-to-end checks of what a host relies on, through the public API only (no `@testable`):

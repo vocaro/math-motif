@@ -4,7 +4,7 @@
 //
 // FONT is a font file with a MATH table and FORMULA is MathML. doc/developer-guide.md#c-interface says how to build it.
 
-#include "mathml_motif.h"
+#include "math_motif.h"
 
 #include <math.h>
 #include <stdio.h>

@@ -1,5 +1,5 @@
 import Foundation
-import MathMLMotif
+import MathMotif
 import Testing
 
 // qaa is in BCP 47's private-use range. These sentinel words exercise a COMPLETE new-language

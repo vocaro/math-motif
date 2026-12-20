@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MathML Motif's release gate: every check a release requires, on one tree.
+"""Math Motif's release gate: every check a release requires, on one tree.
 
 Maintainers run it as the heavy `gate` lane, `qk run gate`, through Queuekeeper, beside other
 work on the machine. It runs its own tests, the
@@ -65,10 +65,10 @@ GROUP_TIMEOUT = 14400
 TEST_ENVIRONMENT = {"MATHML_MEASURE_WORKER_DEPTH": "1", "MATHML_REQUIRE_FONT_ORACLE": "1",
                     "MATHML_STRICT_EXTERNAL": "1"}
 DEVICE = "iPhone 17 Pro"
-# The pool queuekeeper.json names: its members are `MathMLMotif iPhone 17 Pro N`.
+# The pool queuekeeper.json names: its members are `MathMotif iPhone 17 Pro N`.
 POOL = pool.configured(ROOT)
 BOOT_TIMEOUT = 600
-CACHE = Path(os.environ.get("MATHML_GATE_CACHE", Path.home() / "Library/Caches/MathMLMotif/gate"))
+CACHE = Path(os.environ.get("MATHML_GATE_CACHE", Path.home() / "Library/Caches/MathMotif/gate"))
 TOOLS = CACHE / "tools-venv-py314"
 CORPUS, SOURCES = CACHE / "corpus-venv", CACHE / "corpus-sources"
 VALIDATION = ROOT / "tools/externalvalidation"
@@ -327,7 +327,7 @@ def ios_suite():
         # then shut down and released however the step ends.
         try:
             device = held.enter_context(pool.member(POOL, device_type["identifier"], runtime["identifier"],
-                                                    purpose="MathMLMotif release gate", boot_timeout=BOOT_TIMEOUT,
+                                                    purpose="MathMotif release gate", boot_timeout=BOOT_TIMEOUT,
                                                     log=lambda message: print(message, flush=True)))
         except pool.BootTimedOut as error:
             raise Unmeasured(str(error))
@@ -336,7 +336,7 @@ def ios_suite():
             raise Unmeasured(f"no booted member of the {POOL} simulator pool: {error}")
         print(f"Simulator {device.udid}", flush=True)
         verify_runtime(device, runtime)
-        status, output = run(["xcodebuild", "test", "-scheme", "MathMLMotif-Package",
+        status, output = run(["xcodebuild", "test", "-scheme", "MathMotif-Package",
                               "-destination", f"platform=iOS Simulator,id={device.udid}", "-destination-timeout", "600",
                               "-jobs", JOBS, "-parallel-testing-enabled", "NO", "-collect-test-diagnostics", "never",
                               *TEST_ALLOWANCE,

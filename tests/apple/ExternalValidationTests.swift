@@ -2,7 +2,7 @@ import CoreGraphics
 import CoreText
 import CryptoKit
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// Writes a JSON report to path, creating its directory, such as a lane's results/ directory.

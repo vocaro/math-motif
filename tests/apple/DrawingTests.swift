@@ -1,7 +1,7 @@
 import CoreGraphics
 import CoreText
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// `MathLayout.draw(in:baselineOrigin:)`: where the ink lands, what it does to the host's

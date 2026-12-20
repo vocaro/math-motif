@@ -1,7 +1,7 @@
 //! GDEF variation deltas and fvar/avar coordinates for MATH values. Ported from the synthetic
 //! tests of `MathVariationTests.swift`; the CoreText instance test stays with the Swift wrapper.
 
-use mathml_motif::font::{VariationStore, normalized_coordinates};
+use math_motif::font::{VariationStore, normalized_coordinates};
 use read_fonts::types::Tag;
 
 #[derive(Default)]

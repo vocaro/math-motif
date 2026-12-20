@@ -2,7 +2,7 @@ import CoreGraphics
 import CoreText
 import Foundation
 import Testing
-@testable import MathMLMotif
+@testable import MathMotif
 
 @Suite(.timeLimit(.minutes(10))) struct TextShapingOwnershipTests {
     private func register(_ name: String) throws {
@@ -34,7 +34,7 @@ import Testing
         // The layout is immutable. Neither teardown of source CoreText objects nor cache eviction
         // may change its fonts, attachment ownership, colors, geometry, or eventual drawing.
         for index in 0..<40 {
-            let style = MathStyle(fontSize: CGFloat(index + 10), color: black, fontName: "MathMLMotif-lifetime-churn-\(index)")
+            let style = MathStyle(fontSize: CGFloat(index + 10), color: black, fontName: "MathMotif-lifetime-churn-\(index)")
             _ = try MathLayout(mathML("<mi>x</mi>"), style: style)
         }
         #expect(Rendering(layout).pixels == pixels)

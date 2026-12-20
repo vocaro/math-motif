@@ -1,7 +1,7 @@
 import CoreGraphics
 import CoreText
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// Line breaking (MathML 3, 3.1.7): rows, where they break, how they are indented and stacked.

@@ -4,8 +4,8 @@ use std::ffi::c_void;
 use std::sync::Arc;
 
 #[cfg(feature = "system-fonts")]
-use mathml_motif::font::SystemFonts;
-use mathml_motif::font::{MeasureInk, Bounds, Face, Fallback, FontBytes, FontStack};
+use math_motif::font::SystemFonts;
+use math_motif::font::{MeasureInk, Bounds, Face, Fallback, FontBytes, FontStack};
 use read_fonts::types::Tag;
 
 use crate::common::{Context, MMLString, free, guarded, own, slice};

@@ -4,9 +4,9 @@ use std::collections::HashMap;
 use std::ffi::c_void;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use mathml_motif_c::common::MMLString;
-use mathml_motif_c::font::{MMLFace, MMLFallback, MMLFontData, MMLFonts, MMLVariation, mml_face_new, mml_face_release, mml_face_retain, mml_fonts_free, mml_fonts_new};
-use mathml_motif_c::layout::MMLRect;
+use math_motif_c::common::MMLString;
+use math_motif_c::font::{MMLFace, MMLFallback, MMLFontData, MMLFonts, MMLVariation, mml_face_new, mml_face_release, mml_face_retain, mml_fonts_free, mml_fonts_new};
+use math_motif_c::layout::MMLRect;
 
 use windows::Win32::Graphics::DirectWrite::*;
 use windows::core::{BOOL, HSTRING, Interface, PCWSTR, implement, w};

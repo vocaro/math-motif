@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independently decode a real font with fontTools, without importing MathML Motif."""
+"""Independently decode a real font with fontTools, without importing Math Motif."""
 import argparse
 import hashlib
 import json

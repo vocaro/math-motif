@@ -9,7 +9,7 @@ The reference files come from two pinned revisions.
 
 ## Evaluating evidence
 
-Prefer a rule for the construct, then a test in the requested language, then a symbol name. MathML Motif preserves operand order, explicit closing phrases and whole-language fallback. A source can establish a term without establishing how a complete expression sounds to a listener or which convention a region teaches.
+Prefer a rule for the construct, then a test in the requested language, then a symbol name. Math Motif preserves operand order, explicit closing phrases and whole-language fallback. A source can establish a term without establishing how a complete expression sounds to a listener or which convention a region teaches.
 
 MathCAT's `SharedRules/default.yaml` `diacriticals` rule reads a variable followed by its accent. Its French and German `shared.rs::modified_vars` tests exercise that construction. Its Spanish test of the same name calls `test("en", ...)` and expects English; it is **not** Spanish-language verification. Several Unicode entries cite Google or DeepL, so upstream agreement is wording evidence, not proof that each entry received independent human review. MathCAT [credits named French, German and Spanish translators](https://daisy.github.io/MathCAT/#acknowledgements); that project-level provenance does not establish review of an individual rule or our adaptations. MathCAT has no Italian language directory at this revision.
 
@@ -17,7 +17,7 @@ SRE's symbol maps supply names, not necessarily complete utterances. Its German 
 
 ## Wording table
 
-Each citation identifies the source for the term or template. **Needs review** marks descriptions composed for MathML Motif without a matching upstream reading.
+Each citation identifies the source for the term or template. **Needs review** marks descriptions composed for Math Motif without a matching upstream reading.
 
 | Construct | French | German | Spanish | Italian |
 | --- | --- | --- | --- | --- |
@@ -66,13 +66,13 @@ French uses the exact enclosure label as its postfix name instead of copying SRE
 
 SRE [number maps][S-en-numbers] and the language-specific number functions provide digit names and ordinals. English [S-en-number-code] supplies `first`, `fourth` through `tenth`; French [S-fr-number-code] supplies `première` and the `-ième` forms, including `cinquième` and `neuvième`; German [S-de-number-code] supplies `erste`, `siebte`, `achte` and the regular forms. Spanish [S-es-numbers] `onesOrdinals` supplies the feminine forms directly. Italian [S-it-numbers] `onesOrdinals` plus [S-it-number-code] `wordOrdinal` with gender `f` supplies `prima` through `decima`.
 
-MathCAT's [French root rule][M-fr-root-rules] orders `racine` before the ordinal; its [fixtures][M-fr-roots] `ordinal_root` and `simple_mi_root` support that order and `n-ième`. Its [German fixture][M-de-roots] `variable_root_index_uses_german_ordinal_suffix` supports `n-te`. SRE's [German][S-de-root-tests] `HighRoot012` supports the numeric `vierte Wurzel aus` core. SRE's [Italian][S-it-root-tests] `HighRoot012` and `HighRoot015` support `radice quarta di` and `radice n-esima di`, including `fine radice`. MathML Motif omits the optional French/German article and retains its existing explicit root ending and punctuation policy; these are documented adaptations, not fixture equality.
+MathCAT's [French root rule][M-fr-root-rules] orders `racine` before the ordinal; its [fixtures][M-fr-roots] `ordinal_root` and `simple_mi_root` support that order and `n-ième`. Its [German fixture][M-de-roots] `variable_root_index_uses_german_ordinal_suffix` supports `n-te`. SRE's [German][S-de-root-tests] `HighRoot012` supports the numeric `vierte Wurzel aus` core. SRE's [Italian][S-it-root-tests] `HighRoot012` and `HighRoot015` support `radice quarta di` and `radice n-esima di`, including `fine radice`. Math Motif omits the optional French/German article and retains its existing explicit root ending and punctuation policy; these are documented adaptations, not fixture equality.
 
-The Spanish [MathCAT root rule][M-es-simple] places the ordinal before `raíz` and follows it with `de`, as in `cuarta raíz de x`. MathCAT's [Spanish definitions][M-es-definitions] supply masculine forms. MathML Motif uses SRE's feminine ordinals to agree with `raíz`. The variable branch uses the English `-th` ending, and the sources provide no matching Spanish ordinal for `n`. The reader uses the explicit form `raíz de índice n de x fin de raíz` for this case and the same template for compound indices.
+The Spanish [MathCAT root rule][M-es-simple] places the ordinal before `raíz` and follows it with `de`, as in `cuarta raíz de x`. MathCAT's [Spanish definitions][M-es-definitions] supply masculine forms. Math Motif uses SRE's feminine ordinals to agree with `raíz`. The variable branch uses the English `-th` ending, and the sources provide no matching Spanish ordinal for `n`. The reader uses the explicit form `raíz de índice n de x fin de raíz` for this case and the same template for compound indices.
 
 ### Digits and punctuation
 
-**Digit and punctuation names** are accepted from each locale's number map: [English][S-en-numbers], [French][S-fr-numbers], [German][S-de-numbers], [Spanish][S-es-numbers], [Italian][S-it-numbers]. French `zéro` retains normal orthography rather than SRE's unaccented `zero`. Each locale's `math_symbols.json` entries U+002C, U+002E, U+003A and U+003B provide punctuation names; French colon/semicolon hyphens retain normal orthography. German uses SRE's `Strichpunkt`. English uses MathCAT's [U+002E `point`][M-en-unicode] name, without adopting its context-dependent pronunciation logic. The U+0020 space names come from the whitespace maps: [English][S-en-space], [French][S-fr-space], [German][S-de-space], [Spanish][S-es-space], [Italian][S-it-space]. Reading numeric cells individually and announcing coordinates is MathML Motif's structural policy; the component vocabulary is sourced.
+**Digit and punctuation names** are accepted from each locale's number map: [English][S-en-numbers], [French][S-fr-numbers], [German][S-de-numbers], [Spanish][S-es-numbers], [Italian][S-it-numbers]. French `zéro` retains normal orthography rather than SRE's unaccented `zero`. Each locale's `math_symbols.json` entries U+002C, U+002E, U+003A and U+003B provide punctuation names; French colon/semicolon hyphens retain normal orthography. German uses SRE's `Strichpunkt`. English uses MathCAT's [U+002E `point`][M-en-unicode] name, without adopting its context-dependent pronunciation logic. The U+0020 space names come from the whitespace maps: [English][S-en-space], [French][S-fr-space], [German][S-de-space], [Spanish][S-es-space], [Italian][S-it-space]. Reading numeric cells individually and announcing coordinates is Math Motif's structural policy; the component vocabulary is sourced.
 
 ### Evidence by construct
 
@@ -96,7 +96,7 @@ Review complete utterances in English, French, German, Spanish and Italian. The 
 
 ### Review material
 
-[Generate the review packet](developer-guide.md#testing-custom-vocabularies) to see 54 examples with MathML inputs, rendered images, readings and case-specific questions. The [Rust vocabularies](../src/core/src/speech) and [Swift providers](../src/bindings/apple/Sources/MathMLMotif/Speech) contain the corresponding templates.
+[Generate the review packet](developer-guide.md#testing-custom-vocabularies) to see 54 examples with MathML inputs, rendered images, readings and case-specific questions. The [Rust vocabularies](../src/core/src/speech) and [Swift providers](../src/bindings/apple/Sources/MathMotif/Speech) contain the corresponding templates.
 
 | Case IDs | Review focus |
 | --- | --- |
@@ -131,7 +131,7 @@ General translators are a poor fit, because the questions concern how carrying a
 
 ## Multiscript labels
 
-The [MathML 3 paired-slot definition](https://www.w3.org/TR/MathML3/chapter3.html#presm.mmultiscripts) places subscripts before superscripts in each pair and orders both pair lists left to right in an LTR context. Thus right pairs go outward from the base, and left pairs go toward it. MathML Motif reads the base, right pairs, then left pairs, preserving source order within each side. Silent `none` elements occupy slots; `mprescripts` starts the left subscript slot. This source-order policy avoids buffering or revisiting children and retains the bounded speech traversal budgets. All pairs receive explicit side and kind labels, including those beyond upstream special-case counts.
+The [MathML 3 paired-slot definition](https://www.w3.org/TR/MathML3/chapter3.html#presm.mmultiscripts) places subscripts before superscripts in each pair and orders both pair lists left to right in an LTR context. Thus right pairs go outward from the base, and left pairs go toward it. Math Motif reads the base, right pairs, then left pairs, preserving source order within each side. Silent `none` elements occupy slots; `mprescripts` starts the left subscript slot. This source-order policy avoids buffering or revisiting children and retains the bounded speech traversal budgets. All pairs receive explicit side and kind labels, including those beyond upstream special-case counts.
 
 ### Pinned vocabulary and fixture evidence
 
@@ -139,13 +139,13 @@ MathCAT's `default` rule tagged `mmultiscripts` in each language's `SharedRules/
 
 - English [rules][M-en-scripts] and [fixture][M-en-test] supply `subscript` / `superscript`.
 - French [rules][M-fr-scripts] and [fixture][M-fr-test] supply `indice` / `exposant`. SRE's `leftSubscriptVerbose` and `leftSuperscriptVerbose` [S-fr-script] directly supply `indice gauche` / `exposant gauche`. ClearSpeak `right-sub` / `right-super` [S-fr-roots] supply `indice droite` / `exposant droite`.
-- German [rules][M-de-scripts] and [fixture][M-de-test] use `Index` / `Hochstellung`. MathML Motif instead adopts SRE's `left-sub` / `left-super` and `right-sub` / `right-super` ClearSpeak action labels [S-de-roots], including `linker unterer Index` / `linker oberer Index` and their explicit right counterparts.
+- German [rules][M-de-scripts] and [fixture][M-de-test] use `Index` / `Hochstellung`. Math Motif instead adopts SRE's `left-sub` / `left-super` and `right-sub` / `right-super` ClearSpeak action labels [S-de-roots], including `linker unterer Index` / `linker oberer Index` and their explicit right counterparts.
 - Spanish [rules][M-es-scripts] retain English `subscript` / `superscript` strings. The [tensor fixture][M-es-test] explicitly calls `test_prefs("en", ...)`, so it is structural evidence only. SRE's Spanish `MS.SUBSCRIPT` / `MS.SUPERSCRIPT` [S-es-messages] supply `subíndice` / `superíndice`. Its prefix actions `leftsub`, `leftsuper`, `rightsub`, `rightsuper` [S-es-prefix] directly supply all four complete positional labels adopted here.
 - MathCAT has no Italian directory at this revision. SRE's Italian `MS.SUBSCRIPT` / `MS.SUPERSCRIPT` [S-it-messages] supply `pedice` / `apice`. Its prefix actions `leftsub`, `leftsuper`, `rightsub`, `rightsuper` [S-it-prefix] directly supply all four complete positional labels adopted here.
 
-SRE's `mathspeak_tensors.json::PartialTensorABCD_default` fixtures also provide actual four-slot utterances in [English][S-en-tensors], [French][S-fr-tensors], [German][S-de-tensors], [Spanish][S-es-tensors] and [Italian][S-it-tensors]. French explicitly uses left `indice gauche` / `exposant gauche`; Spanish and Italian confirm their subscript/superscript nouns in complete readings. German Mathspeak uses `Index` / `hoch`, so the more positional German wording is adopted from ClearSpeak rules instead. These SRE fixtures read left slots, base, then right slots and use a baseline announcement; MathML Motif deliberately keeps its base-first source order and explicit side labels. The fixture comparison does not claim identical utterances.
+SRE's `mathspeak_tensors.json::PartialTensorABCD_default` fixtures also provide actual four-slot utterances in [English][S-en-tensors], [French][S-fr-tensors], [German][S-de-tensors], [Spanish][S-es-tensors] and [Italian][S-it-tensors]. French explicitly uses left `indice gauche` / `exposant gauche`; Spanish and Italian confirm their subscript/superscript nouns in complete readings. German Mathspeak uses `Index` / `hoch`, so the more positional German wording is adopted from ClearSpeak rules instead. These SRE fixtures read left slots, base, then right slots and use a baseline announcement; Math Motif deliberately keeps its base-first source order and explicit side labels. The fixture comparison does not claim identical utterances.
 
-The complete four-corner templates and reading order are in the [speech guide](user-guide.md#multiscripts). Compound expressions close with language-specific subscript/superscript endings (German uses `Ende Index` for both). These closing phrases are MathML Motif compositions, following its existing explicit fraction, power and radical closure policy; they are not claimed as complete upstream utterances. A selected single token through `semantics` or `maction` stays simple. A nested multiscript closes before its next outer partner, so the outer side labels can be interpreted without guessing where the nested expression ends.
+The complete four-corner templates and reading order are in the [speech guide](user-guide.md#multiscripts). Compound expressions close with language-specific subscript/superscript endings (German uses `Ende Index` for both). These closing phrases are Math Motif compositions, following its existing explicit fraction, power and radical closure policy; they are not claimed as complete upstream utterances. A selected single token through `semantics` or `maction` stays simple. A nested multiscript closes before its next outer partner, so the outer side labels can be interpreted without guessing where the nested expression ends.
 
 The positional labels have direct source support. The composed endings are part of [Remaining human review](#remaining-human-review).
 
@@ -157,7 +157,7 @@ The positional labels have direct source support. The composed endings are part 
 
 [SpeechWordingTests](../tests/apple/SpeechWordingTests.swift) covers language tags, spacing and combining accent aliases, underbars, braces, roots, ∂ and ∮ in context, and strict versus non-strict French comparisons. These tests verify the chosen readings. Assessing linguistic quality requires human review.
 
-Selected names and test expectations are adapted; neither upstream engine is a runtime dependency. See [third-party notices](licenses/THIRD_PARTY_NOTICES.md) for the retained MIT and Apache licenses, copyright notices and SRE NOTICE. The notices also retain the German fixtures' ETH Zurich sponsorship and the Italian fixtures' TextHelp acknowledgment. Apps distributing the compiled speech material must include the [license and attribution copies](licenses/THIRD_PARTY_NOTICES.md#redistributing-mathmlmotif).
+Selected names and test expectations are adapted; neither upstream engine is a runtime dependency. See [third-party notices](licenses/THIRD_PARTY_NOTICES.md) for the retained MIT and Apache licenses, copyright notices and SRE NOTICE. The notices also retain the German fixtures' ETH Zurich sponsorship and the Italian fixtures' TextHelp acknowledgment. Apps distributing the compiled speech material must include the [license and attribution copies](licenses/THIRD_PARTY_NOTICES.md#redistributing-mathmotif).
 
 [M-fr-test]: https://github.com/daisy/MathCAT/blob/85c89a37073d6efdb08efba5765dd69c7efddaf9/tests/Languages/fr/shared.rs
 [M-de-test]: https://github.com/daisy/MathCAT/blob/85c89a37073d6efdb08efba5765dd69c7efddaf9/tests/Languages/de/shared.rs

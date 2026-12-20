@@ -4,13 +4,13 @@
 
 use std::path::PathBuf;
 
-use mathml_motif_windows::common::{MMLStatus, MMLString, MMLText, mml_text_free, mml_text_string};
-use mathml_motif_windows::draw::{MMLWPicture, mmlw_layout_render};
-use mathml_motif_windows::font::MMLVariation;
-use mathml_motif_windows::fonts::{MMLWFonts, mmlw_fonts_core, mmlw_fonts_free, mmlw_fonts_new, mmlw_fonts_new_from_file};
-use mathml_motif_windows::layout::{MMLColor, MMLImage, MMLLayout, MMLMetrics, mml_image, mml_layout_free, mml_layout_metrics, mml_layout_new, mml_style};
-use mathml_motif_windows::node::{MMLNode, mml_node_child, mml_node_free, mml_node_text};
-use mathml_motif_windows::parse::mmlw_node_parse;
+use math_motif_windows::common::{MMLStatus, MMLString, MMLText, mml_text_free, mml_text_string};
+use math_motif_windows::draw::{MMLWPicture, mmlw_layout_render};
+use math_motif_windows::font::MMLVariation;
+use math_motif_windows::fonts::{MMLWFonts, mmlw_fonts_core, mmlw_fonts_free, mmlw_fonts_new, mmlw_fonts_new_from_file};
+use math_motif_windows::layout::{MMLColor, MMLImage, MMLLayout, MMLMetrics, mml_image, mml_layout_free, mml_layout_metrics, mml_layout_new, mml_style};
+use math_motif_windows::node::{MMLNode, mml_node_child, mml_node_free, mml_node_text};
+use math_motif_windows::parse::mmlw_node_parse;
 
 const WHITE: MMLColor = MMLColor { red: 1.0, green: 1.0, blue: 1.0, alpha: 1.0 };
 const NONE: MMLString = MMLString { data: std::ptr::null(), length: 0 };

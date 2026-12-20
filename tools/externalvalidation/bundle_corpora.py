@@ -102,7 +102,7 @@ def generate(dataset, cache, download):
                '100 cases selected by the recorded stratified sampler.' if dataset['id'] == 'openstax-precalculus'
                else 'MathML input fragments wrapped in a standalone math element; exact duplicates merged; speech expectations omitted; three incomplete script pairs recorded as expected invalidMarkup rejections.')
     output['NOTICE.txt'] = (dataset['attribution'] + '\n' + source_base + '\n' + dataset['licenseURL']
-        + '\n\nChanges by MathMLMotif: ' + changes + '\n'
+        + '\n\nChanges by MathMotif: ' + changes + '\n'
         + 'This data retains its source license.\n').encode()
     output['manifest.json'] = encoded(manifest)
     return output, len(manifest['cases'])

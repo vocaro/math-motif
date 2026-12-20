@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 @Suite(.timeLimit(.minutes(10))) struct WrappingWidthRegressionTests: MathTestCase {

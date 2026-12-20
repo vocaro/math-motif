@@ -1,5 +1,5 @@
 name: Feature request
-description: Markup, an API or a platform that MathML Motif does not support yet.
+description: Markup, an API or a platform that Math Motif does not support yet.
 labels: [enhancement]
 body:
   - type: textarea
@@ -7,9 +7,9 @@ body:
     attributes:
       label: What you need
       description: |
-        What are you trying to do, and where does MathML Motif fall short? Check
-        [supported markup](https://github.com/vocaro/mathml-motif/blob/main/doc/user-guide.md#supported-markup) and
-        [limitations](https://github.com/vocaro/mathml-motif/blob/main/doc/user-guide.md#bounds-and-limitations) first.
+        What are you trying to do, and where does Math Motif fall short? Check
+        [supported markup](https://github.com/vocaro/math-motif/blob/main/doc/user-guide.md#supported-markup) and
+        [limitations](https://github.com/vocaro/math-motif/blob/main/doc/user-guide.md#bounds-and-limitations) first.
     validations:
       required: true
   - type: textarea

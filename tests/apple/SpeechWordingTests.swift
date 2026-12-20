@@ -1,8 +1,8 @@
 // Selected expectations adapted from MathCAT (MIT) and Speech Rule Engine (Apache-2.0).
-// Modified into isolated MathML Motif regression cases; see doc/licenses/THIRD_PARTY_NOTICES.md and
+// Modified into isolated Math Motif regression cases; see doc/licenses/THIRD_PARTY_NOTICES.md and
 // doc/speech-wording-audit.md for pinned upstream files and rule/test identifiers.
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 @Suite(.timeLimit(.minutes(10))) struct SpeechWordingTests: MathTestCase {
@@ -57,7 +57,7 @@ import Testing
     }
 
     /// SRE HighRoot012/015 and MathCAT ordinal_root/simple_mi_root supply these cores.
-    /// MathMLMotif keeps its existing closure policy and MathCAT French root order.
+    /// MathMotif keeps its existing closure policy and MathCAT French root order.
     @Test("testSourceBackedRootFixturesAndSpanishVariableFallback") @MainActor func testSourceBackedRootFixturesAndSpanishVariableFallback() throws {
         for (language, expected) in [
             ("fr", "racine quatrième de n fin de racine"),

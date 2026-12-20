@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// Token elements (MathML 3, 3.2): `mi`, `mn`, `mtext`, `ms`, `mspace`, their whitespace, and

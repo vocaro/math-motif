@@ -2,7 +2,7 @@ import CoreGraphics
 import CoreText
 import Foundation
 import Synchronization
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 @Suite(.timeLimit(.minutes(10))) struct AlignmentGlyphTests {

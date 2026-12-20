@@ -27,10 +27,10 @@ import PackageDescription
 let package = Package(
     name: "PackageProbe",
     platforms: [.iOS("27.0"), .macOS("27.0")],
-    dependencies: [.package(name: "MathMLMotif", path: CHECKOUT)],
+    dependencies: [.package(name: "MathMotif", path: CHECKOUT)],
     targets: [
         .executableTarget(
-            name: "PackageProbe", dependencies: [.product(name: "MathMLMotif", package: "MathMLMotif")],
+            name: "PackageProbe", dependencies: [.product(name: "MathMotif", package: "MathMotif")],
             // An iOS app's main thread has 1 MB, where a command-line program's would have 8 MB.
             linkerSettings: [.unsafeFlags(["-Xlinker", "-stack_size", "-Xlinker", "0x100000"], .when(platforms: [.iOS]))]),
     ]
@@ -68,7 +68,7 @@ def build(args):
     # Without the checkout's own core, its manifest would take a release's.
     subprocess.run([checkout / "scripts/build-rust-core.sh", args.platform], check=True)
     record = (checkout / "src/bindings/apple/generated/built-from").read_text().splitlines()
-    if args.platform not in record[1].split() or not (checkout / "src/bindings/apple/generated/CMathMLMotif.xcframework").is_dir():
+    if args.platform not in record[1].split() or not (checkout / "src/bindings/apple/generated/CMathMotif.xcframework").is_dir():
         raise RuntimeError(f"{checkout} has no core built for {args.platform}")
     work = BUILD / name / args.platform
     shutil.rmtree(work, ignore_errors=True)
@@ -91,7 +91,7 @@ def build(args):
         subprocess.run(swift, check=True)
         binary = Path(command(*swift, "--show-bin-path")) / "PackageProbe"
     slice_name = {"macos": "macos-arm64", "ios-simulator": "ios-arm64-simulator"}[args.platform]
-    archive = checkout / "src/bindings/apple/generated/CMathMLMotif.xcframework" / slice_name / "libmathml_motif.a"
+    archive = checkout / "src/bindings/apple/generated/CMathMotif.xcframework" / slice_name / "libmath_motif.a"
     metadata = host() | {
         "name": name, "platform": args.platform, "checkout": str(checkout),
         "revision": command("git", "rev-parse", "HEAD", cwd=checkout),

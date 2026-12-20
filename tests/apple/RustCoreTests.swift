@@ -1,9 +1,9 @@
-import CMathMLMotif
+import CMathMotif
 import CoreGraphics
 import CoreText
 import Darwin
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// What the package's bridge asks of the Rust core.

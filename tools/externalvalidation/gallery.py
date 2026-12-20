@@ -79,7 +79,7 @@ def main():
     args = parser.parse_args()
     raw = args.manifest.read_bytes()
     manifest = json.loads(raw)
-    native = json.loads((args.directory/'mathmlmotif.json').read_text())
+    native = json.loads((args.directory/'mathmotif.json').read_text())
     reference = json.loads((args.directory/(args.reference+'.json')).read_text())
     validate_reports(raw, manifest, native, reference)
     references = {c['id']: c for c in reference['cases']}
@@ -103,7 +103,7 @@ def main():
             b = Image.open(args.directory/second['image']).convert('RGBA')
             a, b = aligned(a, b, first, second, native, reference)
             pictures = ''.join(f'<figure><figcaption>{name}</figcaption><img src="{image_data(img)}" width="{img.width/native["scale"]}" alt="{name}"></figure>'
-                for name, img in [('MathMLMotif', a), (args.reference, b), ('50% overlay', Image.blend(a,b,.5)),
+                for name, img in [('MathMotif', a), (args.reference, b), ('50% overlay', Image.blend(a,b,.5)),
                                   ('Absolute RGB difference (review only)', ImageChops.difference(a.convert('RGB'), b.convert('RGB')))])
         link = f'<a href="{html.escape(case.get("source", ""), quote=True)}">Upstream assertion</a>' if case.get('source') else ''
         articles.append(f'<article data-outcome="{html.escape(category)}"><h2>{html.escape(case["id"])}</h2>'

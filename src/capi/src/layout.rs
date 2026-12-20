@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
-use mathml_motif::display::{Color, Item, flatten};
-use mathml_motif::font::Face;
-use mathml_motif::geometry::{Affine, PathElement, Point, Rect};
-use mathml_motif::layout::{Image, Images, StretchDirection, Style, lines};
+use math_motif::display::{Color, Item, flatten};
+use math_motif::font::Face;
+use math_motif::geometry::{Affine, PathElement, Point, Rect};
+use math_motif::layout::{Image, Images, StretchDirection, Style, lines};
 
 use crate::common::{MMLStatus, MMLString, MMLText, finish, free, slice};
 use crate::font::{MMLFace, MMLFonts};
@@ -287,7 +287,7 @@ pub unsafe extern "C" fn mml_layout_new(
 ) -> MMLStatus {
     let (Some(root), Some(fonts), Some(style)) = (unsafe { self::node(node) }, unsafe { fonts.as_ref() }, unsafe { style.as_ref() }) else {
         // Without work to do, the results are NULL.
-        unsafe { finish(result, detail, || Err(mathml_motif::Error::LimitExceeded)) };
+        unsafe { finish(result, detail, || Err(math_motif::Error::LimitExceeded)) };
         return MMLStatus::InvalidArgument;
     };
     unsafe {
@@ -324,7 +324,7 @@ fn core_image(image: &MMLImage) -> Image {
 }
 
 impl MMLLayout {
-    fn new(lines: mathml_motif::layout::Lines) -> Self {
+    fn new(lines: math_motif::layout::Lines) -> Self {
         let metrics = MMLMetrics {
             width: lines.width,
             ascent: lines.ascent,
@@ -348,7 +348,7 @@ impl MMLLayout {
 fn commands(items: &[Item], paths: &mut Vec<Vec<MMLPathElement>>) -> Vec<MMLCommand> {
     let mut drawn = Vec::new();
     flatten(items, Point::default(), &mut drawn);
-    let mut path = |path: &mathml_motif::geometry::Path, line_width: f64, is_filled: bool, dashes: &[f64]| {
+    let mut path = |path: &math_motif::geometry::Path, line_width: f64, is_filled: bool, dashes: &[f64]| {
         let elements: Vec<MMLPathElement> = path.elements.iter().map(path_element).collect();
         let content = MMLPath { elements: elements.as_ptr(), count: elements.len(), is_filled, line_width, dashes: dashes.as_ptr(), dash_count: dashes.len() };
         paths.push(elements);

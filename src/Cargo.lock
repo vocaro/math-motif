@@ -308,7 +308,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
-name = "mathml-motif"
+name = "math-motif"
 version = "0.1.0"
 dependencies = [
  "encoding_rs",
@@ -328,22 +328,22 @@ dependencies = [
 ]
 
 [[package]]
-name = "mathml-motif-c"
+name = "math-motif-c"
 version = "0.1.0"
 dependencies = [
  "cbindgen",
  "cc",
- "mathml-motif",
+ "math-motif",
  "read-fonts 0.47.0",
  "serde_json",
 ]
 
 [[package]]
-name = "mathml-motif-windows"
+name = "math-motif-windows"
 version = "0.1.0"
 dependencies = [
  "cbindgen",
- "mathml-motif-c",
+ "math-motif-c",
  "windows",
  "windows-core",
  "windows-numerics",

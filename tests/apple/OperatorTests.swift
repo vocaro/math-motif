@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// `mo` (MathML 3, 3.2.5): the operator dictionary, form, spacing, stretching and large
@@ -129,7 +129,7 @@ import Testing
 
     /// An operator with nothing beside it, in `math`, a table cell, a radicand or a fraction's
     /// part, has no row around it to space it. It is not padded by the dictionary there, as TeX
-    /// sets a lone atom (`MathMLMotifTests.testOperatorBetweenTextOperandsKeepsItsSpacing`),
+    /// sets a lone atom (`MathMotifTests.testOperatorBetweenTextOperandsKeepsItsSpacing`),
     /// but a space its author wrote on it is the author's to have.
     @Test("testAnOperatorAloneKeepsTheSpaceItsAuthorGaveIt") @MainActor func testAnOperatorAloneKeepsTheSpaceItsAuthorGaveIt() throws {
         let bare = try innerBox("<mo>=</mo>").width

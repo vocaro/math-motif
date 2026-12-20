@@ -1,7 +1,7 @@
 import CoreGraphics
 import CryptoKit
 import Foundation
-import MathMLMotif
+import MathMotif
 import Testing
 
 /// Bundled textbook and regression corpora run offline by default. An external manifest

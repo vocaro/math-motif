@@ -6,17 +6,17 @@ use std::ptr::{null, null_mut};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use mathml_motif::display::{Item, flatten};
-use mathml_motif::font::{Face, FontStack};
-use mathml_motif::geometry::{Affine, PathElement, Point};
-use mathml_motif::layout::{Image, Images, StackAlignment, StretchDirection, Style, lines};
-use mathml_motif::mathml::{Node, parse};
-use mathml_motif::speech::{Accent, Accents, Catalog, English, ScriptPosition, Symbols, Vocabulary, read};
-use mathml_motif_c::common::*;
-use mathml_motif_c::font::*;
-use mathml_motif_c::layout::*;
-use mathml_motif_c::node::*;
-use mathml_motif_c::speech::*;
+use math_motif::display::{Item, flatten};
+use math_motif::font::{Face, FontStack};
+use math_motif::geometry::{Affine, PathElement, Point};
+use math_motif::layout::{Image, Images, StackAlignment, StretchDirection, Style, lines};
+use math_motif::mathml::{Node, parse};
+use math_motif::speech::{Accent, Accents, Catalog, English, ScriptPosition, Symbols, Vocabulary, read};
+use math_motif_c::common::*;
+use math_motif_c::font::*;
+use math_motif_c::layout::*;
+use math_motif_c::node::*;
+use math_motif_c::speech::*;
 use serde_json::Value;
 
 
@@ -149,7 +149,7 @@ fn assert_same(command: &MMLCommand, theirs: &Item, at: Point) {
     };
     assert_eq!(command.color, color.into());
     assert!(same_point(command.origin, at));
-    let path = |path: &mathml_motif::geometry::Path, width: f64, fill: bool, lengths: &[f64]| {
+    let path = |path: &math_motif::geometry::Path, width: f64, fill: bool, lengths: &[f64]| {
         assert_eq!(command.kind, MMLCommandKind::Path);
         let ours = unsafe { command.content.path };
         assert_eq!((ours.line_width, ours.is_filled, array(ours.dashes, ours.dash_count)), (width, fill, lengths));
@@ -221,7 +221,7 @@ fn layouts_are_the_cores() {
             let theirs = match lines(formula, &own, &own_style, width, first) {
                 Ok(theirs) => theirs,
                 Err(error) => {
-                    use mathml_motif::Error::*;
+                    use math_motif::Error::*;
                     assert!(layout.is_null());
                     let (expected, reason) = match error {
                         Unsupported(reason) => (MMLStatus::Unsupported, Some(reason)),

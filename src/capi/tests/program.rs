@@ -22,7 +22,7 @@ fn succeed(command: &mut Command) -> String {
 /// Where Cargo put the dynamic library for this test: beside it, or, in the newer layout of the build
 /// directory, in the `out` of another of the package's units. The newest is this build's.
 fn library_directory() -> PathBuf {
-    let name = format!("{}mathml_motif_c{}", std::env::consts::DLL_PREFIX, std::env::consts::DLL_SUFFIX);
+    let name = format!("{}math_motif_c{}", std::env::consts::DLL_PREFIX, std::env::consts::DLL_SUFFIX);
     let beside: PathBuf = std::env::current_exe().unwrap().parent().unwrap().into();
     let units = beside.ancestors().nth(2).and_then(|package| package.read_dir().ok()).into_iter().flatten().flatten().map(|unit| unit.path().join("out"));
     let built = |directory: &PathBuf| directory.join(&name).metadata().and_then(|file| file.modified()).ok();
@@ -69,7 +69,7 @@ fn a_c_program_uses_the_library() {
     {
         let mut compile = Command::new("cc");
         compile.args(["-std=c99", "-Wall", "-Wextra", "-pedantic", "-Werror", "-I"]).arg(Path::new(ROOT).join("include"));
-        compile.arg(Path::new(ROOT).join("examples/describe.c")).arg("-L").arg(&libraries).args(["-lmathml_motif_c", "-lm"]);
+        compile.arg(Path::new(ROOT).join("examples/describe.c")).arg("-L").arg(&libraries).args(["-lmath_motif_c", "-lm"]);
         succeed(compile.arg(format!("-Wl,-rpath,{}", libraries.display())).arg("-o").arg(&program));
     }
     // The C runtime's `fopen` warns that it is unsafe; the example uses it as portable C does.
@@ -79,10 +79,10 @@ fn a_c_program_uses_the_library() {
         compile.args(["/std:c11", "/D_CRT_SECURE_NO_WARNINGS", "/I"]).arg(Path::new(ROOT).join("include"));
         compile.arg(Path::new(ROOT).join("examples/describe.c"));
         compile.arg(format!("/Fo{}\\", directory.display())).arg(format!("/Fe{}", program.with_extension("exe").display()));
-        compile.arg("/link").arg(format!("/LIBPATH:{}", libraries.display())).arg("mathml_motif_c.dll.lib");
+        compile.arg("/link").arg(format!("/LIBPATH:{}", libraries.display())).arg("math_motif_c.dll.lib");
         succeed(&mut compile);
         // Windows looks for a DLL beside the program first.
-        std::fs::copy(libraries.join("mathml_motif_c.dll"), directory.join("mathml_motif_c.dll")).unwrap();
+        std::fs::copy(libraries.join("math_motif_c.dll"), directory.join("math_motif_c.dll")).unwrap();
         program.with_extension("exe")
     };
 

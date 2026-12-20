@@ -1,33 +1,33 @@
 [package]
-name = "mathml-motif-c"
+name = "math-motif-c"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.95"
-description = "C interface to the MathML Motif core."
+description = "C interface to the Math Motif core."
 license = "MIT"
 publish = false
 
 [lib]
-name = "mathml_motif_c"
+name = "math_motif_c"
 # `lib` is for the tests.
 crate-type = ["staticlib", "cdylib", "lib"]
 
 [dependencies]
-mathml-motif = { path = "../core", default-features = false }
+math-motif = { path = "../core", default-features = false }
 read-fonts = "0.47.0"
 
 [features]
-latex = ["mathml-motif/latex"]
+latex = ["math-motif/latex"]
 default = ["latex", "encodings", "system-fonts", "rust-graphemes", "rust-bidi", "rust-xml"]
-encodings = ["mathml-motif/encodings"]
-system-fonts = ["mathml-motif/system-fonts"]
-rust-graphemes = ["mathml-motif/rust-graphemes"]
-native-graphemes = ["mathml-motif/native-graphemes"]
-rust-bidi = ["mathml-motif/rust-bidi"]
-native-bidi = ["mathml-motif/native-bidi"]
-rust-xml = ["mathml-motif/rust-xml"]
-native-xml = ["mathml-motif/native-xml"]
-native-ink = ["mathml-motif/native-ink"]
+encodings = ["math-motif/encodings"]
+system-fonts = ["math-motif/system-fonts"]
+rust-graphemes = ["math-motif/rust-graphemes"]
+native-graphemes = ["math-motif/native-graphemes"]
+rust-bidi = ["math-motif/rust-bidi"]
+native-bidi = ["math-motif/native-bidi"]
+rust-xml = ["math-motif/rust-xml"]
+native-xml = ["math-motif/native-xml"]
+native-ink = ["math-motif/native-ink"]
 
 [dev-dependencies]
 cbindgen = { version = "0.29.4", default-features = false }

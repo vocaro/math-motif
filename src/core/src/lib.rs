@@ -1,4 +1,4 @@
-//! MathML Motif core.
+//! Math Motif core.
 
 mod bidi;
 pub mod display;

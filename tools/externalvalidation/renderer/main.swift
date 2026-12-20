@@ -3,7 +3,7 @@ import CoreText
 import CryptoKit
 import Foundation
 import ImageIO
-import MathMLMotif
+import MathMotif
 import UniformTypeIdentifiers
 
 struct Manifest: Decodable {
@@ -190,13 +190,13 @@ extension Optional {
             do { results.append(try render(sample, fonts: fonts, images: images, output: output)) }
             catch { results.append(["id": sample.id, "error": String(describing: error)]) }
         }
-        let report: [String: Any] = ["engine": "MathMLMotif", "os": ProcessInfo.processInfo.operatingSystemVersionString,
+        let report: [String: Any] = ["engine": "MathMotif", "os": ProcessInfo.processInfo.operatingSystemVersionString,
             "manifestSHA256": SHA256.hash(data: inputData).map { String(format: "%02x", $0) }.joined(),
             "fonts": (manifest.fonts ?? []).map { ["path": $0.path, "postScriptName": $0.postScriptName, "sha256": $0.sha256] },
             "fontSizeDefault": 20, "scale": 4, "margin": 16, "coordinates": "points, baseline-relative, y-down",
             "boxMeaning": "root ink-covering bounds; rows use layout advances", "cases": results]
         try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys])
-            .write(to: output.appendingPathComponent("mathmlmotif.json"))
+            .write(to: output.appendingPathComponent("mathmotif.json"))
         print("Rendered \(results.count) cases to \(output.path)")
     }
 }

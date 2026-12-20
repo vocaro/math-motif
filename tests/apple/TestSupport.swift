@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// What every test suite shares: parsing a `math` body, laying it out, and measuring its ink.

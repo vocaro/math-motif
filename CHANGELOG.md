@@ -1,5 +1,10 @@
 # Release notes
 
+## 2.0.0 — Unreleased
+
+- Renames MathML Motif to Math Motif, including its repository, language packages, modules, native libraries, headers and build-option prefix. See the [migration guide](doc/user-guide.md#upgrading-to-math-motif-20).
+- Parses LaTeX math as well as presentation MathML, using the same native rendering and speech APIs. Both parsers are enabled by default and can be selected independently at build time.
+
 ## 1.1.0 — 2026-12-19
 
 - Adds an Android package in Kotlin (`src/bindings/android/`), for Android 12 and later: the Swift package's parsing, layout, images and spoken readings, drawn into any `android.graphics.Canvas`. Android finds the fonts to fall back to, decodes encodings and draws; an app can also supply its own math font.

@@ -2,9 +2,9 @@
 
 use std::ffi::c_void;
 
-use mathml_motif::mathml::Node;
+use math_motif::mathml::Node;
 #[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
-use mathml_motif::mathml::parse;
+use math_motif::mathml::parse;
 
 use crate::common::{MMLString, free, own};
 use crate::common::{MMLStatus, MMLText, finish};
@@ -31,7 +31,7 @@ pub unsafe extern "C" fn mml_node_parse(data: *const u8, length: usize, result: 
         #[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
         { parse(slice(data, length)) }
         #[cfg(not(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows")))))]
-        { let _ = (data, length); Err(mathml_motif::Error::Unsupported("MathML parser unavailable".into())) }
+        { let _ = (data, length); Err(math_motif::Error::Unsupported("MathML parser unavailable".into())) }
     }) }
 }
 
@@ -41,9 +41,9 @@ pub unsafe extern "C" fn mml_node_parse(data: *const u8, length: usize, result: 
 pub unsafe extern "C" fn mml_node_parse_latex(data: *const u8, length: usize, result: *mut *mut MMLNode, detail: *mut *mut MMLText) -> MMLStatus {
     unsafe { finish::<Node>(result.cast(), detail, || {
         #[cfg(feature = "latex")]
-        { mathml_motif::latex::parse(slice(data, length)) }
+        { math_motif::latex::parse(slice(data, length)) }
         #[cfg(not(feature = "latex"))]
-        { let _ = (data, length); Err(mathml_motif::Error::Unsupported("LaTeX parser unavailable".into())) }
+        { let _ = (data, length); Err(math_motif::Error::Unsupported("LaTeX parser unavailable".into())) }
     }) }
 }
 

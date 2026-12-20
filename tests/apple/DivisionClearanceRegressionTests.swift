@@ -1,6 +1,6 @@
 import CoreGraphics
 import CoreText
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// Signs wider than an outer digit column must clear the six enclosing division frames.

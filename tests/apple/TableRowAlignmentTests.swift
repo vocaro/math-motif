@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// MathML 3 §3.5.1–3.5.4: vertical cell alignment and table/row/cell precedence.

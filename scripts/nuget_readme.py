@@ -5,7 +5,7 @@ import sys
 from urllib.parse import urljoin
 
 GUIDE = Path(__file__).resolve().parents[1] / "doc/user-guide.md"
-GUIDE_URL = "https://github.com/vocaro/mathml-motif/blob/main/doc/user-guide.md"
+GUIDE_URL = "https://github.com/vocaro/math-motif/blob/main/doc/user-guide.md"
 
 
 def render(guide):
@@ -29,7 +29,7 @@ def render(guide):
     body = "\n".join(lines).strip()
     if not body:
         raise ValueError(f"Missing or empty '## Windows' section in {GUIDE}")
-    return "# MathML Motif for Windows\n\n" + body + "\n"
+    return "# Math Motif for Windows\n\n" + body + "\n"
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-# MathML Motif contributor instructions
+# Math Motif contributor instructions
 
 Layout and speech are the Rust core in `src/core/`, in the Cargo workspace at `src/Cargo.toml`. The shared C interface is in `src/capi/`, the platform bindings are in `src/bindings/`, and the shared test fixtures are in `tests/fixtures/`. The Swift package links the built library from `src/bindings/apple/generated`. Git does not have it: run `scripts/build-rust-core.sh` after a clone or a change to the core (`--setup` first, once per Mac). Never commit the built library: a release carries it as an archive that `scripts/package-release.sh` makes.
 

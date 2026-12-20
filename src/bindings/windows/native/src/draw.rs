@@ -4,8 +4,8 @@
 use std::ffi::c_void;
 use std::mem::ManuallyDrop;
 
-use mathml_motif_c::common::MMLString;
-use mathml_motif_c::layout::{
+use math_motif_c::common::MMLString;
+use math_motif_c::layout::{
     MMLColor, MMLCommand, MMLCommandKind, MMLGlyphs, MMLImagePlace, MMLLayout, MMLPath, MMLPathVerb, MMLPoint, MMLRect, mml_layout_commands, mml_layout_face,
     mml_layout_row, mml_layout_row_count,
 };

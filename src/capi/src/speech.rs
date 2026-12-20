@@ -3,8 +3,8 @@
 use std::ffi::c_void;
 use std::sync::Arc;
 
-use mathml_motif::layout::StackAlignment;
-use mathml_motif::speech::{Accent, Accents, Catalog, ScriptPosition, SpatialWords, Symbols, Vocabulary, Word, read};
+use math_motif::layout::StackAlignment;
+use math_motif::speech::{Accent, Accents, Catalog, ScriptPosition, SpatialWords, Symbols, Vocabulary, Word, read};
 
 use crate::common::{Context, MMLString, MMLText, free, give, guarded, own, slice};
 use crate::node::{MMLNode, node};

@@ -8,7 +8,7 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-device=/data/local/tmp/mathml-motif
+device=/data/local/tmp/math-motif
 program=$1
 shift
 

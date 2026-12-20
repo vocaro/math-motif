@@ -2,7 +2,7 @@
 """Sample the pinned, locally supplied OpenStax CNXML modules for #52.
 
 Inputs and resulting MathML retain CC-BY-NC-SA-4.0.
-Keep these corpus files outside source/binary distributions of MathMLMotif.
+Keep these corpus files outside source/binary distributions of MathMotif.
 This tool neither downloads sources nor accepts license agreements.
 """
 import argparse

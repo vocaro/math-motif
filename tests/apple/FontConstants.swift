@@ -1,7 +1,7 @@
 import CoreGraphics
 import CoreText
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 
 /// The MathConstants of a font's MATH table in ems, read here from the font's bytes so that the tests do not
 /// take them from the engine they test. Device and variation adjustments are left out. A font without the

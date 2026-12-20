@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// Coordinate examples for MathML 3 §3.2.5.2.3. Fixed-size rectangles make the expected

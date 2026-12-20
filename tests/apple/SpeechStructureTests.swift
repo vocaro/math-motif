@@ -1,7 +1,7 @@
 // Selected wording adapted from MathCAT (MIT) and Speech Rule Engine (Apache-2.0).
-// Modified for MathML Motif; see doc/licenses/THIRD_PARTY_NOTICES.md and doc/speech-wording-audit.md.
+// Modified for Math Motif; see doc/licenses/THIRD_PARTY_NOTICES.md and doc/speech-wording-audit.md.
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 @Suite(.timeLimit(.minutes(10))) struct SpeechStructureTests: MathTestCase {

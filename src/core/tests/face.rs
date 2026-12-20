@@ -8,7 +8,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use mathml_motif::font::{Face, MathKernCorner};
+use math_motif::font::{Face, MathKernCorner};
 use read_fonts::types::Tag;
 use read_fonts::{FontRef, TableProvider};
 use serde_json::{Value, json};

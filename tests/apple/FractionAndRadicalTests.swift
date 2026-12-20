@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// `mfrac`, `msqrt` and `mroot` (MathML 3, 3.3.2–3.3.3; MathML Core 3.3.2–3.3.3): where the

@@ -1,5 +1,5 @@
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// `MathMLNode.parse(xml:)`: what it reads, what it drops, and what it refuses.

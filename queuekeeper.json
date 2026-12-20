@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "name": "MathMLMotif",
+  "name": "MathMotif",
   "integration": "direct-main",
   "plugins": [
     "queuekeeper_apple"
@@ -165,11 +165,11 @@
     "gate-apple-rust": {
       "command": [
         "env",
-        "MATHML_MOTIF_ENCODINGS=rust",
-        "MATHML_MOTIF_GRAPHEMES=rust",
-        "MATHML_MOTIF_BIDI=rust",
-        "MATHML_MOTIF_XML=rust",
-        "MATHML_MOTIF_INK=rust",
+        "MATH_MOTIF_ENCODINGS=rust",
+        "MATH_MOTIF_GRAPHEMES=rust",
+        "MATH_MOTIF_BIDI=rust",
+        "MATH_MOTIF_XML=rust",
+        "MATH_MOTIF_INK=rust",
         "MATHML_GATE_IOS_RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-2",
         "MATHML_GATE_IOS_BUILD=24B8117",
         "bash",
@@ -230,5 +230,5 @@
       "tools/layoutperformance/ContentionProbe.swift": "On-demand performance measurement built and run separately by tools/layoutperformance/benchmark.py."
     }
   },
-  "simulatorPool": "MathMLMotif"
+  "simulatorPool": "MathMotif"
 }

@@ -69,11 +69,11 @@ class PackageProbeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "library.aar"
             with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-                archive.writestr("jni/arm64-v8a/libmathml_motif.so", b"a" * 1000)
+                archive.writestr("jni/arm64-v8a/libmath_motif.so", b"a" * 1000)
                 archive.writestr("classes.jar", b"classes")
             measurement = platform_probe.artifact(path)
-        self.assertEqual(measurement["jni"]["jni/arm64-v8a/libmathml_motif.so"]["bytes"], 1000)
-        self.assertLess(measurement["jni"]["jni/arm64-v8a/libmathml_motif.so"]["compressedBytes"], 1000)
+        self.assertEqual(measurement["jni"]["jni/arm64-v8a/libmath_motif.so"]["bytes"], 1000)
+        self.assertLess(measurement["jni"]["jni/arm64-v8a/libmath_motif.so"]["compressedBytes"], 1000)
 
 
 if __name__ == "__main__":

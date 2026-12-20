@@ -46,10 +46,10 @@ def build():
                         "-c", "release", "-Xswiftc", "-enable-testing", "--build-tests"], cwd=ROOT, check=True)
     finally:
         target.unlink()
-    bundle = list(BUILD.rglob("MathMLMotifTests.xctest"))
+    bundle = list(BUILD.rglob("MathMotifTests.xctest"))
     if len(bundle) != 1:
         raise RuntimeError(f"expected one test bundle, found {bundle}")
-    binary = bundle[0] / "Contents/MacOS/MathMLMotifTests"
+    binary = bundle[0] / "Contents/MacOS/MathMotifTests"
     metadata = identity() | {"bundle": str(bundle[0]), "built": time.time(),
         "binarySHA256": hashlib.sha256(binary.read_bytes()).hexdigest()}
     (BUILD / "identity.json").write_text(json.dumps(metadata, indent=2) + "\n")
@@ -75,7 +75,7 @@ def run(args):
     execution = identity()
     if any(metadata[k] != execution[k] for k in ("revision", "diffSHA256", "probeSHA256", "platform", "machine", "xcode", "swift")):
         raise RuntimeError("source identity differs from the built probe")
-    binary = Path(metadata["bundle"]) / "Contents/MacOS/MathMLMotifTests"
+    binary = Path(metadata["bundle"]) / "Contents/MacOS/MathMotifTests"
     execution["binarySHA256"] = hashlib.sha256(binary.read_bytes()).hexdigest()
     if "binarySHA256" in metadata and metadata["binarySHA256"] != execution["binarySHA256"]:
         raise RuntimeError("the executable differs from the built probe")
@@ -106,7 +106,7 @@ def run(args):
                         if environment.get("MATHML_PROBE_SAMPLE") == "1":
                             environment["MATHML_PROBE_SAMPLE_FILE"] = str(args.output / f"{name}-{child}.samples.json")
                         children.append(subprocess.Popen(["xcrun", "xctest", "-XCTest",
-                            "MathMLMotifTests.ZZContentionProbe/testProbe", metadata["bundle"]],
+                            "MathMotifTests.ZZContentionProbe/testProbe", metadata["bundle"]],
                             cwd=ROOT, env=environment, stdout=log, stderr=subprocess.STDOUT))
                     deadline = time.monotonic() + 120
                     while len(list(Path(barrier).glob("ready-*"))) != processes:

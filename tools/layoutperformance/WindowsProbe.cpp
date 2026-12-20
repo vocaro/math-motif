@@ -1,5 +1,5 @@
 // Timings of the public C++ package on Windows, using the shared formula workload.
-#include "mathml_motif.hpp"
+#include "math_motif.hpp"
 
 #include <chrono>
 #include <cmath>
@@ -10,7 +10,7 @@
 #include <sstream>
 #include <psapi.h>
 
-namespace mm = mathml_motif;
+namespace mm = math_motif;
 using Clock = std::chrono::steady_clock;
 
 static std::string markup_bytes(const std::string &text) {
@@ -131,7 +131,7 @@ static void concurrent_layouts(std::ostream &out, const std::vector<mm::Node> &n
 
 int main(int argc, char **argv) {
   try {
-    if (argc != 5) throw std::runtime_error("usage: mathml_motif_probe FORMULAS FONT COUNT ROUNDS");
+    if (argc != 5) throw std::runtime_error("usage: math_motif_probe FORMULAS FONT COUNT ROUNDS");
     const int count = std::stoi(argv[3]), rounds = std::stoi(argv[4]);
     if (count <= 0 || rounds <= 0) throw std::runtime_error("count and rounds must be positive");
     std::ifstream formulas(argv[1]);

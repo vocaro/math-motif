@@ -1,6 +1,6 @@
 //! Bounded decoding for the Android SDK XML parser, linked privately into the JNI library.
 
-use mathml_motif::mathml::decode_markup;
+use math_motif::mathml::decode_markup;
 use crate::common::{MMLStatus, MMLText, finish, slice};
 
 #[unsafe(no_mangle)]

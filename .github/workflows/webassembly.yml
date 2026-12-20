@@ -44,5 +44,5 @@ jobs:
 
       - name: Build the C interface for release
         run: |
-          cargo build --locked --release --package mathml-motif-c --target "$TARGET" --no-default-features --features encodings,rust-graphemes,rust-bidi,rust-xml
-          ls -l "target/$TARGET/release/mathml_motif_c.wasm"
+          cargo build --locked --release --package math-motif-c --target "$TARGET" --no-default-features --features encodings,rust-graphemes,rust-bidi,rust-xml
+          ls -l "target/$TARGET/release/math_motif_c.wasm"

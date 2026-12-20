@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-@testable import MathMLMotif
+@testable import MathMotif
 import Testing
 
 /// Untrusted input (doc/user-guide.md#bounds-and-limitations, "Bounds"): whatever the markup, layout either succeeds within its

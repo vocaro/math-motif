@@ -6,12 +6,12 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use mathml_motif::Error;
-use mathml_motif::display::{Color, Item};
-use mathml_motif::font::{Face, Fallback, FontStack};
-use mathml_motif::geometry::Point;
-use mathml_motif::layout::{Formula, Image, Images, Lines, MathBox, StretchDirection, Style, layout, lines};
-use mathml_motif::mathml::parse;
+use math_motif::Error;
+use math_motif::display::{Color, Item};
+use math_motif::font::{Face, Fallback, FontStack};
+use math_motif::geometry::Point;
+use math_motif::layout::{Formula, Image, Images, Lines, MathBox, StretchDirection, Style, layout, lines};
+use math_motif::mathml::parse;
 use serde_json::Value;
 
 mod common;
@@ -315,8 +315,8 @@ fn bars_pair_within_their_brackets() {
 
 #[test]
 fn colors_lengths_and_variants() {
-    use mathml_motif::length::{Length, Unit, flag};
-    use mathml_motif::variant::Variant;
+    use math_motif::length::{Length, Unit, flag};
+    use math_motif::variant::Variant;
     let rgba = |value: &str| Color::parse(value).map(|c| [c.red, c.green, c.blue, c.alpha].map(|channel| (channel * 255.0).round() as u8));
     assert_eq!(rgba("#c00"), Some([0xCC, 0, 0, 0xFF]));
     assert_eq!(rgba("#11223344"), Some([0x11, 0x22, 0x33, 0x44]));
@@ -364,7 +364,7 @@ fn colors_lengths_and_variants() {
     for value in ["50%", "0%", "0width", "0height", "0depth", "2width"] {
         assert_eq!(Length::parse(value).unwrap().resolve(20.0, 9.0, None, None), None, "{value}");
     }
-    let content = mathml_motif::length::Content { width: 10.0, height: 6.0, depth: 4.0 };
+    let content = math_motif::length::Content { width: 10.0, height: 6.0, depth: 4.0 };
     for (value, expected) in [
         ("2width", 20.0), ("0.5height", 3.0), ("3depth", 12.0), ("50%width", 5.0), ("150%height", 9.0), ("25% depth", 1.0), ("+50%width", 5.0),
         ("-2width", -20.0),
@@ -388,7 +388,7 @@ fn colors_lengths_and_variants() {
 /// The Swift engine's `MathVariant` arithmetic, which the generated tables must agree with.
 #[test]
 fn generated_variants_agree_with_the_swift_arithmetic() {
-    use mathml_motif::variant::Variant;
+    use math_motif::variant::Variant;
     let styles: [(Variant, Option<u32>, Option<u32>, Option<u32>); 13] = [
         (Variant::Bold, Some(0x1D400), Some(0x1D6A8), Some(0x1D7CE)),
         (Variant::Italic, Some(0x1D434), Some(0x1D6E2), None),
@@ -526,10 +526,10 @@ fn table_lines_frames_and_limits() {
         fn walk(items: &[Item], counts: &mut (usize, usize)) {
             for item in items {
                 match item {
-                    Item::Path { path, .. } => counts.0 += path.elements.iter().filter(|e| matches!(e, mathml_motif::geometry::PathElement::MoveTo(_))).count(),
+                    Item::Path { path, .. } => counts.0 += path.elements.iter().filter(|e| matches!(e, math_motif::geometry::PathElement::MoveTo(_))).count(),
                     Item::Dashes { path, lengths, .. } => {
                         assert_eq!(lengths.len(), 2);
-                        counts.1 += path.elements.iter().filter(|e| matches!(e, mathml_motif::geometry::PathElement::MoveTo(_))).count();
+                        counts.1 += path.elements.iter().filter(|e| matches!(e, math_motif::geometry::PathElement::MoveTo(_))).count();
                     }
                     Item::Group { items, .. } => walk(items, counts),
                     _ => {}
@@ -739,7 +739,7 @@ fn images_are_sized_bounded_and_named() {
 #[cfg(feature = "system-fonts")]
 #[test]
 fn system_fonts_are_found_by_their_exact_family_name() {
-    use mathml_motif::font::SystemFonts;
+    use math_motif::font::SystemFonts;
     // A family each system has that is not a MATH font, and the PostScript names of its regular and
     // bold faces: Arial on Apple systems and Windows, Roboto on Android, and Liberation Sans, from
     // Debian's `fonts-liberation`, elsewhere. Android's Roboto is one variable font, so its bold face
@@ -781,7 +781,7 @@ fn bidi_rows(text: &str, width: f64, direction: &str) -> Vec<String> {
     }
     let fonts = bidi_font();
     let formula = lines_as_swift(&fonts, &Images::new(), &format!("<math dir='{direction}'><mtext>{text}</mtext></math>"), width).unwrap();
-    let row = |row: &mathml_motif::layout::Line| {
+    let row = |row: &math_motif::layout::Line| {
         let mut found = Vec::new();
         walk(&row.content.items, 0.0, &mut found);
         found.sort_by(|a, b| a.0.total_cmp(&b.0));

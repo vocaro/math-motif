@@ -19,7 +19,7 @@ from queuekeeper_apple.simulators.matrix import BundleResults  # noqa: E402
 
 def xctest_log(executed, failures=0, skipped=0, outcome="passed"):
     skips = f"with {skipped} test{'s' if skipped != 1 else ''} skipped and " if skipped else "with "
-    return (f"Test Suite 'MathMLMotifTests.xctest' {outcome} at 2026-10-23 12:00:00.000.\n"
+    return (f"Test Suite 'MathMotifTests.xctest' {outcome} at 2026-10-23 12:00:00.000.\n"
             f"\t Executed {executed} tests, {skips}{failures} failures (0 unexpected) in 1.0 (1.0) seconds\n"
             f"Test Suite 'All tests' {outcome} at 2026-10-23 12:00:00.001.\n"
             f"\t Executed {executed} tests, {skips}{failures} failures (0 unexpected) in 1.0 (1.0) seconds\n")
@@ -551,13 +551,13 @@ class SimulatorTests(unittest.TestCase):
             return gate.ios_suite(), commands
 
     def test_the_pool_is_the_one_queuekeeper_json_names(self):
-        self.assertEqual(gate.POOL, "MathMLMotif")
+        self.assertEqual(gate.POOL, "MathMotif")
 
     def test_the_suite_runs_on_a_pool_member_of_the_chosen_kind(self):
         member = mock.Mock(return_value=contextlib.nullcontext(mock.Mock(udid="0F0E0D0C-0B0A-0908-0706-050403020100")))
         result, commands = self.ios_suite(member)
         self.assertEqual(result, "814 tests passed, none skipped")
-        self.assertEqual(member.call_args.args, ("MathMLMotif", "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+        self.assertEqual(member.call_args.args, ("MathMotif", "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
                                                  "com.apple.CoreSimulator.SimRuntime.iOS-27-2"))
         self.assertEqual(member.call_args.kwargs["boot_timeout"], 600)
         self.assertEqual(commands[0][commands[0].index("-destination") + 1],
@@ -581,15 +581,15 @@ class SimulatorTests(unittest.TestCase):
         self.assertEqual(read.call_args.args, (Path(directory) / "ios.xcresult", "iOS"))
 
     def test_a_boot_past_its_limit_is_unmeasured(self):
-        timed_out = gate.pool.BootTimedOut("MathMLMotif iPhone 17 Pro 1 did not finish booting within 600s")
+        timed_out = gate.pool.BootTimedOut("MathMotif iPhone 17 Pro 1 did not finish booting within 600s")
         with self.assertRaisesRegex(gate.Unmeasured, "did not finish booting within 600s"):
             self.ios_suite(mock.Mock(side_effect=timed_out))
 
     def test_a_failed_boot_or_simctl_failure_is_unmeasured(self):
-        for error in (RuntimeError("MathMLMotif iPhone 17 Pro 1 failed to boot (status 149)"),
+        for error in (RuntimeError("MathMotif iPhone 17 Pro 1 failed to boot (status 149)"),
                       RuntimeError("simctl list failed with status 1"), OSError("the device record is unreadable")):
             with self.subTest(error=error), self.assertRaisesRegex(gate.Unmeasured, "no booted member of the "
-                                                                   "MathMLMotif simulator pool"):
+                                                                   "MathMotif simulator pool"):
                 self.ios_suite(mock.Mock(side_effect=error))
 
     def test_a_member_whose_shutdown_cannot_be_confirmed_leaves_the_step_unmeasured(self):
@@ -703,7 +703,7 @@ class OutcomeTests(unittest.TestCase):
                                                         ("iOS simulator", "unmeasured", "no runtime")]), 1)
 
     def test_a_step_that_changes_the_checkout_fails_the_gate(self):
-        states = iter([b"", b" M src/bindings/apple/Sources/MathMLMotif/Glyph.swift\0"])
+        states = iter([b"", b" M src/bindings/apple/Sources/MathMotif/Glyph.swift\0"])
         with mock.patch.object(gate, "tree", side_effect=lambda: next(states)), \
                 mock.patch.object(gate, "suites", return_value=[]), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(gate.gate(checks=[("step", lambda: "passed")]), 1)

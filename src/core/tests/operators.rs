@@ -2,7 +2,7 @@
 //! see doc/developer-guide.md#rust-core). Every difference is listed in
 //! `REVIEWED` with its reason; MathML Core's values are taken where it lists the operator.
 
-use mathml_motif::operator::{self, BreakClass, Entry, Flags, Form};
+use math_motif::operator::{self, BreakClass, Entry, Flags, Form};
 use serde_json::Value;
 
 fn form(name: &str) -> Form {

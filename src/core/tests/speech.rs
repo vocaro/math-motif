@@ -4,10 +4,10 @@
 
 use std::sync::Arc;
 
-use mathml_motif::layout::TEXT_LENGTH;
-use mathml_motif::limits::{DEPTH, NODES};
-use mathml_motif::mathml::{Node, parse};
-use mathml_motif::speech::{Accents, Catalog, English, French, ScriptPosition, SpatialWords, Symbols, Vocabulary, read};
+use math_motif::layout::TEXT_LENGTH;
+use math_motif::limits::{DEPTH, NODES};
+use math_motif::mathml::{Node, parse};
+use math_motif::speech::{Accents, Catalog, English, French, ScriptPosition, SpatialWords, Symbols, Vocabulary, read};
 use serde_json::Value;
 
 mod common;
