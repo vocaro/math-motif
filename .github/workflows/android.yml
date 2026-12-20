@@ -113,6 +113,8 @@ jobs:
             gradle -p src/bindings/android connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireFonts=true
             cp -R src/bindings/android/build/outputs/androidTest-results/connected "$RUNNER_TEMP/android-native-results"
             mkdir -p "$RUNNER_TEMP/android-renderings"
+            # Gradle removes the library's instrumentation APK after its connected test run.
+            adb install -r src/bindings/android/build/outputs/apk/androidTest/debug/math-motif-debug-androidTest.apk
             adb shell am instrument -w -e renderings true -e class com.vocaro.mathmotif.RenderingProbe com.vocaro.mathmotif.test/androidx.test.runner.AndroidJUnitRunner | grep -F 'OK (1 test)'
             adb pull /sdcard/Android/data/com.vocaro.mathmotif.test/files/renderings "$RUNNER_TEMP/android-renderings/system"
             adb shell am instrument -w -e renderings true -e font STIXTwoMath.otf -e class com.vocaro.mathmotif.RenderingProbe com.vocaro.mathmotif.test/androidx.test.runner.AndroidJUnitRunner | grep -F 'OK (1 test)'
