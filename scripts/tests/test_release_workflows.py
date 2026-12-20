@@ -1,0 +1,123 @@
+"""Check release trigger and attachment contracts without contacting GitHub."""
+import os
+import re
+import subprocess
+import tempfile
+import textwrap
+import unittest
+from pathlib import Path
+
+
+WORKFLOWS = Path(__file__).resolve().parents[2] / '.github' / 'workflows'
+
+
+def block(source, declaration):
+    """Return the indented body of a declaration in our block-style workflows."""
+    match = re.search(r'^([ ]*)' + re.escape(declaration) + r'[ ]*$', source, re.M)
+    if match is None:
+        raise AssertionError(f'Missing workflow declaration: {declaration}')
+    indent = len(match[1])
+    lines = []
+    for line in source[match.end():].splitlines():
+        if line.strip() and len(line) - len(line.lstrip(' ')) <= indent:
+            break
+        lines.append(line)
+    return textwrap.dedent('\n'.join(lines)).strip()
+
+
+class ReleaseWorkflowTests(unittest.TestCase):
+    def setUp(self):
+        self.release = (WORKFLOWS / 'release-artifacts.yml').read_text()
+
+    def test_push_workflows_only_run_on_branches(self):
+        for path in sorted([*WORKFLOWS.glob('*.yml'), *WORKFLOWS.glob('*.yaml')]):
+            with self.subTest(workflow=path.name):
+                events = block(path.read_text(), 'on:')
+                if not re.search(r'^push:', events, re.M):
+                    continue
+                push = block(events, 'push:')
+                # GitHub ignores path filters for tag pushes. A branch filter, without
+                # a tag filter, excludes tag pushes while preserving the source filters.
+                self.assertRegex(push, r'(?m)^branches: \S+')
+                self.assertNotRegex(push, r'(?m)^tags(?:-ignore)?:')
+
+    def test_source_filtered_workflows_keep_branch_and_path_filters(self):
+        workflows = ('bidi-backends', 'combined-backends', 'encoding-backends',
+                     'grapheme-backends', 'ink-backends', 'platform-baseline',
+                     'release-artifacts', 'xml-backends')
+        for name in workflows:
+            with self.subTest(workflow=name):
+                source = (WORKFLOWS / f'{name}.yml').read_text()
+                push = block(block(source, 'on:'), 'push:')
+                self.assertIn("branches: ['**']", push)
+                self.assertTrue(block(push, 'paths:'))
+
+    def test_release_and_manual_dispatch_remain_versioned(self):
+        events = block(self.release, 'on:')
+        self.assertEqual(block(events, 'release:'), 'types: [published]')
+        version_input = block(block(block(events, 'workflow_dispatch:'), 'inputs:'), 'version:')
+        self.assertIn('required: true', version_input)
+        self.assertIn('type: string', version_input)
+        job = block(block(self.release, 'jobs:'), 'version:')
+        self.assertIn("REQUESTED_VERSION: ${{ inputs.version || github.event.release.tag_name || '0.0.0' }}", job)
+        script = block(job, 'run: |')
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / 'github-output'
+            for requested, expected in [('v2.3.4', '2.3.4'), ('2.3.4', '2.3.4'), ('0.0.0', '0.0.0')]:
+                with self.subTest(version=requested):
+                    output.write_text('')
+                    env = dict(os.environ, REQUESTED_VERSION=requested, GITHUB_OUTPUT=str(output))
+                    subprocess.run(['bash', '-e', '-c', script], env=env, check=True, capture_output=True)
+                    self.assertEqual(output.read_text(), f'version={expected}\n')
+            output.write_text('')
+            env = dict(os.environ, REQUESTED_VERSION='latest', GITHUB_OUTPUT=str(output))
+            bad = subprocess.run(['bash', '-e', '-c', script], env=env, capture_output=True)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertEqual(output.read_text(), '')
+
+    def test_release_preserves_existing_assets_and_uploads_only_missing_ones(self):
+        publish = block(self.release, 'publish:')
+        self.assertIn("if: github.event_name == 'release'", publish)
+        self.assertIn('needs: [android, windows, nuget, nuget-consume]', publish)
+        self.assertIn('contents: write', publish)
+        script = block(publish, 'run: |')
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            assets = directory / 'assets'
+            assets.mkdir()
+            names = ('math-motif-android.zip', 'math-motif-win-x64.zip',
+                     'math-motif-win-arm64.zip', 'MathMotif.2.3.4.nupkg')
+            for name in names:
+                (assets / name).touch()
+            gh = directory / 'gh'
+            gh.write_text('''#!/bin/bash
+case "$1 $2" in
+  'release view')
+    [[ "$3" == "v2.3.4" && "$4" == "--repo" && "$5" == "test/math-motif" ]] || exit 1
+    [[ "${FAIL_VIEW:-false}" != true ]] || exit 1
+    printf '%s\\n' "$EXISTING" ;;
+  'release upload') printf '%s\\n' "$*" >> "$UPLOAD_LOG" ;;
+  *) exit 1 ;;
+esac
+''')
+            gh.chmod(0o755)
+            log = directory / 'uploads'
+            env = dict(os.environ, PATH=f'{directory}:{os.environ["PATH"]}',
+                       GITHUB_REPOSITORY='test/math-motif', TAG='v2.3.4', UPLOAD_LOG=str(log),
+                       EXISTING='\n'.join(names[:2]))
+            subprocess.run(['bash', '-e', '-c', script], cwd=directory, env=env, check=True, capture_output=True)
+            self.assertEqual(log.read_text().splitlines(), [
+                f'release upload v2.3.4 assets/{name} --repo test/math-motif' for name in names[2:]
+            ])
+            log.write_text('')
+            env['EXISTING'] = '\n'.join(names)
+            subprocess.run(['bash', '-e', '-c', script], cwd=directory, env=env, check=True, capture_output=True)
+            self.assertEqual(log.read_text(), '')
+            env['FAIL_VIEW'] = 'true'
+            failed = subprocess.run(['bash', '-e', '-c', script], cwd=directory, env=env, capture_output=True)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertEqual(log.read_text(), '')
+
+
+if __name__ == '__main__':
+    unittest.main()
