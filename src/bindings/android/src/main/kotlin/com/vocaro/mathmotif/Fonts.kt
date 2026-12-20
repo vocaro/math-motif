@@ -4,10 +4,12 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.fonts.Font
+import android.graphics.fonts.FontStyle
 import android.graphics.fonts.SystemFonts
 import android.graphics.text.TextRunShaper
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.charset.Charset
 
 /**
  * One font as both sides have it: Android's, which finds and draws it, and the core's, which shapes
@@ -21,16 +23,60 @@ internal data class FontKey(val source: Int, val index: Int, val axes: String) {
 }
 
 /** Where the tables of one face of a font file are. */
-internal class FontTables private constructor(private val buffer: ByteBuffer, private val offsets: Map<Int, Int>) {
-    fun has(name: String): Boolean = offsets.containsKey(tag(name))
+internal class FontTables private constructor(private val buffer: ByteBuffer, private val tables: Map<Int, Table>) {
+    private data class Table(val offset: Int, val length: Int)
+
+    fun has(name: String): Boolean = tables.containsKey(tag(name))
 
     /** The `head` table's, or 1000 for a font that does not say. */
     val unitsPerEm: Int
         get() = try {
-            offsets[tag("head")]?.let { buffer.getShort(it + 18).toInt() and 0xFFFF }?.takeIf { it in 16..16384 } ?: 1000
+            tables[tag("head")]?.let { buffer.getShort(it.offset + 18).toInt() and 0xFFFF }?.takeIf { it in 16..16384 } ?: 1000
         } catch (_: IndexOutOfBoundsException) {
             1000
         }
+
+    /** Exact names of this face from its OpenType name table (including localized names). */
+    fun names(): FontNames? {
+        val table = tables[tag("name")] ?: return null
+        if (table.offset < 0 || table.length < 6 || table.offset > buffer.limit() - table.length) return null
+        val nameTable = buffer.duplicate().apply {
+            position(table.offset)
+            limit(table.offset + table.length)
+        }.slice().order(ByteOrder.BIG_ENDIAN)
+        try {
+            val count = nameTable.getShort(2).toInt() and 0xFFFF
+            val strings = nameTable.getShort(4).toInt() and 0xFFFF
+            if (6 + 12 * count > strings || strings > table.length) return null
+            val names = HashMap<Int, MutableSet<String>>()
+            for (index in 0 until count) {
+                val record = 6 + 12 * index
+                val platform = nameTable.getShort(record).toInt() and 0xFFFF
+                val encoding = nameTable.getShort(record + 2).toInt() and 0xFFFF
+                val kind = nameTable.getShort(record + 6).toInt() and 0xFFFF
+                if (kind !in listOf(1, 4, 6, 16)) continue
+                val charset = when {
+                    platform == 0 || platform == 3 && encoding in listOf(0, 1, 10) -> Charsets.UTF_16BE
+                    platform == 1 && encoding == 0 && Charset.isSupported("x-MacRoman") -> Charset.forName("x-MacRoman")
+                    else -> continue
+                }
+                val length = nameTable.getShort(record + 8).toInt() and 0xFFFF
+                val offset = strings + (nameTable.getShort(record + 10).toInt() and 0xFFFF)
+                if (offset > table.length - length) continue
+                val bytes = ByteArray(length)
+                nameTable.duplicate().apply { position(offset); get(bytes) }
+                val name = String(bytes, charset)
+                if (name.isNotEmpty()) names.getOrPut(kind) { HashSet() }.add(name)
+            }
+            return FontNames(names[6].orEmpty(), names[4].orEmpty(), names[1].orEmpty(), names[16].orEmpty())
+        } catch (_: IllegalArgumentException) {
+            return null
+        } catch (_: IndexOutOfBoundsException) {
+            return null
+        } catch (_: java.nio.BufferUnderflowException) {
+            return null
+        }
+    }
 
     companion object {
         /** A table's or an axis's tag as a big-endian number. */
@@ -46,14 +92,30 @@ internal class FontTables private constructor(private val buffer: ByteBuffer, pr
                     start = buffer.getInt(12 + 4 * font.ttcIndex)
                 }
                 val count = buffer.getShort(start + 4).toInt() and 0xFFFF
-                val offsets = HashMap<Int, Int>()
-                for (index in 0 until count) offsets[buffer.getInt(start + 12 + 16 * index)] = buffer.getInt(start + 20 + 16 * index)
-                return FontTables(buffer, offsets)
+                val tables = HashMap<Int, Table>()
+                for (index in 0 until count) {
+                    val record = start + 12 + 16 * index
+                    tables[buffer.getInt(record)] = Table(buffer.getInt(record + 8), buffer.getInt(record + 12))
+                }
+                return FontTables(buffer, tables)
             } catch (_: IndexOutOfBoundsException) {
                 return null
             }
         }
     }
+}
+
+/** Legacy family names can identify individual styles; typographic names group all their faces. */
+internal data class FontNames(val postScript: Set<String>, val full: Set<String>, val family: Set<String>, val typographicFamily: Set<String>) {
+    val families: Set<String> get() = typographicFamily.ifEmpty { family }
+}
+
+/** An installed face and the names and style by which an mglyph can request it. */
+private data class InstalledFace(val font: Font, val names: FontNames) {
+    val bold: Boolean get() = font.style.weight >= FontStyle.FONT_WEIGHT_BOLD
+    val italic: Boolean get() = font.style.slant == FontStyle.FONT_SLANT_ITALIC
+
+    fun distanceTo(weight: Int): Int = kotlin.math.abs(font.style.weight - weight)
 }
 
 /**
@@ -87,7 +149,15 @@ internal object FontLibrary {
     private val faces = HashMap<FontKey, Face?>()
     private val fonts = HashMap<Long, Font>()
     private val characters = HashMap<Int, Face?>()
-    private val named = HashMap<String, Face?>()
+    private data class NamedKey(val name: String, val bold: Boolean, val italic: Boolean)
+    private val named = HashMap<NamedKey, Face?>()
+
+    // Parse the name of each actual face once, including faces of the same TTC and variable instances.
+    private val installedFaces by lazy {
+        SystemFonts.getAvailableFonts().mapNotNull { font ->
+            FontTables.of(font)?.names()?.let { InstalledFace(font, it) }
+        }.sortedWith(compareBy({ it.font.file?.path.orEmpty() }, { it.font.ttcIndex }, { FontKey(it.font).axes }))
+    }
 
     /** Shapes with the system's default font and what follows it. Its own lock guards it. */
     private val paint = Paint()
@@ -145,24 +215,38 @@ internal object FontLibrary {
     }
 
     /**
-     * The core's face of the installed font with exactly this PostScript name, for an `mglyph` with
-     * `fontfamily` and `index`, or zero. Android knows its fonts by their files, so each is asked for
-     * its name. One name only: CSS lists, generic families and escaped CSS strings are unsupported.
+     * The core's face of the installed font with this exact PostScript, full or family name, for
+     * an `mglyph` with `fontfamily` and `index`, or zero. Inherited traits are used only when an
+     * installed face of that family has them. CSS lists, generic families and escapes are unsupported.
      */
-    fun faceNamed(name: String): Long {
-        if (name.length > 256) return 0
+    fun faceNamed(name: String, bold: Boolean, italic: Boolean): Long {
+        if (name.toByteArray(Charsets.UTF_8).size > 256) return 0
         var wanted = name.trim()
         if (wanted.length >= 2 && (wanted[0] == '"' || wanted[0] == '\'') && wanted.last() == wanted[0]) wanted = wanted.substring(1, wanted.length - 1)
         if (wanted.isEmpty() || ',' in wanted || '\\' in wanted) return 0
+        val key = NamedKey(wanted, bold, italic)
         synchronized(lock) {
-            if (named.containsKey(wanted)) return named[wanted]?.pointer ?: 0
+            if (named.containsKey(key)) return named[key]?.pointer ?: 0
         }
-        val face = SystemFonts.getAvailableFonts().firstOrNull { Native.fontIndexNamed(it.buffer, wanted) == it.ttcIndex }?.let(::face)
+        val face = selectNamed(wanted, bold, italic)?.font?.let(::face)
         synchronized(lock) {
             if (named.size >= 128) named.clear()
-            named[wanted] = face
+            named[key] = face
         }
         return face?.pointer ?: 0
+    }
+
+    private fun selectNamed(name: String, bold: Boolean, italic: Boolean): InstalledFace? {
+        val normal = compareBy<InstalledFace>({ it.italic }, { it.distanceTo(FontStyle.FONT_WEIGHT_NORMAL) })
+        val base = installedFaces.filter { name in it.names.postScript }.minWithOrNull(normal)
+            ?: installedFaces.filter { name in it.names.full }.minWithOrNull(normal)
+            ?: installedFaces.filter { name in it.names.family || name in it.names.typographicFamily }.minWithOrNull(normal)
+            ?: return null
+        if (!bold && !italic) return base
+        val targetWeight = if (bold) FontStyle.FONT_WEIGHT_BOLD else base.font.style.weight
+        return installedFaces.filter {
+            it.names.families.any(base.names.families::contains) && (!bold || it.bold) && (!italic || it.italic)
+        }.minWithOrNull(compareBy({ it.italic != (italic || base.italic) }, { it.distanceTo(targetWeight) })) ?: base
     }
 
     private fun face(font: Font): Face? {

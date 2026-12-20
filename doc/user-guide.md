@@ -128,6 +128,8 @@ val style = MathStyle(fontSize = 56f, font = stix)
 
 A font's variation settings are those it was built with (`Font.Builder.setFontVariationSettings`). Characters the math font lacks take the font Android itself falls back to for them. The rest of [the font guide](#fonts), on the MATH table's adjustments and `mathDeviceScale`, applies as written.
 
+A legacy `mglyph` with `fontfamily` and `index` accepts an installed font's exact PostScript, full or family name. Inherited bold and italic select an available face within that family. If the requested traits are unavailable the named face is used. A missing font or invalid glyph index uses `alt`.
+
 ### Android images
 
 A `MathImageProvider` answers an `mglyph`'s `src` with a `MathImage`: an `android.graphics.Bitmap` with the size and the metrics that [the image guide](#images) describes. A bitmap that is only alpha (`Bitmap.Config.ALPHA_8`) is a mask, filled with its token's color. Layout asks for each distinct `src` once, before it lays out.

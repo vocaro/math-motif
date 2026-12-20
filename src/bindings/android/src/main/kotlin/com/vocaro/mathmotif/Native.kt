@@ -63,7 +63,7 @@ internal object Native {
     fun faceFor(source: Any, character: Int): Long = (source as FontLibrary).faceFor(character)
 
     @JvmStatic
-    fun faceNamed(source: Any, name: String, isBold: Boolean, isItalic: Boolean): Long = (source as FontLibrary).faceNamed(name)
+    fun faceNamed(source: Any, name: String, isBold: Boolean, isItalic: Boolean): Long = (source as FontLibrary).faceNamed(name, isBold, isItalic)
 
     @JvmStatic
     fun ink(measurer: Any, glyph: Int): FloatArray? = (measurer as InkMeasurer).ink(glyph)
