@@ -81,6 +81,11 @@ func writeImage(_ context: CGContext, _ url: URL) throws {
         for formula in formulas {
             do {
                 let context = try bitmap()
+                // SwiftMath uses NSBezierPath for fraction and radical rules, so its
+                // current AppKit graphics context must point to the same bitmap as CoreText.
+                NSGraphicsContext.saveGraphicsState()
+                NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+                defer { NSGraphicsContext.restoreGraphicsState() }
                 var timings: [String: [UInt64]] = [:]
                 func record(_ name: String, _ value: UInt64) { timings[name, default: []].append(value) }
                 // First render is collected separately; allocations and font initialization are included.
