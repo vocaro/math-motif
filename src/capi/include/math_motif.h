@@ -677,6 +677,25 @@ struct MMLText *mml_node_read(const struct MMLNode *node,
                               const struct MMLCatalog *catalog,
                               struct MMLText **language);
 
+// Supplies the words of an exact built-in language tag, with accent placement. The returned
+// strings are borrowed from the built-in vocabulary. `words` has room for MML_WORD_COUNT
+// strings. Returns false for an unknown tag.
+bool mml_builtin_words(struct MMLString language,
+                       struct MMLString *words,
+                       uint32_t *accents_before);
+
+// An ordinal of the exact built-in language tag, with an empty index past the last.
+struct MMLOrdinal mml_builtin_ordinal(struct MMLString language, size_t index);
+
+// Composes already-read parts with an exact built-in language's rules. Free the result with
+// mml_text_free. Returns NULL for an unknown language, and empty text for mismatched phrase arguments.
+struct MMLText *mml_builtin_compose(struct MMLString language,
+                                    enum MMLPhrase phrase,
+                                    const struct MMLString *parts,
+                                    size_t part_count,
+                                    int64_t number,
+                                    bool flag);
+
 #ifdef __cplusplus
 }  // extern "C"
 #endif  // __cplusplus

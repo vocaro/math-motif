@@ -1050,6 +1050,72 @@ class Vocabulary {
   virtual std::string compose(Phrase phrase, const std::vector<std::string> &parts, std::int64_t number, bool flag) const = 0;
 };
 
+/// Inherits every word and composition from an explicit base. Override compose for regional phrases.
+class RegionalVocabulary : public Vocabulary {
+ public:
+  RegionalVocabulary(std::string language, std::shared_ptr<const Vocabulary> base, std::map<Word, std::string> overrides = {})
+      : language_(std::move(language)), base_(std::move(base)), overrides_(std::move(overrides)) {
+    if (!base_) throw std::invalid_argument("A regional vocabulary requires a base");
+  }
+
+  std::string language() const override { return language_; }
+  std::map<Word, std::string> words() const override {
+    auto words = base_->words();
+    for (const auto &[word, text] : overrides_) words[word] = text;
+    return words;
+  }
+  std::set<Word> accents_before() const override { return base_->accents_before(); }
+  std::map<std::string, std::string> ordinal_roots() const override { return base_->ordinal_roots(); }
+  std::string compose(Phrase phrase, const std::vector<std::string> &parts, std::int64_t number, bool flag) const override {
+    return base_->compose(phrase, parts, number, flag);
+  }
+
+ private:
+  std::string language_;
+  std::shared_ptr<const Vocabulary> base_;
+  std::map<Word, std::string> overrides_;
+};
+
+/// A complete built-in vocabulary, selected by its exact supported tag.
+class BuiltInVocabulary final : public Vocabulary {
+ public:
+  explicit BuiltInVocabulary(std::string language) : language_(std::move(language)) {
+    MMLString words[MML_WORD_COUNT];
+    std::uint32_t before = 0;
+    if (!mml_builtin_words(detail::view(language_), words, &before)) throw std::invalid_argument("Unknown built-in vocabulary: " + language_);
+    for (std::size_t index = 0; index < word_count; index++) words_[static_cast<Word>(index)] = detail::to_string(words[index]);
+    const auto first = static_cast<std::size_t>(Word::accent_hat);
+    const auto last = static_cast<std::size_t>(Word::accent_underbrace);
+    for (std::size_t index = first; index <= last; index++)
+      if (before & (std::uint32_t{1} << (index - first))) accents_.insert(static_cast<Word>(index));
+    for (std::size_t index = 0;; index++) {
+      const MMLOrdinal ordinal = mml_builtin_ordinal(detail::view(language_), index);
+      if (!ordinal.index.length) break;
+      ordinals_.emplace(detail::to_string(ordinal.index), detail::to_string(ordinal.name));
+    }
+  }
+
+  std::string language() const override { return language_; }
+  std::map<Word, std::string> words() const override { return words_; }
+  std::set<Word> accents_before() const override { return accents_; }
+  std::map<std::string, std::string> ordinal_roots() const override { return ordinals_; }
+  std::string compose(Phrase phrase, const std::vector<std::string> &parts, std::int64_t number, bool flag) const override {
+    if (static_cast<unsigned>(phrase) > static_cast<unsigned>(MML_PHRASE_RESULT)) return {};
+    std::vector<MMLString> texts;
+    texts.reserve(parts.size());
+    for (const auto &part : parts) texts.push_back(detail::view(part));
+    const std::unique_ptr<MMLText, decltype(&mml_text_free)> result(
+        mml_builtin_compose(detail::view(language_), static_cast<MMLPhrase>(phrase), texts.data(), texts.size(), number, flag), &mml_text_free);
+    return detail::to_string(mml_text_string(result.get()));
+  }
+
+ private:
+  std::string language_;
+  std::map<Word, std::string> words_;
+  std::set<Word> accents_;
+  std::map<std::string, std::string> ordinals_;
+};
+
 namespace detail {
 
 /// What the core hands back to `compose`: the vocabulary, which the core releases with it.

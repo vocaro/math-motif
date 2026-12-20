@@ -42,6 +42,12 @@ impl Catalog {
         self.entries.iter().map(|(tag, _)| tag.as_str())
     }
 
+    /// An exact canonical tag, without language or English fallback.
+    pub fn exact(&self, tag: &str) -> Option<&dyn Vocabulary> {
+        let tag = canonical(tag)?;
+        self.entries.iter().find(|(known, _)| *known == tag).map(|(_, words)| words.as_ref())
+    }
+
     /// The vocabulary for exactly `locale`, else for its language alone, else English. No other
     /// region is guessed. `locale` is a BCP 47 tag or a POSIX or ICU identifier, whose extensions
     /// and keywords say nothing about words and are ignored.

@@ -171,6 +171,34 @@ interface MathVocabulary {
     fun compose(phrase: MathPhrase, parts: List<String>, number: Long, flag: Boolean): String
 }
 
+/** Inherits complete vocabulary and composition rules from an explicit base. */
+open class MathRegionalVocabulary(
+    final override val language: String,
+    private val base: MathVocabulary,
+    words: Map<MathWord, String> = emptyMap(),
+    accentsBefore: Set<MathWord> = base.accentsBefore,
+    ordinalRoots: Map<String, String> = base.ordinalRoots,
+) : MathVocabulary {
+    override val words = base.words + words
+    override val accentsBefore = accentsBefore.toSet()
+    override val ordinalRoots = ordinalRoots.toMap()
+
+    override fun compose(phrase: MathPhrase, parts: List<String>, number: Long, flag: Boolean): String =
+        base.compose(phrase, parts, number, flag)
+}
+
+/** A complete built-in vocabulary, selected by its exact supported tag. */
+class MathBuiltInVocabulary(override val language: String) : MathVocabulary {
+    private val data = requireNotNull(Native.builtinVocabulary(language)) { "Unknown built-in vocabulary: $language" }
+    override val words = MathWord.entries.associateWith { data[it.ordinal] }
+    override val accentsBefore = MathWord.entries
+        .subList(MathWord.ACCENT_HAT.ordinal, MathWord.ACCENT_UNDERBRACE.ordinal + 1)
+        .filterIndexed { bit, _ -> data[MathWord.entries.size].toInt() and (1 shl bit) != 0 }.toSet()
+    override val ordinalRoots = data.drop(MathWord.entries.size + 1).chunked(2).associate { it[0] to it[1] }
+    override fun compose(phrase: MathPhrase, parts: List<String>, number: Long, flag: Boolean): String =
+        Native.builtinCompose(language, phrase.ordinal, parts.toTypedArray(), number, flag)
+}
+
 /**
  * Immutable, per-call vocabulary selection. Custom entries precede the built-ins; the first complete
  * entry for a canonical tag wins. There is no mutable process-wide registration. Vocabularies are
