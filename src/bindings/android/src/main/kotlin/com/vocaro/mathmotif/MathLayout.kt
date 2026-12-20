@@ -2,6 +2,7 @@ package com.vocaro.mathmotif
 
 import android.graphics.Canvas
 import java.lang.ref.Reference
+import java.util.Collections
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -61,7 +62,7 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
     val widestUnbreakableWidth: Float
 
     /**
-     * One line of a formula.
+     * One line of a formula. A row retains its drawing resources independently of its parent layout.
      *
      * @property originX The left end of this row's baseline, from the layout's baseline origin.
      * @property originY The same, downward: positive for a row below the first.
@@ -81,9 +82,12 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
          */
         fun draw(canvas: Canvas, x: Float, y: Float) {
             val saved = canvas.save()
-            canvas.translate(x, y)
-            for (item in items) item.draw(canvas)
-            canvas.restoreToCount(saved)
+            try {
+                canvas.translate(x, y)
+                for (item in items) item.draw(canvas)
+            } finally {
+                canvas.restoreToCount(saved)
+            }
         }
     }
 
@@ -119,7 +123,7 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
         descent = input.double.toFloat()
         axisHeight = input.double.toFloat()
         widestUnbreakableWidth = input.double.toFloat()
-        rows = Drawing(input, fonts, images).rows()
+        rows = Collections.unmodifiableList(Drawing(input, fonts, images).rows())
         // The core's fonts are in use until here.
         Reference.reachabilityFence(fonts)
     }

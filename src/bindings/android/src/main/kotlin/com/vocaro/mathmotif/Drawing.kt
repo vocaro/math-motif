@@ -99,7 +99,7 @@ internal class Drawing(private val input: ByteBuffer, private val fonts: Fonts, 
             else -> {
                 val image = images[string()]
                 val place = rect(x, y)
-                image?.let { Picture(it.bitmap, place, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { this.color = color }) }
+                image?.let { Picture(it.drawingBitmap, place, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { this.color = color }) }
             }
         }
     }

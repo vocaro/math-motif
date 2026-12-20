@@ -241,7 +241,7 @@ struct Size {
 /// `width` and `height` in the markup override this size; a single dimension preserves its aspect
 /// ratio. Percentages and unitless multiples refer to this size.
 ///
-/// The pixels are shared, not copied, and must not change while a layout made with them is in use. They
+/// The constructor snapshots the pixels. Image copies and layouts share that immutable snapshot. Pixels
 /// are four bytes each, blue, green, red and alpha, with the colors multiplied by the alpha, or, for a
 /// mask, one byte of alpha each, a shape that is filled with its token's color. Rows go from the top,
 /// `stride` bytes apart.
@@ -272,17 +272,18 @@ class Image {
   Image(Pixels data, std::uint32_t pixel_width, std::uint32_t pixel_height, std::uint32_t row_bytes, bool is_alpha_mask, Size logical,
         std::optional<ImageStretch> direction = std::nullopt, std::optional<float> italic = std::nullopt,
         std::optional<float> accent = std::nullopt)
-      : pixels_(std::move(data)),
+      : pixels_(nullptr),
         width_(pixel_width),
         height_(pixel_height),
         stride_(row_bytes),
         is_mask_(is_alpha_mask),
         stretch_(direction) {
     const std::uint64_t bytes_per_pixel = is_alpha_mask ? 1 : 4;
-    if (!pixels_ || pixel_width == 0 || pixel_height == 0 || row_bytes < std::uint64_t{pixel_width} * bytes_per_pixel ||
-        pixels_->size() < std::uint64_t{row_bytes} * (pixel_height - 1) + std::uint64_t{pixel_width} * bytes_per_pixel) {
+    if (!data || pixel_width == 0 || pixel_height == 0 || row_bytes < std::uint64_t{pixel_width} * bytes_per_pixel ||
+        data->size() < std::uint64_t{row_bytes} * (pixel_height - 1) + std::uint64_t{pixel_width} * bytes_per_pixel) {
       throw std::invalid_argument("image pixels");
     }
+    pixels_ = std::make_shared<const std::vector<std::uint8_t>>(*data);
     const bool is_valid = std::isfinite(logical.width) && logical.width > 0 && std::isfinite(logical.height) && logical.height > 0;
     logical_size_ = is_valid ? logical : Size{static_cast<float>(pixel_width), static_cast<float>(pixel_height)};
     const auto bounded = [this](std::optional<float> metric) -> std::optional<float> {
@@ -756,7 +757,8 @@ class Layout {
   /// removed or enlarged for that retry; this report does not override it.
   float widest_unbreakable_width() const noexcept { return widest_unbreakable_width_; }
 
-  /// The lines of the formula, top to bottom. One, unless the markup forces a break or a host width or
+  /// The lines of the formula, top to bottom. The reference is valid while this layout owns it; a
+  /// copied Row retains its metrics independently. One, unless the markup forces a break or a host width or
   /// `math maxwidth` requires one.
   const std::vector<Row> &rows() const noexcept { return rows_; }
 

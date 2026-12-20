@@ -14,6 +14,8 @@ enum class MathImageStretchDirection { HORIZONTAL, VERTICAL }
  * ratio. Percentages and unitless multiples refer to this size.
  *
  * A bitmap that is only alpha (`Bitmap.Config.ALPHA_8`) is a mask, filled with its token's color.
+ * The image takes a private immutable snapshot of the pixels at construction. The source bitmap
+ * may subsequently be modified or recycled, and [bitmap] returns a separate copy.
  *
  * @property stretchDirection Renderer extension for an image-only `mo`. The `mo`'s
  * `imagestretchdirection` attribute takes precedence, followed by operator text, then this source hint.
@@ -25,13 +27,18 @@ enum class MathImageStretchDirection { HORIZONTAL, VERTICAL }
  * Source metrics apply only to a token containing exactly one image.
  */
 class MathImage private constructor(
-    val bitmap: Bitmap,
+    bitmap: Bitmap,
     width: Float,
     height: Float,
     val stretchDirection: MathImageStretchDirection?,
     italicCorrection: Float?,
     topAccentAttachment: Float?,
 ) {
+    internal val drawingBitmap: Bitmap = snapshot(bitmap)
+
+    /** An independent copy, which the caller may recycle without affecting drawing. */
+    val bitmap: Bitmap get() = snapshot(drawingBitmap)
+
     val logicalSize: SizeF = if (width.isFinite() && width > 0 && height.isFinite() && height > 0) {
         SizeF(width, height)
     } else {
@@ -39,6 +46,12 @@ class MathImage private constructor(
     }
     val italicCorrection: Float? = italicCorrection?.takeIf { it.isFinite() && it >= 0 && it <= logicalSize.width }
     val topAccentAttachment: Float? = topAccentAttachment?.takeIf { it.isFinite() && it >= 0 && it <= logicalSize.width }
+
+    private fun snapshot(source: Bitmap): Bitmap {
+        val config = source.config ?: Bitmap.Config.ARGB_8888
+        val readableConfig = if (config == Bitmap.Config.HARDWARE) Bitmap.Config.ARGB_8888 else config
+        return checkNotNull(source.copy(readableConfig, false)) { "Could not copy image pixels" }
+    }
 
     /**
      * `scale` is pixels per unit. For example, a 40-by-20 image at scale 2 occupies 20 by 10. A

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Drawing;
 
 namespace MathMotif;
@@ -36,8 +37,12 @@ public enum MathImagePixelFormat
 /// </summary>
 public sealed class MathImage
 {
-    /// <summary>Rows from the top, each <see cref="Stride"/> bytes from the one before.</summary>
-    public ReadOnlyMemory<byte> Pixels { get; }
+    private readonly byte[] pixels;
+
+    /// <summary>An independent copy of the pixels, with rows <see cref="Stride"/> bytes apart.</summary>
+    public ReadOnlyMemory<byte> Pixels => pixels.AsSpan().ToArray();
+
+    internal ReadOnlyMemory<byte> DrawingPixels => pixels;
 
     public int PixelWidth { get; }
 
@@ -109,7 +114,7 @@ public sealed class MathImage
         long row = (long)pixelWidth * (format == MathImagePixelFormat.Alpha ? 1 : 4);
         if (stride < row) throw new ArgumentOutOfRangeException(nameof(stride), "A row is wider than the stride.");
         if (pixels.Length < (long)(pixelHeight - 1) * stride + row) throw new ArgumentException("There are fewer pixels than the size says.", nameof(pixels));
-        Pixels = pixels;
+        this.pixels = pixels.ToArray();
         PixelWidth = pixelWidth;
         PixelHeight = pixelHeight;
         Stride = stride;
@@ -169,9 +174,38 @@ public sealed record MathStyle(float FontSize)
 
     /// <summary>
     /// OpenType variation-axis tags (for example 0x77676874 for <c>wght</c>), in user coordinates.
-    /// Equal styles share the dictionary itself, not what is in it: keep one and reuse it.
+    /// The dictionary is snapshotted when set. Equal styles have the same variation settings.
     /// </summary>
-    public IReadOnlyDictionary<uint, float>? FontVariations { get; init; }
+    public IReadOnlyDictionary<uint, float>? FontVariations
+    {
+        get => fontVariations;
+        init => fontVariations = value == null ? null : new VariationSettings(value);
+    }
+
+    private readonly VariationSettings? fontVariations;
+
+    /// <summary>An immutable dictionary with order-independent value equality for the style record.</summary>
+    private sealed class VariationSettings(IReadOnlyDictionary<uint, float> settings)
+        : ReadOnlyDictionary<uint, float>(new Dictionary<uint, float>(settings)), IEquatable<VariationSettings>
+    {
+        public bool Equals(VariationSettings? other)
+        {
+            if (ReferenceEquals(this, other)) return true;
+            if (other == null || Count != other.Count) return false;
+            foreach (var pair in this)
+                if (!other.TryGetValue(pair.Key, out float value) || !pair.Value.Equals(value)) return false;
+            return true;
+        }
+
+        public override bool Equals(object? other) => other is VariationSettings settings && Equals(settings);
+
+        public override int GetHashCode()
+        {
+            int hash = 0;
+            foreach (var pair in this) hash += HashCode.Combine(pair.Key, pair.Value);
+            return hash;
+        }
+    }
 
     /// <summary>
     /// Opt-in MATH Device corrections at this fixed number of output pixels per unit. <c>null</c>

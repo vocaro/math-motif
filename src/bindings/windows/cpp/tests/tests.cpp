@@ -358,6 +358,29 @@ TEST(layouts_are_made_on_many_threads_at_once) {
   CHECK_EQ(same.load(), 200);
 }
 
+TEST(nodes_and_images_own_independent_values) {
+  std::map<std::string, std::string> attributes{{"mathcolor", "red"}};
+  std::vector<Node> children{token("mi", "x")};
+  Node original("math", attributes, children, "", 1);
+  Node copy = original;
+  attributes.clear();
+  children.clear();
+  copy.attributes.clear();
+  copy.children.clear();
+  copy.token_text_offset.reset();
+  CHECK_EQ(original.attributes.at("mathcolor"), "red");
+  CHECK_EQ(original.children.front().text, "x");
+  CHECK(original.token_text_offset == 1);
+  CHECK(!copy.token_text_offset);
+
+  auto pixels = std::make_shared<std::vector<std::uint8_t>>(16, 255);
+  const Image image(pixels, 4, 4, 4, true);
+  const Image shared = image;
+  (*pixels)[0] = 0;
+  CHECK_EQ(static_cast<int>((*image.pixels())[0]), 255);
+  CHECK_EQ(static_cast<int>((*shared.pixels())[0]), 255);
+}
+
 TEST(a_fonts_variations_are_the_layouts) {
   const Node formula = math("<math><mfrac><mn>1</mn><mn>2</mn></mfrac></math>");
   Style light(20);
@@ -917,6 +940,30 @@ TEST(a_mask_takes_its_tokens_color) {
   const Picture picture = render(layout, 0, 30, 40, 40);
   const std::uint8_t *inside = picture.at(10, 20);
   CHECK(inside[0] < 50 && inside[1] < 50 && inside[2] > 200);
+}
+
+TEST(copied_layout_retains_resources_for_repeated_rendering) {
+  auto pixels = std::make_shared<std::vector<std::uint8_t>>(16, 255);
+  const Image image(pixels, 4, 4, 4, true);
+  const Layout copy = [&] {
+    Layout layout(math(R"(<math><mi>x</mi><mi><mglyph src="m"/></mi></math>)"),
+                  style(false, [&](const std::string &) { return image; }));
+    return Layout(layout);
+  }();
+  const auto expected = copy.render(100, 80, 10, 40, 1, Color{1, 1, 1, 1});
+  std::fill(pixels->begin(), pixels->end(), 0);
+  std::atomic<int> same{0};
+  std::vector<std::thread> threads;
+  for (int index = 0; index < 4; index++) {
+    threads.emplace_back([&] {
+      try {
+        if (copy.render(100, 80, 10, 40, 1, Color{1, 1, 1, 1}) == expected) same++;
+      } catch (...) {
+      }
+    });
+  }
+  for (auto &thread : threads) thread.join();
+  CHECK_EQ(same.load(), 4);
 }
 
 template <class T>
