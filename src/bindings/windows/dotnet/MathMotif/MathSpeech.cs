@@ -18,7 +18,7 @@ namespace MathMotif;
 public sealed record MathReading(string Text, string Language)
 {
     /// <summary>The built-in base languages, as BCP 47 tags. See <see cref="SupportedLocales"/> for variants.</summary>
-    public static IReadOnlyList<string> Languages { get; } = new[] { "en", "fr", "de", "es", "it" };
+    public static IReadOnlyList<string> Languages { get; } = Array.AsReadOnly(new[] { "en", "fr", "de", "es", "it" });
 
     /// <summary>All built-in language and variant tags.</summary>
     public static IReadOnlyList<string> SupportedLocales => MathVocabularyCatalog.Standard.Languages;
@@ -361,7 +361,7 @@ public sealed unsafe class MathVocabularyCatalog
         var tags = new List<string>();
         nuint known = Native.mml_catalog_language_count(catalog);
         for (nuint index = 0; index < known; index++) tags.Add(Native.Read(Native.mml_catalog_language(catalog, index)));
-        Languages = tags;
+        Languages = tags.AsReadOnly();
     }
 
     [UnmanagedCallersOnly]
