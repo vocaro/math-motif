@@ -2,5 +2,5 @@ OpenStax, Rice University; Precalculus 2e, Jay Abramson and contributing authors
 https://github.com/openstax/osbooks-college-algebra-bundle/blob/4922e46ebc04326979e19392ccc2384cb8b9076c/
 https://creativecommons.org/licenses/by/4.0/
 
-Changes by MathMLMotif: MathML extracted and normalized; display inferred from CNXML equation wrappers; 100 cases selected by the recorded stratified sampler.
+Changes by MathMotif: MathML extracted and normalized; display inferred from CNXML equation wrappers; 100 cases selected by the recorded stratified sampler.
 This data retains its source license.
