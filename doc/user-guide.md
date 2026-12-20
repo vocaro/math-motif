@@ -149,7 +149,35 @@ On Windows 10 or later, C++ and C# apps load `math_motif_windows.dll`. DirectWri
 
 ### Windows installation
 
-Select the Windows x64 or ARM64 SDK ZIP from a [GitHub release](https://github.com/vocaro/math-motif/releases) that includes Windows artifacts. For C++, add the archive's `include/` directory to the compiler's include path, link `lib/math_motif_windows.dll.lib`, and put `bin/math_motif_windows.dll` beside the executable.
+Select the Windows x64 or ARM64 SDK ZIP from a [GitHub release](https://github.com/vocaro/math-motif/releases) that includes Windows artifacts. Extract it into a directory that matches the application's target architecture.
+
+#### C++ with CMake
+
+Use CMake 3.16 or later and a Windows compiler targeting the MSVC ABI. A project with `main.cpp` can discover the SDK and copy its native DLL beside the executable:
+
+```cmake
+cmake_minimum_required(VERSION 3.16)
+project(example CXX)
+
+find_package(MathMotif CONFIG REQUIRED)
+add_executable(example main.cpp)
+target_link_libraries(example PRIVATE MathMotif::MathMotif)
+add_custom_command(TARGET example POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    $<TARGET_FILE:MathMotif::MathMotif> $<TARGET_FILE_DIR:example>
+  VERBATIM)
+```
+
+Configure with the extracted SDK directory on CMake's package search path. With a Visual Studio generator, use `-A x64` for the x64 archive or `-A ARM64` for the ARM64 archive:
+
+```sh
+cmake -S . -B build -A x64 -DCMAKE_PREFIX_PATH=C:/sdk/math-motif-win-x64
+cmake --build build --config Release
+```
+
+The imported target supplies the C++17 requirement, header path, import library, and the DLL location for both Debug and Release consumers. When distributing your application, include the DLL and the SDK's notices. You can also link directly by adding the archive's `include/` directory to the compiler's include path, linking `lib/math_motif_windows.dll.lib`, and putting `bin/math_motif_windows.dll` beside the executable.
+
+#### C# with NuGet
 
 For C#, download the `MathMotif` NuGet package (`.nupkg`) from the same release into a local package directory, and add it to the project using that directory as a NuGet source:
 

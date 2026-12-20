@@ -7,6 +7,8 @@ on:
       - 'tools/rust/crate_licenses.py'
       - 'scripts/nuget_readme.py'
       - 'src/bindings/windows/dotnet/MathMotif/MathMotif.csproj'
+      - 'src/bindings/windows/cpp/cmake/**'
+      - 'src/bindings/windows/cpp/tests/sdk-consumer/**'
   workflow_dispatch:
     inputs:
       version:
@@ -103,9 +105,11 @@ jobs:
           - runner: windows-latest
             target: x86_64-pc-windows-msvc
             rid: win-x64
+            architecture: x64
           - runner: windows-11-arm
             target: aarch64-pc-windows-msvc
             rid: win-arm64
+            architecture: ARM64
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -141,7 +145,17 @@ jobs:
           source scripts/backend-options.sh windows
           python tools/rust/crate_licenses.py --manifest src/bindings/windows/native/Cargo.toml --target "${{ matrix.target }}" "${mathml_cargo_backend_features[@]}" --output "$sdk/licenses/RUST-CRATES.txt"
           cp "$sdk/licenses/RUST-CRATES.txt" dist/runtime/
+          cmake -DSDK_DIR="$PWD/$sdk" -DRID="${{ matrix.rid }}" -DVERSION="${{ needs.version.outputs.version }}" -P src/bindings/windows/cpp/cmake/package-sdk.cmake
           python -c "import shutil; shutil.make_archive('dist/math-motif-${{ matrix.rid }}', 'zip', 'dist/sdk')"
+      - name: Consume the Windows CMake SDK
+        run: |
+          consumer="$RUNNER_TEMP/math-motif-cmake-consumer"
+          mkdir -p "$consumer/sdk"
+          cp -R src/bindings/windows/cpp/tests/sdk-consumer "$consumer/source"
+          cmake -E chdir "$consumer/sdk" cmake -E tar xf "$PWD/dist/math-motif-${{ matrix.rid }}.zip"
+          cmake -S "$consumer/source" -B "$consumer/build" -A "${{ matrix.architecture }}" -DCMAKE_PREFIX_PATH="$consumer/sdk"
+          cmake --build "$consumer/build" --config Release
+          ctest --test-dir "$consumer/build" --build-config Release --output-on-failure
       - uses: actions/upload-artifact@v4
         with:
           name: release-asset-${{ matrix.rid }}

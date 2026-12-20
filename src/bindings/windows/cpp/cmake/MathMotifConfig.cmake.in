@@ -1,0 +1,38 @@
+@PACKAGE_INIT@
+
+# The archive contains one native architecture and an MSVC-format import library.
+if(NOT WIN32 OR NOT MSVC)
+  set(MathMotif_FOUND FALSE)
+  set(MathMotif_NOT_FOUND_MESSAGE "Math Motif requires a Windows compiler targeting the MSVC ABI.")
+  return()
+endif()
+
+string(TOLOWER "${CMAKE_CXX_COMPILER_ARCHITECTURE_ID}" _math_motif_arch)
+if(_math_motif_arch STREQUAL "amd64")
+  set(_math_motif_arch "x64")
+endif()
+if(NOT _math_motif_arch STREQUAL "@MATH_MOTIF_SDK_ARCH@")
+  set(MathMotif_FOUND FALSE)
+  set(MathMotif_NOT_FOUND_MESSAGE
+    "This Math Motif SDK targets @MATH_MOTIF_SDK_ARCH@; the C++ compiler targets ${CMAKE_CXX_COMPILER_ARCHITECTURE_ID}.")
+  unset(_math_motif_arch)
+  return()
+endif()
+unset(_math_motif_arch)
+
+if(NOT TARGET MathMotif::MathMotif)
+  set_and_check(_math_motif_include "${PACKAGE_PREFIX_DIR}/include")
+  set_and_check(_math_motif_import "${PACKAGE_PREFIX_DIR}/lib/math_motif_windows.dll.lib")
+  set_and_check(_math_motif_runtime "${PACKAGE_PREFIX_DIR}/bin/math_motif_windows.dll")
+  add_library(MathMotif::MathMotif SHARED IMPORTED)
+  set_target_properties(MathMotif::MathMotif PROPERTIES
+    IMPORTED_IMPLIB "${_math_motif_import}"
+    IMPORTED_LOCATION "${_math_motif_runtime}"
+    INTERFACE_INCLUDE_DIRECTORIES "${_math_motif_include}"
+    INTERFACE_COMPILE_FEATURES cxx_std_17)
+  unset(_math_motif_include)
+  unset(_math_motif_import)
+  unset(_math_motif_runtime)
+endif()
+
+check_required_components(MathMotif)
