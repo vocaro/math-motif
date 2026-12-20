@@ -1,6 +1,7 @@
 package com.vocaro.mathmotif
 
 import java.lang.ref.Reference
+import java.util.Collections
 
 /**
  * A spoken reading of a formula and the language it is written in.
@@ -13,7 +14,7 @@ data class MathReading(val text: String, val language: String) {
     companion object {
         /** The built-in base languages, as BCP 47 tags. See [supportedLocales] for variants. */
         @JvmStatic
-        val languages: List<String> = listOf("en", "fr", "de", "es", "it")
+        val languages: List<String> = Collections.unmodifiableList(listOf("en", "fr", "de", "es", "it"))
 
         /** All built-in language and variant tags. */
         @JvmStatic
@@ -179,9 +180,9 @@ open class MathRegionalVocabulary(
     accentsBefore: Set<MathWord> = base.accentsBefore,
     ordinalRoots: Map<String, String> = base.ordinalRoots,
 ) : MathVocabulary {
-    override val words = base.words + words
-    override val accentsBefore = accentsBefore.toSet()
-    override val ordinalRoots = ordinalRoots.toMap()
+    override val words: Map<MathWord, String> = Collections.unmodifiableMap(base.words + words)
+    override val accentsBefore: Set<MathWord> = Collections.unmodifiableSet(accentsBefore.toSet())
+    override val ordinalRoots: Map<String, String> = Collections.unmodifiableMap(ordinalRoots.toMap())
 
     override fun compose(phrase: MathPhrase, parts: List<String>, number: Long, flag: Boolean): String =
         base.compose(phrase, parts, number, flag)
@@ -190,11 +191,13 @@ open class MathRegionalVocabulary(
 /** A complete built-in vocabulary, selected by its exact supported tag. */
 class MathBuiltInVocabulary(override val language: String) : MathVocabulary {
     private val data = requireNotNull(Native.builtinVocabulary(language)) { "Unknown built-in vocabulary: $language" }
-    override val words = MathWord.entries.associateWith { data[it.ordinal] }
-    override val accentsBefore = MathWord.entries
+    override val words: Map<MathWord, String> = Collections.unmodifiableMap(MathWord.entries.associateWith { data[it.ordinal] })
+    override val accentsBefore: Set<MathWord> = Collections.unmodifiableSet(MathWord.entries
         .subList(MathWord.ACCENT_HAT.ordinal, MathWord.ACCENT_UNDERBRACE.ordinal + 1)
-        .filterIndexed { bit, _ -> data[MathWord.entries.size].toInt() and (1 shl bit) != 0 }.toSet()
-    override val ordinalRoots = data.drop(MathWord.entries.size + 1).chunked(2).associate { it[0] to it[1] }
+        .filterIndexed { bit, _ -> data[MathWord.entries.size].toInt() and (1 shl bit) != 0 }.toSet())
+    override val ordinalRoots: Map<String, String> = Collections.unmodifiableMap(
+        data.drop(MathWord.entries.size + 1).chunked(2).associate { it[0] to it[1] },
+    )
     override fun compose(phrase: MathPhrase, parts: List<String>, number: Long, flag: Boolean): String =
         Native.builtinCompose(language, phrase.ordinal, parts.toTypedArray(), number, flag)
 }
@@ -230,7 +233,7 @@ class MathVocabularyCatalog(vocabularies: List<MathVocabulary>) {
         )
         val catalog = pointer
         if (catalog != 0L) Native.own(this) { Native.catalogFree(catalog) }
-        languages = Native.languages(catalog)?.asList() ?: emptyList()
+        languages = Collections.unmodifiableList(Native.languages(catalog)?.asList() ?: emptyList())
     }
 
     companion object {

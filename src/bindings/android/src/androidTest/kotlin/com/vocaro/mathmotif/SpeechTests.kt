@@ -30,6 +30,27 @@ class SpeechTests {
         assertEquals(setOf("en", "fr", "de", "es", "it", "en-GB"), MathReading.supportedLocales.toSet())
     }
 
+    @Test
+    fun publishedVocabularyMetadataCannotBeMutated() {
+        Support.refused<UnsupportedOperationException> { (MathReading.languages as MutableList<String>)[0] = "xx" }
+        Support.refused<UnsupportedOperationException> { (MathReading.supportedLocales as MutableList<String>)[0] = "xx" }
+        val builtIn = MathBuiltInVocabulary("en")
+        val overrides = mutableMapOf(MathWord.PLUS to "regional plus")
+        val region = MathRegionalVocabulary("en-AU", builtIn, overrides)
+        overrides[MathWord.PLUS] = "changed"
+        for (vocabulary in listOf(builtIn, region)) {
+            Support.refused<UnsupportedOperationException> { (vocabulary.words as MutableMap<MathWord, String>).clear() }
+            Support.refused<UnsupportedOperationException> { (vocabulary.accentsBefore as MutableSet<MathWord>).clear() }
+            Support.refused<UnsupportedOperationException> { (vocabulary.ordinalRoots as MutableMap<String, String>).clear() }
+        }
+        val catalog = MathVocabularyCatalog(listOf(region))
+        Support.refused<UnsupportedOperationException> { (catalog.languages as MutableList<String>).clear() }
+        assertEquals("en-AU", catalog.languages.first())
+        assertEquals("regional plus", region.words[MathWord.PLUS])
+        assertEquals("x regional plus 1", math("<math><mi>x</mi><mo>+</mo><mn>1</mn></math>")
+            .accessibilityDescription(Locale.forLanguageTag("en-AU"), catalog).text)
+    }
+
     /** Every formula of the core's speech fixture, in every vocabulary: what the Swift engine read. */
     @Test
     fun theFixturesFormulasReadAsTheCoreReadsThem() {

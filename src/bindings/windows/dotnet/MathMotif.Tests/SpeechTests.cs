@@ -32,6 +32,18 @@ public sealed class SpeechTests
         Check.True(new HashSet<string> { "en", "fr", "de", "es", "it", "en-GB" }.SetEquals(MathReading.SupportedLocales));
     }
 
+    [Test]
+    public void PublishedLanguageListsCannotBeMutated()
+    {
+        Check.Throws<NotSupportedException>(() => ((IList<string>)MathReading.Languages)[0] = "xx");
+        Check.Throws<NotSupportedException>(() => ((IList<string>)MathReading.SupportedLocales)[0] = "xx");
+        var catalog = new MathVocabularyCatalog(new IMathVocabulary[] { new Named("tlh") });
+        Check.Throws<NotSupportedException>(() => ((IList<string>)catalog.Languages).Clear());
+        Check.Equal("tlh", catalog.Languages[0]);
+        Check.Equal("tlh", Formula("<math><mi>x</mi></math>").GetAccessibilityDescription("tlh", catalog).Language);
+        Check.Equal("en", MathReading.Languages[0]);
+    }
+
     private static MathMLNode Tree(JsonElement value)
     {
         Dictionary<string, string>? attributes = null;
