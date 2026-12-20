@@ -3,6 +3,7 @@ name: XML backend comparison
 on:
   workflow_dispatch:
   push:
+    branches: ['**']
     paths:
       - '.github/workflows/xml-backends.yml'
       - '.github/workflows/grapheme-backends.yml'

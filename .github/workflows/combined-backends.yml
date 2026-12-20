@@ -3,6 +3,7 @@ name: Combined backend comparison
 on:
   workflow_dispatch:
   push:
+    branches: ['**']
     paths:
       - '.github/workflows/combined-backends.yml'
       - 'scripts/backend-options.sh'

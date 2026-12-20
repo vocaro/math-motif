@@ -3,6 +3,7 @@ name: Platform performance baseline
 on:
   workflow_dispatch:
   push:
+    branches: ['**']
     paths:
       - '.github/workflows/platform-baseline.yml'
       - 'tools/layoutperformance/PackageProbe.swift'

@@ -2,6 +2,7 @@ name: Android and Windows release artifacts
 
 on:
   push:
+    branches: ['**']
     paths:
       - '.github/workflows/release-artifacts.yml'
       - 'tools/rust/crate_licenses.py'

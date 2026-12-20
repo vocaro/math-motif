@@ -8,6 +8,7 @@ on:
         required: true
         type: string
   push:
+    branches: ['**']
     paths:
       - '.github/workflows/grapheme-backends.yml'
       - 'scripts/backend-options.sh'
