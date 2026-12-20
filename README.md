@@ -1,6 +1,6 @@
-<h1 align="center">
+<p align="center">
   <img src="doc/brand/math-motif-social.png" width="640" height="320" alt="Math Motif">
-</h1>
+</p>
 
 <p align="center">
   A portable engine for mathematical typography.
