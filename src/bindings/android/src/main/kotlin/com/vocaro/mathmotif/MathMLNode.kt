@@ -1,5 +1,6 @@
 package com.vocaro.mathmotif
 
+import java.util.Collections
 import java.util.Locale
 
 // Math Motif lays out presentation MathML with an OpenType MATH font and draws it into any
@@ -16,7 +17,8 @@ import java.util.Locale
  * nodes from its own DOM should do the same. Where it does not, `mglyph` children beyond the markers
  * go after the text, in order, and a marker with no `mglyph` left for it is ignored.
  *
- * A node never changes: do not change the map or the list it is made with.
+ * A node never changes. It snapshots its attributes and children; later changes to the supplied
+ * collections cannot affect the node.
  *
  * @property name Local name in the MathML namespace, such as `mfrac`.
  * @property attributes Attributes by local name.
@@ -27,11 +29,14 @@ import java.util.Locale
  */
 class MathMLNode @JvmOverloads constructor(
     val name: String,
-    val attributes: Map<String, String> = emptyMap(),
-    val children: List<MathMLNode> = emptyList(),
+    attributes: Map<String, String> = emptyMap(),
+    children: List<MathMLNode> = emptyList(),
     val text: String = "",
     val tokenTextOffset: Int? = null,
 ) {
+    val attributes: Map<String, String> = Collections.unmodifiableMap(LinkedHashMap(attributes))
+    val children: List<MathMLNode> = Collections.unmodifiableList(ArrayList(children))
+
     /** This element with some of it replaced. */
     fun copy(
         name: String = this.name,

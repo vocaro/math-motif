@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 
 namespace MathMotif;
 
@@ -41,6 +42,7 @@ public sealed unsafe class MathLayout : IDisposable
     private readonly LayoutHandle layout = new();
     private readonly Fonts fonts;
     private readonly KeyValuePair<string, MathImage>[] images;
+    private int disposed;
 
     /// <summary>The width of the formula.</summary>
     public float Width { get; }
@@ -70,7 +72,7 @@ public sealed unsafe class MathLayout : IDisposable
     /// </summary>
     public IReadOnlyList<Row> Rows { get; }
 
-    /// <summary>One line of a formula.</summary>
+    /// <summary>One line of a formula. Metrics remain valid after disposal of the owner; drawing requires it to be open.</summary>
     public sealed class Row
     {
         private readonly MathLayout owner;
@@ -197,7 +199,7 @@ public sealed unsafe class MathLayout : IDisposable
             // The core's y is up; this one's is down.
             rows[index] = new Row(this, index, (float)row.Origin.X, (float)(0.0 - row.Origin.Y), (float)row.Width, (float)row.Ascent, (float)row.Descent);
         }
-        Rows = rows;
+        Rows = Array.AsReadOnly(rows);
     }
 
     /// <summary>
@@ -209,7 +211,26 @@ public sealed unsafe class MathLayout : IDisposable
     /// <exception cref="System.Runtime.InteropServices.COMException">Direct2D or DirectWrite failed.</exception>
     public void Draw(IntPtr renderTarget, float x, float y)
     {
-        foreach (Row row in Rows) row.Draw(renderTarget, x + row.OriginX, y + row.OriginY);
+        ThrowIfDisposed();
+        RequireWindows();
+        bool isHeld = false;
+        layout.DangerousAddRef(ref isHeld);
+        try
+        {
+            using var pictures = new Pictures(images);
+            for (int index = 0; index < Rows.Count; index++)
+            {
+                Row row = Rows[index];
+                int result = Native.mmlw_layout_draw_row(layout.Pointer, fonts.Windows, (nuint)index, (void*)renderTarget,
+                    x + row.OriginX, y + row.OriginY, pictures.Pointer, pictures.Count);
+                Marshal.ThrowExceptionForHR(result);
+            }
+        }
+        finally
+        {
+            if (isHeld) layout.DangerousRelease();
+            GC.KeepAlive(fonts);
+        }
     }
 
     /// <summary>
@@ -223,6 +244,7 @@ public sealed unsafe class MathLayout : IDisposable
     /// <exception cref="System.Runtime.InteropServices.COMException">Direct2D or DirectWrite failed.</exception>
     public byte[] Render(int width, int height, float x, float y, float scale, MathColor background)
     {
+        ThrowIfDisposed();
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
         RequireWindows();
@@ -249,7 +271,12 @@ public sealed unsafe class MathLayout : IDisposable
         return pixels;
     }
 
-    public void Dispose() => layout.Dispose();
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref disposed, 1) == 0) layout.Dispose();
+    }
+
+    private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
 
     private static void RequireWindows()
     {
@@ -258,6 +285,7 @@ public sealed unsafe class MathLayout : IDisposable
 
     private void DrawRow(int index, IntPtr renderTarget, float x, float y)
     {
+        ThrowIfDisposed();
         RequireWindows();
         bool isHeld = false;
         layout.DangerousAddRef(ref isHeld);
@@ -287,21 +315,30 @@ public sealed unsafe class MathLayout : IDisposable
         public Pictures(KeyValuePair<string, MathImage>[] images)
         {
             Count = (nuint)images.Length;
-            Pointer = arena.Allocate<MMLWPicture>(images.Length);
-            for (int index = 0; index < images.Length; index++)
+            pins.EnsureCapacity(images.Length);
+            try
             {
-                MathImage image = images[index].Value;
-                System.Buffers.MemoryHandle pin = image.Pixels.Pin();
-                pins.Add(pin);
-                Pointer[index] = new MMLWPicture
+                Pointer = arena.Allocate<MMLWPicture>(images.Length);
+                for (int index = 0; index < images.Length; index++)
                 {
-                    Source = arena.Add(images[index].Key),
-                    Pixels = (byte*)pin.Pointer,
-                    Width = (uint)image.PixelWidth,
-                    Height = (uint)image.PixelHeight,
-                    Stride = (uint)image.Stride,
-                    IsMask = image.IsMask ? (byte)1 : (byte)0,
-                };
+                    MathImage image = images[index].Value;
+                    System.Buffers.MemoryHandle pin = image.DrawingPixels.Pin();
+                    pins.Add(pin);
+                    Pointer[index] = new MMLWPicture
+                    {
+                        Source = arena.Add(images[index].Key),
+                        Pixels = (byte*)pin.Pointer,
+                        Width = (uint)image.PixelWidth,
+                        Height = (uint)image.PixelHeight,
+                        Stride = (uint)image.Stride,
+                        IsMask = image.IsMask ? (byte)1 : (byte)0,
+                    };
+                }
+            }
+            catch
+            {
+                Dispose();
+                throw;
             }
         }
 

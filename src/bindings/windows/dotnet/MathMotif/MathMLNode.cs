@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
 using System.Globalization;
 
 namespace MathMotif;
@@ -21,7 +23,7 @@ namespace MathMotif;
 /// same. Where it does not, <c>mglyph</c> children beyond the markers go after the text, in order, and
 /// a marker with no <c>mglyph</c> left for it is ignored.
 ///
-/// A node never changes: do not change the dictionary or the list it is made with.
+/// A node never changes. The dictionary and child list are snapshotted at construction.
 /// </remarks>
 public sealed class MathMLNode : IEquatable<MathMLNode>
 {
@@ -43,7 +45,7 @@ public sealed class MathMLNode : IEquatable<MathMLNode>
     /// </summary>
     public int? TokenTextOffset { get; }
 
-    private static readonly IReadOnlyDictionary<string, string> NoAttributes = new Dictionary<string, string>();
+    private static readonly IReadOnlyDictionary<string, string> NoAttributes = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>());
     private static readonly IReadOnlyList<MathMLNode> NoChildren = Array.Empty<MathMLNode>();
 
     public MathMLNode(
@@ -56,8 +58,9 @@ public sealed class MathMLNode : IEquatable<MathMLNode>
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(text);
         Name = name;
-        Attributes = attributes ?? NoAttributes;
-        Children = children ?? NoChildren;
+        Attributes = attributes == null || attributes.Count == 0 ? NoAttributes
+            : new ReadOnlyDictionary<string, string>(new Dictionary<string, string>(attributes));
+        Children = children == null || children.Count == 0 ? NoChildren : Array.AsReadOnly(children.ToArray());
         Text = text;
         TokenTextOffset = tokenTextOffset;
     }
@@ -70,6 +73,10 @@ public sealed class MathMLNode : IEquatable<MathMLNode>
         string? text = null,
         int? tokenTextOffset = null) =>
         new(name ?? Name, attributes ?? Attributes, children ?? Children, text ?? Text, tokenTextOffset ?? TokenTextOffset);
+
+    /// <summary>This element with the token text offset replaced, including by <c>null</c>.</summary>
+    public MathMLNode WithTokenTextOffset(int? tokenTextOffset) =>
+        new(Name, Attributes, Children, Text, tokenTextOffset);
 
     /// <summary>
     /// An English, spoken-style reading of the formula for assistive technologies when the markup has

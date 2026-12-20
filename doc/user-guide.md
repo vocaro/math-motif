@@ -110,7 +110,8 @@ val reading = formula.accessibilityDescription(Locale.getDefault())
 
 - Lengths are in the units the host draws in, usually pixels: convert a size in `sp` before it goes into a `MathStyle`. Everything a layout reports is in the same units.
 - y grows downward, as on a canvas: a row's `originY` is positive below the first row's baseline. The Swift package's y grows upward, as CoreGraphics's does.
-- `MathLayout` is immutable and thread-safe: lay out on any thread, draw on any.
+- `MathMLNode` snapshots its attribute map and child list. `copy(tokenTextOffset = null)` explicitly clears the offset.
+- `MathLayout` and its rows retain the fonts and images they draw. They are immutable and thread-safe, including independent draws to separate canvases on different threads. A row remains drawable after its layout is no longer referenced. Use each canvas on one thread at a time.
 - Parsing and layout throw a `MathLayoutException`: `Unsupported` (show the formula's `alttext`), `LimitExceeded` or `InvalidMarkup`.
 - Line breaking, rows, images and the bounds on untrusted input are those of the Swift package: see [line breaking](#line-breaking), [images](#images) and [limits](#bounds-and-limitations).
 
@@ -126,13 +127,13 @@ val stix = android.graphics.fonts.Font.Builder(context.assets, "STIXTwoMath-Regu
 val style = MathStyle(fontSize = 56f, font = stix)
 ```
 
-A font's variation settings are those it was built with (`Font.Builder.setFontVariationSettings`). Characters the math font lacks take the font Android itself falls back to for them. The rest of [the font guide](#fonts), on the MATH table's adjustments and `mathDeviceScale`, applies as written.
+A font's variation settings are those it was built with (`Font.Builder.setFontVariationSettings`). If a font was built from a caller-provided byte buffer or file, leave that font data unchanged while using it. Characters the math font lacks take the font Android itself falls back to for them. The rest of [the font guide](#fonts), on the MATH table's adjustments and `mathDeviceScale`, applies as written.
 
 A legacy `mglyph` with `fontfamily` and `index` accepts an installed font's exact PostScript, full or family name. Inherited bold and italic select an available face within that family. If the requested traits are unavailable the named face is used. A missing font or invalid glyph index uses `alt`.
 
 ### Android images
 
-A `MathImageProvider` answers an `mglyph`'s `src` with a `MathImage`: an `android.graphics.Bitmap` with the size and the metrics that [the image guide](#images) describes. A bitmap that is only alpha (`Bitmap.Config.ALPHA_8`) is a mask, filled with its token's color. Layout asks for each distinct `src` once, before it lays out.
+A `MathImageProvider` answers an `mglyph`'s `src` with a `MathImage`: an `android.graphics.Bitmap` with the size and the metrics that [the image guide](#images) describes. A bitmap that is only alpha (`Bitmap.Config.ALPHA_8`) is a mask, filled with its token's color. Layout asks for each distinct `src` once, on the layout thread, before it lays out. The image snapshots the bitmap when constructed. You can modify or recycle the original afterward; `MathImage.bitmap` returns an independent copy. If several threads use the same provider for layout, make the provider safe for concurrent calls.
 
 ### Android readings
 
@@ -210,7 +211,8 @@ mm::Reading reading = mm::read(formula, "en-GB");
 
 - Text is UTF-8 in `std::string`, and so a `Node`'s `token_text_offset` counts bytes of UTF-8, the core's own unit, where Swift, Kotlin and C# count UTF-16.
 - Parsing and layout throw a `LayoutError`: `Unsupported`, `LimitExceeded` or `InvalidMarkup`. A drawing call that Direct2D fails throws `std::system_error`.
-- A `Layout` is immutable and cheap to copy; several threads may use one.
+- `Node` owns its attributes and children. Copies are independent, and `token_text_offset.reset()` clears an offset. A `Style` is a mutable C++ value. Do not modify a node or style while a layout or reading is using it.
+- A `Layout` is immutable and cheap to copy; several threads may use one. It retains its fonts and image snapshots. A reference from `rows()` is valid for the lifetime of that layout; a copied row keeps its metrics, and drawing it by index needs a live layout. Use each render target on one thread at a time.
 - `and`, `or`, `not` and `union` are words of C++, so those of a vocabulary are `Word::logical_and`, `logical_or`, `logical_not` and `set_union`.
 
 The SDK archive contains all required headers. From a checkout, add `src/capi/include` and `src/bindings/windows/native/include` to the include path and link `math_motif_windows.dll.lib`.
@@ -237,17 +239,18 @@ byte[] pixels = layout.Render(width, height, 0, layout.Ascent, scale, MathColor.
 MathReading reading = formula.GetAccessibilityDescription(CultureInfo.CurrentUICulture);
 ```
 
-- A `MathLayout` holds the library's layout and is disposable.
+- `MathMLNode` snapshots attributes and children. `Copy()` keeps fields whose replacements are `null`; `WithTokenTextOffset(null)` explicitly clears an offset.
+- A `MathLayout` holds the native layout, fonts and image snapshots and is disposable. Several threads can draw it into independent targets. Dispose it after use. Its rows and metrics remain readable after disposal; layout and row drawing or rendering throw `ObjectDisposedException`. A draw already using the native layout holds it until the draw returns.
 - Parsing and layout throw a `MathLayoutException`: `Unsupported`, `LimitExceeded` or `InvalidMarkup`.
 - `Render` gives rows from the top of four bytes a pixel: blue, green, red and alpha, with the colors multiplied by the alpha.
 
 ### Windows fonts
 
-A style names an installed font by its PostScript name (`font_name`, `FontName`), with variation settings as [the font guide](#fonts) describes, or a font file that need not be installed (`font_file`, `FontFile`). Without either, the math font is the first installed of STIX Two Math, Latin Modern Math and Cambria Math, which Windows comes with. Characters it lacks take the font that DirectWrite falls back to for them.
+A style names an installed font by its PostScript name (`font_name`, `FontName`), with variation settings as [the font guide](#fonts) describes (the C# style snapshots its variation dictionary when set and compares its values), or a font file that need not be installed (`font_file`, `FontFile`). Without either, the math font is the first installed of STIX Two Math, Latin Modern Math and Cambria Math, which Windows comes with. Characters it lacks take the font that DirectWrite falls back to for them. Keep a custom font file unchanged while its fonts are in use.
 
 ### Windows images
 
-An image for an `mglyph` is pixels: blue, green, red and alpha, with the colors multiplied by the alpha, or one byte of alpha for a mask that is filled with its token's color. Its size and metrics are those [the image guide](#images) describes.
+An image for an `mglyph` is pixels: blue, green, red and alpha, with the colors multiplied by the alpha, or one byte of alpha for a mask that is filled with its token's color. Its size and metrics are those [the image guide](#images) describes. C++ `Image` and C# `MathImage` snapshot the supplied pixels during construction, and layouts retain the snapshots for repeated drawing. C# `Pixels` returns an independent copy. Providers can be reused and are called on the layout thread, so synchronize any shared mutable provider state when using concurrent layouts.
 
 ### Windows readings
 

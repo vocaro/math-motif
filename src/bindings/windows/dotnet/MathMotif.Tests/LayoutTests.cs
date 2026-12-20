@@ -166,8 +166,7 @@ public sealed class LayoutTests
         var layout = new MathLayout(Formula("<math><mn>1</mn></math>"), Style());
         MathLayout.Row row = layout.Rows[0];
         layout.Dispose();
-        if (OperatingSystem.IsWindows()) Check.Throws<ObjectDisposedException>(() => row.Draw(IntPtr.Zero, 0, 0));
-        else Check.Throws<PlatformNotSupportedException>(() => row.Draw(IntPtr.Zero, 0, 0));
+        Check.Throws<ObjectDisposedException>(() => row.Draw(IntPtr.Zero, 0, 0));
     }
 
     [Test]
