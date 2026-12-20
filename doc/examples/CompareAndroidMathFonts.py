@@ -1,4 +1,4 @@
-"""Assemble FontComparisonProbe's four raw font-comparison runs at native pixel size."""
+"""Assemble four raw font-comparison runs at native pixel size."""
 import argparse
 from pathlib import Path
 
@@ -9,9 +9,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path, help='Directory containing the four probe result folders')
     parser.add_argument('output', type=Path, help='Destination PNG')
+    parser.add_argument('--platform', default='Android API 35', help='Platform label for the system-font row')
     parser.add_argument('--label-font', default='/System/Library/Fonts/Supplemental/Arial.ttf')
     args = parser.parse_args()
-    faces = [('default', 'Android API 35 default'), ('stix', 'STIX Two Math'),
+    faces = [('default', f'{args.platform} default'), ('stix', 'STIX Two Math'),
              ('latin-modern', 'Latin Modern Math'), ('noto', 'Noto Sans Math')]
     examples = [('quadratic', 'Quadratic · 56 px'), ('nested', 'Nested · 36 px'),
                 ('large-operator', 'Large operator · 56 px')]

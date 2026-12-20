@@ -282,6 +282,36 @@ jobs:
           name: windows-renderings-${{ matrix.runner }}
           path: renderings/
           if-no-files-found: error
+      - name: Capture Windows typography comparison images
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          fonts="$RUNNER_TEMP/fonts"
+          curl --fail --silent --show-error --location --retry 3 -o "$fonts/latinmodern-math.otf" https://raw.githubusercontent.com/mgriebling/SwiftMath/c4e9bd8c572266dfde749673e0119548ff25face/Sources/SwiftMath/mathFonts.bundle/latinmodern-math.otf
+          curl --fail --silent --show-error --location --retry 3 -o "$fonts/NotoSansMath-Regular.ttf" https://raw.githubusercontent.com/google/fonts/dbd1ab6e65dc59bcda3ca8de9fd372f58f98e0af/ofl/notosansmath/NotoSansMath-Regular.ttf
+          (cd "$fonts" && sha256sum --check <<'HASHES'
+          6075562b771f8b82f0c179e363389684f2dd09de30038269e2628e504bd7be0f  latinmodern-math.otf
+          3f495fe933c06786e4d5f6d86b8ee70b6753a68ee3b9d87528726de0f6e2c47d  NotoSansMath-Regular.ttf
+          HASHES
+          )
+          gallery=doc/examples/native/windows-dotnet/Gallery.csproj
+          dotnet run --project "$gallery" --no-restore -c Release -p:MathMotifVersion="$VERSION" -- --font-comparison "$PWD/font-comparison/default"
+          dotnet run --project "$gallery" --no-restore -c Release -p:MathMotifVersion="$VERSION" -- --font-comparison "$PWD/font-comparison/stix" "$fonts/STIXTwoMath.otf"
+          dotnet run --project "$gallery" --no-restore -c Release -p:MathMotifVersion="$VERSION" -- --font-comparison "$PWD/font-comparison/latin-modern" "$fonts/latinmodern-math.otf"
+          dotnet run --project "$gallery" --no-restore -c Release -p:MathMotifVersion="$VERSION" -- --font-comparison "$PWD/font-comparison/noto" "$fonts/NotoSansMath-Regular.ttf"
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          names = {'quadratic.png', 'nested.png', 'large-operator.png'}
+          for font in ('default', 'stix', 'latin-modern', 'noto'):
+              files = list((Path('font-comparison') / font).glob('*.png'))
+              assert {path.name for path in files} == names, f'Missing typography renderings for {font}'
+              assert all(path.read_bytes().startswith(b'\x89PNG\r\n\x1a\n') for path in files), f'Invalid PNG for {font}'
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-typography-${{ matrix.runner }}
+          path: font-comparison/
+          if-no-files-found: error
 
   publish:
     if: github.event_name == 'release'
