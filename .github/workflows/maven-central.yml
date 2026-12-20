@@ -65,7 +65,7 @@ jobs:
           trap 'rm -rf "$GNUPGHOME"' EXIT
           test -n "$MAVEN_GPG_PRIVATE_KEY"
           printf '%s\n' "$MAVEN_GPG_PRIVATE_KEY" | gpg --batch --import
-          python3 scripts/maven_bundle.py repository "$VERSION" --aar published.aar --bundle bundle.zip
+          python3 scripts/maven_bundle.py repository "$VERSION" --aar published.aar --companion --bundle bundle.zip
       - name: Upload for manual Central Portal review
         env:
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}

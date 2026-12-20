@@ -98,8 +98,13 @@ internal class FormulaView(context: Context) : View(context) {
     private val size = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 28f, resources.displayMetrics)
     private val padding = 12f * resources.displayMetrics.density
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = size; color = Color.BLACK }
-    val stix: Font? = if (context.assets.list("")?.contains("STIXTwoMath.otf") == true)
-        Font.Builder(context.assets, "STIXTwoMath.otf").build() else null
+    val stix: Font? = when {
+        context.assets.list("math-motif-font-stix")?.contains("STIXTwoMath-Regular.otf") == true ->
+            Font.Builder(context.assets, "math-motif-font-stix/STIXTwoMath-Regular.otf").build()
+        context.assets.list("")?.contains("STIXTwoMath.otf") == true ->
+            Font.Builder(context.assets, "STIXTwoMath.otf").build()
+        else -> null
+    }
     private val image = Bitmap.createBitmap(24, 24, Bitmap.Config.ARGB_8888).also { bitmap ->
         val diamond = Path().apply { moveTo(12f, 1f); lineTo(23f, 12f); lineTo(12f, 23f); lineTo(1f, 12f); close() }
         Canvas(bitmap).drawPath(diamond, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(0, 102, 153) })

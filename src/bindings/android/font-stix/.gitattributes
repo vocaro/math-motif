@@ -1,0 +1,3 @@
+# Preserve the exact bytes of the pinned upstream license and changelog for verification.
+src/main/assets/math-motif-font-stix/OFL.txt -text -whitespace
+src/main/assets/math-motif-font-stix/FONTLOG.txt -text

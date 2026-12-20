@@ -129,11 +129,19 @@ The [native Android gallery](examples/native/README.md#android) is a runnable Ac
 
 The default is an installed math font, such as Noto Sans Math, when the device provides one. A device without a font with a MATH table uses the system's serif. The core then uses built-in constants and draws radicals, fences and stretched arrows itself, and operators such as ∑ and ∫ stay at their text size. The mathematical alphabets come from the system's symbol fonts.
 
-For a math font's typography, give the style one. Any font with a MATH table will do; STIX Two Math, which Apple's systems have, is under the SIL Open Font License:
+For a math font's typography, give the style one. For releases listed in Maven Central, the optional `io.github.vocaro:math-motif-font-stix` AAR provides the unmodified STIX Two Math Regular font under the SIL Open Font License, with its original copyright notice, license and changelog. Add it at the same version as `math-motif`:
+
+```kotlin
+dependencies {
+    implementation("io.github.vocaro:math-motif-font-stix:VERSION")
+}
+```
+
+This adds approximately 840 KB of font data before application compression. Any font with a MATH table will do. To use the companion's font:
 
 ```kotlin
 // Once, and kept: each new Font is read again.
-val stix = android.graphics.fonts.Font.Builder(context.assets, "STIXTwoMath-Regular.otf").build()
+val stix = android.graphics.fonts.Font.Builder(context.assets, "math-motif-font-stix/STIXTwoMath-Regular.otf").build()
 val style = MathStyle(fontSize = 56f, font = stix)
 ```
 

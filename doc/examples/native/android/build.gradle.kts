@@ -29,5 +29,9 @@ dependencies {
     require((aar == null) != (version == null)) { "Set mathMotifAar or mathMotifVersion" }
     if (aar != null) implementation(files(aar))
     else implementation("io.github.vocaro:math-motif:$version")
+    if (providers.gradleProperty("mathMotifStixCompanion").orNull == "true") {
+        require(version != null) { "The STIX companion requires mathMotifVersion" }
+        implementation("io.github.vocaro:math-motif-font-stix:$version")
+    }
     androidTestImplementation("androidx.test:runner:1.7.0")
 }

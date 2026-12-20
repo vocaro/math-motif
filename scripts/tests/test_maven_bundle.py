@@ -81,3 +81,34 @@ class MavenBundleTests(unittest.TestCase):
         self.pom.write_text(self.pom.read_text().replace('1.2.3', '9.9.9'))
         with self.assertRaisesRegex(ValueError, 'Incorrect POM version'):
             maven_bundle.verify(self.repository, self.version)
+
+    def test_rejects_font_in_main_aar(self):
+        with zipfile.ZipFile(self.aar, 'a') as archive:
+            archive.writestr('assets/STIXTwoMath-Regular.otf', b'font')
+        with self.assertRaisesRegex(ValueError, 'must not contain font binaries'):
+            maven_bundle.verify(self.repository, self.version)
+
+    def test_verified_stix_companion_and_hash_mismatch(self):
+        directory = self.repository / maven_bundle.GROUP / maven_bundle.STIX_ARTIFACT / self.version
+        directory.mkdir(parents=True)
+        stem = directory / f'{maven_bundle.STIX_ARTIFACT}-{self.version}'
+        assets = {'STIXTwoMath-Regular.otf': b'font', 'OFL.txt': b'license', 'FONTLOG.txt': b'log'}
+        hashes = {name: hashlib.sha256(raw).hexdigest() for name, raw in assets.items()}
+        aar = directory / (stem.name + '.aar')
+        aar.write_bytes(jar({**{maven_bundle.STIX_ASSET_DIRECTORY + name: raw for name, raw in assets.items()},
+                             'classes.jar': jar({})}))
+        (directory / (stem.name + '.pom')).write_text('''<project xmlns="http://maven.apache.org/POM/4.0.0">
+          <groupId>io.github.vocaro</groupId><artifactId>math-motif-font-stix</artifactId>
+          <version>1.2.3</version><packaging>aar</packaging><name>STIX</name><description>Font</description>
+          <url>https://github.com/vocaro/math-motif</url><licenses><license><name>SIL Open Font License 1.1</name></license></licenses>
+          <developers/><scm/></project>''')
+        (directory / (stem.name + '.module')).write_text('{}')
+        for suffix in ('-sources.jar', '-javadoc.jar'):
+            (directory / (stem.name + suffix)).write_bytes(jar({'README.md': '', 'OFL.txt': '', 'FONTLOG.txt': ''}))
+        with patch('maven_bundle.STIX_HASHES', hashes):
+            self.assertEqual(len(maven_bundle.verify_stix(self.repository, self.version)), 5)
+            assets['OFL.txt'] = b'wrong'
+            aar.write_bytes(jar({**{maven_bundle.STIX_ASSET_DIRECTORY + name: raw for name, raw in assets.items()},
+                             'classes.jar': jar({})}))
+            with self.assertRaisesRegex(ValueError, 'incorrect SHA-256 for OFL.txt'):
+                maven_bundle.verify_stix(self.repository, self.version)
