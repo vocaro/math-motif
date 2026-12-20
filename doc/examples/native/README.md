@@ -1,0 +1,54 @@
+# Native formula galleries
+
+These small apps share [five formulas](gallery/formulas.tsv): an inline fraction, a displayed quadratic formula, a long sum that wraps as the window narrows, right-to-left math and an inline image supplied by the host. Each app lets you choose the formula and the language of its spoken description. Resize the window or rotate the device to see line breaking; the inline examples align the host's text with the formula's first baseline. Switch from the system math font to STIX Two Math to compare typography against the [Apple gallery](../RenderGallery.swift).
+
+The image provider recognizes only the local `diamond` identifier and returns a generated blue image. Other identifiers receive the library's authored `alt` fallback.
+
+## Android
+
+Install Android SDK 36 and build tools 36.0.0, Gradle 9.9.1, and use an Android 12 (API 31) or later device. Extract the Android release ZIP into a directory. Build and install the app with the extracted AAR from the repository root:
+
+```sh
+gradle -p doc/examples/native/android -PmathMotifAar=/absolute/path/math-motif.aar assembleDebug
+adb install -r doc/examples/native/android/build/outputs/apk/debug/math-motif-gallery-debug.apk
+adb shell am start -n com.vocaro.mathmotifsample/.GalleryActivity
+```
+
+To choose a different font, supply `-PmathFontDirectory=/absolute/path/to/font-directory` containing `STIXTwoMath.otf`. You can fetch the test font with `scripts/fetch-test-fonts.sh` into a separate directory. Only bundle fonts your app has permission to redistribute.
+
+The custom `View` is hardware accelerated and sets its `contentDescription` to the selected reading. TalkBack users can focus the graphic; a visible text label also shows the reading and its vocabulary language. The app uses the package's Canvas drawing API in `onDraw`, with the layout rebuilt when the selection, font, or available width changes.
+
+The instrumentation smoke test checks each formula's layout, hardware Canvas and accessible text against the packaged AAR:
+
+```sh
+gradle -p doc/examples/native/android -PmathMotifAar=/absolute/path/math-motif.aar connectedDebugAndroidTest
+```
+
+## Windows
+
+Extract the Windows SDK ZIP for your architecture, and the .nupkg from the same release into a NuGet source directory. Both apps run on Windows 10 or later. Copy `STIXTwoMath.otf` (if desired) beside an executable to enable its font toggle. The native controls expose the spoken formula as a read-only, keyboard-accessible text field.
+
+### C++ (Win32 and Direct2D)
+
+Use CMake 3.16 or later and Visual Studio with the C++ desktop development tools. Run from the repository root with the extracted SDK path and its architecture (`x64` or `ARM64`):
+
+```sh
+cmake -S doc/examples/native/windows-cpp -B build-gallery -A x64 -DCMAKE_PREFIX_PATH=C:/sdk/math-motif-win-x64
+cmake --build build-gallery --config Release
+build-gallery/Release/gallery.exe
+ctest --test-dir build-gallery --build-config Release --output-on-failure
+```
+
+The CMake imported target supplies the headers and import library. The build copies the DLL and formula gallery beside the executable. The window handles resizing and per-monitor DPI changes, draws into an `ID2D1HwndRenderTarget`, and recreates the target if Direct2D loses it. Its smoke test renders the gallery into pixel buffers and verifies its spoken descriptions.
+
+### C# (Windows Forms)
+
+Install the .NET 10 SDK on Windows. Use the local NuGet source directory and the actual package version from the release:
+
+```sh
+dotnet restore doc/examples/native/windows-dotnet/Gallery.csproj --source C:/packages -p:MathMotifVersion=2.0.0
+dotnet run --project doc/examples/native/windows-dotnet/Gallery.csproj --no-restore -p:MathMotifVersion=2.0.0
+dotnet run --project doc/examples/native/windows-dotnet/Gallery.csproj --no-restore -p:MathMotifVersion=2.0.0 -- --smoke
+```
+
+The custom control passes the available width to `MathLayout` in device-independent pixels, renders at the monitor's DPI and draws the resulting bitmap into the native window. It sets its accessible name to the spoken formula. The smoke mode renders all cases through the package and checks their readings.

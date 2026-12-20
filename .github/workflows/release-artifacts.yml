@@ -10,6 +10,7 @@ on:
       - 'src/bindings/windows/dotnet/MathMotif/MathMotif.csproj'
       - 'src/bindings/windows/cpp/cmake/**'
       - 'src/bindings/windows/cpp/tests/sdk-consumer/**'
+      - 'doc/examples/native/**'
   workflow_dispatch:
     inputs:
       version:
@@ -76,6 +77,9 @@ jobs:
               assert {f'jni/{abi}/libmath_motif.so' for abi in ('arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86')} <= set(archive.namelist())
           shutil.make_archive('dist/math-motif-android', 'zip', root)
           PY
+          mkdir -p dist/gallery-font
+          cp src/target/test-fonts/STIXTwoMath.otf dist/gallery-font/
+          gradle -p doc/examples/native/android -PmathMotifAar="$PWD/dist/android/math-motif.aar" -PmathFontDirectory="$PWD/dist/gallery-font" assembleDebug assembleDebugAndroidTest
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
@@ -92,6 +96,11 @@ jobs:
             adb shell am instrument -w -r -e requireFonts true com.vocaro.mathmotif.test/androidx.test.runner.AndroidJUnitRunner > dist/android-tests.log
             cat dist/android-tests.log
             grep -Eq 'OK \([1-9][0-9]* tests?\)' dist/android-tests.log
+            adb install -r "$(find doc/examples/native/android/build/outputs/apk/debug -name '*.apk' | head -1)"
+            adb install -r "$(find doc/examples/native/android/build/outputs/apk/androidTest/debug -name '*.apk' | head -1)"
+            adb shell am instrument -w -r com.vocaro.mathmotifsample.test/androidx.test.runner.AndroidJUnitRunner > dist/android-gallery.log
+            cat dist/android-gallery.log
+            grep -Eq 'OK \(1 test\)' dist/android-gallery.log
       - uses: actions/upload-artifact@v4
         with:
           name: release-asset-android
@@ -157,6 +166,9 @@ jobs:
           cmake -S "$consumer/source" -B "$consumer/build" -A "${{ matrix.architecture }}" -DCMAKE_PREFIX_PATH="$consumer/sdk"
           cmake --build "$consumer/build" --config Release
           ctest --test-dir "$consumer/build" --build-config Release --output-on-failure
+          cmake -S doc/examples/native/windows-cpp -B "$consumer/gallery" -A "${{ matrix.architecture }}" -DCMAKE_PREFIX_PATH="$consumer/sdk"
+          cmake --build "$consumer/gallery" --config Release
+          ctest --test-dir "$consumer/gallery" --build-config Release --output-on-failure
       - uses: actions/upload-artifact@v4
         with:
           name: release-asset-${{ matrix.rid }}
@@ -214,6 +226,7 @@ jobs:
       run:
         shell: bash
     steps:
+      - uses: actions/checkout@v6
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
@@ -235,6 +248,9 @@ jobs:
           Console.WriteLine(layout.Width);
           CS
           dotnet run --project consumer --no-restore
+          gallery=doc/examples/native/windows-dotnet/Gallery.csproj
+          dotnet restore "$gallery" --source "$PWD/packages" -p:MathMotifVersion="$VERSION"
+          dotnet run --project "$gallery" --no-restore -c Release -p:MathMotifVersion="$VERSION" -- --smoke
 
   publish:
     if: github.event_name == 'release'
