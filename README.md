@@ -10,7 +10,7 @@
 <h1 align="center">Math Motif</h1>
 
 <p align="center">
-  Native mathematical typography from LaTeX and MathML.
+  A portable engine for mathematical typography.
 </p>
 
 Math Motif typesets, draws and reads **LaTeX math and presentation MathML** in native applications for Apple platforms, Android and Windows. The [shared Rust core](doc/developer-guide.md#rust-core) provides mathematical layout, text shaping, and spoken descriptions for screen readers. Layouts are immutable and thread-safe, so applications can prepare formulas off the main thread and draw them using the platform's graphics API.
