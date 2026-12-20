@@ -1,0 +1,240 @@
+{
+  "model": "24040RN64Y",
+  "manufacturer": "Xiaomi",
+  "fingerprint": "Redmi\/moon_eea\/moon:16\/BP2A.250605.031.A3\/OS3.0.3.0.WNTEUXM:user\/release-keys",
+  "hardware": "mt6768",
+  "api": 36,
+  "android": "16",
+  "densityDpi": 440,
+  "abi": "arm64-v8a",
+  "fontSizePixels": 40,
+  "androidMathRevision": "170d8e373f3a345727ef1ada2ec34907de1fa1c8",
+  "motifRevision": "1a400d3dd129e2125e3a021af6552b4faea0a316",
+  "motifAarSha256": "d1a63024c8eb00426cf0560a9df9bf132d29d214df96ec461dc5cc7889eaea2f",
+  "fontInitialization": {
+    "motifFontNanoseconds": 26422846,
+    "androidMathFontNanoseconds": 46688000
+  },
+  "physicalDeviceLikely": true,
+  "acceptedCases": [],
+  "reverse": false,
+  "calls": 100,
+  "rows": [
+    {
+      "id": "inline-add",
+      "mode": "inline",
+      "motif": {
+        "geometry": {
+          "width": 91.77778,
+          "ascent": 26.64,
+          "descent": 3.32
+        },
+        "viewWidth": 124,
+        "viewHeight": 62,
+        "status": "rendered"
+      },
+      "androidMath": {
+        "geometry": {
+          "width": 91.77778,
+          "ascent": 26.64,
+          "descent": 3.3199997
+        },
+        "viewWidth": 124,
+        "viewHeight": 62,
+        "status": "rendered"
+      }
+    },
+    {
+      "id": "quadratic",
+      "mode": "display",
+      "androidMath": {
+        "geometry": {
+          "width": 278.51556,
+          "ascent": 73.964,
+          "descent": 27.880001
+        },
+        "viewWidth": 311,
+        "viewHeight": 134,
+        "status": "rendered"
+      },
+      "motif": {
+        "geometry": {
+          "width": 288.40756,
+          "ascent": 72.436,
+          "descent": 27.88
+        },
+        "viewWidth": 321,
+        "viewHeight": 133,
+        "status": "rendered"
+      }
+    },
+    {
+      "id": "nested-fraction",
+      "mode": "display",
+      "motif": {
+        "geometry": {
+          "width": 99.841774,
+          "ascent": 63.22,
+          "descent": 41.52
+        },
+        "viewWidth": 132,
+        "viewHeight": 137,
+        "status": "rendered"
+      },
+      "androidMath": {
+        "geometry": {
+          "width": 84.91378,
+          "ascent": 63.276,
+          "descent": 41.548
+        },
+        "viewWidth": 117,
+        "viewHeight": 137,
+        "status": "rendered"
+      }
+    },
+    {
+      "id": "radical",
+      "mode": "display",
+      "androidMath": {
+        "geometry": {
+          "width": 148.01778,
+          "ascent": 42.804,
+          "descent": 6.7959976
+        },
+        "viewWidth": 181,
+        "viewHeight": 82,
+        "status": "rendered"
+      },
+      "motif": {
+        "geometry": {
+          "width": 155.17378,
+          "ascent": 42.776,
+          "descent": 6.824
+        },
+        "viewWidth": 188,
+        "viewHeight": 82,
+        "status": "rendered"
+      }
+    },
+    {
+      "id": "scripts",
+      "mode": "inline",
+      "motif": {
+        "geometry": {
+          "width": 82.604,
+          "ascent": 34.676,
+          "descent": 23.04
+        },
+        "viewWidth": 115,
+        "viewHeight": 90,
+        "status": "rendered"
+      },
+      "androidMath": {
+        "geometry": {
+          "width": 75.464,
+          "ascent": 34.732002,
+          "descent": 22.163998
+        },
+        "viewWidth": 108,
+        "viewHeight": 89,
+        "status": "rendered"
+      }
+    },
+    {
+      "id": "matrix",
+      "mode": "display",
+      "androidMath": {
+        "geometry": {
+          "width": 129.72,
+          "ascent": 48.1,
+          "descent": 28.1
+        },
+        "viewWidth": 162,
+        "viewHeight": 109,
+        "status": "rendered"
+      },
+      "motif": {
+        "geometry": {
+          "width": 122.68,
+          "ascent": 46.82,
+          "descent": 26.82
+        },
+        "viewWidth": 155,
+        "viewHeight": 106,
+        "status": "rendered"
+      }
+    },
+    {
+      "id": "integral",
+      "mode": "display",
+      "motif": {
+        "geometry": {
+          "width": 187.47734,
+          "ascent": 63.032,
+          "descent": 43
+        },
+        "viewWidth": 220,
+        "viewHeight": 139,
+        "status": "rendered"
+      },
+      "androidMath": {
+        "geometry": {
+          "width": 152.33333,
+          "ascent": 66.088,
+          "descent": 40.656
+        },
+        "viewWidth": 185,
+        "viewHeight": 139,
+        "status": "rendered"
+      }
+    },
+    {
+      "id": "delimiter",
+      "mode": "display",
+      "androidMath": {
+        "geometry": {
+          "width": 164.65778,
+          "ascent": 69.488,
+          "descent": 37.84
+        },
+        "viewWidth": 197,
+        "viewHeight": 140,
+        "status": "rendered"
+      },
+      "motif": {
+        "geometry": {
+          "width": 169.38977,
+          "ascent": 62.312,
+          "descent": 35.64
+        },
+        "viewWidth": 202,
+        "viewHeight": 130,
+        "status": "rendered"
+      }
+    },
+    {
+      "id": "inline-fraction",
+      "mode": "inline",
+      "motif": {
+        "geometry": {
+          "width": 62.26,
+          "ascent": 34.352,
+          "descent": 19.512
+        },
+        "viewWidth": 95,
+        "viewHeight": 86,
+        "status": "rendered"
+      },
+      "androidMath": {
+        "geometry": {
+          "width": 51.800003,
+          "ascent": 34.408,
+          "descent": 19.539999
+        },
+        "viewWidth": 84,
+        "viewHeight": 86,
+        "status": "rendered"
+      }
+    }
+  ]
+}

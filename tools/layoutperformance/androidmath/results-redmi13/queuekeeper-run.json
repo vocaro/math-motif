@@ -1,0 +1,17 @@
+{
+  "conditionAfterCleanup": "released",
+  "releasedRevision": 94,
+  "run": {
+    "startedAt": "2026-12-20T14:52:51.409634+00:00",
+    "endedAt": "2026-12-20T14:56:01.298638+00:00",
+    "outcome": "exit 0",
+    "notificationWatch": {
+      "watched": true,
+      "presented": 0,
+      "transport": "adb"
+    }
+  },
+  "notificationsRestored": "done",
+  "restoredAt": "2026-12-20T14:56:16.043502+00:00",
+  "note": "Selected fields from Queuekeeper's device record immediately before and after releasing the reservation; unique device and session identifiers omitted."
+}

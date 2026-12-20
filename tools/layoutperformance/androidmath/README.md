@@ -20,7 +20,7 @@ revision=$(git rev-parse HEAD)
 
 The main and test APKs use the release build type (signed with the local debug key for installation) with no shrinker or debugger. On the phone, enable USB debugging in Developer options, connect it to the Mac over USB, and approve the computer's debugging key while the phone is unlocked. Run `adb devices -l` and identify its serial. Leave the phone idle and maintain comparable charge, thermal and display conditions during the study.
 
-The physical-device runner selects only the explicitly named serial. It builds and saves the two APKs from the supplied AARs, installs them on that device, performs the untimed visual check, and collects the PNGs, raw report and conditions in a fresh directory. The runner rejects known emulator properties, unauthorized devices and failed instrumentation. It leaves other packages alone and updates the local comparison app and test app on the selected device.
+The physical-device runner selects only the explicitly named serial. It builds and saves the two APKs from the supplied AARs, installs them on that device, performs the untimed visual check, and collects the PNGs, raw report and conditions in a fresh directory. The runner rejects known emulator properties, unauthorized devices and failed instrumentation. If the two APKs have just been built with the identical Gradle properties, pass `--prepared-apks` to reuse them without a redundant build. It leaves other packages alone and updates the local comparison app and test app on the selected device.
 
 ```sh
 serial=YOUR_DEVICE_SERIAL
@@ -42,7 +42,7 @@ python3 tools/layoutperformance/androidmath/run_physical.py \
   --accepted inline-add,quadratic
 ```
 
-This restores the exact APKs saved by the visual phase and verifies their hashes. It requires at least six fresh instrumentation rounds, reverses the order every other round, and records 100 or more samples per stage, with a cool-down of at least 30 seconds between rounds. Each round records conditions before and after, its instrumentation log and raw JSON. It rejects missing reports, failures, incomplete samples, and changed device or dependency identities. The complete summary is written to `physical/timing/summary.tsv`. On failure, preserve the partial directory for diagnosis and begin a new visual session in another directory before repeating the study. The phone's model, Android build, density and ABI are in the report. The battery, thermal and refresh-rate snapshots help evaluate comparability, and the operator should also record environmental changes and exclusions.
+This checks the exact APKs saved by the visual phase and reuses already-installed copies when their hashes match. It requires at least six fresh instrumentation rounds, reverses the order every other round, and records 100 or more samples per stage, with a cool-down of at least 30 seconds between rounds. Each round records conditions before and after, its instrumentation log and raw JSON. It rejects missing reports, failures, incomplete samples, and changed device or dependency identities. The complete summary is written to `physical/timing/summary.tsv`. On failure, preserve the partial directory for diagnosis and begin a new visual session in another directory before repeating the study. The phone's model, Android build, density and ABI are in the report. The battery, thermal and refresh-rate snapshots help evaluate comparability, and the operator should also record environmental changes and exclusions.
 
 AndroidMath and Math Motif are linked in one instrumentation process and use identical bitmap-backed Canvas targets. Neither GPU composition nor frame scheduling is measured.
 
@@ -90,4 +90,4 @@ AndroidMath's [view instrumentation](https://github.com/gregcockroft/AndroidMath
 
 Recommended next regression targets are host view alignment/measurement at different densities, a valid-to-invalid-to-valid LaTeX update with resize, and repeat updates between short and tall equations that preserve baseline placement and do not retain the previous layout. Reuse Motif's own tests and sample host when adding those checks. Keep the explicit layout API and add a reusable sample host view with clear error presentation before considering another library-level View API. Do not copy upstream test expressions or code without preserving applicable MIT attribution.
 
-These measurements require access to a physical Android device. The harness provides reproducible capture and review steps and does not report a performance winner without physical results.
+See the [physical Redmi 13 measurement](measurements-redmi13.md) for the recorded comparison, raw samples, and device conditions. Its results describe the three visually reviewed cases on that device.

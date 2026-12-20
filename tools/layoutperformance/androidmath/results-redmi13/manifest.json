@@ -1,0 +1,10 @@
+{
+  "motifRevision": "1a400d3dd129e2125e3a021af6552b4faea0a316",
+  "motifAarSha256": "d1a63024c8eb00426cf0560a9df9bf132d29d214df96ec461dc5cc7889eaea2f",
+  "androidMathAarSha256": "2fd80ca27109a7c342a9ee3d4a2f8e973d752d6c91fe5f657b099cd00bae487a",
+  "apks": {
+    "androidmath-comparison-release.apk": "f157e77f71fbdad46d973d125a39e80ae734813b5ea30d27caeae024830e898e",
+    "androidmath-comparison-release-androidTest.apk": "4398660888e7a0b2363f5889be6dac656d75811a672017258fe858a6bbd50a9a"
+  },
+  "androidMathRevision": "170d8e373f3a345727ef1ada2ec34907de1fa1c8"
+}
