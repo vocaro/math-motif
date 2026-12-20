@@ -1,0 +1,5 @@
+Inline fraction	inline	<math><mfrac><mi>a</mi><mi>b</mi></mfrac><mo>+</mo><mi>x</mi></math>
+Quadratic formula	display	<math display="block"><mi>x</mi><mo>=</mo><mfrac><mrow><mo>−</mo><mi>b</mi><mo>±</mo><msqrt><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></msqrt></mrow><mrow><mn>2</mn><mi>a</mi></mrow></mfrac></math>
+Line breaking	display	<math display="block"><mi>f</mi><mo>=</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo>+</mo><mi>d</mi><mo>+</mo><mi>e</mi><mo>+</mo><mi>f</mi><mo>+</mo><mi>g</mi><mo>+</mo><mi>h</mi><mo>+</mo><mi>i</mi><mo>+</mo><mi>j</mi></math>
+Right-to-left	display	<math dir="rtl" display="block"><mi>س</mi><mo>=</mo><mfrac><mi>أ</mi><mi>ب</mi></mfrac><mo>+</mo><mn>٢</mn></math>
+Image attachment	inline	<math><mi><mglyph src="diamond" alt="diamond" width="1em" height="1em"/></mi><mo>+</mo><mi>x</mi></math>

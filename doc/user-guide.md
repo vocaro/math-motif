@@ -114,6 +114,8 @@ val reading = formula.accessibilityDescription(Locale.getDefault())
 - Parsing and layout throw a `MathLayoutException`: `Unsupported` (show the formula's `alttext`), `LimitExceeded` or `InvalidMarkup`.
 - Line breaking, rows, images and the bounds on untrusted input are those of the Swift package: see [line breaking](#line-breaking), [images](#images) and [limits](#bounds-and-limitations).
 
+The [native Android gallery](examples/native/README.md#android) is a runnable Activity that draws into a hardware-accelerated Canvas, adapts to its view width, and provides a selectable spoken description.
+
 ### Android fonts
 
 The default is an installed math font, such as Noto Sans Math, when the device provides one. A device without a font with a MATH table uses the system's serif. The core then uses built-in constants and draws radicals, fences and stretched arrows itself, and operators such as ∑ and ∫ stay at their text size. The mathematical alphabets come from the system's symbol fonts.
@@ -240,6 +242,8 @@ MathReading reading = formula.GetAccessibilityDescription(CultureInfo.CurrentUIC
 - A `MathLayout` holds the library's layout and is disposable.
 - Parsing and layout throw a `MathLayoutException`: `Unsupported`, `LimitExceeded` or `InvalidMarkup`.
 - `Render` gives rows from the top of four bytes a pixel: blue, green, red and alpha, with the colors multiplied by the alpha.
+
+The [native Windows galleries](examples/native/README.md#windows) are runnable C++ and C# desktop apps with the same formulas, selectable spoken readings and per-monitor DPI scaling.
 
 ### Windows fonts
 
