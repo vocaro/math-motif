@@ -138,6 +138,29 @@ gradle -p src/bindings/android connectedDebugAndroidTest
 
 The tests lay out in the fonts of the Swift package's tests and read the core's speech fixture. Those that need a MATH font take STIX Two Math from `src/target/test-fonts`, where `scripts/fetch-test-fonts.sh src/target/test-fonts` puts it, and are skipped without it. `RenderingProbe` writes PNGs of sample formulas for a person to look at; its comment says how.
 
+### Android Maven publication
+
+The Android Maven coordinates are `io.github.vocaro:math-motif:VERSION`. The `io.github.vocaro` namespace corresponds to the project owner’s GitHub account. The release artifact workflow stages the `release` variant in the Gradle Maven repository, checks the AAR, POM, Kotlin sources, documentation and licenses, and builds and tests the native gallery through that versioned Maven dependency. The published AAR uses the normal Android backend defaults and all four native ABIs.
+
+To reproduce the staging build locally, build the four ABIs with the default backends and both parsers, then generate the matching Rust dependency notices and stage the Maven publication:
+
+```sh
+scripts/build-android.sh
+source scripts/backend-options.sh android
+python3 tools/rust/crate_licenses.py --target aarch64-linux-android "${mathml_cargo_backend_features[@]}" --output /tmp/RUST-CRATES.txt
+gradle -p src/bindings/android -PmathMotifVersion=VERSION -PmathMotifRustNotices=/tmp/RUST-CRATES.txt publishReleasePublicationToStagingRepository
+python3 scripts/maven_bundle.py src/bindings/android/build/maven-staging VERSION
+```
+
+Replace `VERSION` with the intended numeric release version. To build the native gallery against this local repository, give Gradle the same `-PmathMotifVersion=VERSION` and `-PmathMotifRepository` with the absolute path to `src/bindings/android/build/maven-staging`.
+
+For publication, register a [Central Portal namespace](https://central.sonatype.org/register/namespace/) for `io.github.vocaro`, create a [Central Portal API user token](https://central.sonatype.org/publish/publish-portal-api/), and generate a GPG signing key with its public key available as [Sonatype requires](https://central.sonatype.org/publish/requirements/gpg/). Configure the repository's `maven-central` GitHub environment with a required reviewer and these secrets:
+
+- `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` hold the generated user token credentials.
+- `MAVEN_GPG_PRIVATE_KEY` holds the ASCII-armored private signing key and `MAVEN_GPG_PASSPHRASE` holds its passphrase.
+
+After publishing the corresponding GitHub release, dispatch [Stage Android package on Maven Central](../.github/workflows/maven-central.yml) with its `vVERSION` tag and the successful release artifact workflow run ID for that same tag commit and version. The workflow signs and uploads the verified artifacts as a user-managed deployment. In the Central Portal, inspect the reported deployment, wait for validation, and publish it. Once the version is listed on Maven Central, build and install the sample using `-PmathMotifVersion=VERSION` without a local repository override. This verifies normal dependency resolution after publication.
+
 ### Android platform services
 
 | Work | Android |

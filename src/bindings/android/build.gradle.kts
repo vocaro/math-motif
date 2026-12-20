@@ -1,9 +1,22 @@
 plugins {
     id("com.android.library") version "9.5.3"
+    `maven-publish`
 }
 
-group = "com.vocaro"
-version = "2.0.0"
+group = "io.github.vocaro"
+version = providers.gradleProperty("mathMotifVersion").getOrElse("2.0.0")
+
+val repositoryDirectory = rootDir.resolve("../../../").canonicalFile
+val noticeResources = layout.buildDirectory.dir("generated/publication-notices")
+val stageNotices = tasks.register<Sync>("stageNotices") {
+    into(noticeResources)
+    into("META-INF/math-motif") {
+        from(repositoryDirectory.resolve("LICENSE"))
+        from(repositoryDirectory.resolve("doc/licenses")) { exclude("RUST-CRATES.txt") }
+        from(providers.gradleProperty("mathMotifRustNotices").map { file(it) }
+            .orElse(repositoryDirectory.resolve("doc/licenses/RUST-CRATES.txt"))) { rename { "RUST-CRATES.txt" } }
+    }
+}
 
 // The Rust core and the JNI layer for each ABI, which scripts/build-android.sh builds and Git does
 // not have.
@@ -35,9 +48,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    publishing {
+        singleVariant("release") { withSourcesJar() }
+    }
+
     sourceSets {
         getByName("main") {
             jniLibs.srcDirs(nativeLibraries)
+            resources.srcDir(noticeResources.get().asFile)
             kotlin.srcDir("src/encodings/${if (encodingBackend == "none") "rust" else encodingBackend}/kotlin")
             kotlin.srcDir("src/xml/${if (xmlBackend == "none") "rust" else xmlBackend}/kotlin")
         }
@@ -51,4 +69,52 @@ android {
 
 dependencies {
     androidTestImplementation("androidx.test:runner:1.7.0")
+}
+
+// Ship the library guide as the documentation artifact for the Kotlin API.
+val documentationJar = tasks.register<Jar>("documentationJar") {
+    archiveClassifier = "javadoc"
+    from(repositoryDirectory.resolve("doc/user-guide.md"))
+    from(repositoryDirectory.resolve("LICENSE"))
+}
+
+tasks.named("preBuild") { dependsOn(stageNotices) }
+
+publishing {
+    publications {
+        register<MavenPublication>("release") {
+            artifactId = "math-motif"
+            afterEvaluate { from(components["release"]) }
+            artifact(documentationJar)
+            pom {
+                name = "Math Motif"
+                description = "MathML and LaTeX parsing, layout, drawing and spoken readings for Android."
+                url = "https://github.com/vocaro/math-motif"
+                licenses {
+                    license {
+                        name = "MIT License"
+                        url = "https://opensource.org/license/mit"
+                    }
+                }
+                developers {
+                    developer {
+                        id = "vocaro"
+                        name = "Vocaro Technologies LLC"
+                        url = "https://github.com/vocaro"
+                    }
+                }
+                scm {
+                    connection = "scm:git:https://github.com/vocaro/math-motif.git"
+                    developerConnection = "scm:git:ssh://git@github.com/vocaro/math-motif.git"
+                    url = "https://github.com/vocaro/math-motif"
+                }
+            }
+        }
+    }
+    repositories {
+        maven {
+            name = "staging"
+            url = uri(layout.buildDirectory.dir("maven-staging"))
+        }
+    }
 }

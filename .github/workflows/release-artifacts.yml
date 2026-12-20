@@ -7,6 +7,8 @@ on:
       - '.github/workflows/release-artifacts.yml'
       - 'tools/rust/crate_licenses.py'
       - 'scripts/nuget_readme.py'
+      - 'scripts/maven_bundle.py'
+      - 'src/bindings/android/build.gradle.kts'
       - 'src/bindings/windows/dotnet/MathMotif/MathMotif.csproj'
       - 'src/bindings/windows/cpp/cmake/**'
       - 'src/bindings/windows/cpp/tests/sdk-consumer/**'
@@ -54,7 +56,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.9.1
-      - name: Build the Android archive
+      - name: Build the Android archive and Maven publication
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           rustup toolchain install "$TOOLCHAIN" --profile minimal --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
           rustup default "$TOOLCHAIN"
@@ -62,13 +66,15 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           scripts/build-android.sh
           scripts/fetch-test-fonts.sh src/target/test-fonts
-          gradle -p src/bindings/android -PperformanceProbe assembleRelease assembleReleaseAndroidTest
           mkdir -p dist/android/licenses
-          cp src/bindings/android/build/outputs/aar/math-motif-release.aar dist/android/math-motif.aar
           cp LICENSE dist/android/
           cp doc/licenses/* dist/android/licenses/
           source scripts/backend-options.sh android
           python3 tools/rust/crate_licenses.py --target aarch64-linux-android "${mathml_cargo_backend_features[@]}" --output dist/android/licenses/RUST-CRATES.txt
+          gradle -p src/bindings/android -PperformanceProbe -PmathMotifVersion="$VERSION" -PmathMotifRustNotices="$PWD/dist/android/licenses/RUST-CRATES.txt" assembleRelease assembleReleaseAndroidTest publishReleasePublicationToStagingRepository
+          cp src/bindings/android/build/outputs/aar/math-motif-release.aar dist/android/math-motif.aar
+          repository="$PWD/src/bindings/android/build/maven-staging"
+          python3 scripts/maven_bundle.py "$repository" "$VERSION" --aar dist/android/math-motif.aar
           python3 - <<'PY'
           from pathlib import Path
           import shutil, zipfile
@@ -79,7 +85,7 @@ jobs:
           PY
           mkdir -p dist/gallery-font
           cp src/target/test-fonts/STIXTwoMath.otf dist/gallery-font/
-          gradle -p doc/examples/native/android -PmathMotifAar="$PWD/dist/android/math-motif.aar" -PmathFontDirectory="$PWD/dist/gallery-font" assembleDebug assembleDebugAndroidTest
+          gradle -p doc/examples/native/android -PmathMotifVersion="$VERSION" -PmathMotifRepository="$repository" -PmathFontDirectory="$PWD/dist/gallery-font" assembleDebug assembleDebugAndroidTest
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
@@ -105,6 +111,10 @@ jobs:
         with:
           name: release-asset-android
           path: dist/math-motif-android.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maven-android-${{ needs.version.outputs.version }}
+          path: src/bindings/android/build/maven-staging/
 
   windows:
     needs: version
