@@ -41,7 +41,7 @@ Packaged binaries require no Rust installation. To build from source, see the [d
 
 ## Quick start
 
-Parse LaTeX math on each platform, then draw it using the application's native context. The equivalent MathML is `<math><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>` and can be passed to the existing MathML parser.
+Parse a LaTeX expression and draw it using the platform’s native graphics context.
 
 <p align="center"><img src="doc/renderings/quick-start.png" width="160" height="120" alt="The fraction a over b squared"></p>
 
