@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="doc/brand/math-motif-social-dark.png">
-    <img src="doc/brand/math-motif-social.png" width="640" height="320" alt="Math Motif">
+    <source media="(prefers-color-scheme: dark)" srcset="doc/brand/math-motif-wordmark-dark.png">
+    <img src="doc/brand/math-motif-wordmark.png" width="640" height="320" alt="Math Motif">
   </picture>
 </p>
 
