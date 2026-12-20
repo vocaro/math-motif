@@ -77,7 +77,7 @@ jobs:
         run: |
           cmake -S src/bindings/windows/cpp -B src/target/windows-cpp -DMATH_MOTIF_LIBRARY_DIR="${{ github.workspace }}/src/target/${{ matrix.target }}/release"
           cmake --build src/target/windows-cpp --config Release
-          ctest --test-dir src/target/windows-cpp --build-config Release --output-on-failure
+          ctest --test-dir src/target/windows-cpp --build-config Release --verbose
 
       - name: Install .NET
         uses: actions/setup-dotnet@v4
@@ -97,5 +97,5 @@ jobs:
           cargo test --manifest-path src/Cargo.toml --locked --package math-motif-windows --features rust-encodings --target "${{ matrix.target }}"
           MATH_MOTIF_ENCODINGS=rust MATH_MOTIF_GRAPHEMES=rust MATH_MOTIF_BIDI=rust MATH_MOTIF_XML=rust MATH_MOTIF_INK=rust scripts/build-windows.sh --target "${{ matrix.target }}"
           cp "$MATHML_NATIVE_LIBRARY" src/target/windows-cpp/Release/
-          ctest --test-dir src/target/windows-cpp --build-config Release --output-on-failure
+          ctest --test-dir src/target/windows-cpp --build-config Release --verbose
           dotnet run --project src/bindings/windows/dotnet/MathMotif.Tests

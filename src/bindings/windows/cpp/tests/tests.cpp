@@ -542,7 +542,9 @@ class JsonReader {
       return result;
     }
     // A number, true, false or null.
+    const std::size_t start = place_;
     while (place_ < text_.size() && std::string(",]} \t\r\n").find(text_[place_]) == std::string::npos) place_++;
+    result.string = text_.substr(start, place_ - start);
     return result;
   }
 
@@ -961,6 +963,8 @@ TEST(a_formula_is_drawn_into_a_render_target) {
 }
 
 #endif
+
+#include "shared_layout.inc"
 
 }  // namespace
 

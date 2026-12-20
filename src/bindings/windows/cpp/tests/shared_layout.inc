@@ -1,0 +1,97 @@
+// Included by the package test runner, using its checks and Windows bitmap helpers.
+std::vector<std::string> split_fixture(std::string text, char separator) {
+  std::vector<std::string> fields;
+  std::stringstream stream(std::move(text));
+  std::string field;
+  while (std::getline(stream, field, separator)) fields.push_back(field);
+  return fields;
+}
+
+TEST(shared_layout_geometry_and_rendering) {
+  std::ifstream file(root + "/tests/fixtures/ExternalFixtures/layout/shared-layout.tsv", std::ios::binary);
+  CHECK(static_cast<bool>(file));
+  std::string line;
+  std::size_t count = 0;
+  while (std::getline(file, line)) {
+    const auto fields = split_fixture(line, '\t');
+    CHECK_EQ(fields.size(), 7u);
+    if (fields.size() != 7u) continue;
+    Style selected = style();
+    selected.font_file = fonts_directory + fields[1];
+    if (fields[2] != "-") selected.font_variations = {{0x77676874u, std::stof(fields[2])}};
+    selected.image_provider = [](const std::string &source) -> std::optional<Image> {
+      if (source != "shared-icon") return std::nullopt;
+      auto pixels = std::make_shared<std::vector<std::uint8_t>>(8 * 4 * 4, 0);
+      for (std::size_t alpha = 3; alpha < pixels->size(); alpha += 4) (*pixels)[alpha] = 255;
+      return Image(pixels, 8, 4, 32, false, 1.0f, ImageStretch::horizontal, 2, 4);
+    };
+    const float maximum = fields[3] == "-" ? std::numeric_limits<float>::infinity() : std::stof(fields[3]);
+    const std::optional<float> first = fields[4] == "-" ? std::nullopt : std::optional<float>(std::stof(fields[4]));
+    const Layout layout(math(fields[5]), selected, maximum, first);
+    const auto expected = split_fixture(fields[6], ';');
+    std::vector<std::array<float, 5>> actual = {{layout.width(), layout.ascent(), layout.descent(), layout.axis_height(), layout.widest_unbreakable_width()}};
+    for (const auto &row : layout.rows()) actual.push_back({row.origin_x, row.origin_y, row.width, row.ascent, row.descent});
+    CHECK_EQ(expected.size(), actual.size());
+    for (std::size_t row = 0; row < std::min(expected.size(), actual.size()); row++) {
+      const auto reference = split_fixture(expected[row], ',');
+      CHECK_EQ(reference.size(), actual[row].size());
+      for (std::size_t i = 0; i < std::min(reference.size(), actual[row].size()); i++) {
+        check_near(__FILE__, __LINE__, actual[row][i], std::stof(reference[i]), 0.01, fields[0].c_str());
+      }
+    }
+#if defined(_WIN32)
+    const auto width = static_cast<std::uint32_t>(std::ceil(layout.width() + 32));
+    const auto height = static_cast<std::uint32_t>(std::ceil(layout.ascent() + layout.descent() + 32));
+    const float baseline = layout.ascent() + 16;
+    const Picture bitmap = render(layout, 16, baseline, width, height);
+    const auto ink = bitmap.ink(height);
+    CHECK(ink[2] > ink[0] && ink[3] > ink[1]);
+    CHECK(ink[0] >= 14 && static_cast<float>(ink[2]) <= 18 + layout.width());
+    CHECK(ink[1] >= 14 && static_cast<float>(ink[3]) <= 18 + layout.ascent() + layout.descent());
+    CHECK(bitmap.pixels == render(layout, 16, baseline, width, height).pixels);
+#endif
+    count++;
+  }
+  CHECK_EQ(count, 24u);
+  std::cout << "Shared layout fixture: " << count << " geometry cases" << std::endl;
+}
+
+TEST(shared_external_corpus_is_bounded_and_repeatable) {
+  std::size_t accepted = 0, rejected = 0;
+  for (const std::string dataset : {"openstax-precalculus", "sre-mathspeak"}) {
+    std::ifstream file(root + "/tests/fixtures/ExternalFixtures/Corpus/" + dataset + "/manifest.json", std::ios::binary);
+    CHECK(static_cast<bool>(file));
+    std::ostringstream buffer;
+    buffer << file.rdbuf();
+    const std::string text = buffer.str();
+    const Json manifest = JsonReader(text).value();
+    const Json *cases = manifest.member("cases");
+    CHECK(cases != nullptr);
+    if (!cases) continue;
+    for (const Json &sample : cases->array) {
+      const std::string id = sample.member("id")->string;
+      const Json *expected = sample.member("expectedInvalidMarkup");
+      try {
+        const Node formula = math(sample.member("markup")->string);
+        Style selected = style();
+        selected.font_size = std::stof(sample.member("fontSize")->string);
+        const Layout first(formula, selected), second(formula, selected);
+        const std::array<float, 3> bounds = {first.width(), first.ascent(), first.descent()};
+        CHECK((bounds == std::array<float, 3>{second.width(), second.ascent(), second.descent()}));
+        for (float dimension : bounds) {
+          if (!(std::isfinite(dimension) && dimension >= 0 && dimension <= 50000)) report(__FILE__, __LINE__, id + " is out of bounds");
+        }
+        CHECK(expected == nullptr);
+        accepted++;
+      } catch (const InvalidMarkup &failure) {
+        if (!expected || failure.reason() != expected->string) report(__FILE__, __LINE__, id + ": " + failure.what());
+        rejected++;
+      } catch (const LayoutError &failure) {
+        report(__FILE__, __LINE__, id + ": " + failure.what());
+      }
+    }
+  }
+  CHECK_EQ(accepted, 393u);
+  CHECK_EQ(rejected, 3u);
+  std::cout << "Shared external corpus: " << accepted << " layouts, " << rejected << " expected rejections" << std::endl;
+}
