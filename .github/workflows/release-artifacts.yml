@@ -12,6 +12,8 @@ on:
       - 'src/bindings/windows/dotnet/MathMotif/MathMotif.csproj'
       - 'src/bindings/windows/cpp/cmake/**'
       - 'src/bindings/windows/cpp/tests/sdk-consumer/**'
+      - 'scripts/verify_nuget_package.py'
+      - 'scripts/nuget_consumer.sh'
       - 'doc/examples/native/**'
   workflow_dispatch:
     inputs:
@@ -209,6 +211,7 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           dotnet pack src/bindings/windows/dotnet/MathMotif -c Release -o dist -p:PackageVersion="$VERSION" -p:NativeArtifactDirectory="$PWD/runtimes"
+          python3 scripts/verify_nuget_package.py "dist/MathMotif.$VERSION.nupkg" "$VERSION"
           python3 - <<'PY'
           from pathlib import Path
           import zipfile
@@ -230,7 +233,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [windows-latest, windows-11-arm]
+        include:
+          - runner: windows-latest
+            architecture: x64
+          - runner: windows-11-arm
+            architecture: ARM64
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -247,17 +254,9 @@ jobs:
       - name: Consume the NuGet package as an application
         env:
           VERSION: ${{ needs.version.outputs.version }}
+          ARCHITECTURE: ${{ matrix.architecture }}
         run: |
-          dotnet new console --framework net10.0 --no-restore -o consumer
-          dotnet add consumer/consumer.csproj package MathMotif --version "$VERSION" --source "$PWD/packages"
-          cat > consumer/Program.cs <<'CS'
-          using MathMotif;
-          var formula = MathMLNode.Parse("<math><mi>x</mi><mo>+</mo><mn>1</mn></math>"u8);
-          using var layout = new MathLayout(formula, new MathStyle(28));
-          if (layout.Width <= 0) throw new Exception("The packaged native library could not lay out a formula.");
-          Console.WriteLine(layout.Width);
-          CS
-          dotnet run --project consumer --no-restore
+          scripts/nuget_consumer.sh "$VERSION" "$PWD/packages" "$ARCHITECTURE"
           gallery=doc/examples/native/windows-dotnet/Gallery.csproj
           dotnet restore "$gallery" --source "$PWD/packages" -p:MathMotifVersion="$VERSION"
           dotnet run --project "$gallery" --no-restore -c Release -p:MathMotifVersion="$VERSION" -- --smoke

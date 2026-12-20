@@ -1,0 +1,131 @@
+name: Publish MathMotif to NuGet.org
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version of an already published GitHub release (MAJOR.MINOR.PATCH)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nuget-publish-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main' && github.repository == 'vocaro/math-motif'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Download and verify the published release package
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ $VERSION =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && $VERSION != 0.0.0 ]]
+          tag="v$VERSION"
+          name="MathMotif.$VERSION.nupkg"
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag")
+          jq -e --arg tag "$tag" '.tag_name == $tag and .draft == false and .prerelease == false and .published_at != null' <<< "$release"
+          digest=$(jq -er --arg name "$name" '.assets[] | select(.name == $name and .state == "uploaded") | .digest' <<< "$release")
+          [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]]
+          mkdir packages
+          gh release download "$tag" --pattern "$name" --dir packages
+          printf '%s  %s\n' "${digest#sha256:}" "packages/$name" | sha256sum --check
+          python3 scripts/verify_nuget_package.py "packages/$name" "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nuget-package
+          path: packages/*.nupkg
+          if-no-files-found: error
+
+  consume:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            architecture: x64
+          - runner: windows-11-arm
+            architecture: ARM64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: nuget-package
+          path: packages
+      - name: Consume the release package
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          ARCHITECTURE: ${{ matrix.architecture }}
+        run: scripts/nuget_consumer.sh "$VERSION" "$PWD/packages" "$ARCHITECTURE"
+
+  publish:
+    needs: [package, consume]
+    runs-on: ubuntu-latest
+    environment: nuget-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: nuget-package
+          path: packages
+      - name: Request a short-lived NuGet publishing key
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+      - name: Publish the verified package
+        env:
+          VERSION: ${{ inputs.version }}
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push "packages/MathMotif.$VERSION.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
+
+  registry-consume:
+    needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            architecture: x64
+          - runner: windows-11-arm
+            architecture: ARM64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Consume from NuGet.org after indexing
+        shell: bash
+        timeout-minutes: 20
+        env:
+          VERSION: ${{ inputs.version }}
+          ARCHITECTURE: ${{ matrix.architecture }}
+        run: |
+          # Package validation and indexing can take several minutes.
+          for attempt in {1..30}; do
+            if curl -fsS "https://api.nuget.org/v3-flatcontainer/mathmotif/$VERSION/mathmotif.nuspec" -o /dev/null; then
+              scripts/nuget_consumer.sh "$VERSION" https://api.nuget.org/v3/index.json "$ARCHITECTURE"
+              exit
+            fi
+            sleep 30
+          done
+          echo 'The package did not become available within the indexing window.' >&2
+          exit 1
