@@ -247,19 +247,26 @@ def swift_suite(name, *configuration):
 CARGO_TEST = re.compile(r"^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;", re.M)
 
 
+def counted_rust_tests(status, output, minimum=1):
+    runs = CARGO_TEST.findall(output)
+    passed, failed, ignored = (sum(int(run[index]) for run in runs) for index in (1, 2, 3))
+    if status or failed:
+        raise Failed(f"{failed} of {passed + failed} tests failed" if failed else f"exited {status}")
+    if ignored or passed < minimum:
+        raise Failed(f"{passed} tests passed, {ignored} ignored (at least {minimum} must pass)")
+    return passed
+
+
 def rust_tests():
     """The core's own tests: every test binary's summary, with at least one test, none failed or ignored."""
-    total = 0
-    for mode in ("--test", "--test-native-graphemes"):
-        status, output = rust_core(mode)
-        runs = CARGO_TEST.findall(output)
-        passed, failed, ignored = (sum(int(run[index]) for run in runs) for index in (1, 2, 3))
-        if status or failed:
-            raise Failed(f"{failed} of {passed + failed} tests failed" if failed else f"exited {status}")
-        if ignored or not passed:
-            raise Failed(f"{passed} tests passed, {ignored} ignored")
-        total += passed
+    total = sum(counted_rust_tests(*rust_core(mode)) for mode in ("--test", "--test-native-graphemes"))
     return f"{total} tests passed, none ignored"
+
+
+def ios_rust_tests(device):
+    """The two stack-limit tests exercise stacker's iOS-specific fallback on a real simulator thread."""
+    passed = counted_rust_tests(*rust_core("--test-ios-limits", device.udid), minimum=2)
+    return f"{passed} Rust tests passed, none ignored"
 
 
 def simulator_identities():
@@ -345,6 +352,7 @@ def ios_suite():
         # The result bundle counts XCTest's and Swift Testing's tests alike, as qk simulator-tests reads it.
         bundle = matrix.bundle_results(results, "iOS") if results.exists() else None
         result = swift_tests(status, output, counts=bundle and (bundle[0] + bundle[1], bundle[1]))
+        result = f"{result}; {ios_rust_tests(device)}"
         released(held, result)
     return result
 
