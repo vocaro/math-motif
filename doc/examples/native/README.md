@@ -14,7 +14,7 @@ xcodegen generate --spec doc/examples/native/apple/project.yml
 open doc/examples/native/apple/MathMotifGallery.xcodeproj
 ```
 
-Select the **Gallery-iOS** scheme for an iPhone or iPad simulator, or for a physical device with your signing team configured in Xcode. Select **Gallery-macOS** to run on your Mac. Both schemes build the same SwiftUI source and use the shared formula fixture. Resize the macOS window or change the iPad window size to exercise line breaking.
+Select the **Gallery-iOS** scheme for an iPhone or iPad simulator on Apple silicon, or for a physical device with your signing team configured in Xcode. Select **Gallery-macOS** to run on your Mac. Both schemes build the same SwiftUI source and use the shared formula fixture. Resize the macOS window or change the iPad window size to exercise line breaking.
 
 The gallery uses Core Graphics drawing through SwiftUI Canvas, draws inline host text at the math baseline, supplies a generated image for the image attachment, and exposes the spoken formula as an accessibility label and visible text. Apple platforms already ship STIX Two Math, which is the package's default math font. The explicit STIX toggle demonstrates selecting that font by its PostScript name.
 
