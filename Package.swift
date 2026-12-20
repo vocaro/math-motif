@@ -16,7 +16,7 @@ let core: Target = FileManager.default.fileExists(atPath: Context.packageDirecto
 
 let package = Package(
     name: "MathMotif",
-    platforms: [.iOS("27.0"), .macOS("27.0")],
+    platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
         .library(name: "MathMotif", targets: ["MathMotif"]),
     ],
