@@ -82,6 +82,7 @@ public:
         chooser = CreateWindowW(L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST, 0, 0, 0, 0, window, reinterpret_cast<HMENU>(1), nullptr, nullptr);
         for (const auto &item : formulas) SendMessageW(chooser, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(item.title.c_str()));
         SendMessageW(chooser, CB_SETCURSEL, 0, 0);
+        languageLabel = CreateWindowW(L"STATIC", L"Spoken description language", WS_CHILD | WS_VISIBLE, 0, 0, 0, 0, window, nullptr, nullptr, nullptr);
         language = CreateWindowW(L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST, 0, 0, 0, 0, window, reinterpret_cast<HMENU>(2), nullptr, nullptr);
         SendMessageW(language, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"English (UK)"));
         SendMessageW(language, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"French"));
@@ -93,7 +94,7 @@ public:
         readingLabel = CreateWindowW(L"STATIC", L"Spoken formula", WS_CHILD | WS_VISIBLE, 0, 0, 0, 0, window, nullptr, nullptr, nullptr);
         reading = CreateWindowW(L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_BORDER | ES_READONLY | ES_MULTILINE | ES_AUTOVSCROLL | WS_VSCROLL,
             0, 0, 0, 0, window, reinterpret_cast<HMENU>(4), nullptr, nullptr);
-        for (HWND control : {chooser, language, font, readingLabel, reading}) SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(GetStockObject(DEFAULT_GUI_FONT)), TRUE);
+        for (HWND control : {chooser, languageLabel, language, font, readingLabel, reading}) SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(GetStockObject(DEFAULT_GUI_FONT)), TRUE);
         update(window);
     }
 
@@ -110,10 +111,12 @@ public:
         RECT bounds{}; GetClientRect(window, &bounds);
         int dpi = GetDpiForWindow(window);
         auto px = [dpi](int dip) { return MulDiv(dip, dpi, 96); };
-        MoveWindow(chooser, px(12), px(12), px(160), px(260), TRUE);
-        MoveWindow(language, px(180), px(12), px(120), px(240), TRUE);
-        MoveWindow(font, px(12), px(44), px(220), px(28), TRUE);
-        int readingY = std::max<LONG>(px(106), bounds.bottom - px(100));
+        int controlWidth = std::min<LONG>(px(230), std::max<LONG>(1, bounds.right - px(24)));
+        MoveWindow(chooser, px(12), px(12), controlWidth, px(260), TRUE);
+        MoveWindow(languageLabel, px(12), px(44), controlWidth, px(20), TRUE);
+        MoveWindow(language, px(12), px(64), controlWidth, px(240), TRUE);
+        MoveWindow(font, px(12), px(96), controlWidth, px(28), TRUE);
+        int readingY = std::max<LONG>(px(158), bounds.bottom - px(100));
         MoveWindow(readingLabel, px(12), readingY - px(20), px(180), px(20), TRUE);
         MoveWindow(reading, px(12), readingY, std::max(1L, bounds.right - px(24)), px(88), TRUE);
         if (target) { target->SetDpi(static_cast<float>(dpi), static_cast<float>(dpi)); target->Resize(D2D1::SizeU(bounds.right, bounds.bottom)); }
@@ -135,7 +138,7 @@ public:
         float available = std::max(1.0f, target->GetSize().width - 24 - prefixWidth);
         auto style = styleFor(formula, SendMessageW(font, BM_GETCHECK, 0, 0) == BST_CHECKED);
         mm::Layout layout(formula.node, style, available);
-        float baseline = 84 + std::max(layout.ascent(), line.baseline);
+        float baseline = 136 + std::max(layout.ascent(), line.baseline);
         float x = formula.display ? std::max(12.0f, (target->GetSize().width - layout.width()) / 2) : 12 + prefixWidth;
         ComPtr<ID2D1SolidColorBrush> brush;
         check(target->CreateSolidColorBrush(D2D1::ColorF(D2D1::ColorF::Black), brush.GetAddressOf()));
@@ -150,7 +153,7 @@ public:
 private:
     std::vector<Formula> formulas;
     size_t selected = 0;
-    HWND chooser{}, language{}, font{}, readingLabel{}, reading{};
+    HWND chooser{}, languageLabel{}, language{}, font{}, readingLabel{}, reading{};
     ComPtr<ID2D1Factory> factory;
     ComPtr<ID2D1HwndRenderTarget> target;
     ComPtr<IDWriteFactory> write;
@@ -171,6 +174,12 @@ LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM wparam, LPARAM lpa
                 if (((LOWORD(wparam) == 1 || LOWORD(wparam) == 2) && HIWORD(wparam) == CBN_SELCHANGE) ||
                     (LOWORD(wparam) == 3 && HIWORD(wparam) == BN_CLICKED)) gallery->update(window);
                 return 0;
+            case WM_GETMINMAXINFO: {
+                auto info = reinterpret_cast<MINMAXINFO *>(lparam);
+                int dpi = GetDpiForWindow(window);
+                info->ptMinTrackSize = {MulDiv(280, dpi, 96), MulDiv(420, dpi, 96)};
+                return 0;
+            }
             case WM_SIZE: gallery->resize(window); return 0;
             case WM_DPICHANGED: {
                 auto r = reinterpret_cast<RECT *>(lparam);

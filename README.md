@@ -24,6 +24,8 @@ Choose a package from [GitHub Releases](https://github.com/vocaro/math-motif/rel
 - [Android with Kotlin](doc/user-guide.md#android) uses the AAR in the Android release archive.
 - [Windows with C++ or C#](doc/user-guide.md#windows) uses the SDK archive or NuGet package.
 
+Try the [interactive native galleries](doc/examples/native/README.md) for iOS, iPadOS, macOS, Android and Windows.
+
 Packaged binaries require no Rust installation. To build from source, see the [developer guide](doc/developer-guide.md#requirements).
 
 ## Features

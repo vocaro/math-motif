@@ -74,6 +74,8 @@ In a Core Graphics context with y increasing upward, `layout.descent` places the
 
 Build a `MathMLNode` from your own DOM or use `MathMLNode.parse(xml:)`. If layout throws `MathLayoutError.unsupported(element)`, show the author's `alttext` when available. For spoken feedback, see [Spoken readings](#spoken-readings).
 
+The [native Apple gallery](examples/native/README.md#ios-ipados-and-macos-swiftui) is a shared SwiftUI sample app with responsive drawing and selectable spoken descriptions.
+
 ## Android
 
 The Kotlin library [`com.vocaro.mathmotif`](../src/bindings/android) draws directly into an `android.graphics.Canvas`. It shares parsing, layout and speech with the Swift package.

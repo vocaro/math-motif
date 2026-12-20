@@ -33,6 +33,7 @@ class GalleryActivity : Activity() {
     internal lateinit var formulaView: FormulaView
     internal lateinit var selector: Spinner
     internal lateinit var fontToggle: CheckBox
+    internal lateinit var languageSelector: Spinner
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,9 +59,10 @@ class GalleryActivity : Activity() {
         }
         formulaView = FormulaView(this)
         val reading = TextView(this).apply { textSize = 18f }
-        val language = Spinner(this).apply {
+        languageSelector = Spinner(this).apply {
             adapter = ArrayAdapter(this@GalleryActivity, android.R.layout.simple_spinner_dropdown_item, listOf("System language", "English (UK)", "French"))
-            contentDescription = "Reading language"
+            id = View.generateViewId()
+            contentDescription = "Spoken description language"
         }
         fontToggle = CheckBox(this).apply {
             text = "Use supplied STIX Two Math font"
@@ -68,7 +70,7 @@ class GalleryActivity : Activity() {
             setOnCheckedChangeListener { _, enabled -> formulaView.chooseFont(enabled) }
         }
         fun update() {
-            val locale = when (language.selectedItemPosition) {
+            val locale = when (languageSelector.selectedItemPosition) {
                 1 -> Locale.UK
                 2 -> Locale.FRENCH
                 else -> Locale.getDefault()
@@ -83,13 +85,17 @@ class GalleryActivity : Activity() {
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
         panel.addView(selector)
-        panel.addView(language)
+        panel.addView(TextView(this).apply {
+            text = "Spoken description language"
+            labelFor = languageSelector.id
+        })
+        panel.addView(languageSelector)
         panel.addView(fontToggle)
         panel.addView(formulaView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         panel.addView(reading)
         setContentView(panel)
         selector.onItemSelectedListener = listener
-        language.onItemSelectedListener = listener
+        languageSelector.onItemSelectedListener = listener
         update()
     }
 }
