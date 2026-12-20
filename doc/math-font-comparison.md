@@ -14,6 +14,10 @@ macOS 27.2.1 (26B131), with CoreText and CoreGraphics at 2 pixels per point. The
 
 Android 15 API 35 `default` arm64-v8a emulator with the default platform font and three explicitly supplied files. Android's font sizes are pixels. The figure uses 56 pixels and 36 pixels (the same 2× raster sizes as the macOS figure). The rendering probe draws to a bitmap Canvas. Device fonts, screen display scaling and hardware rasterization can vary.
 
+![Windows quadratic comparison](renderings/windows-font-comparison.png)
+
+Windows DirectWrite and Direct2D from the [release-artifact workflow](https://github.com/vocaro/math-motif/actions/runs/50630816330), x64 and ARM64. Both architectures produced byte-identical PNGs for the five rendering probe formulas. The quadratic here uses the equivalent MathML formula at 56 device-independent pixels and is shown at its recorded scale. The system-font PNG measures 559 × 197 pixels and the explicit STIX image measures 539 × 189 pixels, including 48 pixels of total padding in each dimension. That leaves approximately 491 × 141 pixels for STIX's layout, in close agreement with the 2× macOS metrics. The system font produces slightly larger geometry and a heavier-looking fraction bar in this example. The three-formula, four-font Windows reproduction below also accepts Latin Modern and Noto Sans Math.
+
 | Selected font | Quadratic (macOS, pt) | Nested (macOS, pt) | Sum (macOS, pt) | Fraction and radical rule, em |
 | --- | ---: | ---: | ---: | ---: |
 | STIX Two Math | 245.40 × 70.18 | 64.61 × 65.93 | 119.49 × 74.57 | 0.068 |
@@ -54,7 +58,7 @@ style.font_file = "latinmodern-math.otf";
 var style = new MathStyle(28) { IsDisplay = true, FontFile = "latinmodern-math.otf" };
 ```
 
-See [the font guide](user-guide.md#fonts), [Android fonts](user-guide.md#android-fonts), and [Windows fonts](user-guide.md#windows-fonts) for the supported selection, fallback and variation APIs. Windows examples use the existing APIs. A Windows device has its own DirectWrite rasterizer and fonts, so its output has not been measured in these comparisons.
+See [the font guide](user-guide.md#fonts), [Android fonts](user-guide.md#android-fonts), and [Windows fonts](user-guide.md#windows-fonts) for the supported selection, fallback and variation APIs. Windows examples use the existing APIs. The Windows rendering probe illustrates the DirectWrite and Direct2D output for the system font and STIX at a fixed scale.
 
 ## Font sources and app size
 
@@ -115,3 +119,18 @@ python3 doc/examples/CompareAndroidMathFonts.py .build/font-comparison/android d
 ```
 
 The last command needs Pillow. Its canvas compositor keeps the original pixel dimensions and adds only labels and separators.
+
+For Windows, restore the [native C# gallery](examples/native/README.md#windows) using a local NuGet source containing the matching native package. Put the three hash-verified fonts in a dedicated directory. Run the typography probe from the repository root in Git Bash, setting `version` to the version of the package restored above:
+
+```sh
+version=2.0.0
+fonts="$PWD/.build/comparison-fonts"
+gallery=doc/examples/native/windows-dotnet/Gallery.csproj
+output="$PWD/.build/font-comparison/windows"
+dotnet run --project "$gallery" --no-restore -c Release -p:MathMotifVersion="$version" \n  -- --font-comparison "$output/default"
+dotnet run --project "$gallery" --no-restore -c Release -p:MathMotifVersion="$version" \n  -- --font-comparison "$output/stix" "$fonts/STIXTwoMath.otf"
+dotnet run --project "$gallery" --no-restore -c Release -p:MathMotifVersion="$version" \n  -- --font-comparison "$output/latin-modern" "$fonts/latinmodern-math.otf"
+dotnet run --project "$gallery" --no-restore -c Release -p:MathMotifVersion="$version" \n  -- --font-comparison "$output/noto" "$fonts/NotoSansMath-Regular.ttf"
+```
+
+Each run produces `quadratic.png`, `nested.png`, and `large-operator.png` using the same LaTeX strings and sizes as the Android comparison. The release-artifact workflow publishes these four sets in `windows-typography-windows-latest` and `windows-typography-windows-11-arm`. The existing Python compositor can assemble the Windows files with `--platform Windows` and `--label-font` set to a local Arial font file. Evaluate actual monitor scaling separately from the bitmap comparison.

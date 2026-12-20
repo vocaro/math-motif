@@ -42,6 +42,8 @@ static class Program
     {
         if (args.Length is 2 or 3 && args[0] == "--renderings")
             return RenderingProbe.Write(args[1], args.Length == 3 ? args[2] : null);
+        if (args.Length is 2 or 3 && args[0] == "--font-comparison")
+            return RenderingProbe.WriteFontComparison(args[1], args.Length == 3 ? args[2] : null);
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         var formulas = Formula.Load();
@@ -63,6 +65,25 @@ static class Program
 
 static class RenderingProbe
 {
+    public static int WriteFontComparison(string directory, string? font)
+    {
+        Directory.CreateDirectory(directory);
+        if (font != null && !File.Exists(font)) throw new FileNotFoundException("Math comparison font", font);
+        var examples = new (string Name, string Latex, float Size)[]
+        {
+            ("quadratic", @"x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}", 56),
+            ("nested", @"\frac{a_i^2 + \frac{b_j}{c_k}}{\sqrt{1+x^2}}", 36),
+            ("large-operator", @"\sum_{i=1}^{n} \frac{x_i^2}{1+x_i^2}", 56),
+        };
+        foreach (var (name, latex, size) in examples)
+        {
+            var node = MathMLNode.ParseLatex(latex);
+            using var layout = new MathLayout(node, new MathStyle(size) { FontFile = font, IsDisplay = true });
+            if (!WriteLayout(directory, name, layout)) return 1;
+        }
+        return 0;
+    }
+
     public static int Write(string directory, string? font)
     {
         Directory.CreateDirectory(directory);
@@ -71,14 +92,20 @@ static class RenderingProbe
             var fields = line.Split('\t', 2);
             var node = MathMLNode.Parse(Encoding.UTF8.GetBytes(fields[1]));
             using var layout = new MathLayout(node, new MathStyle(56) { FontFile = font });
-            int width = checked((int)Math.Ceiling(layout.Width) + 48);
-            int height = checked((int)Math.Ceiling(layout.Ascent + layout.Descent) + 48);
-            var pixels = layout.Render(width, height, 24, 24 + (float)Math.Ceiling(layout.Ascent), 1, MathColor.White);
-            if (pixels.All(value => value == 255)) return 1;
-            using var bitmap = FormulaBitmap.Create(width, height, pixels);
-            bitmap.Save(Path.Combine(directory, fields[0] + ".png"), ImageFormat.Png);
+            if (!WriteLayout(directory, fields[0], layout)) return 1;
         }
         return 0;
+    }
+
+    private static bool WriteLayout(string directory, string name, MathLayout layout)
+    {
+        int width = checked((int)Math.Ceiling(layout.Width) + 48);
+        int height = checked((int)Math.Ceiling(layout.Ascent + layout.Descent) + 48);
+        var pixels = layout.Render(width, height, 24, 24 + (float)Math.Ceiling(layout.Ascent), 1, MathColor.White);
+        if (pixels.All(value => value == 255)) return false;
+        using var bitmap = FormulaBitmap.Create(width, height, pixels);
+        bitmap.Save(Path.Combine(directory, name + ".png"), ImageFormat.Png);
+        return true;
     }
 }
 
