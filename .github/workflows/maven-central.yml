@@ -22,6 +22,7 @@ concurrency:
 
 jobs:
   stage:
+    if: github.ref == 'refs/heads/main' && github.repository == 'vocaro/math-motif'
     runs-on: ubuntu-latest
     environment: maven-central
     steps:
@@ -35,8 +36,15 @@ jobs:
           TAG: ${{ inputs.tag }}
           RUN_ID: ${{ inputs.run_id }}
         run: |
-          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && $RUN_ID =~ ^[0-9]+$ ]]
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft | jq -e --arg tag "$TAG" '.tagName == $tag and .isDraft == false'
+          [[ $TAG =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && $TAG != v0.0.0 && $RUN_ID =~ ^[0-9]+$ ]]
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG")
+          jq -e --arg tag "$TAG" '.tag_name == $tag and .draft == false and .prerelease == false and .published_at != null' <<< "$release"
+          digest=$(jq -er '.assets[] | select(.name == "math-motif-android.zip" and .state == "uploaded") | .digest' <<< "$release")
+          [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]]
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern math-motif-android.zip
+          printf '%s  %s\n' "${digest#sha256:}" math-motif-android.zip | sha256sum --check
+          unzip -p math-motif-android.zip math-motif.aar > published.aar
+          test -s published.aar
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" | jq -e --arg sha "$(git rev-parse HEAD)" '.conclusion == "success" and .head_sha == $sha and .path == ".github/workflows/release-artifacts.yml"'
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
@@ -57,7 +65,7 @@ jobs:
           trap 'rm -rf "$GNUPGHOME"' EXIT
           test -n "$MAVEN_GPG_PRIVATE_KEY"
           printf '%s\n' "$MAVEN_GPG_PRIVATE_KEY" | gpg --batch --import
-          python3 scripts/maven_bundle.py repository "$VERSION" --bundle bundle.zip
+          python3 scripts/maven_bundle.py repository "$VERSION" --aar published.aar --bundle bundle.zip
       - name: Upload for manual Central Portal review
         env:
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
