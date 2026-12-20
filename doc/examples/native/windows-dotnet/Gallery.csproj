@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="MathMotif" Version="$(MathMotifVersion)" />
+    <None Include="../../../../tests/fixtures/ExternalFixtures/layout/rendering-probe.tsv" Link="rendering-probe.tsv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../gallery/formulas.tsv" Link="formulas.tsv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
