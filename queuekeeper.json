@@ -217,11 +217,13 @@
         "tests/fixtures/"
       ],
       "gate-ios": [
+        "src/core/src/limits.rs",
         "tests/apple/",
         "tests/fixtures/ExternalFixtures/"
       ],
       "gate-corpus": [],
       "gate-apple-rust": [
+        "src/core/src/limits.rs",
         "tests/apple/",
         "tests/fixtures/ExternalFixtures/"
       ]

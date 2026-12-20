@@ -229,6 +229,8 @@ class ParallelismTests(unittest.TestCase):
         commands = []
         def run(command, **_):
             commands.append([str(part) for part in command])
+            if "--test-ios-limits" in commands[-1]:
+                return 0, "test result: ok. 2 passed; 0 failed; 0 ignored;"
             return 0, "Ran 13 tests in 1.0s\n\nOK\n" if "unittest" in commands[-1] else xctest_log(814)
         runtime = {"version": "27.0", "buildversion": "24A1", "identifier": "runtime"}
         device = mock.Mock(udid="UDID")
@@ -311,6 +313,17 @@ class RustCoreTests(unittest.TestCase):
         for status, output in ((101, log((20, 0, 0), (8, 1, 0))), (0, log((20, 0, 1))), (0, log((0, 0, 0))), (101, "")):
             self.assertIsInstance(self.core(gate.rust_tests, (status, output))[0], gate.Failed, output)
             self.assertIsInstance(self.core(gate.rust_tests, (0, log((29, 0, 0))), (status, output))[0], gate.Failed, output)
+
+
+    def test_ios_stack_tests_must_both_pass(self):
+        step = lambda: gate.ios_rust_tests(mock.Mock(udid="UDID"))
+        for status, output in ((101, "test result: FAILED. 1 passed; 1 failed; 0 ignored;"),
+                               (0, "test result: ok. 1 passed; 0 failed; 0 ignored;"),
+                               (0, "test result: ok. 2 passed; 0 failed; 1 ignored;"),
+                               (0, "")):
+            result, calls = self.core(step, (status, output))
+            self.assertIsInstance(result, gate.Failed, output)
+            self.assertEqual(calls[0][0], [str(gate.RUST_CORE), "--test-ios-limits", "UDID"])
 
 
 class SideBySideTests(unittest.TestCase):
@@ -540,6 +553,8 @@ class SimulatorTests(unittest.TestCase):
         commands = []
         def run(command, **_):
             commands.append([str(part) for part in command])
+            if "--test-ios-limits" in commands[-1]:
+                return 0, "test result: ok. 2 passed; 0 failed; 0 ignored;"
             return 0, xctest_log(814)
         with mock.patch.object(gate, "run", side_effect=run), \
                 mock.patch.object(gate, "build_core"), \
@@ -556,7 +571,9 @@ class SimulatorTests(unittest.TestCase):
     def test_the_suite_runs_on_a_pool_member_of_the_chosen_kind(self):
         member = mock.Mock(return_value=contextlib.nullcontext(mock.Mock(udid="0F0E0D0C-0B0A-0908-0706-050403020100")))
         result, commands = self.ios_suite(member)
-        self.assertEqual(result, "814 tests passed, none skipped")
+        self.assertEqual(result, "814 tests passed, none skipped; 2 Rust tests passed, none ignored")
+        self.assertEqual(commands[1], [str(gate.RUST_CORE), "--test-ios-limits",
+                                      "0F0E0D0C-0B0A-0908-0706-050403020100"])
         self.assertEqual(member.call_args.args, ("MathMotif", "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
                                                  "com.apple.CoreSimulator.SimRuntime.iOS-27-2"))
         self.assertEqual(member.call_args.kwargs["boot_timeout"], 600)
