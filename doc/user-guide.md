@@ -184,13 +184,19 @@ The imported target supplies the C++17 requirement, header path, import library,
 
 #### C# with NuGet
 
-For C#, download the `MathMotif` NuGet package (`.nupkg`) from the same release into a local package directory, and add it to the project using that directory as a NuGet source:
+The package ID is `MathMotif`. To install a version published to [NuGet.org](https://www.nuget.org/packages/MathMotif), use the project's configured NuGet sources, which normally include NuGet.org:
 
 ```sh
-dotnet add package MathMotif --source /path/to/packages
+dotnet add package MathMotif --version VERSION
 ```
 
-The NuGet package carries native x64 and ARM64 DLLs and selects the correct one for the application's runtime. For older releases and development builds, [build from a checkout](developer-guide.md#windows-builds).
+For a version available only as a [GitHub release](https://github.com/vocaro/math-motif/releases), download its `MathMotif` `.nupkg` into a local package directory and add it from there:
+
+```sh
+dotnet add package MathMotif --version VERSION --source /path/to/packages
+```
+
+The package targets `net10.0` (.NET 10) and carries native Windows x64 and ARM64 DLLs selected for the application's runtime. The application must target a compatible .NET framework and use a supported Windows version for that runtime. For older releases and development builds, [build from a checkout](developer-guide.md#windows-builds).
 
 ### Drawing with C++
 

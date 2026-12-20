@@ -765,6 +765,14 @@ On a Mac, run `scripts/package-release.sh VERSION` from committed sources. It bu
 
 When packing the .NET library, `dotnet pack` uses Python 3 to generate the NuGet README from the [Windows section](user-guide.md#windows) of the user guide. Keep the `## Windows` heading and put its subsections under `###` headings. The [generator](../scripts/nuget_readme.py) converts local links to GitHub URLs. To preview the result from the repository root, run `python3 scripts/nuget_readme.py .build/nuget/README.md`.
 
+### Publishing to NuGet.org
+
+The `MathMotif` NuGet package targets `net10.0`. Its supported Windows runtimes are `win-x64` and `win-arm64`. Adding another target framework would require checking the managed binding's API usage and compatibility, maintaining additional managed builds, and testing installation and native library loading on each supported runtime. Targeting .NET Standard alone would also broaden compile-time compatibility without broadening native operating-system support.
+
+Configure the [NuGet.org trusted publishing policy](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing) for the `MathMotif` package using its owning account. Create the GitHub `nuget-release` environment with the branch restricted to `main` and required release approval where supported. Set the environment secret `NUGET_USER` to the NuGet.org profile name. In the package owner's NuGet.org trusted publishing settings, register repository owner `vocaro`, repository `math-motif`, workflow file `nuget-publish.yml`, and environment `nuget-release`. Confirm that this account or its organization owns the `MathMotif` package ID or can register it for the first publication.
+
+After publishing a GitHub release with the validated `.nupkg` attached, explicitly dispatch the [NuGet publication workflow](../.github/workflows/nuget-publish.yml) on `main` with the exact release version. It takes the package from the published, stable GitHub release, checks the release asset digest, package metadata, licenses, and both DLL architectures, and installs it in fresh Windows x64 and ARM64 console applications. Approve the publication job in the `nuget-release` environment. It obtains a short-lived publishing credential via GitHub's identity token and pushes the verified package to NuGet.org. Separate post-publication jobs install the version from NuGet.org once the package is indexed. If indexing takes longer than the validation window, rerun only the failed consumer jobs once the version is available.
+
 After a change to `src/Cargo.lock`, regenerate the crate license report with `python3 tools/rust/crate_licenses.py`. Check the [redistribution instructions](licenses/THIRD_PARTY_NOTICES.md#redistributing-mathmotif) and the reports for each packaged target before publishing.
 
 [Documentation index](../README.md#documentation)
