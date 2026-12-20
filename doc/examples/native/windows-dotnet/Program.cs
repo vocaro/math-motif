@@ -40,6 +40,8 @@ static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args.Length is 2 or 3 && args[0] == "--renderings")
+            return RenderingProbe.Write(args[1], args.Length == 3 ? args[2] : null);
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         var formulas = Formula.Load();
@@ -56,6 +58,42 @@ static class Program
         }
         Application.Run(new Gallery(formulas));
         return 0;
+    }
+}
+
+static class RenderingProbe
+{
+    public static int Write(string directory, string? font)
+    {
+        Directory.CreateDirectory(directory);
+        foreach (string line in File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "rendering-probe.tsv")))
+        {
+            var fields = line.Split('\t', 2);
+            var node = MathMLNode.Parse(Encoding.UTF8.GetBytes(fields[1]));
+            using var layout = new MathLayout(node, new MathStyle(56) { FontFile = font });
+            int width = checked((int)Math.Ceiling(layout.Width) + 48);
+            int height = checked((int)Math.Ceiling(layout.Ascent + layout.Descent) + 48);
+            var pixels = layout.Render(width, height, 24, 24 + (float)Math.Ceiling(layout.Ascent), 1, MathColor.White);
+            if (pixels.All(value => value == 255)) return 1;
+            using var bitmap = FormulaBitmap.Create(width, height, pixels);
+            bitmap.Save(Path.Combine(directory, fields[0] + ".png"), ImageFormat.Png);
+        }
+        return 0;
+    }
+}
+
+static class FormulaBitmap
+{
+    public static Bitmap Create(int width, int height, byte[] pixels)
+    {
+        var bitmap = new Bitmap(width, height, PixelFormat.Format32bppPArgb);
+        var data = bitmap.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.WriteOnly, bitmap.PixelFormat);
+        try
+        {
+            for (int y = 0; y < height; y++) Marshal.Copy(pixels, y * width * 4, data.Scan0 + y * data.Stride, width * 4);
+        }
+        finally { bitmap.UnlockBits(data); }
+        return bitmap;
     }
 }
 
@@ -148,13 +186,7 @@ sealed class FormulaView : Control
         // Direct2D renders into a premultiplied BGRA buffer at the window's physical pixel scale.
         int width = Math.Max(1, Width), height = Math.Max(1, Height);
         var pixels = layout.Render(width, height, x, baseline, scale, MathColor.White);
-        using var bitmap = new Bitmap(width, height, PixelFormat.Format32bppPArgb);
-        var data = bitmap.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.WriteOnly, bitmap.PixelFormat);
-        try
-        {
-            for (int y = 0; y < height; y++) Marshal.Copy(pixels, y * width * 4, data.Scan0 + y * data.Stride, width * 4);
-        }
-        finally { bitmap.UnlockBits(data); }
+        using var bitmap = FormulaBitmap.Create(width, height, pixels);
         e.Graphics.DrawImageUnscaled(bitmap, 0, 0);
         if (!formula.Display)
         {

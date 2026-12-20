@@ -262,6 +262,28 @@ jobs:
           dotnet restore "$gallery" --source "$PWD/packages" -p:MathMotifVersion="$VERSION"
           dotnet run --project "$gallery" --no-restore -c Release -p:MathMotifVersion="$VERSION" -- --smoke
 
+      - name: Capture Windows rendering probe images
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
+          gallery=doc/examples/native/windows-dotnet/Gallery.csproj
+          dotnet run --project "$gallery" --no-restore -c Release -p:MathMotifVersion="$VERSION" -- --renderings "$PWD/renderings/system"
+          dotnet run --project "$gallery" --no-restore -c Release -p:MathMotifVersion="$VERSION" -- --renderings "$PWD/renderings/stix" "$RUNNER_TEMP/fonts/STIXTwoMath.otf"
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          names = {line.split('\t')[0] + '.png' for line in Path('tests/fixtures/ExternalFixtures/layout/rendering-probe.tsv').read_text(encoding='utf-8').splitlines()}
+          for font in ('system', 'stix'):
+              files = list((Path('renderings') / font).glob('*.png'))
+              assert {path.name for path in files} == names, f'Missing renderings for {font}'
+              assert all(path.read_bytes().startswith(b'\x89PNG\r\n\x1a\n') for path in files), f'Invalid PNG for {font}'
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-renderings-${{ matrix.runner }}
+          path: renderings/
+          if-no-files-found: error
+
   publish:
     if: github.event_name == 'release'
     needs: [android, windows, nuget, nuget-consume]

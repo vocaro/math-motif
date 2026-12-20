@@ -21,7 +21,6 @@ env:
   # The Rust that scripts/build-rust-core.sh builds the Apple core with.
   TOOLCHAIN: 1.95.0
   NDK_VERSION: 29.0.14206865
-  API_LEVEL: 35
   # What src/bindings/android/build.gradle.kts compiles with, and the Gradle that its Android plugin needs.
   PLATFORM: android-36
   BUILD_TOOLS: 36.0.0
@@ -34,7 +33,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        backend: [auto, rust]
+        include:
+          - backend: auto
+            api-level: 35
+          - backend: rust
+            api-level: 35
+          - backend: auto
+            api-level: 31
     runs-on: ubuntu-latest
     env:
       MATH_MOTIF_ENCODINGS: ${{ matrix.backend }}
@@ -97,15 +102,21 @@ jobs:
           MATHML_REQUIRE_FONTS: STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf
           MATHML_REQUIRE_FONT_ORACLE: "1"
         with:
-          api-level: ${{ env.API_LEVEL }}
+          api-level: ${{ matrix.api-level }}
           arch: x86_64
           target: default
           disable-animations: true
           emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect
           script: |
+            test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = "${{ matrix.api-level }}"
             scripts/android-cargo.sh test --manifest-path src/Cargo.toml --locked --target x86_64-linux-android
             gradle -p src/bindings/android connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireFonts=true
             cp -R src/bindings/android/build/outputs/androidTest-results/connected "$RUNNER_TEMP/android-native-results"
+            mkdir -p "$RUNNER_TEMP/android-renderings"
+            adb shell am instrument -w -e renderings true -e class com.vocaro.mathmotif.RenderingProbe com.vocaro.mathmotif.test/androidx.test.runner.AndroidJUnitRunner | grep -F 'OK (1 test)'
+            adb pull /sdcard/Android/data/com.vocaro.mathmotif.test/files/renderings "$RUNNER_TEMP/android-renderings/system"
+            adb shell am instrument -w -e renderings true -e font STIXTwoMath.otf -e class com.vocaro.mathmotif.RenderingProbe com.vocaro.mathmotif.test/androidx.test.runner.AndroidJUnitRunner | grep -F 'OK (1 test)'
+            adb pull /sdcard/Android/data/com.vocaro.mathmotif.test/files/renderings "$RUNNER_TEMP/android-renderings/stix"
             mv src/target/android/jni "$RUNNER_TEMP/android-native-jni"
             MATH_MOTIF_ENCODINGS=rust MATH_MOTIF_GRAPHEMES=rust MATH_MOTIF_BIDI=rust MATH_MOTIF_XML=rust MATH_MOTIF_INK=rust scripts/build-android.sh x86_64
             gradle -p src/bindings/android connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireFonts=true
@@ -132,6 +143,23 @@ jobs:
               valid &= ran > skipped and not failed + errors and shared == {"sharedLayoutAndRendering", "sharedExternalCorpusIsBoundedAndRepeatable"}
           sys.exit(0 if valid else 1)
           EOF
+
+      - name: Verify rendering probe artifacts
+        run: |
+          python3 - <<'PYTHON'
+          import os
+          from pathlib import Path
+          names = {line.split('\t')[0] + '.png' for line in Path('tests/fixtures/ExternalFixtures/layout/rendering-probe.tsv').read_text(encoding='utf-8').splitlines()}
+          for font in ('system', 'stix'):
+              files = list((Path(os.environ['RUNNER_TEMP']) / 'android-renderings' / font).glob('*.png'))
+              assert {path.name for path in files} == names, f'Missing renderings for {font}'
+              assert all(path.read_bytes().startswith(b'\x89PNG\r\n\x1a\n') for path in files), f'Invalid PNG for {font}'
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-renderings-${{ matrix.api-level }}-${{ matrix.backend }}
+          path: ${{ runner.temp }}/android-renderings/
+          if-no-files-found: error
 
       - name: Build the library that an app adds
         run: |

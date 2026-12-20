@@ -54,3 +54,14 @@ dotnet run --project doc/examples/native/windows-dotnet/Gallery.csproj --no-rest
 ```
 
 The custom control passes the available width to `MathLayout` in device-independent pixels, renders at the monitor's DPI and draws the resulting bitmap into the native window. It sets its accessible name to the spoken formula. The smoke mode renders all cases through the package and checks their readings.
+
+### Comparing Windows and Android renderings
+
+The C# gallery also renders the [five probe formulas](../../../tests/fixtures/ExternalFixtures/layout/rendering-probe.tsv) used by the Android package's rendering probe. This command writes separate PNGs at 56 device-independent pixels using the system math font or an explicitly selected font file:
+
+```sh
+dotnet run --project doc/examples/native/windows-dotnet/Gallery.csproj --no-restore -c Release -p:MathMotifVersion=2.0.0 -- --renderings renderings/system
+dotnet run --project doc/examples/native/windows-dotnet/Gallery.csproj --no-restore -c Release -p:MathMotifVersion=2.0.0 -- --renderings renderings/stix C:/fonts/STIXTwoMath.otf
+```
+
+The release artifact workflow uploads both sets from each Windows architecture, and the Android workflow uploads corresponding probe images from API levels 31 and 35. Compare them against local PNGs produced by the Android rendering probe (run it with `-e renderings true`, and with `-e font STIXTwoMath.otf` for the second set). Compare a common font and formula size first, then the system defaults. Check the live gallery on devices separately, including Windows display scaling, Android rotation, wrapping, and accessible text. A bitmap probe exercises the native renderer independently of the display.
