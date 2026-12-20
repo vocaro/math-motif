@@ -112,7 +112,11 @@ For the binding tests, see [Android builds](#android-builds) and [Windows builds
 
 Run `qk docs check` for documentation changes.
 
-Maintainers run `qk run gate` through [Queuekeeper](https://github.com/vocaro/queuekeeper). It supplies the Python modules for [scripts/gate.py](../scripts/gate.py) and runs the [configured lanes](../queuekeeper.json), including iOS simulator tests, external validation and documentation checks. See [Gate bounds](#gate-bounds) for the timeout measurements.
+Maintainers run `qk run gate-platform` and `qk run gate` through [Queuekeeper](https://github.com/vocaro/queuekeeper). Both are required by the merge queue. Queuekeeper supplies the Python modules for [scripts/gate.py](../scripts/gate.py) and runs the [configured lanes](../queuekeeper.json), including iOS simulator tests, external validation and documentation checks. See [Gate bounds](#gate-bounds) for the timeout measurements.
+
+The platform gate runs on the primary Mac, where the Android emulator and the Windows test toolchains are installed. It checks the Windows x64 MSVC target with native and Rust backend features using LLVM, runs the C++ and C# portable suites, and runs the Android binding tests on an API 35 arm64 emulator using the application defaults. The Windows C# cases that need Windows and the two Android on-demand probes are excluded. The gate checks test totals and fails if a suite reports no tests.
+
+Prepare the platform gate Mac with Homebrew LLVM, CMake, .NET 10, Gradle 9.9.1, the Android SDK and NDK from [Android builds](#android-builds), and an API 35 `default` arm64-v8a AVD named `mathml-motif`. A different AVD name can be set in `MATH_MOTIF_GATE_ANDROID_AVD`. The SDK discovery supports the Android Studio SDK and Homebrew command-line tools. Set `ANDROID_HOME`, `ANDROID_NDK_HOME`, or `MATH_MOTIF_GATE_LLVM` (LLVM’s `bin` directory) for other locations. Install Rust’s `x86_64-pc-windows-msvc` and `aarch64-linux-android` targets for 1.95.0. Run `qk run provision` to fetch the test fonts and warm the Android Gradle dependencies by building and testing once using the commands below. The gate starts and stops its own read-only headless emulator and runs Gradle offline. Missing prerequisites or a failed test block landing.
 
 ## Android builds
 
@@ -727,6 +731,7 @@ The gate selects one iOS runtime deliberately (iOS 27.2, not the seeds that shar
 - **Each lane's `timeout`.** A backstop for a hang the per-test limit cannot see, such as a build that stops answering. Each is more than twice its lane's longest passing run on the slowest machine measured. The suites took roughly 280 to 660 s for the debug lane, 60 to 390 s for the optimized lane and 280 to 700 s for the iOS lane on a quiet machine, and about twice that on a loaded one, so the whole gate and the iOS lane have 3000 s, the debug lane 2400 s and the optimized lane 2100 s. The iOS lane's limit also leaves a hung test its 600 s first.
 - **The Rust core lane, 2100 s.** It runs the same tests as the optimized suite, whose longest pass beside other work took three times as long as the core's own tests.
 - **The `docs` lane, 10 s.** The checker takes about half a second; the rest is room for host load.
+- **The `gate-platform` lane, 3000 s.** This is a separate backstop for Windows cross-checking and portable tests followed by an Android native build, emulator boot and instrumentation run.
 - **The `gate-corpus` lane, 310 s.** A cold pass over the pinned 100 OpenStax and 296 SRE cases took about 150 s on the slower machine; warm runs take a few seconds. The lane reads cached sources; downloads and first-time Chromium setup belong to `provision`.
 - **The `provision` lane, 40 s.** From empty caches it measured about 15 to 20 s: it creates the virtual environments, fetches the 17 pinned corpus source files and the locked packages, and downloads Chromium.
 - **The gate's 8-minute warning budget.** With warm build products the gate occupies the machine for 250 to 430 s in the measured runs. Eight minutes rounds above the slowest warm run. These times exclude waiting for admission, provisioning and transfer.
