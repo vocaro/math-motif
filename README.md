@@ -1,13 +1,6 @@
-<p align="center">
-  <a href="doc/brand/math-motif.svg#gh-light-mode-only">
-    <img src="doc/brand/math-motif.svg" width="144" height="144" alt="Math Motif logo">
-  </a>
-  <a href="doc/brand/math-motif-dark.svg#gh-dark-mode-only">
-    <img src="doc/brand/math-motif-dark.svg" width="144" height="144" alt="Math Motif logo">
-  </a>
-</p>
-
-<h1 align="center">Math Motif</h1>
+<h1 align="center">
+  <img src="doc/brand/math-motif-social.png" width="640" height="320" alt="Math Motif">
+</h1>
 
 <p align="center">
   A portable engine for mathematical typography.
