@@ -383,7 +383,7 @@ Layout recurses once per level of markup up to `limits::DEPTH`. See [worker stac
 
 `SpeechLocaleBoundsTests` exercises source node/depth/text budgets, stack group collection, and small thread stacks for that complete fixture, its region, `en-GB`, and English fallback. The existing five-language phrase fixtures continue to pin all unqualified default readings.
 
-For a change to spoken wording, check the [source audit](speech-wording-audit.md) and regenerate the [native-speaker review packet](speech-wording-audit.md#review-material) on a Mac with STIX Two Math installed. The generator builds the macOS core and writes readings, images and a checklist to `.build/speech-review/`.
+For a change to spoken wording, check the [source audit](speech-wording-audit.md) and regenerate the [native-speaker review packet](speech-wording-audit.md#review-material) on a Mac with STIX Two Math installed. The generator builds the macOS core and writes readings, images, a checklist and one standalone HTML review packet per language to `.build/speech-review/`.
 
 ```sh
 python3 tools/speechreview/generate.py
