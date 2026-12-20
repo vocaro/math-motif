@@ -21,9 +21,9 @@ TEST(shared_layout_geometry_and_rendering) {
     if (fields[2] != "-") selected.font_variations = {{0x77676874u, std::stof(fields[2])}};
     selected.image_provider = [](const std::string &source) -> std::optional<Image> {
       if (source != "shared-icon") return std::nullopt;
-      auto pixels = std::make_shared<std::vector<std::uint8_t>>(8 * 4 * 4, 0);
+      auto pixels = std::make_shared<std::vector<std::uint8_t>>(8 * 4 * 4, std::uint8_t{0});
       for (std::size_t alpha = 3; alpha < pixels->size(); alpha += 4) (*pixels)[alpha] = 255;
-      return Image(pixels, 8, 4, 32, false, 1.0f, ImageStretch::horizontal, 2, 4);
+      return Image(pixels, 8, 4, 32, false, 1.0f, ImageStretch::horizontal, 2.0f, 4.0f);
     };
     const float maximum = fields[3] == "-" ? std::numeric_limits<float>::infinity() : std::stof(fields[3]);
     const std::optional<float> first = fields[4] == "-" ? std::nullopt : std::optional<float>(std::stof(fields[4]));
