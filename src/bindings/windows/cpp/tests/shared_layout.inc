@@ -95,3 +95,51 @@ TEST(shared_external_corpus_is_bounded_and_repeatable) {
   CHECK_EQ(rejected, 3u);
   std::cout << "Shared external corpus: " << accepted << " layouts, " << rejected << " expected rejections" << std::endl;
 }
+
+TEST(shared_adversarial_markup) {
+  std::ifstream file(root + "/tests/fixtures/ExternalFixtures/layout/shared-adversarial.tsv", std::ios::binary);
+  CHECK(static_cast<bool>(file));
+  std::string line;
+  std::size_t layouts = 0, refusals = 0;
+  while (std::getline(file, line)) {
+    if (!line.empty() && line.back() == '\r') line.pop_back();
+    auto fields = split_fixture(line, '\t');
+    CHECK_EQ(fields.size(), 7u);
+    if (fields.size() != 7u) continue;
+    std::string markup = fields[3];
+    const std::size_t repeat = std::stoul(fields[6]);
+    markup.reserve(markup.size() + repeat * fields[4].size() + fields[5].size());
+    for (std::size_t i = 0; i < repeat; i++) markup += fields[4];
+    markup += fields[5];
+    std::string outcome;
+    try {
+      const Node node = fields[1] == "xml" ? math(markup) : Node::parse_latex(markup);
+      CHECK_EQ(read(node).text, read(node).text);
+      const Layout layout(node, style());
+      for (float value : {layout.width(), layout.ascent(), layout.descent()}) {
+        CHECK(std::isfinite(value) && value >= 0 && value <= 50000);
+      }
+#if defined(_WIN32)
+      render(layout, 8, 24, 64, 64);
+#endif
+      outcome = "layout";
+      layouts++;
+    } catch (const InvalidMarkup &) {
+      outcome = "invalid";
+      refusals++;
+    } catch (const LimitExceeded &) {
+      outcome = "limit";
+      refusals++;
+    } catch (const Unsupported &) {
+      outcome = "unsupported";
+      refusals++;
+    }
+    if (fields[2] != "bounded" && fields[2] != outcome) {
+      report(__FILE__, __LINE__, fields[0] + ": expected " + fields[2] + ", got " + outcome);
+    }
+  }
+  CHECK_EQ(layouts + refusals, 81u);
+  CHECK(layouts >= 12);
+  CHECK(refusals >= 12);
+  std::cout << "Shared adversarial fixture: " << layouts << " layouts, " << refusals << " typed refusals" << std::endl;
+}

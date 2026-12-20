@@ -1,0 +1,81 @@
+empty-row	xml	bounded	<math><mrow/></math>			0
+empty-table	xml	bounded	<math><mtable/></math>			0
+empty-fraction	xml	bounded	<math><mfrac><mrow/><mrow/></mfrac></math>			0
+extreme-script	xml	bounded	<math><mstyle scriptlevel="127"><mstyle scriptlevel="+2147483645"><mi>x</mi></mstyle></mstyle></math>			0
+negative-space	xml	bounded	<math><mi>a</mi><mspace width="-5px"/><mi>b</mi></math>			0
+bad-length	xml	bounded	<math><mpadded width="1e999px" height="0x10" depth="١em"><mi>x</mi></mpadded></math>			0
+bidi-control	xml	bounded	<math><mtext>‮reversed‬</mtext><mi>ب</mi><mi>א</mi></math>			0
+cluster	xml	bounded	<math><mi>👩‍👩‍👧‍👦</mi><msup><mi>🧮</mi><mn>2</mn></msup></math>			0
+bad-span	xml	bounded	<math><mtable><mtr><mtd rowspan="-2" columnspan="1073741825"><mi>x</mi></mtd></mtr></mtable></math>			0
+extreme-align	xml	bounded	<math><mtable align="axis -9223372036854775808"><mtr><mtd><mi>x</mi></mtd></mtr></mtable></math>			0
+empty-root	xml	bounded	<math><mroot><mrow/><mrow/></mroot></math>			0
+multi-prescripts	xml	bounded	<math><mmultiscripts><mi>x</mi><mprescripts/><mprescripts/><mi>a</mi><mi>b</mi></mmultiscripts></math>			0
+stretch-hostile	xml	bounded	<math><mo>(</mo><mspace height="40000px"/><mo>)</mo><mi>x</mi></math>			0
+accent-text	xml	bounded	<math><mo stretchy="true" largeop="true">̲</mo><mfrac><mi>a</mi><mi>b</mi></mfrac></math>			0
+bad-selection	xml	bounded	<math><maction selection="9223372036854775807"><mi>x</mi></maction></math>			0
+bad-color	xml	bounded	<math><mi mathcolor="#" mathbackground="#gggggg" mathsize="">x</mi></math>			0
+simple-accepted	xml	layout	<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>			0
+cluster-accepted	xml	layout	<math><mi>x́</mi><mo>+</mo><mi>y</mi></math>			0
+xml-mismatched	xml	invalid	<math><mi>x</math>			0
+xml-doctype	xml	invalid	<!DOCTYPE math [<!ENTITY e "x">]><math><mi>&e;</mi></math>			0
+xml-node-budget	xml	limit	<math>	<mi>x</mi>	</math>	20001
+xml-text-budget	xml	limit	<math><mtext>	a	</mtext></math>	50001
+xml-byte-budget	xml	limit	<math><mtext>	abcde	</mtext></math>	850000
+xml-extent-budget	xml	limit	<math>	<mspace width="16000px"/>	</math>	4
+xml-table-extent-budget	xml	limit	<math><mtable rowspacing="0">	<mtr><mtd><mspace height="16000px"/></mtd></mtr>	</mtable></math>	7
+xml-table-grid-budget	xml	limit	<math>	<mtable columnspacing="0"><mtr><mtd columnspan="20000"><mrow/></mtd></mtr></mtable>	</math>	11
+xml-wrapping-work	xml	bounded	<math maxwidth="0.5px"><mstyle mathsize="1px"><mtext>	אב 	</mtext></mstyle></math>	2000
+xml-long-fences	xml	bounded	<math><mfenced open="	(	"><mi>a</mi><mi>b</mi></mfenced></math>	3000
+xml-long-notations	xml	bounded	<math><menclose notation="	box circle updiagonalarrow radical longdiv 	"><mi>x</mi></menclose></math>	2000
+latex-accepted	latex	layout	\frac{a}{b^2}+\sqrt{x}			0
+latex-missing-argument	latex	invalid	\frac{a}			0
+latex-token-budget	latex	limit		x+	x	21000
+latex-byte-budget	latex	limit		abcde		850000
+xml-mutation-00	xml	bounded	<math><mfrac><mi>x</mi><mi>y</</mfrac></math>			0
+xml-mutation-01	xml	bounded	<math><mtable><mtr><mtd><mix</mi></mtd></mtr></mtable>ble></math>			0
+xml-mutation-02	xml	bounded	<math><msubsup><mi>a</mi><mn>1</mn><mn>2</mn></msusup><mo>+</mo><mi>ب</mi></math>			0
+xml-mutation-03	xml	bounded	<math><mfrac><mi>x mathsize="900%"</mi><mi>y</mi></mfrac></math>			0
+xml-mutation-04	xml	bounded	<mat><mtablemtr><mtd><mi>x</mi></mtd></mtr></mtable></math>			0
+xml-mutation-05	xml	bounded	<math><msubsup><mi>a</mi><mn>1</mn><mn>2</mn></msubsupo>+</mo><mi>ب</mi></math>			0
+xml-mutation-06	xml	bounded	<math><mfrac><mi>x</mi><mi>y<&#0;/mi></mfrac></math			0
+xml-mutation-07	xml	bounded	<math><mtable><mr><mtd><"mi>x</mi></mtd></mr></mtable></math>			0
+xml-mutation-08	xml	bounded	<math><msubsup><mi>a</mi><mn>1<<mrow/>/mn><mn>2</mn></msubsup><mo>+</mo><mi>ب</mi></math>			0
+xml-mutation-09	xml	bounded	<math><mfr𝑥ac><mi>x</mi><mi> mathsize="900%"y<i>y</mi></mfrac></math>			0
+xml-mutation-10	xml	bounded	<math><mtale><mtr><mtd><mi>x</mi></mtd></mtr></mtable></math>			0
+xml-mutation-11	xml	bounded	<math><msubsupmi>a</mi><mn>1</mn><mn>2</mn></msusubsup><mo>+</mo><mi>ب</mi></math>			0
+xml-mutation-12	xml	bounded	<<math><mfrac><mi>x</mi><mi>y</mi></mfracrac></math>			0
+xml-mutation-13	xml	bounded	<math><mtablle><mtr><mtd><mi>x</mi></mtd></mtr></mtmtable></math>			0
+xml-mutation-14	xml	bounded	<ma>th><msubsup><mi>a</mi><mn>1</mn><mn>2</mn></msubsup><mo>+</mo><mi>ب</mi></math>			0
+xml-mutation-15	xml	bounded	<math><mfrac><mi>x</mi><mi><mi>y</mi></mfrac></ma>			0
+xml-mutation-16	xml	bounded	<math><mtable><mtr><mtd><mi>x</mi></mtd></mtr>/mtable></</mfrac>math>			0
+xml-mutation-17	xml	bounded	<math><msubsup><mi>a</mi><mn>1</mn><mn>2</mn></msubsup><mo>+</mo><mi>>ب</mi></math>			0
+xml-mutation-18	xml	bounded	<math>h><mfrac><m</mfrac>i>x</mi><mi>y</mi></mfrac></math>			0
+xml-mutation-19	xml	bounded	<math><mtable><mtr><mtd><mi>x</x</mi></mtd></r></mtable></math>			0
+xml-mutation-20	xml	bounded	<math><msubsup><mi>a</mi><mn>1</mn><mn>2</mn></msubs><mo>+</mo><mi>ب</mi></math>			0
+xml-mutation-21	xml	bounded	<math><mfrac><mi>x</mi><mi>y</mi></mfrac>ath>			0
+xml-mutation-22	xml	bounded	<math><mtable><mtr><mtd><mi>x</mi></mtd></mtr><>/mtable></math>			0
+xml-mutation-23	xml	bounded	<math><msubsup><mi>a</mi><mn>1</mn><mn>2</mn></msubsup><m<mi>o>+</mo><mi>ب</mi></math>			0
+latex-mutation-00	latex	bounded	\frac{x^2+y}{\sq{\sqrt\sqrt{z}}			0
+latex-mutation-01	latex	bounded	\lem_{i=0}^{n}i\right)			0
+latex-mutation-02	latex	bounded	\begin{{matrix}a&b\\c&d\matrix}			0
+latex-mutation-03	latex	bounded	\frac{{x^2+y}{\𝑥sq{z}}			0
+latex-mutation-04	latex	bounded	\lft(\sum_{i=0}^{n}i\right)			0
+latex-mutation-05	latex	bounded	\begigin{matrix}a&b\\c&d\end{matrix}rix}			0
+latex-mutation-06	latex	bounded	\frac{c{x^2+y}{\sqrt{z}			0
+latex-mutation-07	latex	bounded	\left(\sum_{i=\0}^{n}i\right)			0
+latex-mutation-08	latex	bounded	\begin{matrix}a&b\c&end{matr			0
+latex-mutation-09	latex	bounded	\frx^2+y}{\sqrt{z}}			0
+latex-mutation-10	latex	bounded	\leftsum_{i=0}^{n}i\right)			0
+latex-mutation-11	latex	bounded	\begin{atrix}a&b\\c&d_\end{matrx}			0
+latex-mutation-12	latex	bounded	\frac{x^2+\+\sqrt{z			0
+latex-mutation-13	latex	bounded	\\left(\sum_{i=0}^{n}i\right)			0
+latex-mutation-14	latex	bounded	\begatrix}a_&b\\c&d\end{nd{matrix}			0
+latex-mutation-15	latex	bounded	\fracac{x^22+y}{\sqrt{z}𝑥}			0
+latex-mutation-16	latex	bounded	\left(\sum_{i=0}^{n}i\right)ght)t)			0
+latex-mutation-17	latex	bounded	\beginn{matrib\\c&d\end{matrix}			0
+latex-mutation-18	latex	bounded	\frac{x^2+́y}{\ssqrt\sqrt{z}}			0
+latex-mutation-19	latex	bounded	\l\eft(ft(\sum_{i=0}^{n}i\rght)			0
+latex-mutation-20	latex	bounded	\begimatrix}&a&b\\c&d\frac\end{matrix}			0
+latex-mutation-21	latex	bounded	\frac{x^2+y}{t&{z}}			0
+latex-mutation-22	latex	bounded	\left(\sum_{i=0}^{n\right)			0
+latex-mutation-23	latex	bounded	\begin{matriix}a&b\\&b\\c&d\c&d\end{matrix}			0

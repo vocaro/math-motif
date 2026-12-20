@@ -126,10 +126,12 @@ jobs:
               ran, failed, errors, skipped = (sum(int(suite.get(name, 0)) for suite in suites)
                                               for name in ("tests", "failures", "errors", "skipped"))
               shared = {case.get("name") for suite in suites for case in suite.iter("testcase")
-                        if case.get("classname", "").endswith(".SharedLayoutRegressionTests")
+                        if case.get("classname", "").endswith((".SharedLayoutRegressionTests", ".SharedAdversarialTests"))
                         and not any(case.find(tag) is not None for tag in ("skipped", "failure", "error"))}
-              print(f"{backend}: {ran} tests, {failed + errors} failed, {skipped} skipped; {len(shared)} shared layout tests passed")
-              valid &= ran > skipped and not failed + errors and shared == {"sharedLayoutAndRendering", "sharedExternalCorpusIsBoundedAndRepeatable"}
+              print(f"{backend}: {ran} tests, {failed + errors} failed, {skipped} skipped; {len(shared)} shared regression tests passed")
+              valid &= ran > skipped and not failed + errors and shared == {
+                  "sharedLayoutAndRendering", "sharedExternalCorpusIsBoundedAndRepeatable", "sharedAdversarialMarkup",
+              }
           sys.exit(0 if valid else 1)
           EOF
 
