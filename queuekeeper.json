@@ -178,6 +178,16 @@
       ],
       "resource": "heavy",
       "timeout": 5400
+    },
+    "gate-platform": {
+      "command": [
+        "python3",
+        "scripts/platform_gate.py"
+      ],
+      "resource": "heavy",
+      "timeout": 3000,
+      "here": "The primary Mac has the Android API 35 AVD, Gradle, NDK and .NET SDK for the platform gate.",
+      "minimumTests": 1
     }
   },
   "testLanes": {
@@ -226,11 +236,28 @@
         "src/core/src/limits.rs",
         "tests/apple/",
         "tests/fixtures/ExternalFixtures/"
+      ],
+      "gate-platform": [
+        "scripts/platform_gate.py",
+        "scripts/tests/test_platform_gate.py",
+        "src/Cargo.toml",
+        "src/Cargo.lock",
+        "src/core/",
+        "src/capi/",
+        "src/bindings/android/",
+        "src/bindings/windows/",
+        "tests/fixtures/"
       ]
     },
     "skip": {
       "tools/layoutperformance/ContentionProbe.swift": "On-demand performance measurement built and run separately by tools/layoutperformance/benchmark.py."
     }
   },
-  "simulatorPool": "MathMotif"
+  "simulatorPool": "MathMotif",
+  "queue": {
+    "lanes": [
+      "gate-platform",
+      "gate"
+    ]
+  }
 }
