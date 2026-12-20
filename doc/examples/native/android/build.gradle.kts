@@ -24,6 +24,10 @@ android {
 }
 
 dependencies {
-    implementation(files(providers.gradleProperty("mathMotifAar").get()))
+    val aar = providers.gradleProperty("mathMotifAar").orNull
+    val version = providers.gradleProperty("mathMotifVersion").orNull
+    require((aar == null) != (version == null)) { "Set mathMotifAar or mathMotifVersion" }
+    if (aar != null) implementation(files(aar))
+    else implementation("io.github.vocaro:math-motif:$version")
     androidTestImplementation("androidx.test:runner:1.7.0")
 }

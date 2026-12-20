@@ -14,6 +14,8 @@ adb install -r doc/examples/native/android/build/outputs/apk/debug/math-motif-ga
 adb shell am start -n com.vocaro.mathmotifsample/.GalleryActivity
 ```
 
+For a version listed on Maven Central, use `-PmathMotifVersion=VERSION` in place of `-PmathMotifAar`. When testing a local staged Maven repository, also pass `-PmathMotifRepository=/absolute/path/to/maven-staging`.
+
 To choose a different font, supply `-PmathFontDirectory=/absolute/path/to/font-directory` containing `STIXTwoMath.otf`. You can fetch the test font with `scripts/fetch-test-fonts.sh` into a separate directory. Only bundle fonts your app has permission to redistribute.
 
 The custom `View` is hardware accelerated and sets its `contentDescription` to the selected reading. TalkBack users can focus the graphic; a visible text label also shows the reading and its vocabulary language. The app uses the package's Canvas drawing API in `onDraw`, with the layout rebuilt when the selection, font, or available width changes.

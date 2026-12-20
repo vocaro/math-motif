@@ -82,7 +82,15 @@ It needs Android 12 (API level 31): the first version that draws glyphs by their
 
 ### Android installation
 
-Download the Android ZIP from a [GitHub release](https://github.com/vocaro/math-motif/releases) that includes Android artifacts, and extract `math-motif.aar` into the app's `libs/` directory. Add it to the Android module's Gradle dependencies:
+For versions listed in [Maven Central](https://central.sonatype.com/artifact/io.github.vocaro/math-motif), include `mavenCentral()` and `google()` in your dependency repositories and add the published version to the Android module's Gradle dependencies:
+
+```kotlin
+dependencies {
+    implementation("io.github.vocaro:math-motif:VERSION")
+}
+```
+
+You can also download the Android ZIP from a [GitHub release](https://github.com/vocaro/math-motif/releases) that includes Android artifacts, extract `math-motif.aar` into the app's `libs/` directory, and use the local archive:
 
 ```kotlin
 dependencies {
@@ -90,7 +98,7 @@ dependencies {
 }
 ```
 
-The archive contains the Kotlin library and the native core for all four Android ABIs. For an older release or a development build, [build from a checkout](developer-guide.md#android-builds).
+Both packages contain the Kotlin library and the native core for all four Android ABIs. For an older release or a development build, [build from a checkout](developer-guide.md#android-builds).
 
 ### Drawing on a Canvas
 

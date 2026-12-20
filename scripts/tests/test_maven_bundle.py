@@ -1,0 +1,83 @@
+import hashlib
+import io
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+import zipfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import maven_bundle
+
+
+def jar(entries):
+    result = io.BytesIO()
+    with zipfile.ZipFile(result, 'w') as archive:
+        for name, raw in entries.items():
+            archive.writestr(name, raw)
+    return result.getvalue()
+
+
+class MavenBundleTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.repository = Path(self.temporary.name)
+        self.version = '1.2.3'
+        self.directory = self.repository / maven_bundle.GROUP / maven_bundle.ARTIFACT / self.version
+        self.directory.mkdir(parents=True)
+        self.stem = self.directory / f'math-motif-{self.version}'
+        self.aar = self.directory / f'{self.stem.name}.aar'
+        self.write_aar(maven_bundle.ABIS)
+        self.pom = self.directory / f'{self.stem.name}.pom'
+        self.pom.write_text('''<project xmlns="http://maven.apache.org/POM/4.0.0">
+          <groupId>io.github.vocaro</groupId><artifactId>math-motif</artifactId>
+          <version>1.2.3</version><packaging>aar</packaging><name>Math Motif</name>
+          <description>Android math</description><url>https://github.com/vocaro/math-motif</url>
+          <licenses/><developers/><scm/><dependencies/></project>''')
+        (self.directory / f'{self.stem.name}.module').write_text('{}')
+        (self.directory / f'{self.stem.name}-sources.jar').write_bytes(jar({'MathLayout.kt': ''}))
+        (self.directory / f'{self.stem.name}-javadoc.jar').write_bytes(jar({'user-guide.md': ''}))
+
+    def write_aar(self, abis):
+        entries = {f'jni/{abi}/libmath_motif.so': b'ELF' for abi in abis}
+        notices = {'META-INF/math-motif/' + filename: 'license' for filename in
+                   ('LICENSE', 'RUST-CRATES.txt', 'THIRD_PARTY_NOTICES.md')}
+        entries['classes.jar'] = jar(notices)
+        self.aar.write_bytes(jar(entries))
+
+    def test_verified_bundle_signs_all_files_with_correct_checksums(self):
+        files = maven_bundle.verify(self.repository, self.version, self.aar)
+        self.assertEqual(len(files), 5)
+
+        def fake_sign(command, **kwargs):
+            Path(command[command.index('--output') + 1]).write_text('signature')
+
+        output = self.repository / 'bundle.zip'
+        with patch('maven_bundle.subprocess.run', side_effect=fake_sign) as sign:
+            maven_bundle.bundle(self.repository, files, output)
+            self.assertEqual(sign.call_count, 5)
+        with zipfile.ZipFile(output) as archive:
+            for file in files:
+                name = file.relative_to(self.repository).as_posix()
+                raw = archive.read(name)
+                self.assertEqual(raw, file.read_bytes())
+                self.assertEqual(archive.read(f'{name}.asc'), b'signature')
+                for algorithm in ('md5', 'sha1', 'sha256', 'sha512'):
+                    self.assertEqual(archive.read(f'{name}.{algorithm}').decode(),
+                                     hashlib.new(algorithm, raw).hexdigest())
+
+    def test_rejects_missing_abi(self):
+        self.write_aar(maven_bundle.ABIS[:-1])
+        with self.assertRaisesRegex(ValueError, 'four supported ABIs'):
+            maven_bundle.verify(self.repository, self.version)
+
+    def test_rejects_mismatched_release_aar_and_version(self):
+        other_aar = self.repository / 'other.aar'
+        other_aar.write_bytes(b'other')
+        with self.assertRaisesRegex(ValueError, 'differs from the release'):
+            maven_bundle.verify(self.repository, self.version, other_aar)
+        self.pom.write_text(self.pom.read_text().replace('1.2.3', '9.9.9'))
+        with self.assertRaisesRegex(ValueError, 'Incorrect POM version'):
+            maven_bundle.verify(self.repository, self.version)
