@@ -3,6 +3,7 @@ name: Encoding backend comparison
 on:
   workflow_dispatch:
   push:
+    branches: ['**']
     paths:
       - '.github/workflows/encoding-backends.yml'
       - 'scripts/backend-options.sh'

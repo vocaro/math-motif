@@ -3,6 +3,7 @@ name: Glyph ink backend comparison
 on:
   workflow_dispatch:
   push:
+    branches: ['**']
     paths:
       - '.github/workflows/ink-backends.yml'
       - '.github/workflows/grapheme-backends.yml'

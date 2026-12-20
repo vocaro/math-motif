@@ -3,6 +3,7 @@ name: Bidi backend comparison
 on:
   workflow_dispatch:
   push:
+    branches: ['**']
     paths:
       - '.github/workflows/bidi-backends.yml'
       - '.github/workflows/grapheme-backends.yml'
