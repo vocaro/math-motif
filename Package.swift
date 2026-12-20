@@ -12,7 +12,7 @@ let core: Target = FileManager.default.fileExists(atPath: Context.packageDirecto
         name: "CMathMotif",
         // Written by scripts/package-release.sh.
         url: "https://github.com/vocaro/math-motif/releases/download/v2.0.0/CMathMotif.xcframework.zip",
-        checksum: "d7236b25a84a4514714a8ff565d6f6f55c0050408ca317c6f7eb1c28352d4bd4")
+        checksum: "3a923590e838897b68c15f4b88205e4e025918c2ec8596e312a07973fcc859ed")
 
 let package = Package(
     name: "MathMotif",
