@@ -149,10 +149,12 @@ scripts/build-android.sh
 source scripts/backend-options.sh android
 python3 tools/rust/crate_licenses.py --target aarch64-linux-android "${mathml_cargo_backend_features[@]}" --output /tmp/RUST-CRATES.txt
 gradle -p src/bindings/android -PmathMotifVersion=VERSION -PmathMotifRustNotices=/tmp/RUST-CRATES.txt publishReleasePublicationToStagingRepository
-python3 scripts/maven_bundle.py src/bindings/android/build/maven-staging VERSION
+scripts/fetch-test-fonts.sh src/target/test-fonts
+gradle -p src/bindings/android/font-stix -PmathMotifVersion=VERSION publishReleasePublicationToStagingRepository
+python3 scripts/maven_bundle.py src/bindings/android/build/maven-staging VERSION --companion
 ```
 
-Replace `VERSION` with the intended numeric release version. To build the native gallery against this local repository, give Gradle the same `-PmathMotifVersion=VERSION` and `-PmathMotifRepository` with the absolute path to `src/bindings/android/build/maven-staging`.
+Replace `VERSION` with the intended numeric release version. The separate STIX companion project verifies the pinned font hash and stages an asset-only AAR, including its copyright, license and changelog. Its staging repository is shared with the main publication. To build the native gallery against this local repository, give Gradle the same `-PmathMotifVersion=VERSION` and `-PmathMotifRepository` with the absolute path to `src/bindings/android/build/maven-staging`. Add `-PmathMotifStixCompanion=true` to resolve and draw with the companion.
 
 For publication, register a [Central Portal namespace](https://central.sonatype.org/register/namespace/) for `io.github.vocaro`, create a [Central Portal API user token](https://central.sonatype.org/publish/publish-portal-api/), and generate a GPG signing key with its public key available as [Sonatype requires](https://central.sonatype.org/publish/requirements/gpg/). Configure the repository's `maven-central` GitHub environment with a required reviewer and these secrets:
 

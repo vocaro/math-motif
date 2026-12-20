@@ -6,7 +6,10 @@ dependencyResolutionManagement {
         providers.gradleProperty("mathMotifRepository").orNull?.let { directory ->
             exclusiveContent {
                 forRepository { maven { url = uri(directory) } }
-                filter { includeModule("io.github.vocaro", "math-motif") }
+                filter {
+                    includeModule("io.github.vocaro", "math-motif")
+                    includeModule("io.github.vocaro", "math-motif-font-stix")
+                }
             }
         }
         google()

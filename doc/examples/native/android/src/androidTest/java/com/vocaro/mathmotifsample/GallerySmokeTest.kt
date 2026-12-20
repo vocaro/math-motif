@@ -11,6 +11,13 @@ class GallerySmokeTest {
         val activity = instrumentation.startActivitySync(Intent(instrumentation.targetContext, GalleryActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as GalleryActivity
         try {
+            if (InstrumentationRegistry.getArguments().getString("requireStixCompanion") == "true") {
+                assertNotNull(activity.formulaView.stix)
+                val assets = instrumentation.targetContext.assets
+                for (name in listOf("STIXTwoMath-Regular.otf", "OFL.txt", "FONTLOG.txt")) {
+                    assets.open("math-motif-font-stix/$name").use { assertTrue(it.read() >= 0) }
+                }
+            }
             val fontOptions = if (activity.formulaView.stix != null) listOf(false, true) else listOf(false)
             for (useFont in fontOptions) for (index in activity.formulas.indices) {
                 instrumentation.runOnMainSync {
