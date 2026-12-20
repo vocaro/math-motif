@@ -373,7 +373,7 @@ TEST(nodes_and_images_own_independent_values) {
   CHECK(original.token_text_offset == 1);
   CHECK(!copy.token_text_offset);
 
-  auto pixels = std::make_shared<std::vector<std::uint8_t>>(16, 255);
+  auto pixels = std::make_shared<std::vector<std::uint8_t>>(16, std::uint8_t{255});
   const Image image(pixels, 4, 4, 4, true);
   const Image shared = image;
   (*pixels)[0] = 0;
@@ -773,9 +773,9 @@ TEST(regional_vocabulary_inherits_words_and_phrases) {
   CHECK_EQ(read(formula, "en-NZ", catalog).text, expected);
   CHECK_EQ(read(formula, "en-NZ", catalog).language, "en-NZ");
   CHECK_EQ(read(formula, "en-CA", catalog).language, "en");
-  const Node root = math("<math><mroot><mi>x</mi><mn>4</mn></mroot></math>");
-  CHECK_EQ(read(root, "en-AU", catalog).text, read(root, "en-GB").text);
-  CHECK_EQ(read(root, "tlh-AU", catalog).text, "ordinal_root(x, fourth; 0; false)");
+  const Node root_formula = math("<math><mroot><mi>x</mi><mn>4</mn></mroot></math>");
+  CHECK_EQ(read(root_formula, "en-AU", catalog).text, read(root_formula, "en-GB").text);
+  CHECK_EQ(read(root_formula, "tlh-AU", catalog).text, "ordinal_root(x, fourth; 0; false)");
   std::atomic<int> same{0};
   std::vector<std::thread> threads;
   for (int i = 0; i < 4; i++) threads.emplace_back([&] {
@@ -945,7 +945,7 @@ TEST(a_mask_takes_its_tokens_color) {
 }
 
 TEST(copied_layout_retains_resources_for_repeated_rendering) {
-  auto pixels = std::make_shared<std::vector<std::uint8_t>>(16, 255);
+  auto pixels = std::make_shared<std::vector<std::uint8_t>>(16, std::uint8_t{255});
   const Image image(pixels, 4, 4, 4, true);
   const Layout copy = [&] {
     Layout layout(math(R"(<math><mi>x</mi><mi><mglyph src="m"/></mi></math>)"),
@@ -953,7 +953,7 @@ TEST(copied_layout_retains_resources_for_repeated_rendering) {
     return Layout(layout);
   }();
   const auto expected = copy.render(100, 80, 10, 40, 1, Color{1, 1, 1, 1});
-  std::fill(pixels->begin(), pixels->end(), 0);
+  std::fill(pixels->begin(), pixels->end(), std::uint8_t{0});
   std::atomic<int> same{0};
   std::vector<std::thread> threads;
   for (int index = 0; index < 4; index++) {
