@@ -27,8 +27,6 @@ jobs:
     environment: maven-central
     steps:
       - uses: actions/checkout@v6
-        with:
-          ref: ${{ inputs.tag }}
       - name: Check release and package provenance
         id: release
         env:
@@ -45,7 +43,8 @@ jobs:
           printf '%s  %s\n' "${digest#sha256:}" math-motif-android.zip | sha256sum --check
           unzip -p math-motif-android.zip math-motif.aar > published.aar
           test -s published.aar
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" | jq -e --arg sha "$(git rev-parse HEAD)" '.conclusion == "success" and .head_sha == $sha and .path == ".github/workflows/release-artifacts.yml"'
+          git fetch --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" | jq -e --arg sha "$(git rev-parse "$TAG^{commit}")" '.conclusion == "success" and .head_sha == $sha and .path == ".github/workflows/release-artifacts.yml"'
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
@@ -65,7 +64,11 @@ jobs:
           trap 'rm -rf "$GNUPGHOME"' EXIT
           test -n "$MAVEN_GPG_PRIVATE_KEY"
           printf '%s\n' "$MAVEN_GPG_PRIVATE_KEY" | gpg --batch --import
-          python3 scripts/maven_bundle.py repository "$VERSION" --aar published.aar --companion --bundle bundle.zip
+          if [[ "$VERSION" == 2.0.0 && -d repository/io/github/vocaro ]]; then
+            python3 scripts/maven_bundle.py repository "$VERSION" --aar published.aar --companion --relocate-2-0 --bundle bundle.zip
+          else
+            python3 scripts/maven_bundle.py repository "$VERSION" --aar published.aar --companion --bundle bundle.zip
+          fi
       - name: Upload for manual Central Portal review
         env:
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
