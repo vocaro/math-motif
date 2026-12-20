@@ -254,9 +254,7 @@ The parser entry points select the input format explicitly: Rust `latex::parse` 
 
 LaTeX input is UTF-8 math without surrounding dollar signs or document markup. The supported subset consists of Unicode alphabetic identifiers, ASCII digits, arithmetic and punctuation operators (`+ - = ( ) [ ] , . / * < > | ! : ;`), brace groups, superscripts and subscripts (`^` and `_`), fractions (`\frac`, `\dfrac`, `\tfrac`), radicals (`\sqrt` and `\sqrt[n]`), scalable delimiters (`\left` and `\right`), matrices (`matrix`, `pmatrix`, `bmatrix` environments with `&` and `\\` separators), common escaped punctuation and spacing commands, and the named Greek letters, operators, functions and other symbols explicitly listed in [the symbol table](../src/core/src/latex/symbols.rs). Named operators with movable limits use under/over scripts in display style and side scripts in inline style. Whitespace between tokens is ignored. Command names and environment names outside this subset are unsupported. Missing or unexpected delimiters, operands, duplicate scripts, and malformed UTF-8 give invalid markup errors. Macro definitions and expansion, file inclusion, and document-level commands are unsupported. Parsing is bounded by 4 MiB of input, 64 levels, 20,000 work units and 20,000 output nodes. Inputs that exceed those bounds give limit exceeded errors.
 
-The shared `tests/fixtures/core/input-formats.json` corpus records equivalent formulas and their intended display mode for parser, layout and speech regression tests. Use its LaTeX strings and display modes as the starting cases for the SwiftMath and AndroidMath comparisons (#20 and #21).
-
-Math Motif 2.0 renames the repository to `math-motif`, the Rust crates to `math-motif`, `math-motif-c` and `math-motif-windows`, the Swift package and .NET assembly to `MathMotif`, the Android namespace to `com.vocaro.mathmotif`, the C++ namespace and native libraries to `math_motif`, and the build environment variable prefix to `MATH_MOTIF_`. Existing presentation-tree types such as `MathMLNode` and the C ABI entry points support both formats. The new binaries use renamed release assets. Release 1.1.0 and older tags use the old MathML Motif identities.
+The shared `tests/fixtures/core/input-formats.json` corpus records equivalent formulas and their intended display mode for parser, layout and speech regression tests.
 
 ### Parser
 
@@ -741,7 +739,7 @@ No test holds a wall-clock limit that a busy host can break. The complexity guar
 
 ## Regenerating the README gallery
 
-The [README gallery](../README.md#rendering-examples) renders the checked-in [MathML examples](examples/mathml) with [RenderGallery.swift](examples/RenderGallery.swift). On macOS 27 with Xcode 27, run these commands from the repository root:
+The [README gallery](../README.md#rendering-examples) renders the checked-in [MathML examples](examples/mathml) and [LaTeX examples](examples/latex) with [RenderGallery.swift](examples/RenderGallery.swift). On macOS 27 with Xcode 27, run these commands from the repository root:
 
 ```sh
 scripts/build-rust-core.sh macos
@@ -754,7 +752,7 @@ swiftc -swift-version 6 -target "$(uname -m)-apple-macosx27.0" -parse-as-library
 .build/render-gallery
 ```
 
-This writes four PNGs to `doc/renderings/`. Each uses STIX Two Math at 28 points, centered on a white canvas at 2× resolution: 320 × 120 points for the gallery and 160 × 120 points for the quick start's result. If you change a MathML example, update the corresponding markup in the README as well.
+This writes five PNGs to `doc/renderings/`. Each uses STIX Two Math at 28 points, centered on a white canvas at 2× resolution: 320 × 120 points for the gallery and 160 × 120 points for the quick start's result. If you change a MathML or LaTeX example, update the corresponding markup in the README as well.
 
 ## Releasing
 

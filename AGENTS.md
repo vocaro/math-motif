@@ -15,3 +15,5 @@ The core is also packaged for Android (`src/bindings/android/`, Kotlin, with a J
 ## Writing
 
 Use American spelling in code, comments, documentation and commit messages. Localized text that users see follows its own locale.
+
+Document current behavior and actionable instructions. Omit commentary about the project's evolution, release status, work in progress, and roadmap or future plans unless the user explicitly requests it.

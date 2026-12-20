@@ -15,7 +15,7 @@ Math Motif takes presentation MathML or LaTeX math and produces an immutable lay
 
 ## Upgrading to Math Motif 2.0
 
-Math Motif 2.0 is in preparation. The renamed source tree can be built using the developer guide. The last published release uses the MathML Motif name. When 2.0 is published, update your dependency URL to `https://github.com/vocaro/math-motif` and migrate the following names.
+Update dependency URLs to `https://github.com/vocaro/math-motif` and use the corresponding package, module and native library names.
 
 | Previous name | 2.0 name |
 | --- | --- |

@@ -17,7 +17,7 @@ Math Motif typesets, draws and reads **LaTeX math and presentation MathML** in n
 | Windows | C++, Direct2D/DirectWrite | Windows 10, C++17 | Architecture-specific SDK archive |
 | Windows | C#, Direct2D or pixel buffer | Windows 10, .NET 10 | NuGet package with x64 and ARM64 native libraries |
 
-Math Motif 2.0 is in preparation. Build the current source checkout to use the renamed packages and LaTeX support. The last published version, MathML Motif 1.1.0, is available from [GitHub Releases](https://github.com/vocaro/math-motif/releases). The platform guides cover installation and drawing.
+Choose a package from [GitHub Releases](https://github.com/vocaro/math-motif/releases). The platform guides cover installation and drawing.
 
 - [Apple with Swift](doc/user-guide.md#apple) uses the `MathMotif` product in Swift Package Manager.
 - [Android with Kotlin](doc/user-guide.md#android) uses the AAR in the Android release archive.
@@ -103,25 +103,9 @@ Builds accept both MathML and LaTeX math by default. Select `MATH_MOTIF_INPUT_FO
 Rendered by Math Motif on macOS 27 with STIX Two Math at 28 points. The PNGs use a white background and 2× resolution.
 
 <table>
-<tr><th align="left">MathML</th><th align="center">macOS rendering</th></tr>
+<tr><th align="left">Input</th><th align="center">macOS rendering</th></tr>
 <tr>
-<td><strong>Fractions, radicals and scripts</strong><pre><code>&lt;math display="block"&gt;
-  &lt;mi&gt;x&lt;/mi&gt;&lt;mo&gt;=&lt;/mo&gt;
-  &lt;mfrac&gt;
-    &lt;mrow&gt;
-      &lt;mo&gt;−&lt;/mo&gt;&lt;mi&gt;b&lt;/mi&gt;&lt;mo&gt;±&lt;/mo&gt;
-      &lt;msqrt&gt;
-        &lt;msup&gt;&lt;mi&gt;b&lt;/mi&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msup&gt;
-        &lt;mo&gt;−&lt;/mo&gt;&lt;mn&gt;4&lt;/mn&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mi&gt;c&lt;/mi&gt;
-      &lt;/msqrt&gt;
-    &lt;/mrow&gt;
-    &lt;mrow&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;/mrow&gt;
-  &lt;/mfrac&gt;
-&lt;/math&gt;</code></pre></td>
-<td align="center"><img src="doc/renderings/quadratic.png" width="320" height="120" alt="Quadratic formula with a fraction, square root and superscript"></td>
-</tr>
-<tr>
-<td><strong>Tables and stretchy fences</strong><pre><code>&lt;math display="block"&gt;
+<td><strong>MathML · Matrix and stretchy fences</strong><pre><code>&lt;math display="block"&gt;
   &lt;mi&gt;A&lt;/mi&gt;&lt;mo&gt;=&lt;/mo&gt;
   &lt;mfenced open="[" close="]"&gt;
     &lt;mtable&gt;
@@ -137,7 +121,7 @@ Rendered by Math Motif on macOS 27 with STIX Two Math at 28 points. The PNGs use
 <td align="center"><img src="doc/renderings/matrix.png" width="320" height="120" alt="A equals a two by two matrix with entries a, b, c and d"></td>
 </tr>
 <tr>
-<td><strong>Annotated stretchy operators</strong><pre><code>&lt;math display="block"&gt;
+<td><strong>MathML · Annotated reaction arrow</strong><pre><code>&lt;math display="block"&gt;
   &lt;mi&gt;A&lt;/mi&gt;
   &lt;mover&gt;
     &lt;mo&gt;→&lt;/mo&gt;
@@ -147,9 +131,17 @@ Rendered by Math Motif on macOS 27 with STIX Two Math at 28 points. The PNGs use
 &lt;/math&gt;</code></pre></td>
 <td align="center"><img src="doc/renderings/annotated-arrow.png" width="320" height="120" alt="A reaction arrow from A to B with reaction written above it"></td>
 </tr>
+<tr>
+<td><strong>LaTeX · Quadratic formula</strong><pre><code>x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}</code></pre></td>
+<td align="center"><img src="doc/renderings/quadratic.png" width="320" height="120" alt="Quadratic formula with a fraction, square root and superscript"></td>
+</tr>
+<tr>
+<td><strong>LaTeX · Definite integral</strong><pre><code>\int_{0}^{\pi} \sin\,x\,dx = 2</code></pre></td>
+<td align="center"><img src="doc/renderings/integral.png" width="320" height="120" alt="Integral of sine x from zero to pi equals two"></td>
+</tr>
 </table>
 
-The [MathML files](doc/examples/mathml) and [macOS renderer](doc/examples/RenderGallery.swift) are included; see [how to regenerate the images](doc/developer-guide.md#regenerating-the-readme-gallery).
+The [MathML files](doc/examples/mathml), [LaTeX files](doc/examples/latex), and [macOS renderer](doc/examples/RenderGallery.swift) are included; see [how to regenerate the images](doc/developer-guide.md#regenerating-the-readme-gallery).
 
 ## Documentation
 

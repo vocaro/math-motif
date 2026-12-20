@@ -4,28 +4,40 @@ import ImageIO
 import MathMotif
 import UniformTypeIdentifiers
 
-/// Regenerates the README's PNGs from the MathML files in doc/examples/mathml on macOS.
+/// Regenerates the README's PNGs from the MathML and LaTeX files in doc/examples on macOS.
 @main
 enum RenderGallery {
+    private enum InputFormat: String {
+        case mathml, latex
+    }
+
     static func main() throws {
         let root = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? ".", isDirectory: true)
-        let inputs = root.appendingPathComponent("doc/examples/mathml", isDirectory: true)
+        let inputs = root.appendingPathComponent("doc/examples", isDirectory: true)
         let outputs = root.appendingPathComponent("doc/renderings", isDirectory: true)
         try FileManager.default.createDirectory(at: outputs, withIntermediateDirectories: true)
 
         let scale: CGFloat = 2
         let style = MathStyle(fontSize: 28, color: CGColor(gray: 0, alpha: 1),
                               isDisplay: true, fontName: "STIXTwoMath-Regular")
-        let examples: [(name: String, width: CGFloat, height: CGFloat)] = [
-            ("quadratic", 320, 120),
-            ("matrix", 320, 120),
-            ("annotated-arrow", 320, 120),
-            ("quick-start", 160, 120),
+        let examples: [(name: String, format: InputFormat, width: CGFloat, height: CGFloat)] = [
+            ("matrix", .mathml, 320, 120),
+            ("annotated-arrow", .mathml, 320, 120),
+            ("quadratic", .latex, 320, 120),
+            ("integral", .latex, 320, 120),
+            ("quick-start", .mathml, 160, 120),
         ]
 
-        for (name, width, height) in examples {
-            let input = inputs.appendingPathComponent(name).appendingPathExtension("mathml")
-            let formula = try MathMLNode.parse(xml: Data(contentsOf: input))
+        for (name, format, width, height) in examples {
+            let input = inputs.appendingPathComponent(format.rawValue, isDirectory: true)
+                .appendingPathComponent(name).appendingPathExtension(format.rawValue)
+            let formula: MathMLNode
+            switch format {
+            case .mathml:
+                formula = try MathMLNode.parse(xml: Data(contentsOf: input))
+            case .latex:
+                formula = try MathMLNode.parse(latex: String(contentsOf: input, encoding: .utf8))
+            }
             let layout = try MathLayout(formula, style: style)
             guard layout.width <= width - 32, layout.ascent + layout.descent <= height - 32,
                   let context = CGContext(data: nil, width: Int(width * scale), height: Int(height * scale),

@@ -1,6 +1,6 @@
 # Related work
 
-Start with the format of the formula and the surface that will display it. Math Motif fits a native app that already has presentation MathML and needs to measure and draw it alongside other content. For example, a reader can give the first row the space left on a line, [place subsequent rows](user-guide.md#line-breaking) in the next lines and use the same parsed tree for a [spoken description](user-guide.md#spoken-readings).
+Start with the format of the formula and the surface that will display it. Math Motif fits a native app that has LaTeX math or presentation MathML and needs to measure and draw it alongside other content. For example, a reader can give the first row the space left on a line, [place subsequent rows](user-guide.md#line-breaking) in the next lines and use the same parsed tree for a [spoken description](user-guide.md#spoken-readings).
 
 ## Rendering MathML
 
@@ -13,13 +13,13 @@ Start with the format of the formula and the surface that will display it. Math 
 | A Java desktop application | [JEuclid](https://sourceforge.net/projects/jeuclid/) | AWT and Swing display components, a viewer and command-line conversion tools. |
 | A GTK application | [GtkMathView](https://github.com/AbiWord/gtkmathview) | A C++ MathML widget. The AbiWord fork also contains separate PostScript and SVG backends. |
 
-For a fixed illustration, a precomputed SVG can travel with the document. For a column that changes width, keep the original MathML so the host can request new line breaks. A drawing alone also loses the structure needed to generate a reading.
+For a fixed illustration, a precomputed SVG can travel with the document. For a column that changes width, keep the original formula source so the host can request new line breaks. A drawing alone also loses the structure needed to generate a reading.
 
 ## Starting from LaTeX
 
-For a native UI with LaTeX input, [SwiftMath](https://github.com/mgriebling/SwiftMath) provides a label for iOS and macOS, [AndroidMath](https://github.com/gregcockroft/AndroidMath) provides an Android view, and [XAML-Math](https://github.com/ForNeVeR/xaml-math) targets WPF and Avalonia. These let the app keep its existing source format.
+[Math Motif](user-guide.md#latex-input) parses LaTeX directly for native layout and speech. For other native renderers, [SwiftMath](https://github.com/mgriebling/SwiftMath) provides a label for iOS and macOS, [AndroidMath](https://github.com/gregcockroft/AndroidMath) provides an Android view, and [XAML-Math](https://github.com/ForNeVeR/xaml-math) targets WPF and Avalonia. These let the app keep its existing source format.
 
-On the web, [KaTeX](https://katex.org/docs/options.html) can emit MathML alone or alongside visual HTML. If you pass generated markup to Math Motif, extract the `<math>` element and check the [supported elements and attributes](user-guide.md#supported-markup). Math Motif parses XML and leaves HTML and CSS layout to the host.
+On the web, [KaTeX](https://katex.org/docs/options.html) can emit MathML alone or alongside visual HTML. If you pass generated markup to Math Motif, extract the `<math>` element and check the [supported elements and attributes](user-guide.md#supported-markup). Math Motif parses the MathML element and leaves HTML and CSS layout to the host.
 
 ## Speech and navigation
 

@@ -1,6 +1,6 @@
 # Release notes
 
-## 2.0.0 — Unreleased
+## 2.0.0
 
 - Renames MathML Motif to Math Motif, including its repository, language packages, modules, native libraries, headers and build-option prefix. See the [migration guide](doc/user-guide.md#upgrading-to-math-motif-20).
 - Parses LaTeX math as well as presentation MathML, using the same native rendering and speech APIs. Both parsers are enabled by default and can be selected independently at build time.
