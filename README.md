@@ -1,9 +1,6 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="doc/brand/math-motif-wordmark.png">
-    <source media="(prefers-color-scheme: dark)" srcset="doc/brand/math-motif-wordmark-dark.png">
-    <img src="doc/brand/math-motif-wordmark.png" width="640" height="320" alt="Math Motif">
-  </picture>
+  <a href="doc/brand/math-motif-wordmark.png#gh-light-mode-only"><img src="doc/brand/math-motif-wordmark.png" width="640" height="320" alt="Math Motif"></a>
+  <a href="doc/brand/math-motif-wordmark-dark.png#gh-dark-mode-only"><img src="doc/brand/math-motif-wordmark-dark.png" width="640" height="320" alt="Math Motif"></a>
 </p>
 
 <p align="center">
