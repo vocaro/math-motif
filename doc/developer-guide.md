@@ -383,11 +383,13 @@ Layout recurses once per level of markup up to `limits::DEPTH`. See [worker stac
 
 `SpeechLocaleBoundsTests` exercises source node/depth/text budgets, stack group collection, and small thread stacks for that complete fixture, its region, `en-GB`, and English fallback. The existing five-language phrase fixtures continue to pin all unqualified default readings.
 
-For a change to spoken wording, check the [source audit](speech-wording-audit.md) and regenerate the [native-speaker review packet](speech-wording-audit.md#review-material) on a Mac with STIX Two Math installed. The generator builds the macOS core and writes readings, images, a checklist and one standalone HTML review packet per language to `.build/speech-review/`.
+For a change to spoken wording, check the [source audit](speech-wording-audit.md) and regenerate the [native-speaker review packet](speech-wording-audit.md#review-material) on a Mac with STIX Two Math installed. The generator builds the macOS core and writes readings, images, a checklist and one standalone HTML review packet per language to `.build/speech-review/`. Each `review-<language>.zip` contains the standalone HTML, sharing instructions, and an optional structured response form.
 
 ```sh
 python3 tools/speechreview/generate.py
 ```
+
+For a returned structured response, compare it against the original generated JSON form with `python3 tools/speechreview/collect.py .build/speech-review/response-fr.json returned-response.json`. This checks the declared language, revision, fingerprint, case identifiers, reviewer consent and required response fields. It does not establish linguistic approval. Keep responses and attribution in accordance with the reviewer’s agreement.
 
 ### Display list
 
