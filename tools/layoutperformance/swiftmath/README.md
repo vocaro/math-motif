@@ -1,6 +1,6 @@
 # SwiftMath and Math Motif comparison
 
-See the [recorded macOS measurement and visual comparison](measurements-macos.md).
+See the [recorded macOS measurement and visual comparison](measurements-macos.md) and [physical iPad Air (M3) measurements](measurements-ipad-m3.md).
 
 The [shared formula set](../data/latex-comparison.tsv) contains both inline and display math. The comparison uses SwiftMath revision [`c4e9bd8c5722`](https://github.com/mgriebling/SwiftMath/tree/c4e9bd8c572266dfde749673e0119548ff25face) and the current Math Motif checkout. It uses the public `MTMathUILabel` API and Math Motif's public layout API.
 
