@@ -16,45 +16,35 @@ curl -fL -o .build/androidmath/AndroidMath-v1.1.0.aar \
   https://jitpack.io/com/github/gregcockroft/AndroidMath/v1.1.0/AndroidMath-v1.1.0.aar
 motif_aar="$PWD/src/bindings/android/build/outputs/aar/math-motif-release.aar"
 revision=$(git rev-parse HEAD)
-sha=$(shasum -a 256 "$motif_aar" | cut -d ' ' -f 1)
-gradle -p tools/layoutperformance/androidmath \
-  -PmathMotifAar="$motif_aar" \
-  -PandroidMathAar="$PWD/.build/androidmath/AndroidMath-v1.1.0.aar" \
-  -PmathMotifRevision="$revision" assembleRelease assembleReleaseAndroidTest
 ```
 
-The main and test APKs use the release build type (signed with the local debug key for installation) with no shrinker or debugger. Use the same physical device for both engines, disconnect other devices, and check `adb devices -l` before installing. The following first run is visual-only and may also be run on an emulator by replacing `adb -d` with an explicit emulator selector.
+The main and test APKs use the release build type (signed with the local debug key for installation) with no shrinker or debugger. On the phone, enable USB debugging in Developer options, connect it to the Mac over USB, and approve the computer's debugging key while the phone is unlocked. Run `adb devices -l` and identify its serial. Leave the phone idle and maintain comparable charge, thermal and display conditions during the study.
+
+The physical-device runner selects only the explicitly named serial. It builds and saves the two APKs from the supplied AARs, installs them on that device, performs the untimed visual check, and collects the PNGs, raw report and conditions in a fresh directory. The runner rejects known emulator properties, unauthorized devices and failed instrumentation. It leaves other packages alone and updates the local comparison app and test app on the selected device.
 
 ```sh
-base=tools/layoutperformance/androidmath/build/outputs/apk
-adb -d install -r "$base/release/androidmath-comparison-release.apk"
-adb -d install -r "$base/androidTest/release/androidmath-comparison-release-androidTest.apk"
-runner=com.vocaro.mathcomparison.test/androidx.test.runner.AndroidJUnitRunner
-output=/sdcard/Android/data/com.vocaro.mathcomparison/files/comparison
-adb -d shell am instrument -w -e motifRevision "$revision" -e motifAarSha256 "$sha" "$runner"
-adb -d pull "$output" .build/androidmath/visual
+serial=YOUR_DEVICE_SERIAL
+python3 tools/layoutperformance/androidmath/run_physical.py \
+  --serial "$serial" --directory .build/androidmath/physical visual \
+  --motif-aar "$motif_aar" --androidmath-aar "$PWD/.build/androidmath/AndroidMath-v1.1.0.aar" \
+  --motif-revision "$revision"
 ```
 
-Inspect each pair of PNGs (`motif`, `androidMath`, and their `-view` counterparts) and `comparison.json`, including matrix delimiters, radical degree, fraction bar and script placement. Record missing or visibly different formulas separately, with an explanation and their measured geometry. Only visually equivalent cases may enter a timing run. Do not declare equivalence based on a successful parse alone.
+Inspect each pair of PNGs (`motif`, `androidMath`, and their `-view` counterparts) and `comparison.json` under `physical/visual`, including matrix delimiters, radical degree, fraction bar and script placement. Record missing or visibly different formulas separately, with an explanation and their measured geometry. Only visually equivalent cases may enter a timing run. Do not declare equivalence based on a successful parse alone. For an emulator visual smoke test, build the APKs with the same Gradle properties (`mathMotifAar`, `androidMathAar`, `mathMotifRevision`) and tasks `assembleRelease assembleReleaseAndroidTest`, then use the APKs and explicit emulator serial with `adb -s SERIAL install -r APK` and `adb -s SERIAL shell am instrument -w com.vocaro.mathcomparison.test/androidx.test.runner.AndroidJUnitRunner`. No emulator timing is supported.
 
 ## Physical-device timing
 
-Choose a physical Android phone or tablet and keep the device idle with battery/thermal conditions and refresh settings constant. Confirm the attached device is physical. Do not use emulator timings. Retain the exact Math Motif commit and AAR hash, AndroidMath commit and AAR hash, device model/Android build/density/ABI in the JSON and record charging, battery and thermal conditions beside it. Use the same device and dependencies for multiple runs. AndroidMath and Math Motif are linked in one instrumentation process and use identical bitmap-backed Canvas targets; neither GPU composition nor frame scheduling is measured.
-
-Pass a comma-separated list of individually reviewed equivalent case IDs. Start a new instrumentation process for each round to capture first-call costs, alternate which engine starts and retain every raw report. Run with at least five processes and 100 per-stage samples in each, with a cool-down between rounds. For example, if both inline addition and quadratic are accepted:
+Supply the comma-separated, individually reviewed case IDs. For example, if inline addition and quadratic are accepted:
 
 ```sh
-accepted=inline-add,quadratic
-for round in 1 2 3 4 5 6; do
-  reverse=false
-  if (( round % 2 == 0 )); then reverse=true; fi
-  adb -d shell am instrument -w -e acceptedCases "$accepted" -e calls 100 \
-    -e reverse "$reverse" -e motifRevision "$revision" -e motifAarSha256 "$sha" "$runner"
-  adb -d pull "$output/comparison.json" ".build/androidmath/round-$round.json"
-  sleep 30
-done
-python3 tools/layoutperformance/androidmath/summarize.py .build/androidmath/round-*.json
+python3 tools/layoutperformance/androidmath/run_physical.py \
+  --serial "$serial" --directory .build/androidmath/physical timing \
+  --accepted inline-add,quadratic
 ```
+
+This restores the exact APKs saved by the visual phase and verifies their hashes. It requires at least six fresh instrumentation rounds, reverses the order every other round, and records 100 or more samples per stage, with a cool-down of at least 30 seconds between rounds. Each round records conditions before and after, its instrumentation log and raw JSON. It rejects missing reports, failures, incomplete samples, and changed device or dependency identities. The complete summary is written to `physical/timing/summary.tsv`. On failure, preserve the partial directory for diagnosis and begin a new visual session in another directory before repeating the study. The phone's model, Android build, density and ABI are in the report. The battery, thermal and refresh-rate snapshots help evaluate comparability, and the operator should also record environmental changes and exclusions.
+
+AndroidMath and Math Motif are linked in one instrumentation process and use identical bitmap-backed Canvas targets. Neither GPU composition nor frame scheduling is measured.
 
 Each stage is measured on the Android main thread after 30 untimed calls. The raw samples are nanoseconds. Parse has no layout or drawing; layout starts from a parsed tree/list; draw has an existing formula and a reset bitmap; end-to-end parses, lays out and draws to the existing bitmap. View update measures assigning a formula and forcing measurement/layout, redraw measures the unchanged view, and view end-to-end measures both update and drawing. Bitmap allocation and clearing are outside the timed intervals. The view layer caches the formula layout in both engines; the Motif host view is the harness's small adapter, whereas AndroidMath has a built-in view. First view creation, update/measure and draw are recorded separately before warm-up on each formula. Font initialization is separately recorded once per instrumentation process. Only the first formula for each engine also captures fresh-process parser/layout initialization. Alternating order and several fresh processes mitigate cache and JIT effects without claiming subsequent rows are process-cold. Use raw files to inspect outliers and the summary's median, p90 and p99 per engine/stage. Report geometry/visual exclusions, device conditions, commands, both dependency revisions and sufficiency of repetitions alongside any comparison of speed.
 
