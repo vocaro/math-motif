@@ -792,6 +792,22 @@ On a Mac, run `scripts/package-release.sh VERSION` from committed sources. It bu
 
 When packing the .NET library, `dotnet pack` uses Python 3 to generate the NuGet README from the [Windows section](user-guide.md#windows) of the user guide. Keep the `## Windows` heading and put its subsections under `###` headings. The [generator](../scripts/nuget_readme.py) converts local links to GitHub URLs. To preview the result from the repository root, run `python3 scripts/nuget_readme.py .build/nuget/README.md`.
 
+### Publishing the Rust core to crates.io
+
+The `math-motif` crate in `src/core` publishes the Rust engine used by the platform bindings. Keep its version aligned with the project's public release and update the workspace lockfile. The C and Windows native implementation crates remain private to the repository.
+
+The registry archive includes the Rust source, its [crate README](../src/core/README.md), and copies of the project and third-party licenses. After updating `LICENSE` or `doc/licenses/`, synchronize the corresponding files under `src/core/` and run the license-copy regression check.
+
+From a clean, committed checkout:
+
+```sh
+python3 -m unittest scripts.tests.test_rust_crate_licenses
+cargo publish --manifest-path src/core/Cargo.toml --dry-run --locked
+cargo publish --manifest-path src/core/Cargo.toml --locked
+```
+
+Authenticate to crates.io using `cargo login` with an owner-controlled publishing token. The packaged crate excludes the repository's integration tests, which depend on shared source-tree fixtures. Run the repository's Rust test gate and verify a fresh consumer before publishing.
+
 ### Publishing to NuGet.org
 
 The `MathMotif` NuGet package targets `net10.0`. Its supported Windows runtimes are `win-x64` and `win-arm64`. Adding another target framework would require checking the managed binding's API usage and compatibility, maintaining additional managed builds, and testing installation and native library loading on each supported runtime. Targeting .NET Standard alone would also broaden compile-time compatibility without broadening native operating-system support.

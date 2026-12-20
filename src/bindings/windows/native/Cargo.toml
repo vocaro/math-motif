@@ -1,6 +1,6 @@
 [package]
 name = "math-motif-windows"
-version = "0.1.0"
+version = "2.0.0"
 edition = "2024"
 rust-version = "1.95"
 description = "The Math Motif core as Windows apps load it: its C interface, with fonts from DirectWrite and drawing by Direct2D."
