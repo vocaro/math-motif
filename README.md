@@ -43,6 +43,8 @@ Packaged binaries require no Rust installation. To build from source, see the [d
 
 Parse LaTeX math on each platform, then draw it using the application's native context. The equivalent MathML is `<math><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>` and can be passed to the existing MathML parser.
 
+<p align="center"><img src="doc/renderings/quick-start.png" width="160" height="120" alt="The fraction a over b squared"></p>
+
 ### Swift
 
 ```swift
@@ -92,8 +94,6 @@ MathMLNode formula = MathMLNode.ParseLatex(@"\frac{a}{b^2}");
 using var layout = new MathLayout(formula, new MathStyle(28) { IsDisplay = true });
 layout.Draw(renderTarget, 0, layout.Ascent);
 ```
-
-<p align="center"><img src="doc/renderings/quick-start.png" width="160" height="120" alt="The fraction a over b squared"></p>
 
 See [Placing a formula](doc/user-guide.md#placing-a-formula) for a comparison of baseline coordinates across platforms.
 
