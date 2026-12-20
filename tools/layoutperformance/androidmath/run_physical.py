@@ -26,8 +26,11 @@ IDENTITY = ("fingerprint", "model", "manufacturer", "hardware", "api", "android"
 
 
 def sha256(path):
+    digest = hashlib.sha256()
     with path.open("rb") as source:
-        return hashlib.file_digest(source, "sha256").hexdigest()
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def write_json(path, value):
@@ -72,7 +75,16 @@ class Device:
 
     def install(self, directory):
         self.check()
-        for name in APK_NAMES:
+        for name, package in zip(APK_NAMES, ("com.vocaro.mathcomparison", "com.vocaro.mathcomparison.test")):
+            # An exact installed APK can be reused without asking the owner to approve its update.
+            try:
+                paths = output(self.command("shell", "pm", "path", package)).strip().splitlines()
+                if len(paths) == 1 and paths[0].startswith("package:"):
+                    remote_hash = output(self.command("shell", "sha256sum", paths[0].removeprefix("package:"))).split()[0]
+                    if remote_hash == sha256(directory / name):
+                        continue
+            except (subprocess.CalledProcessError, IndexError):
+                pass
             subprocess.run(self.command("install", "-r", directory / name), check=True)
 
     def capture(self, directory, manifest, accepted=(), calls=100, reverse=False):
@@ -127,9 +139,11 @@ def visual(args, device):
     device.check()
     args.directory.mkdir(parents=True)
     manifest = {"serial": device.serial, "motifRevision": args.motif_revision,
-                "motifAarSha256": sha256(motif), "androidMathAarSha256": UPSTREAM_SHA}
-    subprocess.run(["gradle", "-p", str(HERE), f"-PmathMotifAar={motif}", f"-PandroidMathAar={upstream}",
-                    f"-PmathMotifRevision={args.motif_revision}", "assembleRelease", "assembleReleaseAndroidTest"], check=True)
+                "motifAarSha256": sha256(motif), "androidMathAarSha256": UPSTREAM_SHA,
+                "androidMathRevision": UPSTREAM}
+    if not args.prepared_apks:
+        subprocess.run(["gradle", "-p", str(HERE), f"-PmathMotifAar={motif}", f"-PandroidMathAar={upstream}",
+                        f"-PmathMotifRevision={args.motif_revision}", "assembleRelease", "assembleReleaseAndroidTest"], check=True)
     apks = args.directory / "apks"
     apks.mkdir()
     base = HERE / "build/outputs/apk"
@@ -189,6 +203,8 @@ def main():
     visual_args.add_argument("--motif-aar", type=Path, required=True)
     visual_args.add_argument("--androidmath-aar", type=Path, required=True)
     visual_args.add_argument("--motif-revision", required=True)
+    visual_args.add_argument("--prepared-apks", action="store_true",
+                             help="use APKs already built with exactly the supplied Gradle properties")
     timing_args = commands.add_parser("timing")
     timing_args.add_argument("--accepted", required=True, help="comma-separated case IDs after visual review")
     timing_args.add_argument("--rounds", type=int, default=6)

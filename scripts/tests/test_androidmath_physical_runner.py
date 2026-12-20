@@ -1,4 +1,5 @@
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -26,6 +27,20 @@ class PhysicalRunnerTests(unittest.TestCase):
         with patch.object(run_physical, "output", side_effect=["device", "0", "0", "ranchu", "vendor/build"]):
             with self.assertRaisesRegex(ValueError, "physical measurements only"):
                 device.check()
+
+    def test_reuses_only_exact_installed_apks(self):
+        device = run_physical.Device("adb", "phone")
+        with tempfile.TemporaryDirectory() as directory:
+            apks = Path(directory)
+            for name in run_physical.APK_NAMES:
+                (apks / name).write_bytes(name.encode())
+            app_hash = run_physical.sha256(apks / run_physical.APK_NAMES[0])
+            responses = ["package:/data/app/main/base.apk", app_hash + "  /data/app/main/base.apk",
+                         "package:/data/app/test/base.apk", "different  /data/app/test/base.apk"]
+            with (patch.object(device, "check"), patch.object(run_physical, "output", side_effect=responses),
+                  patch.object(run_physical.subprocess, "run") as run):
+                device.install(apks)
+            run.assert_called_once_with(device.command("install", "-r", apks / run_physical.APK_NAMES[1]), check=True)
 
     def test_report_identity_and_counts(self):
         manifest = {"motifRevision": "a" * 40, "motifAarSha256": "b" * 64}
