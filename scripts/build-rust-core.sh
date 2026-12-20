@@ -87,7 +87,7 @@ case $mode in
     setup) exec "$cargo" fetch --manifest-path "$root/src/Cargo.toml" --locked ;;
     test) exec "$cargo" test --manifest-path "$root/src/Cargo.toml" --locked ;;
     test-ios-limits)
-        export IPHONEOS_DEPLOYMENT_TARGET=27.0
+        export IPHONEOS_DEPLOYMENT_TARGET=17.0
         export CARGO_TARGET_AARCH64_APPLE_IOS_SIM_RUNNER="xcrun simctl spawn $simulator"
         exec "$cargo" test --manifest-path "$root/src/Cargo.toml" --locked \
             -p math-motif --target aarch64-apple-ios-sim --lib limits:: -- --test-threads=1 ;;
@@ -97,11 +97,11 @@ esac
 installed=$(ls "$("$RUSTC" --print sysroot)/lib/rustlib")
 # The Mac's is left to the link below: in the environment it would also apply to Cargo's own build
 # tools, which then do not load.
-export IPHONEOS_DEPLOYMENT_TARGET=27.0
+export IPHONEOS_DEPLOYMENT_TARGET=17.0
 # Without it, `cc` builds the Mac's C and assembly (psm's, through stacker) for the SDK's version, which
-# the link warns is newer than 27.0. Only `cc` reads this, and it puts it after its own `--target`,
+# the link warns is newer than 14.0. Only `cc` reads this, and it puts it after its own `--target`,
 # which it overrides: `-mmacosx-version-min` would not.
-export CFLAGS_aarch64_apple_darwin=--target=arm64-apple-macosx27.0
+export CFLAGS_aarch64_apple_darwin=--target=arm64-apple-macosx14.0
 
 # A platform built before is built again, so that asking for one never takes away another.
 [[ -f $record ]] && read -ra before <<< "$(sed -n 2p "$record")" && wanted+=(${before[@]+"${before[@]}"})
@@ -142,8 +142,10 @@ for pair in aarch64-apple-darwin:macos aarch64-apple-ios-sim:ios-simulator aarch
         --release --locked --no-default-features ${mathml_cargo_backend_features[@]+"${mathml_cargo_backend_features[@]}"} --target "$target" --target-dir "$work/target"
     mkdir -p "$work/staging/$target"
     # One object with only the interface visible, so that an app may link another Rust library too.
-    sdk=macosx; [[ $platform == ios ]] && sdk=iphoneos; [[ $platform == ios-simulator ]] && sdk=iphonesimulator
-    xcrun --sdk "$sdk" ld -r -arch arm64 -platform_version "$platform" 27.0 "$(xcrun --sdk "$sdk" --show-sdk-version)" \
+    sdk=macosx; minimum=14.0
+    if [[ $platform == ios ]]; then sdk=iphoneos; minimum=17.0; fi
+    if [[ $platform == ios-simulator ]]; then sdk=iphonesimulator; minimum=17.0; fi
+    xcrun --sdk "$sdk" ld -r -arch arm64 -platform_version "$platform" "$minimum" "$(xcrun --sdk "$sdk" --show-sdk-version)" \
         -exported_symbols_list "$work/staging/exported" -force_load "$work/target/$target/release/libmath_motif_c.a" \
         -o "$work/staging/$target/math_motif_c.o"
     xcrun libtool -static -o "$work/staging/$target/libmath_motif.a" "$work/staging/$target/math_motif_c.o"

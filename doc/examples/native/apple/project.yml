@@ -1,8 +1,8 @@
 name: MathMotifGallery
 options:
   deploymentTarget:
-    iOS: '27.0'
-    macOS: '27.0'
+    iOS: '17.0'
+    macOS: '14.0'
 packages:
   MathMotif:
     path: ../../../..

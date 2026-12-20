@@ -45,7 +45,7 @@ The shared sections use Swift names. The [Windows examples](#windows) show how t
 
 ## Apple
 
-The Swift package requires Xcode 27 and Swift 6.2. It supports iOS, iPadOS and macOS 27 or later. Add the dependency to `Package.swift` and the product to the target that draws formulas.
+The Swift package requires Xcode 27 and Swift 6.2. It supports iOS and iPadOS 17 or later and macOS 14 or later. Add the dependency to `Package.swift` and the product to the target that draws formulas.
 
 ```swift
 // In the package's dependencies array
