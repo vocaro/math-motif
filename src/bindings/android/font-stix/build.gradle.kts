@@ -5,7 +5,7 @@ plugins {
     `maven-publish`
 }
 
-group = "io.github.vocaro"
+group = "com.vocaro"
 version = providers.gradleProperty("mathMotifVersion").getOrElse("2.0.0")
 
 val font = providers.gradleProperty("mathMotifStixFont").map { file(it) }

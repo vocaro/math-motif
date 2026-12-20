@@ -7,8 +7,8 @@ dependencyResolutionManagement {
             exclusiveContent {
                 forRepository { maven { url = uri(directory) } }
                 filter {
-                    includeModule("io.github.vocaro", "math-motif")
-                    includeModule("io.github.vocaro", "math-motif-font-stix")
+                    includeModule("com.vocaro", "math-motif")
+                    includeModule("com.vocaro", "math-motif-font-stix")
                 }
             }
         }

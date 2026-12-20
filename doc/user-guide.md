@@ -84,11 +84,11 @@ It needs Android 12 (API level 31): the first version that draws glyphs by their
 
 ### Android installation
 
-For versions listed in [Maven Central](https://central.sonatype.com/artifact/io.github.vocaro/math-motif), include `mavenCentral()` and `google()` in your dependency repositories and add the published version to the Android module's Gradle dependencies:
+For versions listed in [Maven Central](https://central.sonatype.com/artifact/com.vocaro/math-motif), include `mavenCentral()` and `google()` in your dependency repositories and add the published version to the Android module's Gradle dependencies:
 
 ```kotlin
 dependencies {
-    implementation("io.github.vocaro:math-motif:VERSION")
+    implementation("com.vocaro:math-motif:VERSION")
 }
 ```
 
@@ -131,11 +131,11 @@ The [native Android gallery](examples/native/README.md#android) is a runnable Ac
 
 The default is an installed math font, such as Noto Sans Math, when the device provides one. A device without a font with a MATH table uses the system's serif. The core then uses built-in constants and draws radicals, fences and stretched arrows itself, and operators such as ∑ and ∫ stay at their text size. The mathematical alphabets come from the system's symbol fonts.
 
-For a math font's typography, give the style one. For releases listed in Maven Central, the optional `io.github.vocaro:math-motif-font-stix` AAR provides the unmodified STIX Two Math Regular font under the SIL Open Font License, with its original copyright notice, license and changelog. Add it at the same version as `math-motif`:
+For a math font's typography, give the style one. For releases listed in Maven Central, the optional `com.vocaro:math-motif-font-stix` AAR provides the unmodified STIX Two Math Regular font under the SIL Open Font License, with its original copyright notice, license and changelog. Add it at the same version as `math-motif`:
 
 ```kotlin
 dependencies {
-    implementation("io.github.vocaro:math-motif-font-stix:VERSION")
+    implementation("com.vocaro:math-motif-font-stix:VERSION")
 }
 ```
 
