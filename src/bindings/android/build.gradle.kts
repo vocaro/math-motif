@@ -44,7 +44,7 @@ android {
         getByName("androidTest") {
             // The fonts of the Swift package's tests, which these lay out with too, the core's fixtures, and
             // the fonts that scripts/fetch-test-fonts.sh fetches there, if it has.
-            assets.srcDirs("../../../tests/fixtures/ExternalFixtures/fonts", "../../../tests/fixtures/core", "../../target/test-fonts", "../../../tools/layoutperformance/data")
+            assets.srcDirs("../../../tests/fixtures/ExternalFixtures/fonts", "../../../tests/fixtures/ExternalFixtures/layout", "../../../tests/fixtures/ExternalFixtures/Corpus", "../../../tests/fixtures/core", "../../target/test-fonts", "../../../tools/layoutperformance/data")
         }
     }
 }

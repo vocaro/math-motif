@@ -105,17 +105,32 @@ jobs:
           script: |
             scripts/android-cargo.sh test --manifest-path src/Cargo.toml --locked --target x86_64-linux-android
             gradle -p src/bindings/android connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireFonts=true
+            cp -R src/bindings/android/build/outputs/androidTest-results/connected "$RUNNER_TEMP/android-native-results"
+            mv src/target/android/jni "$RUNNER_TEMP/android-native-jni"
+            MATH_MOTIF_ENCODINGS=rust MATH_MOTIF_GRAPHEMES=rust MATH_MOTIF_BIDI=rust MATH_MOTIF_XML=rust MATH_MOTIF_INK=rust scripts/build-android.sh x86_64
+            gradle -p src/bindings/android connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireFonts=true
+            mv src/target/android/jni "$RUNNER_TEMP/android-rust-jni"
+            mv "$RUNNER_TEMP/android-native-jni" src/target/android/jni
 
       # Gradle calls a run of no tests a success, as when it does not find the emulator.
       - name: Count the package's tests
         run: |
           python3 - <<'EOF'
-          import glob, sys, xml.etree.ElementTree as ET
-          results = glob.glob("src/bindings/android/build/outputs/androidTest-results/connected/**/*.xml", recursive=True)
-          suites = [ET.parse(path).getroot() for path in results]
-          ran, failed, errors = (sum(int(suite.get(name, 0)) for suite in suites) for name in ("tests", "failures", "errors"))
-          print(f"{ran} tests ran, {failed + errors} failed")
-          sys.exit(0 if ran and not failed + errors else 1)
+          import glob, os, sys, xml.etree.ElementTree as ET
+          valid = True
+          for backend, folder in (
+              ("native defaults", os.path.join(os.environ["RUNNER_TEMP"], "android-native-results")),
+              ("all Rust", "src/bindings/android/build/outputs/androidTest-results/connected"),
+          ):
+              suites = [ET.parse(path).getroot() for path in glob.glob(folder + "/**/*.xml", recursive=True)]
+              ran, failed, errors, skipped = (sum(int(suite.get(name, 0)) for suite in suites)
+                                              for name in ("tests", "failures", "errors", "skipped"))
+              shared = {case.get("name") for suite in suites for case in suite.iter("testcase")
+                        if case.get("classname", "").endswith(".SharedLayoutRegressionTests")
+                        and not any(case.find(tag) is not None for tag in ("skipped", "failure", "error"))}
+              print(f"{backend}: {ran} tests, {failed + errors} failed, {skipped} skipped; {len(shared)} shared layout tests passed")
+              valid &= ran > skipped and not failed + errors and shared == {"sharedLayoutAndRendering", "sharedExternalCorpusIsBoundedAndRepeatable"}
+          sys.exit(0 if valid else 1)
           EOF
 
       - name: Build the library that an app adds
