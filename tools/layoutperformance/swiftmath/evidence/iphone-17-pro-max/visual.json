@@ -1,0 +1,155 @@
+{
+  "device" : {
+    "batteryLevel" : "0.95",
+    "batteryState" : "2",
+    "firstEngine" : "motif",
+    "fontSHA256" : "6075562b771f8b82f0c179e363389684f2dd09de30038269e2628e504bd7be0f",
+    "lowPowerMode" : "false",
+    "model" : "iPhone18,2",
+    "motifRevision" : "a9e632ae14432c015ca7cd8691b44f6d1ec62ba8",
+    "os" : "Version 27.2.1 (Build 24B156)",
+    "samplesPerStage" : "0",
+    "screenScale" : "3.0",
+    "simulator" : "false",
+    "swiftMathRevision" : "c4e9bd8c572266dfde749673e0119548ff25face",
+    "thermalStateAfter" : "0",
+    "thermalStateBefore" : "0",
+    "timed" : "false"
+  },
+  "errors" : [
+
+  ],
+  "firstEngine" : "motif",
+  "font" : "LatinModernMath-Regular",
+  "geometry" : [
+    {
+      "ascent" : 18.648000000000003,
+      "descent" : 2.324,
+      "engine" : "motif",
+      "formula" : "inline-add",
+      "width" : 64.24444444444444
+    },
+    {
+      "ascent" : 50.705200000000005,
+      "descent" : 19.516000000000002,
+      "engine" : "motif",
+      "formula" : "quadratic",
+      "width" : 201.88528888888888
+    },
+    {
+      "ascent" : 44.254000000000005,
+      "descent" : 29.064000000000004,
+      "engine" : "motif",
+      "formula" : "nested-fraction",
+      "width" : 69.88924444444444
+    },
+    {
+      "ascent" : 29.943200000000004,
+      "descent" : 4.776799999999998,
+      "engine" : "motif",
+      "formula" : "radical",
+      "width" : 108.62164444444446
+    },
+    {
+      "ascent" : 24.273200000000003,
+      "descent" : 16.128,
+      "engine" : "motif",
+      "formula" : "scripts",
+      "width" : 57.8228
+    },
+    {
+      "ascent" : 32.774,
+      "descent" : 18.774,
+      "engine" : "motif",
+      "formula" : "matrix",
+      "width" : 85.876
+    },
+    {
+      "ascent" : 44.122400000000006,
+      "descent" : 30.100000000000005,
+      "engine" : "motif",
+      "formula" : "integral",
+      "width" : 131.23413333333332
+    },
+    {
+      "ascent" : 43.6184,
+      "descent" : 24.948,
+      "engine" : "motif",
+      "formula" : "delimiter",
+      "width" : 118.57284444444444
+    },
+    {
+      "ascent" : 24.0464,
+      "descent" : 13.6584,
+      "engine" : "motif",
+      "formula" : "inline-fraction",
+      "width" : 43.581999999999994
+    },
+    {
+      "ascent" : 18.648,
+      "descent" : 2.324,
+      "engine" : "swiftmath",
+      "formula" : "inline-add",
+      "width" : 64.24444444444444
+    },
+    {
+      "ascent" : 50.9628,
+      "descent" : 19.516,
+      "engine" : "swiftmath",
+      "formula" : "quadratic",
+      "width" : 194.56888888888886
+    },
+    {
+      "ascent" : 67.2,
+      "descent" : 47.768,
+      "engine" : "swiftmath",
+      "formula" : "nested-fraction",
+      "width" : 64.24444444444444
+    },
+    {
+      "ascent" : 30.998800000000003,
+      "descent" : 3.7211999999999996,
+      "engine" : "swiftmath",
+      "formula" : "radical",
+      "width" : 109.82844444444444
+    },
+    {
+      "ascent" : 24.312399999999997,
+      "descent" : 14.6538,
+      "engine" : "swiftmath",
+      "formula" : "scripts",
+      "width" : 52.824799999999996
+    },
+    {
+      "ascent" : 33.67,
+      "descent" : 19.67,
+      "engine" : "swiftmath",
+      "formula" : "matrix",
+      "width" : 97.02622222222223
+    },
+    {
+      "ascent" : 46.2616,
+      "descent" : 28.459200000000003,
+      "engine" : "swiftmath",
+      "formula" : "integral",
+      "width" : 106.63333333333335
+    },
+    {
+      "ascent" : 40.488,
+      "descent" : 26.488,
+      "engine" : "swiftmath",
+      "formula" : "delimiter",
+      "width" : 121.48266666666667
+    },
+    {
+      "ascent" : 31.892,
+      "descent" : 15.4,
+      "engine" : "swiftmath",
+      "formula" : "inline-fraction",
+      "width" : 64.24444444444444
+    }
+  ],
+  "samples" : [
+
+  ]
+}
