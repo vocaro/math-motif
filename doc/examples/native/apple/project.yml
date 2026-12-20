@@ -1,0 +1,35 @@
+name: MathMotifGallery
+options:
+  deploymentTarget:
+    iOS: '27.0'
+    macOS: '27.0'
+packages:
+  MathMotif:
+    path: ../../../..
+targetTemplates:
+  Gallery:
+    type: application
+    sources:
+      - GalleryApp.swift
+      - path: ../gallery/formulas.tsv
+        buildPhase: resources
+    dependencies:
+      - package: MathMotif
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vocaro.mathmotif.gallery
+        PRODUCT_NAME: Math Motif Gallery
+        SWIFT_VERSION: '6.0'
+        GENERATE_INFOPLIST_FILE: YES
+targets:
+  Gallery-iOS:
+    templates: [Gallery]
+    platform: iOS
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: '1,2'
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+  Gallery-macOS:
+    templates: [Gallery]
+    platform: macOS

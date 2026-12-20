@@ -1,8 +1,22 @@
 # Native formula galleries
 
-These small apps share [five formulas](gallery/formulas.tsv): an inline fraction, a displayed quadratic formula, a long sum that wraps as the window narrows, right-to-left math and an inline image supplied by the host. Each app lets you choose the formula and the language of its spoken description. Resize the window or rotate the device to see line breaking; the inline examples align the host's text with the formula's first baseline. Switch from the system math font to STIX Two Math to compare typography against the [Apple gallery](../RenderGallery.swift).
+These small apps share [five formulas](gallery/formulas.tsv): an inline fraction, a displayed quadratic formula, a long sum that wraps as the window narrows, right-to-left math and an inline image supplied by the host. Each app lets you choose the formula and its spoken-description language. The language selector changes the generated reading while preserving the formula and authored text, including the inline “Let” and image alternative text. Resize the window or rotate the device to see line breaking; the inline examples align the host's text with the formula's first baseline. Switch from the system math font to STIX Two Math to compare typography against the other platforms.
 
 The image provider recognizes only the local `diamond` identifier and returns a generated blue image. Other identifiers receive the library's authored `alt` fallback.
+
+## iOS, iPadOS, and macOS (SwiftUI)
+
+Install Xcode 27 and XcodeGen (`brew install xcodegen`). From the repository root, build the local Swift package and generate the gallery project:
+
+```sh
+scripts/build-rust-core.sh
+xcodegen generate --spec doc/examples/native/apple/project.yml
+open doc/examples/native/apple/MathMotifGallery.xcodeproj
+```
+
+Select the **Gallery-iOS** scheme for an iPhone or iPad simulator, or for a physical device with your signing team configured in Xcode. Select **Gallery-macOS** to run on your Mac. Both schemes build the same SwiftUI source and use the shared formula fixture. Resize the macOS window or change the iPad window size to exercise line breaking.
+
+The gallery uses Core Graphics drawing through SwiftUI Canvas, draws inline host text at the math baseline, supplies a generated image for the image attachment, and exposes the spoken formula as an accessibility label and visible text. Apple platforms already ship STIX Two Math, which is the package's default math font. The explicit STIX toggle demonstrates selecting that font by its PostScript name.
 
 ## Android
 
