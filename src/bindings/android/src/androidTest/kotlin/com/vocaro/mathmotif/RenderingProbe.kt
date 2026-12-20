@@ -10,8 +10,10 @@ import java.io.File
 import kotlin.math.ceil
 
 /**
- * Writes renderings as PNGs for a person to look at, when the run asks for them:
+ * Writes renderings as PNGs for a person to look at, when the run asks for them. Install the
+ * debug instrumentation APK after Gradle's connected test run, which uninstalls it:
  *
+ *     adb install -r src/bindings/android/build/outputs/apk/androidTest/debug/math-motif-debug-androidTest.apk
  *     adb shell am instrument -w -e renderings true -e class com.vocaro.mathmotif.RenderingProbe \
  *         com.vocaro.mathmotif.test/androidx.test.runner.AndroidJUnitRunner
  *     adb pull /sdcard/Android/data/com.vocaro.mathmotif.test/files/renderings
