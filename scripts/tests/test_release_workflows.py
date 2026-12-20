@@ -52,6 +52,12 @@ class ReleaseWorkflowTests(unittest.TestCase):
                 self.assertIn("branches: ['**']", push)
                 self.assertTrue(block(push, 'paths:'))
 
+    def test_push_and_versioned_runs_have_separate_concurrency_groups(self):
+        concurrency = block(self.release, 'concurrency:')
+        self.assertIn('group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}',
+                      concurrency.splitlines())
+        self.assertIn('cancel-in-progress: false', concurrency.splitlines())
+
     def test_release_and_manual_dispatch_remain_versioned(self):
         events = block(self.release, 'on:')
         self.assertEqual(block(events, 'release:'), 'types: [published]')
