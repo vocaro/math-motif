@@ -1,0 +1,10 @@
+id	mode	latex
+inline-add	inline	x+1
+quadratic	display	\frac{-b\pm\sqrt{b^2-4ac}}{2a}
+nested-fraction	display	\frac{1+\frac{x}{y}}{1+\frac{a}{b}}
+radical	display	\sqrt[3]{x^2+1}
+scripts	inline	x_{i_j}^{n+1}
+matrix	display	\begin{pmatrix}a&b\\c&d\end{pmatrix}
+integral	display	\int_0^1 x^2\,dx
+delimiter	display	\left(\frac{x+1}{y-1}\right)^2
+inline-fraction	inline	\frac{x+1}{y}
