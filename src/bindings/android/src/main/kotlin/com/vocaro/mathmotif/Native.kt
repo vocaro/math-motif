@@ -41,6 +41,9 @@ internal object Native {
         vocabularies: Array<Any>, languages: Array<String>, words: Array<String>, accentsBefore: IntArray, ordinals: Array<Array<String>>,
     ): Long
 
+    @JvmStatic external fun builtinVocabulary(language: String): Array<String>?
+    @JvmStatic external fun builtinCompose(language: String, phrase: Int, parts: Array<String>, number: Long, flag: Boolean): String
+
     @JvmStatic external fun catalogFree(catalog: Long)
 
     @JvmStatic external fun languages(catalog: Long): Array<String>?

@@ -138,7 +138,7 @@ A `MathImageProvider` answers an `mglyph`'s `src` with a `MathImage`: an `androi
 
 `accessibilityDescription` reads in English, and `accessibilityDescription(locale)` in the vocabulary for a `java.util.Locale`, as [the speech guide](#spoken-readings) describes. `MathReading.language` is the vocabulary that was used, for a host to choose a voice by.
 
-A host's own vocabulary implements `MathVocabulary` and goes into a `MathVocabularyCatalog`, under the [extension contract](#custom-vocabularies). Where the Swift protocol has a property for each word and a function for each phrase, the Kotlin interface has the core's own shape: `words`, a map from `MathWord`, and one `compose` that is given a `MathPhrase` with its parts. There is no counterpart of `MathRegionalVocabulary`.
+A host's own vocabulary implements `MathVocabulary` and goes into a `MathVocabularyCatalog`, under the [extension contract](#custom-vocabularies). Where the Swift protocol has a property for each word and a function for each phrase, the Kotlin interface has the core's own shape: `words`, a map from `MathWord`, and one `compose` that is given a `MathPhrase` with its parts. A `MathRegionalVocabulary` inherits a complete existing or built-in vocabulary and forwards any composition that it does not override.
 
 ## Windows
 
@@ -631,6 +631,58 @@ Inherited construct functions retain the base's internal joining. If a region ne
 The built-in `en-GB` provider uses **round bracket** for `( )`, **square bracket** for `[ ]`, and **curly bracket** for `{ }`. These terms are given for the actual mathematical notation in the [WJEC mathematics glossary, “brackets”](https://glossary.resources.wjec.co.uk/en/mathematics/brackets) (accessed 2026-10-12). The source lists round, rectangular/square, and curly brackets. This engine chooses square and adds its existing open/close boundary words. The UK's [Office for National Statistics punctuation guide](https://service-manual.ons.gov.uk/content/formatting-and-punctuation/punctuation) also distinguishes round and square brackets; that source supports names, not a mathematics speech utterance.
 
 The regional provider inherits all other wording from English. See the [wording audit](speech-wording-audit.md) for the source evidence and the [developer guide](developer-guide.md#testing-custom-vocabularies) for extension tests.
+
+On Kotlin, C++ and C#, use the built-in vocabulary adapter with an exact supported tag or supply an existing custom provider as the base. A regional provider receives a distinct tag, a map of selected word overrides, and can override the composition method. For example, these providers inherit British English and demonstrate the extension points with illustrative wording.
+
+Kotlin:
+
+```kotlin
+val regional = object : MathRegionalVocabulary(
+    "en-AU", MathBuiltInVocabulary("en-GB"), mapOf(MathWord.PLUS to "plus")
+) {
+    override fun compose(phrase: MathPhrase, parts: List<String>, number: Long, flag: Boolean): String =
+        if (phrase == MathPhrase.SQUARED) parts[0] + " to the power of two"
+        else super.compose(phrase, parts, number, flag)
+}
+val catalog = MathVocabularyCatalog(listOf(regional))
+val reading = node.accessibilityDescription(Locale.forLanguageTag("en-AU"), catalog)
+```
+
+C++:
+
+```cpp
+class Australian : public RegionalVocabulary {
+ public:
+  Australian() : RegionalVocabulary("en-AU", std::make_shared<BuiltInVocabulary>("en-GB"),
+                                   {{Word::plus, "plus"}}) {}
+  std::string compose(Phrase phrase, const std::vector<std::string>& parts,
+                      std::int64_t number, bool flag) const override {
+    if (phrase == Phrase::squared) return parts[0] + " to the power of two";
+    return RegionalVocabulary::compose(phrase, parts, number, flag);
+  }
+};
+const VocabularyCatalog catalog({std::make_shared<Australian>()});
+const Reading reading = read(node, "en-AU", catalog);
+```
+
+C#:
+
+```csharp
+class Australian : MathRegionalVocabulary
+{
+    public Australian() : base("en-AU", new MathBuiltInVocabulary("en-GB"),
+        new Dictionary<MathWord, string> { [MathWord.Plus] = "plus" }) { }
+
+    public override string Compose(MathPhrase phrase, IReadOnlyList<string> parts, long number, bool flag) =>
+        phrase == MathPhrase.Squared ? parts[0] + " to the power of two" :
+        base.Compose(phrase, parts, number, flag);
+}
+var catalog = new MathVocabularyCatalog(new IMathVocabulary[] { new Australian() });
+var reading = node.GetAccessibilityDescription("en-AU", catalog);
+```
+
+The adapters inherit the base's accent placement and ordinal roots as well. For exact built-in base tags, see the supported locales. An unknown built-in base tag raises an argument error. For a regional locale absent from the catalog, selection still follows the language and English fallback rules.
+
 
 ## Bounds and limitations
 

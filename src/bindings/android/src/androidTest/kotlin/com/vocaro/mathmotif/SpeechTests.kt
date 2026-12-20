@@ -83,6 +83,31 @@ class SpeechTests {
     }
 
     @Test
+    fun regionalVocabularyInheritsWordsAndPhrases() {
+        val region = object : MathRegionalVocabulary("en-AU", MathBuiltInVocabulary("en-GB"), mapOf(MathWord.PLUS to "regional plus")) {
+            override fun compose(phrase: MathPhrase, parts: List<String>, number: Long, flag: Boolean): String =
+                if (phrase == MathPhrase.SQUARED) "regional square " + parts[0] else super.compose(phrase, parts, number, flag)
+        }
+        val custom = MathRegionalVocabulary("tlh-AU", Named("tlh"), mapOf(MathWord.PLUS to "custom"))
+        val inherited = MathRegionalVocabulary("en-NZ", region)
+        val catalog = MathVocabularyCatalog(listOf(region, custom, inherited))
+        val formula = math("<math><mo>(</mo><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mtext>plus</mtext><mo>)</mo></math>")
+        val expected = "open round bracket regional square x regional plus plus close round bracket"
+        assertEquals(MathReading(expected, "en-AU"), formula.accessibilityDescription(Locale.forLanguageTag("en-AU"), catalog))
+        assertEquals(MathReading(expected, "en-NZ"), formula.accessibilityDescription(Locale.forLanguageTag("en-NZ"), catalog))
+        assertEquals("en", formula.accessibilityDescription(Locale.forLanguageTag("en-CA"), catalog).language)
+        val root = math("<math><mroot><mi>x</mi><mn>4</mn></mroot></math>")
+        assertEquals(root.accessibilityDescription(Locale.UK).text, root.accessibilityDescription(Locale.forLanguageTag("en-AU"), catalog).text)
+        assertEquals("ordinal_root(x, fourth; 0; false)", root.accessibilityDescription(Locale.forLanguageTag("tlh-AU"), catalog).text)
+        val results = java.util.concurrent.ConcurrentLinkedQueue<String>()
+        val threads = List(4) { Thread { repeat(20) { results.add(formula.accessibilityDescription(Locale.forLanguageTag("en-AU"), catalog).text) } } }
+        threads.forEach { it.start() }
+        threads.forEach { it.join() }
+        assertEquals(80, results.size)
+        assertTrue(results.all { it == expected })
+    }
+
+    @Test
     fun aVocabularyThatThrowsLeavesItsPhraseOut() {
         val failing = object : MathVocabulary by Named("tlh") {
             override fun compose(phrase: MathPhrase, parts: List<String>, number: Long, flag: Boolean): String =

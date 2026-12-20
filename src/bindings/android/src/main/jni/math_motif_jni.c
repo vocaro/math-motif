@@ -18,6 +18,7 @@
 #include <pthread.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -957,6 +958,67 @@ JNIEXPORT void JNICALL Java_com_vocaro_mathmotif_Native_catalogFree(JNIEnv *env,
 
 static jobjectArray strings_of(JNIEnv *env, jsize count) {
     return (*env)->NewObjectArray(env, count, string_class, NULL);
+}
+
+JNIEXPORT jobjectArray JNICALL Java_com_vocaro_mathmotif_Native_builtinVocabulary(JNIEnv *env, jclass type, jstring language) {
+    (void)type;
+    note_stack();
+    char *owned;
+    MMLString tag = utf8_from(env, language, &owned);
+    MMLString words[MML_WORD_COUNT];
+    uint32_t before = 0;
+    if (!mml_builtin_words(tag, words, &before)) {
+        free(owned);
+        return NULL;
+    }
+    size_t ordinals = 0;
+    while (mml_builtin_ordinal(tag, ordinals).index.length) ordinals++;
+    jobjectArray result = strings_of(env, MML_WORD_COUNT + 1 + (jsize)(2 * ordinals));
+    char mask[16];
+    snprintf(mask, sizeof mask, "%u", before);
+    for (size_t index = 0; result && index < MML_WORD_COUNT + 1 + 2 * ordinals; index++) {
+        MMLString value;
+        if (index < MML_WORD_COUNT) value = words[index];
+        else if (index == MML_WORD_COUNT) value = (MMLString){mask, strlen(mask)};
+        else {
+            size_t item = index - MML_WORD_COUNT - 1;
+            MMLOrdinal ordinal = mml_builtin_ordinal(tag, item / 2);
+            value = item % 2 ? ordinal.name : ordinal.index;
+        }
+        jstring text = string_from(env, value);
+        if (!text) { result = NULL; break; }
+        (*env)->SetObjectArrayElement(env, result, (jsize)index, text);
+        (*env)->DeleteLocalRef(env, text);
+    }
+    free(owned);
+    return result;
+}
+
+JNIEXPORT jstring JNICALL Java_com_vocaro_mathmotif_Native_builtinCompose(JNIEnv *env, jclass type, jstring language, jint phrase,
+                                                                        jobjectArray parts, jlong number, jboolean flag) {
+    (void)type;
+    note_stack();
+    jsize count = (*env)->GetArrayLength(env, parts);
+    char *owned_tag;
+    MMLString tag = utf8_from(env, language, &owned_tag);
+    MMLString *texts = calloc((size_t)count + 1, sizeof *texts);
+    char **owned = calloc((size_t)count + 1, sizeof *owned);
+    MMLText *composed = NULL;
+    if (texts && owned && phrase >= MML_PHRASE_JOIN && phrase <= MML_PHRASE_RESULT) {
+        for (jsize index = 0; index < count; index++) {
+            jstring text = (*env)->GetObjectArrayElement(env, parts, index);
+            texts[index] = utf8_from(env, text, &owned[index]);
+            (*env)->DeleteLocalRef(env, text);
+        }
+        composed = mml_builtin_compose(tag, (MMLPhrase)phrase, texts, (size_t)count, number, flag);
+    }
+    jstring result = string_from(env, mml_text_string(composed));
+    mml_text_free(composed);
+    for (jsize index = 0; owned && index < count; index++) free(owned[index]);
+    free(texts);
+    free(owned);
+    free(owned_tag);
+    return result;
 }
 
 // The tags of a catalog's vocabularies, the host's first; zero is the built-in ones.

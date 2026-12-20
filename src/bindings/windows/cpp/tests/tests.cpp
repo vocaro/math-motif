@@ -634,6 +634,10 @@ Node tree_of(const Json &value) {
 
 /// Every formula of the core's speech fixture, in every vocabulary: what the Swift engine read.
 TEST(the_fixtures_formulas_read_as_the_core_reads_them) {
+  // The built-in adapters must forward every table and composition without changing a reading.
+  std::vector<std::shared_ptr<const Vocabulary>> built_ins;
+  for (const auto &locale : supported_locales()) built_ins.push_back(std::make_shared<BuiltInVocabulary>(locale));
+  const VocabularyCatalog inherited(built_ins);
   std::ifstream file(root + "/tests/fixtures/core/swift-speech.jsonl", std::ios::binary);
   CHECK(static_cast<bool>(file));
   std::string line;
@@ -647,6 +651,9 @@ TEST(the_fixtures_formulas_read_as_the_core_reads_them) {
       if (reading.text != entry.second.string || reading.language != entry.first) {
         report(__FILE__, __LINE__, "reading in " + entry.first + " of " + line.substr(0, 200) + ": " + reading.text + " (" + reading.language + ")");
       }
+      const Reading forwarded = read(node, entry.first, inherited);
+      if (forwarded.text != reading.text || forwarded.language != reading.language)
+        report(__FILE__, __LINE__, "built-in adapter for " + entry.first + " of " + line.substr(0, 200) + ": " + forwarded.text);
       count++;
     }
   }
@@ -721,6 +728,36 @@ TEST(a_hosts_vocabulary_reads_in_its_own_words) {
   const VocabularyCatalog copy = *original;
   delete original;
   CHECK_EQ(read(formula, "tlh", copy).language, "tlh");
+}
+
+class RegionalTestVocabulary : public RegionalVocabulary {
+ public:
+  RegionalTestVocabulary() : RegionalVocabulary("en-AU", std::make_shared<BuiltInVocabulary>("en-GB"), {{Word::plus, "regional plus"}}) {}
+  std::string compose(Phrase phrase, const std::vector<std::string> &parts, std::int64_t number, bool flag) const override {
+    return phrase == Phrase::squared ? "regional square " + parts.at(0) : RegionalVocabulary::compose(phrase, parts, number, flag);
+  }
+};
+
+TEST(regional_vocabulary_inherits_words_and_phrases) {
+  const auto region = std::make_shared<RegionalTestVocabulary>();
+  const VocabularyCatalog catalog({region, std::make_shared<RegionalVocabulary>("en-NZ", region),
+                                  std::make_shared<RegionalVocabulary>("tlh-AU", std::make_shared<Named>("tlh"))});
+  const Node formula = math("<math><mo>(</mo><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mtext>plus</mtext><mo>)</mo></math>");
+  const std::string expected = "open round bracket regional square x regional plus plus close round bracket";
+  CHECK_EQ(read(formula, "en-AU", catalog).text, expected);
+  CHECK_EQ(read(formula, "en-NZ", catalog).text, expected);
+  CHECK_EQ(read(formula, "en-NZ", catalog).language, "en-NZ");
+  CHECK_EQ(read(formula, "en-CA", catalog).language, "en");
+  const Node root = math("<math><mroot><mi>x</mi><mn>4</mn></mroot></math>");
+  CHECK_EQ(read(root, "en-AU", catalog).text, read(root, "en-GB").text);
+  CHECK_EQ(read(root, "tlh-AU", catalog).text, "ordinal_root(x, fourth; 0; false)");
+  std::atomic<int> same{0};
+  std::vector<std::thread> threads;
+  for (int i = 0; i < 4; i++) threads.emplace_back([&] {
+    for (int count = 0; count < 20; count++) if (read(formula, "en-AU", catalog).text == expected) same++;
+  });
+  for (auto &thread : threads) thread.join();
+  CHECK_EQ(same.load(), 80);
 }
 
 class Failing : public Named {

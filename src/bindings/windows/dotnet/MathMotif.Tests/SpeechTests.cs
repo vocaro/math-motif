@@ -107,6 +107,38 @@ public sealed class SpeechTests
         Check.Equal("en", formula.GetAccessibilityDescription("vo", catalog).Language);
     }
 
+    private sealed class RegionalTestVocabulary() : MathRegionalVocabulary("en-AU", new MathBuiltInVocabulary("en-GB"),
+        new Dictionary<MathWord, string> { [MathWord.Plus] = "regional plus" })
+    {
+        public override string Compose(MathPhrase phrase, IReadOnlyList<string> parts, long number, bool flag) =>
+            phrase == MathPhrase.Squared ? "regional square " + parts[0] : base.Compose(phrase, parts, number, flag);
+    }
+
+    [Test]
+    public void RegionalVocabularyInheritsWordsAndPhrases()
+    {
+        var region = new RegionalTestVocabulary();
+        var catalog = new MathVocabularyCatalog(new IMathVocabulary[] { region, new MathRegionalVocabulary("en-NZ", region),
+            new MathRegionalVocabulary("tlh-AU", new Named("tlh")) });
+        var formula = Formula("<math><mo>(</mo><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mtext>plus</mtext><mo>)</mo></math>");
+        const string expected = "open round bracket regional square x regional plus plus close round bracket";
+        Check.Equal(new MathReading(expected, "en-AU"), formula.GetAccessibilityDescription("en-AU", catalog));
+        Check.Equal(new MathReading(expected, "en-NZ"), formula.GetAccessibilityDescription("en-NZ", catalog));
+        Check.Equal("en", formula.GetAccessibilityDescription("en-CA", catalog).Language);
+        var root = Formula("<math><mroot><mi>x</mi><mn>4</mn></mroot></math>");
+        Check.Equal(root.GetAccessibilityDescription("en-GB").Text, root.GetAccessibilityDescription("en-AU", catalog).Text);
+        Check.Equal("ordinal_root(x, fourth; 0; false)", root.GetAccessibilityDescription("tlh-AU", catalog).Text);
+        var results = new System.Collections.Concurrent.ConcurrentBag<string>();
+        var threads = Enumerable.Range(0, 4).Select(_ => new Thread(() =>
+        {
+            for (int count = 0; count < 20; count++) results.Add(formula.GetAccessibilityDescription("en-AU", catalog).Text);
+        })).ToList();
+        threads.ForEach(thread => thread.Start());
+        threads.ForEach(thread => thread.Join());
+        Check.Equal(80, results.Count);
+        Check.True(results.All(text => text == expected));
+    }
+
     [Test]
     public void AVocabularyThatThrowsLeavesItsPhraseOut()
     {

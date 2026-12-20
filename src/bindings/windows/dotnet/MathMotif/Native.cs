@@ -238,6 +238,16 @@ internal static unsafe class Native
     public static extern MMLCatalog* mml_catalog_new(MMLVocabulary* vocabularies, nuint count);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool mml_builtin_words(MMLString language, MMLString* words, uint* accentsBefore);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern MMLOrdinal mml_builtin_ordinal(MMLString language, nuint index);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern MMLText* mml_builtin_compose(MMLString language, int phrase, MMLString* parts, nuint count, long number, byte flag);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern void mml_catalog_free(MMLCatalog* catalog);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]

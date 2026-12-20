@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Frozen;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -180,6 +181,77 @@ public interface IMathVocabulary
     /// An exception leaves the phrase out of the reading.
     /// </summary>
     string Compose(MathPhrase phrase, IReadOnlyList<string> parts, long number, bool flag);
+}
+
+/// <summary>Inherits every word and composition from an explicit base. Override Compose for regional phrases.</summary>
+public class MathRegionalVocabulary : IMathVocabulary
+{
+    private readonly IMathVocabulary source;
+    public string Language { get; }
+    public IReadOnlyDictionary<MathWord, string> Words { get; }
+    public virtual IReadOnlySet<MathWord> AccentsBefore { get; }
+    public virtual IReadOnlyDictionary<string, string> OrdinalRoots { get; }
+
+    public MathRegionalVocabulary(string language, IMathVocabulary source, IReadOnlyDictionary<MathWord, string>? words = null)
+    {
+        this.source = source ?? throw new ArgumentNullException(nameof(source));
+        Language = language;
+        var inherited = new Dictionary<MathWord, string>(source.Words);
+        if (words != null)
+            foreach (var pair in words) inherited[pair.Key] = pair.Value;
+        Words = new System.Collections.ObjectModel.ReadOnlyDictionary<MathWord, string>(inherited);
+        AccentsBefore = source.AccentsBefore.ToFrozenSet();
+        OrdinalRoots = new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(new Dictionary<string, string>(source.OrdinalRoots));
+    }
+
+    public virtual string Compose(MathPhrase phrase, IReadOnlyList<string> parts, long number, bool flag) =>
+        source.Compose(phrase, parts, number, flag);
+}
+
+/// <summary>A complete built-in vocabulary selected by its exact supported tag.</summary>
+public sealed unsafe class MathBuiltInVocabulary : IMathVocabulary
+{
+    public string Language { get; }
+    public IReadOnlyDictionary<MathWord, string> Words { get; }
+    public IReadOnlySet<MathWord> AccentsBefore { get; }
+    public IReadOnlyDictionary<string, string> OrdinalRoots { get; }
+
+    public MathBuiltInVocabulary(string language)
+    {
+        Language = language;
+        using var arena = new Arena();
+        MMLString tag = arena.Add(language);
+        var all = Enum.GetValues<MathWord>();
+        MMLString* words = arena.Allocate<MMLString>(all.Length);
+        uint before = 0;
+        if (!Native.mml_builtin_words(tag, words, &before)) throw new ArgumentException("Unknown built-in vocabulary", nameof(language));
+        var names = new Dictionary<MathWord, string>();
+        foreach (MathWord word in all) names[word] = Native.Read(words[(int)word]);
+        Words = new System.Collections.ObjectModel.ReadOnlyDictionary<MathWord, string>(names);
+        var accents = new HashSet<MathWord>();
+        for (int index = (int)MathWord.AccentHat; index <= (int)MathWord.AccentUnderbrace; index++)
+            if ((before & (1u << (index - (int)MathWord.AccentHat))) != 0) accents.Add((MathWord)index);
+        AccentsBefore = accents.ToFrozenSet();
+        var ordinals = new Dictionary<string, string>();
+        for (nuint index = 0;; index++)
+        {
+            MMLOrdinal ordinal = Native.mml_builtin_ordinal(tag, index);
+            if (ordinal.Index.Length == 0) break;
+            ordinals.Add(Native.Read(ordinal.Index), Native.Read(ordinal.Name));
+        }
+        OrdinalRoots = new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(ordinals);
+    }
+
+    public string Compose(MathPhrase phrase, IReadOnlyList<string> parts, long number, bool flag)
+    {
+        if (!Enum.IsDefined(phrase)) return "";
+        using var arena = new Arena();
+        MMLString* texts = arena.Allocate<MMLString>(parts.Count);
+        for (int index = 0; index < parts.Count; index++) texts[index] = arena.Add(parts[index]);
+        MMLText* result = Native.mml_builtin_compose(arena.Add(Language), (int)phrase, texts, (nuint)parts.Count, number, flag ? (byte)1 : (byte)0);
+        try { return Native.Read(Native.mml_text_string(result)); }
+        finally { Native.mml_text_free(result); }
+    }
 }
 
 /// <summary>The core's catalog, freed with this.</summary>
