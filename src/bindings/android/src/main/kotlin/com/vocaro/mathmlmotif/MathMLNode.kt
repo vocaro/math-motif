@@ -93,6 +93,11 @@ class MathMLNode @JvmOverloads constructor(
         @JvmStatic
         @Throws(MathLayoutException::class)
         fun parse(xml: ByteArray): MathMLNode = parseMarkup(markupInUnicode(xml))
+
+        /** Parses UTF-8 LaTeX math using the same layout and speech tree as MathML. */
+        @JvmStatic
+        @Throws(MathLayoutException::class)
+        fun parseLatex(latex: String): MathMLNode = Tree.decode(Native.parseLatex(latex.toByteArray(Charsets.UTF_8)))
     }
 }
 

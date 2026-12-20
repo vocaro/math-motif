@@ -1,11 +1,11 @@
 # User guide
 
-MathML Motif takes presentation MathML and produces an immutable layout and a spoken description. You can prepare layouts on a background thread and reuse them when redrawing. Your app supplies the drawing surface and exposes the description to assistive technology.
+MathML Motif takes presentation MathML or LaTeX math and produces an immutable layout and a spoken description. You can prepare layouts on a background thread and reuse them when redrawing. Your app supplies the drawing surface and exposes the description to assistive technology.
 
 | Task | Start here |
 | --- | --- |
 | Install a package and draw a formula | [Apple](#apple) · [Android](#android) · [Windows](#windows) |
-| Check an input document | [Supported markup](#supported-markup) · [Bounds and limitations](#bounds-and-limitations) |
+| Check an input document | [LaTeX input](#latex-input) · [Supported markup](#supported-markup) · [Bounds and limitations](#bounds-and-limitations) |
 | Fit a formula into a paragraph | [Line breaking](#line-breaking) · [Indentation targets](#indentation-targets) |
 | Lay out a table | [Table sizing and spans](#table-sizing-and-spans) · [Alignment groups](#table-alignment-groups) |
 | Mix writing directions | [Directionality](#directionality) · [Elementary math](#elementary-direction-and-columns) |
@@ -207,6 +207,21 @@ An image for an `mglyph` is pixels: blue, green, red and alpha, with the colors 
 Readings are the core's, as [the speech guide](#spoken-readings) describes, in the vocabulary for a BCP 47 tag or a `CultureInfo`. A host's vocabulary has the core's own shape, as on [Android](#android-readings): its words by `Word`, and one `compose` for every `Phrase`.
 
 See [Placing a formula](#placing-a-formula) for the shared layout rules and [redistribution instructions](licenses/THIRD_PARTY_NOTICES.md#redistributing-mathmlmotif) for the notices to include with your app.
+
+## LaTeX input
+
+Pass a LaTeX math string to the format-specific parser. For example, the following expressions produce the same fraction tree as the MathML examples above.
+
+| Binding | LaTeX parser |
+| --- | --- |
+| Swift | `try MathMLNode.parse(latex: #"\frac{a}{b^2}"#)` |
+| Kotlin | `MathMLNode.parseLatex("""\frac{a}{b^2}""")` |
+| C++ | `Node::parse_latex(R"(\frac{a}{b^2})")` |
+| C# | `MathMLNode.ParseLatex(@"\frac{a}{b^2}")` |
+
+Use the resulting node with the existing layout and accessibility APIs. Set display style through the layout style as with MathML. The parser accepts math expressions without surrounding dollar signs or a LaTeX document preamble. It supports fractions, radicals, scripts, matrices, scalable delimiters and many named mathematical symbols. The [developer guide](developer-guide.md#input-formats) lists the precise syntax and parsing bounds.
+
+Both parsers are included by default. When building your own library, set `MATHML_MOTIF_INPUT_FORMATS=mathml` or `latex` to include a single format. A request for an omitted parser or an unknown LaTeX command produces the existing unsupported error. Malformed math produces an invalid markup error, and expressions past the parsing bounds produce a limit exceeded error.
 
 ## Supported markup
 

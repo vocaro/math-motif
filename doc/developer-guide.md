@@ -229,6 +229,35 @@ HarfBuzz spaces text by the `trak` table of a font that has one and a `STAT`, su
 
 `src/core/tests/shaping.rs` checks 22 cases against CoreText in `tests/fixtures/core/coretext-shaping.json`: glyphs, positions and clusters of the case's own font, and that characters CoreText takes from a fallback fall back here too. Regenerate the fixture on this Mac with `qk admit --here -- swift tests/fixtures/core/coretext_shaping.swift > tests/fixtures/core/coretext-shaping.json`. Without `--here`, [Queuekeeper](https://github.com/vocaro/queuekeeper) may run it on another Mac and mix that Mac's status lines into its output.
 
+### Input formats
+
+Both parsers are enabled by default. Set `MATHML_MOTIF_INPUT_FORMATS` to `mathml`, `latex`, or `both` when running `scripts/build-rust-core.sh`, `scripts/build-android.sh`, or `scripts/build-windows.sh`. The selected configuration is part of the Apple build record and Android ABI staging. For instance:
+
+```sh
+MATHML_MOTIF_INPUT_FORMATS=both scripts/build-rust-core.sh
+MATHML_MOTIF_INPUT_FORMATS=latex scripts/build-android.sh
+MATHML_MOTIF_INPUT_FORMATS=both scripts/build-windows.sh
+```
+
+For Cargo builds, select `rust-xml` or `native-xml` for MathML and `latex` for LaTeX. Use `--no-default-features` to omit MathML and its XML decoding dependencies, selecting the desired bidi, grapheme and font features explicitly. `encodings` is only needed for legacy XML encodings. For example, from `src/`:
+
+```sh
+cargo test -p mathml-motif-c --no-default-features --features rust-xml,rust-graphemes,rust-bidi --test formats
+cargo test -p mathml-motif-c --test formats
+cargo test -p mathml-motif-c --no-default-features --features latex,rust-graphemes,rust-bidi --test formats
+cargo test -p mathml-motif --features latex --test latex
+cargo test -p mathml-motif --no-default-features --features latex,rust-graphemes,rust-bidi --test latex
+cargo tree -p mathml-motif-c --no-default-features --features latex,rust-graphemes,rust-bidi -e normal
+```
+
+The parser entry points select the input format explicitly: Rust `latex::parse` or `mathml::parse`, C `mml_node_parse_latex` or `mml_node_parse`, Swift `MathMLNode.parse(latex:)` or `parse(xml:)`, Kotlin `MathMLNode.parseLatex` or `parse`, C++ `Node::parse_latex` or `parse`, and C# `MathMLNode.ParseLatex` or `Parse`. C and platform bindings report an unsupported error when the requested parser is unavailable. Both parsers produce the same presentation tree for layout and speech.
+
+LaTeX input is UTF-8 math without surrounding dollar signs or document markup. The supported subset consists of Unicode alphabetic identifiers, ASCII digits, arithmetic and punctuation operators (`+ - = ( ) [ ] , . / * < > | ! : ;`), brace groups, superscripts and subscripts (`^` and `_`), fractions (`\frac`, `\dfrac`, `\tfrac`), radicals (`\sqrt` and `\sqrt[n]`), scalable delimiters (`\left` and `\right`), matrices (`matrix`, `pmatrix`, `bmatrix` environments with `&` and `\\` separators), common escaped punctuation and spacing commands, and the named Greek letters, operators, functions and other symbols explicitly listed in [the symbol table](../src/core/src/latex/symbols.rs). Named operators with movable limits use under/over scripts in display style and side scripts in inline style. Whitespace between tokens is ignored. Command names and environment names outside this subset are unsupported. Missing or unexpected delimiters, operands, duplicate scripts, and malformed UTF-8 give invalid markup errors. Macro definitions and expansion, file inclusion, and document-level commands are unsupported. Parsing is bounded by 4 MiB of input, 64 levels, 20,000 work units and 20,000 output nodes. Inputs that exceed those bounds give limit exceeded errors.
+
+The shared `tests/fixtures/core/input-formats.json` corpus records equivalent formulas and their intended display mode for parser, layout and speech regression tests. Use its LaTeX strings and display modes as the starting cases for the SwiftMath and AndroidMath comparisons (#20 and #21).
+
+The proposed project display name is **Math Motif**, with repository and Rust crate name `math-motif` and Swift/.NET module name `MathMotif`. Renaming is deferred to a separate migration after format support is established. That migration would update package URLs, import names, C and native library identities, Maven/NuGet coordinates, release asset names and checksums, and documentation. Compatibility aliases and GitHub redirects should be planned for existing users.
+
 ### Parser
 
 `mathml::parse` builds a `mathml::Node` tree using roxmltree by default.

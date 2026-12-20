@@ -13,6 +13,7 @@
 #   MATHML_MOTIF_GRAPHEMES=auto|native|rust selects the extended grapheme cluster implementation.
 #   MATHML_MOTIF_BIDI=auto|native|rust selects bidirectional analysis (Rust on Apple).
 #   MATHML_MOTIF_XML=auto|native|rust selects the XML parser.
+# MATHML_MOTIF_INPUT_FORMATS=mathml|latex|both selects input parsers.
 #   MATHML_MOTIF_INK=auto|native|rust selects glyph ink measurement.
 set -euo pipefail
 
@@ -32,7 +33,7 @@ sources() {
         ! -name '*.md' ! -name .DS_Store -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -d' ' -f1)
 }
 is_built_for() {
-    [[ -d $output && -f $record && $(sed -n 1p "$record") == "$(sources)" && $(sed -n 3p "$record") == "$mathml_encoding_backend" && $(sed -n 4p "$record") == "$mathml_grapheme_backend" && $(sed -n 5p "$record") == "$mathml_xml_backend" && $(sed -n 6p "$record") == "$mathml_ink_backend" ]] || return 1
+    [[ -d $output && -f $record && $(sed -n 1p "$record") == "$(sources)" && $(sed -n 3p "$record") == "$mathml_encoding_backend" && $(sed -n 4p "$record") == "$mathml_grapheme_backend" && $(sed -n 5p "$record") == "$mathml_xml_backend" && $(sed -n 6p "$record") == "$mathml_ink_backend" && $(sed -n 7p "$record") == "$mathml_input_formats" ]] || return 1
     local platform
     for platform in "$@"; do [[ " $(sed -n 2p "$record") " == *" $platform "* ]] || return 1; done
 }
@@ -141,4 +142,4 @@ done
 xcodebuild -create-xcframework "${libraries[@]}" -output "$work/staging/CMathMLMotif.xcframework"
 rm -rf "$output" "$record"
 mv "$work/staging/CMathMLMotif.xcframework" "$output"
-printf '%s\n%s\n%s\n%s\n%s\n%s\n' "$built_from" "${platforms[*]}" "$mathml_encoding_backend" "$mathml_grapheme_backend" "$mathml_xml_backend" "$mathml_ink_backend" > "$record"
+printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n' "$built_from" "${platforms[*]}" "$mathml_encoding_backend" "$mathml_grapheme_backend" "$mathml_xml_backend" "$mathml_ink_backend" "$mathml_input_formats" > "$record"

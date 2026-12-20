@@ -193,6 +193,8 @@ class Node {
   /// U+FFFC in the token's text, as above.
   /// @throws LayoutError
   static Node parse(std::string_view xml);
+  /// Parses UTF-8 LaTeX math. Throws LayoutError when the parser is omitted.
+  static Node parse_latex(std::string_view latex);
 
   /// Compares in a loop, so that a tree thousands of levels deep compares.
   bool operator==(const Node &other) const {
@@ -211,6 +213,9 @@ class Node {
   }
 
   bool operator!=(const Node &other) const { return !(*this == other); }
+
+ private:
+  static Node parse_input(std::string_view input, bool latex);
 };
 
 // MARK: Style
@@ -609,15 +614,17 @@ class Fonts {
 
 }  // namespace detail
 
-inline Node Node::parse(std::string_view xml) {
+inline Node Node::parse(std::string_view xml) { return parse_input(xml, false); }
+inline Node Node::parse_latex(std::string_view latex) { return parse_input(latex, true); }
+inline Node Node::parse_input(std::string_view xml, bool latex) {
   static const std::uint8_t none = 0;
   const std::uint8_t *data = xml.empty() ? &none : reinterpret_cast<const std::uint8_t *>(xml.data());
   MMLNode *parsed = nullptr;
   MMLText *message = nullptr;
 #if defined(_WIN32)
-  const MMLStatus status = mmlw_node_parse(data, xml.size(), &parsed, &message);
+  const MMLStatus status = latex ? mml_node_parse_latex(data, xml.size(), &parsed, &message) : mmlw_node_parse(data, xml.size(), &parsed, &message);
 #else
-  const MMLStatus status = mml_node_parse(data, xml.size(), &parsed, &message);
+  const MMLStatus status = latex ? mml_node_parse_latex(data, xml.size(), &parsed, &message) : mml_node_parse(data, xml.size(), &parsed, &message);
 #endif
   if (!parsed) detail::fail(status, message);
   mml_text_free(message);

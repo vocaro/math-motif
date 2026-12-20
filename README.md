@@ -102,6 +102,10 @@ layout.Draw(renderTarget, 0, layout.Ascent);
 
 See [Placing a formula](doc/user-guide.md#placing-a-formula) for a comparison of baseline coordinates across platforms.
 
+### LaTeX math input
+
+Builds accept both MathML and LaTeX math by default. Select `MATHML_MOTIF_INPUT_FORMATS=mathml` or `latex` to include a single parser. For example, Swift callers can use `try MathMLNode.parse(latex: #"\frac{a}{b^2}"#)` and pass the resulting node to the existing layout and speech APIs. The [developer guide](doc/developer-guide.md#input-formats) describes the supported syntax, other platform entry points, and build options.
+
 ## Rendering examples
 
 Rendered by MathML Motif on macOS 27 with STIX Two Math at 28 points. The PNGs use a white background and 2× resolution.

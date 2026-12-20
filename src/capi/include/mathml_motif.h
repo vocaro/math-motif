@@ -521,6 +521,13 @@ enum MMLStatus mml_node_parse(const uint8_t *data,
                               struct MMLNode **result,
                               struct MMLText **detail);
 
+// Parses UTF-8 LaTeX math. Returns unsupported when this parser is absent from the build.
+// Ownership and errors are as for `mml_node_parse`.
+enum MMLStatus mml_node_parse_latex(const uint8_t *data,
+                                    size_t length,
+                                    struct MMLNode **result,
+                                    struct MMLText **detail);
+
 // An element without attributes, text or children, such as `mfrac`. Free it with `mml_node_free`,
 // or give it to `mml_node_add_child`.
 struct MMLNode *mml_node_new(struct MMLString name);

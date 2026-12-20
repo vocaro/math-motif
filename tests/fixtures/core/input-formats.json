@@ -1,0 +1,75 @@
+[
+  {
+    "name": "short-inline",
+    "display": false,
+    "latex": "2x+12",
+    "mathml": "<math><mn>2</mn><mi>x</mi><mo>+</mo><mn>12</mn></math>"
+  },
+  {
+    "name": "fraction",
+    "display": false,
+    "latex": "\\frac{a}{b^2}",
+    "mathml": "<math><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>"
+  },
+  {
+    "name": "scripts",
+    "display": false,
+    "latex": "x_i^2",
+    "mathml": "<math><msubsup><mi>x</mi><mi>i</mi><mn>2</mn></msubsup></math>"
+  },
+  {
+    "name": "display-equation",
+    "display": true,
+    "latex": "x^2+y^2=z^2",
+    "mathml": "<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup><mo>=</mo><msup><mi>z</mi><mn>2</mn></msup></math>"
+  },
+  {
+    "name": "nested-fractions",
+    "display": true,
+    "latex": "\\frac{1}{\\frac{a}{b}}",
+    "mathml": "<math><mfrac><mn>1</mn><mfrac><mi>a</mi><mi>b</mi></mfrac></mfrac></math>"
+  },
+  {
+    "name": "radical",
+    "display": false,
+    "latex": "\\sqrt{x}",
+    "mathml": "<math><msqrt><mi>x</mi></msqrt></math>"
+  },
+  {
+    "name": "indexed-radical",
+    "display": true,
+    "latex": "\\sqrt[3]{x^2}",
+    "mathml": "<math><mroot><msup><mi>x</mi><mn>2</mn></msup><mn>3</mn></mroot></math>"
+  },
+  {
+    "name": "matrix",
+    "display": true,
+    "latex": "\\begin{matrix}a&b\\\\c&d\\end{matrix}",
+    "mathml": "<math><mtable><mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr><mtr><mtd><mi>c</mi></mtd><mtd><mi>d</mi></mtd></mtr></mtable></math>"
+  },
+  {
+    "name": "parenthesized-matrix",
+    "display": true,
+    "latex": "\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}",
+    "mathml": "<math><mrow><mo>(</mo><mtable><mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr><mtr><mtd><mi>c</mi></mtd><mtd><mi>d</mi></mtd></mtr></mtable><mo>)</mo></mrow></math>"
+  },
+  {
+    "name": "large-delimiters",
+    "display": true,
+    "latex": "\\left( 2 + \\frac12\\right)",
+    "mathml": "<math><mrow><mo stretchy=\"true\">(</mo><mn>2</mn><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo stretchy=\"true\">)</mo></mrow></math>",
+    "source": "AndroidMath BuilderUnitTest.testLeftRightTestData (MIT), revision 170d8e373f3a345727ef1ada2ec34907de1fa1c8"
+  },
+  {
+    "name": "summation",
+    "display": true,
+    "latex": "\\sum_{i=1}^{n}x_i",
+    "mathml": "<math><munderover><mo movablelimits=\"true\">∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>x</mi><mi>i</mi></msub></math>"
+  },
+  {
+    "name": "named-operators",
+    "display": false,
+    "latex": "\\sin\\theta\\leq\\cos\\theta",
+    "mathml": "<math><mi>sin</mi><mi>θ</mi><mo>≤</mo><mi>cos</mi><mi>θ</mi></math>"
+  }
+]

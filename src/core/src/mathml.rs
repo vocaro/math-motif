@@ -27,10 +27,12 @@ mod apple_xml;
 #[cfg(all(feature = "native-xml", target_os = "windows"))]
 mod windows_xml;
 
-#[cfg(not(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows", target_os = "android")))))]
-compile_error!("select rust-xml or native-xml on a supported platform");
+#[cfg(not(any(feature = "latex", feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows", target_os = "android")))))]
+compile_error!("select latex, rust-xml or native-xml on a supported platform");
 
+#[cfg(any(feature = "rust-xml", feature = "native-xml"))]
 use crate::error::Error;
+#[cfg(any(feature = "rust-xml", feature = "native-xml"))]
 use crate::limits;
 
 /// The character that marks an `mglyph`'s place in its token's text.
@@ -97,6 +99,7 @@ pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
 }
 
 /// Decodes bounded XML bytes into Unicode for the selected XML parser.
+#[cfg(any(feature = "rust-xml", feature = "native-xml"))]
 pub fn decode_markup(bytes: &[u8]) -> Result<String, Error> {
     if bytes.len() > limits::MARKUP_BYTES { return Err(Error::LimitExceeded); }
     decode(bytes)
@@ -126,6 +129,7 @@ fn parse_document(text: &str) -> Result<Node, Error> {
 }
 
 /// The document's text, decoded without replacement: malformed bytes are invalid markup.
+#[cfg(any(feature = "rust-xml", feature = "native-xml"))]
 fn decode(bytes: &[u8]) -> Result<String, Error> {
     match bytes {
         [0xEF, 0xBB, 0xBF, rest @ ..] => utf8(rest),
@@ -141,21 +145,24 @@ fn decode(bytes: &[u8]) -> Result<String, Error> {
     }
 }
 
+#[cfg(any(feature = "rust-xml", feature = "native-xml"))]
 fn unreadable() -> Error {
     Error::InvalidMarkup("encoding".into())
 }
 
+#[cfg(any(feature = "rust-xml", feature = "native-xml"))]
 fn utf8(bytes: &[u8]) -> Result<String, Error> {
     std::str::from_utf8(bytes).map(str::to_string).map_err(|_| unreadable())
 }
 
+#[cfg(any(feature = "rust-xml", feature = "native-xml"))]
 fn utf16(bytes: &[u8], unit: fn([u8; 2]) -> u16) -> Result<String, Error> {
     let (pairs, []) = bytes.as_chunks::<2>() else { return Err(unreadable()) };
     char::decode_utf16(pairs.iter().map(|pair| unit(*pair))).collect::<Result<_, _>>().map_err(|_| unreadable())
 }
 
 /// The text of a document whose declaration, in ASCII, names an encoding.
-#[cfg(feature = "encodings")]
+#[cfg(all(feature = "encodings", any(feature = "rust-xml", feature = "native-xml")))]
 fn declared(bytes: &[u8], label: &[u8]) -> Result<String, Error> {
     encoding_rs::Encoding::for_label(label)
         // A document that says UTF-16 in ASCII is not UTF-16.
@@ -166,12 +173,13 @@ fn declared(bytes: &[u8], label: &[u8]) -> Result<String, Error> {
 }
 
 /// The host decodes these.
-#[cfg(not(feature = "encodings"))]
+#[cfg(all(not(feature = "encodings"), any(feature = "rust-xml", feature = "native-xml")))]
 fn declared(_: &[u8], _: &[u8]) -> Result<String, Error> {
     Err(unreadable())
 }
 
 /// The `encoding` of an XML declaration at the start of ASCII-compatible bytes.
+#[cfg(any(feature = "rust-xml", feature = "native-xml"))]
 fn declared_encoding(bytes: &[u8]) -> Option<&[u8]> {
     let declaration = bytes.strip_prefix(b"<?xml")?;
     let end = declaration.windows(2).position(|pair| pair == b"?>")?;

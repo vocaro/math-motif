@@ -9,6 +9,15 @@ import org.junit.Test
 
 class ParserTests {
     @Test
+    fun latexMatchesMathML() {
+        val latex = MathMLNode.parseLatex("""\frac{a}{b^2}""")
+        val mathml = math("<math><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>")
+        assertEquals(mathml, latex)
+        assertEquals(mathml.accessibilityDescription, latex.accessibilityDescription)
+        refused<MathLayoutException.InvalidMarkup> { MathMLNode.parseLatex("""\frac{a}""") }
+    }
+
+    @Test
     fun aDocumentBecomesATree() {
         val root = math("""<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>""")
         assertEquals("math", root.name)

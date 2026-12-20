@@ -315,11 +315,9 @@ static void put(Buffer *buffer, const void *bytes, size_t count) {
     buffer->length += count;
 }
 
-#ifndef MML_BUILD_NATIVE_XML
 static void put_byte(Buffer *buffer, uint8_t value) {
     put(buffer, &value, 1);
 }
-#endif
 
 static void put_int(Buffer *buffer, size_t value) {
     int32_t number = value > INT32_MAX ? INT32_MAX : (int32_t)value;
@@ -463,7 +461,6 @@ static MMLNode *tree_from_array(JNIEnv *env, jbyteArray array) {
     return root;
 }
 
-#ifndef MML_BUILD_NATIVE_XML
 typedef struct {
     Buffer *buffer;
     int32_t count;
@@ -492,15 +489,15 @@ static void put_tree(Buffer *buffer, const MMLNode *node, int depth) {
     put_byte(buffer, TREE_CLOSE);
 }
 
-JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmlmotif_Native_parse(JNIEnv *env, jclass type, jbyteArray data) {
-    (void)type;
+static jbyteArray parse_formula(JNIEnv *env, jbyteArray data, bool latex) {
     note_stack();
     jsize length = (*env)->GetArrayLength(env, data);
     jbyte *bytes = (*env)->GetByteArrayElements(env, data, NULL);
     if (!bytes) return NULL;
     MMLNode *node = NULL;
     MMLText *detail = NULL;
-    MMLStatus status = mml_node_parse((const uint8_t *)bytes, (size_t)length, &node, &detail);
+    MMLStatus status = latex ? mml_node_parse_latex((const uint8_t *)bytes, (size_t)length, &node, &detail)
+        : mml_node_parse((const uint8_t *)bytes, (size_t)length, &node, &detail);
     (*env)->ReleaseByteArrayElements(env, data, bytes, JNI_ABORT);
     if (!node) {
         fail(env, status, detail);
@@ -512,7 +509,17 @@ JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmlmotif_Native_parse(JNIEnv *en
     return array_from(env, &buffer);
 }
 
-#else
+JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmlmotif_Native_parse(JNIEnv *env, jclass type, jbyteArray data) {
+    (void)type;
+    return parse_formula(env, data, false);
+}
+
+JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmlmotif_Native_parseLatex(JNIEnv *env, jclass type, jbyteArray data) {
+    (void)type;
+    return parse_formula(env, data, true);
+}
+
+#ifdef MML_BUILD_NATIVE_XML
 // Internal entry point for the Android native XML build, from src/capi/src/android_xml.rs.
 extern MMLStatus mml_markup_decode(const uint8_t *, size_t, MMLText **, MMLText **);
 

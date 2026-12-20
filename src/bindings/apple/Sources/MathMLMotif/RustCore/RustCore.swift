@@ -10,11 +10,12 @@ enum RustCore {
     // Generated with the XCFramework's linked Rust build.
     private static var coreDecodesLegacyEncodings: Bool { MML_BUILD_RUST_ENCODINGS != 0 }
 
-    static func parse(_ data: Data) throws -> MathMLNode {
-        let data = coreDecodesLegacyEncodings ? data : try unicode(data)
+    static func parse(_ data: Data, latex: Bool = false) throws -> MathMLNode {
+        let data = latex || coreDecodesLegacyEncodings ? data : try unicode(data)
         var node: OpaquePointer?, detail: OpaquePointer?
         let status = data.withUnsafeBytes {
-            mml_node_parse($0.baseAddress?.assumingMemoryBound(to: UInt8.self), $0.count, &node, &detail)
+            latex ? mml_node_parse_latex($0.baseAddress?.assumingMemoryBound(to: UInt8.self), $0.count, &node, &detail)
+                : mml_node_parse($0.baseAddress?.assumingMemoryBound(to: UInt8.self), $0.count, &node, &detail)
         }
         defer { mml_node_free(node) }
         guard let node else { throw error(status, detail) }

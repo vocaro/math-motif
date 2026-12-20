@@ -1,6 +1,11 @@
 import Foundation
 
 extension MathMLNode {
+    /// Parses LaTeX math using the shared layout and speech tree.
+    public static func parse(latex: String) throws -> MathMLNode {
+        try RustCore.parse(Data(latex.utf8), latex: true)
+    }
+
     /// Parses a MathML document or fragment (`<math>…</math>`) with Foundation's `XMLParser`,
     /// for callers that have no DOM of their own. Namespaces are resolved and dropped, so a
     /// prefixed `<m:math>` reads the same. Only XML's predefined and numeric character

@@ -36,7 +36,16 @@ case ${MATHML_MOTIF_INK:-auto} in
     *) echo "MATHML_MOTIF_INK must be auto, native or rust" >&2; exit 2 ;;
 esac
 
-mathml_cargo_backend_features=(--features "$mathml_grapheme_backend-graphemes,$mathml_bidi_backend-bidi,$mathml_xml_backend-xml")
+mathml_input_formats=${MATHML_MOTIF_INPUT_FORMATS:-both}
+mathml_cargo_backend_features=(--features "$mathml_grapheme_backend-graphemes,$mathml_bidi_backend-bidi")
+case $mathml_input_formats in
+    mathml | both) mathml_cargo_backend_features+=(--features "$mathml_xml_backend-xml") ;;
+    latex) mathml_xml_backend=none; mathml_encoding_backend=none ;;
+    *) echo "MATHML_MOTIF_INPUT_FORMATS must be mathml, latex or both" >&2; exit 2 ;;
+esac
+if [[ $mathml_input_formats != mathml ]]; then
+    mathml_cargo_backend_features+=(--features latex)
+fi
 if [[ $mathml_ink_backend == native ]]; then
     mathml_cargo_backend_features+=(--features native-ink)
 fi

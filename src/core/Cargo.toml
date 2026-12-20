@@ -28,7 +28,8 @@ libc = "0.2"
 windows = { version = "0.62.2", optional = true, features = ["Win32_Data_Xml_XmlLite", "Win32_System_Com", "Win32_UI_Shell"] }
 
 [features]
-default = ["encodings", "system-fonts", "rust-graphemes", "rust-bidi", "rust-xml"]
+latex = []
+default = ["latex", "encodings", "system-fonts", "rust-graphemes", "rust-bidi", "rust-xml"]
 # Markup in encodings other than UTF-8 and UTF-16, by the tables of encoding_rs. Where the system has
 # tables of its own, a host can leave these out and hand over UTF-8.
 encodings = ["dep:encoding_rs"]

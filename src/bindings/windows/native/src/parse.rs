@@ -2,28 +2,28 @@
 
 use mathml_motif_c::common::{MMLStatus, MMLText};
 use mathml_motif_c::node::{MMLNode, mml_node_parse};
-#[cfg(not(feature = "rust-encodings"))]
+#[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
 use windows::Win32::Foundation::{ERROR_INVALID_FLAGS, ERROR_SUCCESS, GetLastError};
-#[cfg(not(feature = "rust-encodings"))]
+#[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
 use windows::Win32::Globalization::{MB_ERR_INVALID_CHARS, MULTI_BYTE_TO_WIDE_CHAR_FLAGS, MultiByteToWideChar};
-#[cfg(not(feature = "rust-encodings"))]
+#[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
 use windows::Win32::System::Registry::{HKEY_CLASSES_ROOT, RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RegGetValueW};
-#[cfg(not(feature = "rust-encodings"))]
+#[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
 use windows::core::{HSTRING, w};
 
 /// The most markup that is decoded: what the parser reads.
-#[cfg(not(feature = "rust-encodings"))]
+#[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
 const MARKUP_BYTES: usize = 4 * 1024 * 1024;
 
 /// `mml_node_parse`, also for a document whose XML declaration names a legacy encoding.
 /// The build selects Windows code pages or the Rust core's encoding tables.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mmlw_node_parse(data: *const u8, length: usize, result: *mut *mut MMLNode, detail: *mut *mut MMLText) -> MMLStatus {
-    #[cfg(feature = "rust-encodings")]
+    #[cfg(any(feature = "rust-encodings", not(any(feature = "rust-xml", feature = "native-xml"))))]
     {
         unsafe { mml_node_parse(data, length, result, detail) }
     }
-    #[cfg(not(feature = "rust-encodings"))]
+    #[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
     {
         let markup = if data.is_null() { &[][..] } else { unsafe { std::slice::from_raw_parts(data, length) } };
         match std::panic::catch_unwind(|| unicode(markup)) {
@@ -49,7 +49,7 @@ pub unsafe extern "C" fn mmlw_node_parse(data: *const u8, length: usize, result:
 /// `markup` as UTF-8, if its XML declaration names an encoding that is not Unicode's: `None` for markup
 /// to parse as it is, and an error for an encoding that Windows does not know or bytes that are not in
 /// it. What else is wrong with a document the core finds.
-#[cfg(not(feature = "rust-encodings"))]
+#[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
 fn unicode(markup: &[u8]) -> Result<Option<Vec<u8>>, ()> {
     if markup.len() > MARKUP_BYTES || !markup.starts_with(b"<?xml") {
         return Ok(None);
@@ -72,7 +72,7 @@ fn unicode(markup: &[u8]) -> Result<Option<Vec<u8>>, ()> {
 }
 
 /// The name after `encoding=` in an XML declaration, between its quotes.
-#[cfg(not(feature = "rust-encodings"))]
+#[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
 fn encoding(declaration: &[u8]) -> Option<&[u8]> {
     let start = declaration.windows(8).position(|word| word == b"encoding")? + 8;
     let mut rest = declaration[start..].trim_ascii_start();
@@ -84,7 +84,7 @@ fn encoding(declaration: &[u8]) -> Option<&[u8]> {
 
 /// The code page for a character set's name, from the names Windows keeps in its registry, where one
 /// name may stand for another.
-#[cfg(not(feature = "rust-encodings"))]
+#[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
 fn code_page(name: &[u8]) -> Option<u32> {
     // A name is letters, digits and a few signs: nothing that names another key.
     let is_name = |name: &str| !name.is_empty() && name.len() <= 64 && name.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"-_.:".contains(&byte));
@@ -113,7 +113,7 @@ fn code_page(name: &[u8]) -> Option<u32> {
 }
 
 /// `bytes` of a code page as UTF-16, or `None` where they are not characters of it.
-#[cfg(not(feature = "rust-encodings"))]
+#[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
 fn decode(page: u32, bytes: &[u8]) -> Option<Vec<u16>> {
     if bytes.is_empty() {
         return Some(Vec::new());

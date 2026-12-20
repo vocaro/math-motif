@@ -15,6 +15,7 @@ internal object Native {
 
     /** The parsed tree as [Tree.decode] reads it. Throws a [MathLayoutException]. */
     @JvmStatic external fun parse(data: ByteArray): ByteArray
+    @JvmStatic external fun parseLatex(data: ByteArray): ByteArray
 
     /** Shared bounded byte decoding for the SDK XML parser. */
     @JvmStatic external fun decodeMarkup(data: ByteArray): String

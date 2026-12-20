@@ -6,6 +6,8 @@ pub mod error;
 pub mod font;
 pub mod geometry;
 mod grapheme;
+#[cfg(feature = "latex")]
+pub mod latex;
 pub mod layout;
 pub mod length;
 pub mod limits;

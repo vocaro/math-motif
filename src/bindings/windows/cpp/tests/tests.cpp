@@ -119,6 +119,13 @@ Node token(const std::string &name, const std::string &text) { return Node(name,
 
 // MARK: Parser
 
+TEST(latex_matches_mathml) {
+  const Node latex = Node::parse_latex(R"(\frac{a}{b^2})");
+  const Node mathml = math("<math><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>");
+  CHECK(latex == mathml);
+  REFUSED(InvalidMarkup, Node::parse_latex(R"(\frac{a})"));
+}
+
 TEST(a_document_becomes_a_tree) {
   const Node tree = math(
       R"(<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>)");

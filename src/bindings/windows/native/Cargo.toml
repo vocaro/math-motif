@@ -18,7 +18,8 @@ crate-type = ["cdylib", "lib"]
 mathml-motif-c = { path = "../../../capi", default-features = false }
 
 [features]
-default = ["rust-graphemes", "rust-bidi", "rust-xml"]
+latex = ["mathml-motif-c/latex"]
+default = ["latex", "rust-graphemes", "rust-bidi", "rust-xml"]
 rust-encodings = ["mathml-motif-c/encodings"]
 rust-graphemes = ["mathml-motif-c/rust-graphemes"]
 native-graphemes = ["mathml-motif-c/native-graphemes"]

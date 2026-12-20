@@ -7,6 +7,16 @@ namespace MathMLMotif.Tests;
 public sealed class ParserTests
 {
     [Test]
+    public void LatexMatchesMathML()
+    {
+        MathMLNode latex = MathMLNode.ParseLatex(@"\frac{a}{b^2}");
+        MathMLNode mathml = Formula("<math><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>");
+        Check.Equal(mathml, latex);
+        Check.Equal(mathml.AccessibilityDescription, latex.AccessibilityDescription);
+        Check.Throws<MathLayoutException.InvalidMarkup>(() => MathMLNode.ParseLatex(@"\frac{a}"));
+    }
+
+    [Test]
     public void ADocumentBecomesATree()
     {
         MathMLNode root = Formula("""<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>""");

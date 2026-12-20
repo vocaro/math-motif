@@ -162,6 +162,9 @@ internal static unsafe class Native
     public static extern MMLStatus mml_node_parse(byte* data, nuint length, MMLNode** result, MMLText** detail);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern MMLStatus mml_node_parse_latex(byte* data, nuint length, MMLNode** result, MMLText** detail);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern MMLNode* mml_node_new(MMLString name);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]

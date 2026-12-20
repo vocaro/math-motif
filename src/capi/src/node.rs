@@ -7,8 +7,9 @@ use mathml_motif::mathml::Node;
 use mathml_motif::mathml::parse;
 
 use crate::common::{MMLString, free, own};
-#[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
-use crate::common::{MMLStatus, MMLText, finish, slice};
+use crate::common::{MMLStatus, MMLText, finish};
+#[cfg(any(feature = "latex", feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
+use crate::common::slice;
 
 /// One MathML element, with its attributes, text and children.
 pub struct MMLNode {
@@ -24,10 +25,26 @@ pub(crate) unsafe fn node<'a>(node: *const MMLNode) -> Option<&'a Node> {
 /// Parses a MathML document or fragment: UTF-8, UTF-16, or the encoding its XML declaration names.
 /// On success `*result` is a tree to free with `mml_node_free`; otherwise it is NULL, and
 /// `*detail`, unless `detail` is NULL, may be a text to free with `mml_text_free`.
-#[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_node_parse(data: *const u8, length: usize, result: *mut *mut MMLNode, detail: *mut *mut MMLText) -> MMLStatus {
-    unsafe { finish::<Node>(result.cast(), detail, || parse(slice(data, length))) }
+    unsafe { finish::<Node>(result.cast(), detail, || {
+        #[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
+        { parse(slice(data, length)) }
+        #[cfg(not(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows")))))]
+        { let _ = (data, length); Err(mathml_motif::Error::Unsupported("MathML parser unavailable".into())) }
+    }) }
+}
+
+/// Parses UTF-8 LaTeX math. Returns unsupported when this parser is absent from the build.
+/// Ownership and errors are as for `mml_node_parse`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_node_parse_latex(data: *const u8, length: usize, result: *mut *mut MMLNode, detail: *mut *mut MMLText) -> MMLStatus {
+    unsafe { finish::<Node>(result.cast(), detail, || {
+        #[cfg(feature = "latex")]
+        { mathml_motif::latex::parse(slice(data, length)) }
+        #[cfg(not(feature = "latex"))]
+        { let _ = (data, length); Err(mathml_motif::Error::Unsupported("LaTeX parser unavailable".into())) }
+    }) }
 }
 
 /// An element without attributes, text or children, such as `mfrac`. Free it with `mml_node_free`,

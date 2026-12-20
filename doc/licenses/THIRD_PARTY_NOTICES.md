@@ -11,6 +11,7 @@ MathML Motif is distributed under the [MIT License](https://github.com/vocaro/ma
 | MathML Motif and attribution | [LICENSE](https://github.com/vocaro/mathml-motif/blob/main/LICENSE) and this file (`THIRD_PARTY_NOTICES.md`) |
 | Compiled dependencies | [RUST-CRATES.txt](RUST-CRATES.txt) for the distributed build and any architecture-specific reports |
 | Generated [MathML Core tables](#mathml-core) | [W3C-LICENSE.txt](W3C-LICENSE.txt) |
+| [LaTeX symbols and parser regression cases](#latex-input-sources), when LaTeX is enabled | [SwiftMath-MIT.txt](SwiftMath-MIT.txt), [AndroidMath-MIT.txt](AndroidMath-MIT.txt), and [iosMath-MIT.txt](iosMath-MIT.txt) |
 | [MathCAT](#mathcat) adaptations | [MathCAT-MIT.txt](MathCAT-MIT.txt) |
 | [Speech Rule Engine](#speech-rule-engine) adaptations | [SRE-Apache-2.0.txt](SRE-Apache-2.0.txt) and [SRE-NOTICE.txt](SRE-NOTICE.txt) |
 
@@ -19,6 +20,16 @@ A link to the repository alone does not supply those copies. SwiftPM does not au
 **Source distributions.** Retain `LICENSE`, this file, the other files in [doc/licenses](.), the licenses and notices for [test fixtures](#test-fixtures), and the adaptation notices in the affected Swift and Rust files. Keep those notices when modifying the adapted material and identify further changes.
 
 These instructions preserve the upstream MIT notice condition and Apache-2.0 [section 4](https://www.apache.org/licenses/LICENSE-2.0) requirements.
+
+## LaTeX input sources
+
+The LaTeX parser's command-to-symbol table (`src/core/src/latex/symbols.rs`) adapts entries from the following MIT-licensed projects and maps their atom classes to presentation MathML tokens. The shared equivalence corpus (`tests/fixtures/core/input-formats.json`) also adapts a delimiter regression case from AndroidMath. The parser, layout, drawing, and speech engines run independently of these libraries.
+
+- [AndroidMath](https://github.com/gregcockroft/AndroidMath/tree/170d8e373f3a345727ef1ada2ec34907de1fa1c8), Copyright (c) 2018 AndroidMath. The [atom factory](https://github.com/gregcockroft/AndroidMath/blob/170d8e373f3a345727ef1ada2ec34907de1fa1c8/mathdisplaylib/src/main/java/com/agog/mathdisplay/parse/MTMathAtomFactory.kt) and [builder tests](https://github.com/gregcockroft/AndroidMath/blob/170d8e373f3a345727ef1ada2ec34907de1fa1c8/mathdisplaylib/src/test/java/com/agog/mathdisplay/BuilderUnitTest.kt) are the sources. The complete license is in [AndroidMath-MIT.txt](AndroidMath-MIT.txt).
+- [SwiftMath](https://github.com/mgriebling/SwiftMath/tree/c4e9bd8c572266dfde749673e0119548ff25face), Copyright (c) 2023 Computer Inspirations. Selected mappings and corrections come from its [atom factory](https://github.com/mgriebling/SwiftMath/blob/c4e9bd8c572266dfde749673e0119548ff25face/Sources/SwiftMath/MathRender/MTMathAtomFactory.swift). The complete license is in [SwiftMath-MIT.txt](SwiftMath-MIT.txt).
+- [iosMath](https://github.com/kostub/iosMath), Copyright (c) 2013 MathChat. Both projects derive from iosMath and their source headers credit Kostub Deshmukh's Objective-C implementation. The original license is in [iosMath-MIT.txt](iosMath-MIT.txt).
+
+The bundled fonts in the upstream projects have their own GUST Font License or SIL Open Font License terms, and AndroidMath also includes separately licensed FreeType material. The adaptations here use the MIT-licensed parsing materials.
 
 ## Speech sources
 

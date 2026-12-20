@@ -154,7 +154,12 @@ public sealed class MathMLNode : IEquatable<MathMLNode>
     /// <see cref="MathMLNode"/> describes.
     /// </summary>
     /// <exception cref="MathLayoutException">The markup is not MathML that can be read.</exception>
-    public static unsafe MathMLNode Parse(ReadOnlySpan<byte> xml)
+    public static MathMLNode Parse(ReadOnlySpan<byte> xml) => ParseInput(xml, false);
+
+    /// <summary>Parses LaTeX math using the shared layout and speech tree.</summary>
+    public static MathMLNode ParseLatex(string latex) => ParseInput(System.Text.Encoding.UTF8.GetBytes(latex), true);
+
+    private static unsafe MathMLNode ParseInput(ReadOnlySpan<byte> xml, bool latex)
     {
         MMLNode* node = null;
         MMLText* detail = null;
@@ -164,7 +169,8 @@ public sealed class MathMLNode : IEquatable<MathMLNode>
         fixed (byte* data = xml)
         {
             byte* start = data == null ? &none : data;
-            status = OperatingSystem.IsWindows()
+            status = latex ? Native.mml_node_parse_latex(start, (nuint)xml.Length, &node, &detail)
+                : OperatingSystem.IsWindows()
                 ? Native.mmlw_node_parse(start, (nuint)xml.Length, &node, &detail)
                 : Native.mml_node_parse(start, (nuint)xml.Length, &node, &detail);
         }
