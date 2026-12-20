@@ -204,7 +204,8 @@ def android_tests():
         with android_emulator(adb, emulator) as serial:
             result = ANDROID / 'build/outputs/androidTest-results/connected'
             shutil.rmtree(result, ignore_errors=True)
-            probes = 'com.vocaro.mathmotif.RenderingProbe,com.vocaro.mathmotif.PackageProbe'
+            probes = ('com.vocaro.mathmotif.RenderingProbe,com.vocaro.mathmotif.PackageProbe,'
+                      'com.vocaro.mathmotif.FontComparisonProbe')
             required([gradle, '--offline', '--no-daemon', '-p', ANDROID, 'connectedDebugAndroidTest',
                       '-Pandroid.testInstrumentationRunnerArguments.requireFonts=true',
                       f'-Pandroid.testInstrumentationRunnerArguments.notClass={probes}'],
