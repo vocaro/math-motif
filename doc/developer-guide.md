@@ -788,7 +788,15 @@ This writes five PNGs to `doc/renderings/`. Each uses STIX Two Math at 28 points
 
 ## Releasing
 
-On a Mac, run `scripts/package-release.sh VERSION` from committed sources. It builds for Apple silicon Macs, iOS devices and the simulator, writes `src/target/release/CMathMotif.xcframework.zip` and updates the URL and checksum in `Package.swift`. Commit that change, tag it `vVERSION`, and create the GitHub release with the archive. The [Android and Windows release workflow](../.github/workflows/release-artifacts.yml) builds and attaches the Android AAR archive, Windows x64 and ARM64 SDK archives, and the .NET NuGet package after the release is published. A maintainer can also dispatch that workflow for a version to verify the packages as workflow artifacts before publishing a release. After a successful stable release run, the [registry publication workflow](../.github/workflows/publish-registries.yml) automatically dispatches the Maven Central, NuGet.org, and crates.io publication workflows on `main`. Push builds, manual artifact builds, and prereleases skip registry publication.
+From a clean checkout of `main` on a Mac with GitHub CLI authenticated and Queuekeeper configured, run the release command with the intended version number:
+
+```sh
+scripts/release.py VERSION
+```
+
+The command advances the tracked package versions and workspace lockfile together, adds a changelog section from the commits since the last release (or preserves an existing section for that version), and builds the Apple XCFramework with `scripts/package-release.sh VERSION`. It stores the versioned archive in `src/target/release/vVERSION/`, commits the version and checksum changes on a release branch, and lands them through Queuekeeper. It checks the landed commit against the archive's build inputs and refreshes the archive if another change to those inputs landed ahead of the release. After validation it publishes the GitHub release for that exact commit with the checked archive and release notes, and returns the checkout to `main`. If a command fails, correct the reported problem and rerun the same version from the clean release branch or `main`.
+
+The [Android and Windows release workflow](../.github/workflows/release-artifacts.yml) builds and attaches the Android AAR archive, Windows x64 and ARM64 SDK archives, and the .NET NuGet package after the release is published. A maintainer can also dispatch that workflow for a version to verify the packages as workflow artifacts before publishing a release. After a successful stable release run, the [registry publication workflow](../.github/workflows/publish-registries.yml) automatically dispatches the Maven Central, NuGet.org, and crates.io publication workflows on `main`. Push builds, manual artifact builds, and prereleases skip registry publication. Follow the release and registry workflows in GitHub Actions to see when publication and consumer checks finish.
 
 When packing the .NET library, `dotnet pack` uses Python 3 to generate the NuGet README from the [Windows section](user-guide.md#windows) of the user guide. Keep the `## Windows` heading and put its subsections under `###` headings. The [generator](../scripts/nuget_readme.py) converts local links to GitHub URLs. To preview the result from the repository root, run `python3 scripts/nuget_readme.py .build/nuget/README.md`.
 
