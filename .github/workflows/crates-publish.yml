@@ -1,0 +1,93 @@
+name: Publish Math Motif to crates.io
+run-name: crates.io ${{ inputs.version }}${{ inputs.verify_only && ' (verification only)' || '' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version of an already published GitHub release (MAJOR.MINOR.PATCH)
+        required: true
+        type: string
+      verify_only:
+        description: Verify packaging and trusted-publisher authentication without uploading
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crates-publish-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'vocaro/math-motif'
+    runs-on: ubuntu-latest
+    environment: crates-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Check out the published release
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ $VERSION =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && $VERSION != 0.0.0 ]]
+          tag="v$VERSION"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" | jq -e --arg tag "$tag" '
+            .tag_name == $tag and .draft == false and .prerelease == false and .published_at != null'
+          git fetch origin "refs/tags/$tag:refs/tags/$tag"
+          git merge-base --is-ancestor "$tag^{commit}" HEAD
+          git checkout --detach "$tag^{commit}"
+          python3 - "$VERSION" <<'PY'
+          import sys, tomllib
+          with open('src/core/Cargo.toml', 'rb') as manifest:
+              package = tomllib.load(manifest)['package']
+          assert package['name'] == 'math-motif' and package['version'] == sys.argv[1]
+          PY
+      - name: Install Rust and fontconfig
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup default 1.95.0
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libfontconfig-dev
+      - name: Verify the registry package
+        env:
+          VERIFY_ONLY: ${{ inputs.verify_only }}
+        run: |
+          python3 -m unittest scripts.tests.test_rust_crate_licenses
+          if [[ $VERIFY_ONLY == true ]]; then
+            cargo package --manifest-path src/core/Cargo.toml --locked
+          else
+            cargo publish --manifest-path src/core/Cargo.toml --dry-run --locked
+          fi
+      - name: Authenticate to crates.io
+        uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+      - name: Publish the verified crate
+        if: ${{ !inputs.verify_only }}
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --manifest-path src/core/Cargo.toml --locked
+      - name: Consume the published crate
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          consumer="$RUNNER_TEMP/math-motif-consumer"
+          cargo new --bin "$consumer"
+          printf 'math-motif = "=%s"\n' "$VERSION" >> "$consumer/Cargo.toml"
+          cat > "$consumer/src/main.rs" <<'RS'
+          use math_motif::{latex, mathml, speech};
+          fn main() {
+              let formula = latex::parse(br"\frac{a}{b}").unwrap();
+              assert_eq!(speech::read(&formula, "en-GB", speech::Catalog::standard()).language, "en-GB");
+              let formula = mathml::parse(b"<math><mi>x</mi><mo>+</mo><mn>1</mn></math>").unwrap();
+              assert_eq!(speech::read(&formula, "fr", speech::Catalog::standard()).language, "fr");
+          }
+          RS
+          cargo run --manifest-path "$consumer/Cargo.toml"

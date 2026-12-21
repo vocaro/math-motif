@@ -1,4 +1,5 @@
 """Check release trigger and attachment contracts without contacting GitHub."""
+import json
 import os
 import re
 import subprocess
@@ -123,6 +124,84 @@ esac
             failed = subprocess.run(['bash', '-e', '-c', script], cwd=directory, env=env, capture_output=True)
             self.assertNotEqual(failed.returncode, 0)
             self.assertEqual(log.read_text(), '')
+
+    def test_registry_dispatch_requires_a_successful_stable_release(self):
+        source = (WORKFLOWS / 'publish-registries.yml').read_text()
+        events = block(source, 'on:')
+        self.assertIn('workflows: [Android and Windows release artifacts]', events)
+        self.assertIn('types: [completed]', events)
+        job = block(source, 'dispatch:')
+        for requirement in ("github.event.workflow_run.event == 'release'",
+                            "github.event.workflow_run.conclusion == 'success'",
+                            'github.event.workflow_run.head_repository.full_name == github.repository'):
+            self.assertIn(requirement, job)
+        script = block(job, 'run: |')
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            gh = directory / 'gh'
+            gh.write_text('''#!/bin/bash
+case "$1 $2" in
+  'api repos/test/math-motif/releases/tags/v2.3.4') printf '%s\\n' "$RELEASE" ;;
+  'api repos/test/math-motif/commits/v2.3.4') printf '%s\\n' "$TAG_SHA" ;;
+  'api repos/test/math-motif/compare/expected...main') printf '{"status":"ahead"}\\n' ;;
+  'run list') printf '%s\\n' "$RUNS" ;;
+  'workflow run') printf '%s\\n' "$*" >> "$DISPATCH_LOG" ;;
+  *) exit 1 ;;
+esac
+''')
+            gh.chmod(0o755)
+            log = directory / 'dispatches'
+            assets = ['CMathMotif.xcframework.zip', 'math-motif-android.zip',
+                      'math-motif-win-x64.zip', 'math-motif-win-arm64.zip', 'MathMotif.2.3.4.nupkg']
+            release = dict(tag_name='v2.3.4', draft=False, prerelease=False, published_at='today',
+                           assets=[dict(name=name, state='uploaded') for name in assets])
+            env = dict(os.environ, PATH=f'{directory}:{os.environ["PATH"]}', TAG='v2.3.4',
+                       SHA='expected', RUN_ID='123', TAG_SHA='expected', GITHUB_REPOSITORY='test/math-motif',
+                       RELEASE=json.dumps(release), RUNS='[]', DISPATCH_LOG=str(log))
+            def run(**updates):
+                log.write_text('')
+                return subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', script], cwd=directory,
+                                      env=dict(env, **updates), capture_output=True)
+
+            self.assertEqual(run().returncode, 0)
+            self.assertEqual(log.read_text().splitlines(), [
+                'workflow run maven-central.yml --repo test/math-motif --ref main -f tag=v2.3.4 -f run_id=123',
+                'workflow run nuget-publish.yml --repo test/math-motif --ref main -f version=2.3.4',
+                'workflow run crates-publish.yml --repo test/math-motif --ref main -f version=2.3.4',
+            ])
+            self.assertEqual(run(RUNS=json.dumps([{'displayTitle': 'Maven Central v2.3.4'},
+                                                 {'displayTitle': 'NuGet 2.3.4'},
+                                                 {'displayTitle': 'crates.io 2.3.4'}])).returncode, 0)
+            self.assertEqual(log.read_text(), '')
+            for updates, success in [({'TAG': 'v2.3.4-rc.1'}, True),
+                                     ({'TAG_SHA': 'other'}, False),
+                                     ({'RELEASE': json.dumps(dict(release, prerelease=True))}, True),
+                                     ({'RELEASE': json.dumps(dict(release, assets=[]))}, False)]:
+                with self.subTest(updates=updates):
+                    self.assertEqual(run(**updates).returncode == 0, success)
+                    self.assertEqual(log.read_text(), '')
+
+    def test_publishers_remain_versioned_and_main_only(self):
+        for filename, title, environment in [('maven-central.yml', 'Maven Central ${{ inputs.tag }}', 'maven-central'),
+                                             ('nuget-publish.yml', 'NuGet ${{ inputs.version }}', 'nuget-release'),
+                                             ('crates-publish.yml', 'crates.io ${{ inputs.version }}', 'crates-release')]:
+            with self.subTest(workflow=filename):
+                source = (WORKFLOWS / filename).read_text()
+                self.assertIn(f'run-name: {title}', source)
+                self.assertIn("github.ref == 'refs/heads/main' && github.repository == 'vocaro/math-motif'", source)
+                self.assertIn(f'environment: {environment}', source)
+                self.assertIn('workflow_dispatch:', block(source, 'on:'))
+                self.assertNotIn('workflow_run:', block(source, 'on:'))
+        maven = (WORKFLOWS / 'maven-central.yml').read_text()
+        self.assertIn('publishingType=AUTOMATIC', maven)
+        self.assertIn('PUBLISHED) break', maven)
+        self.assertIn('FAILED) jq', maven)
+        self.assertIn('cmp "repository/$file" public-artifact', maven)
+        crates = (WORKFLOWS / 'crates-publish.yml').read_text()
+        self.assertIn('id-token: write', crates)
+        self.assertIn('rust-lang/crates-io-auth-action@v1', crates)
+        self.assertIn('git checkout --detach "$tag^{commit}"', crates)
+        self.assertIn('cargo publish --manifest-path src/core/Cargo.toml --dry-run --locked', crates)
 
 
 if __name__ == '__main__':

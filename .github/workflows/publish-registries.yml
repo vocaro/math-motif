@@ -1,0 +1,66 @@
+name: Publish release packages
+
+on:
+  workflow_run:
+    workflows: [Android and Windows release artifacts]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: publish-registries-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    # Only a successful, versioned release build from this repository can dispatch publishers.
+    if: >-
+      github.repository == 'vocaro/math-motif' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.event == 'release' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the release and dispatch registry publishers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          if [[ ! $TAG =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ || $TAG == v0.0.0 ]]; then
+            echo "Skipping a tag without a stable release version."
+            exit 0
+          fi
+          version=${TAG#v}
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG")
+          if jq -e '.prerelease == true' <<< "$release" >/dev/null; then
+            echo "Skipping a prerelease."
+            exit 0
+          fi
+          jq -e --arg tag "$TAG" --arg package "MathMotif.$version.nupkg" '
+            .tag_name == $tag and .draft == false and .prerelease == false and .published_at != null and
+            ([.assets[] | select(.state == "uploaded") | .name] |
+             contains(["CMathMotif.xcframework.zip", "math-motif-android.zip",
+                       "math-motif-win-x64.zip", "math-motif-win-arm64.zip", $package]))' <<< "$release"
+          [[ $(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha) == "$SHA" ]] || exit 1
+          gh api "repos/$GITHUB_REPOSITORY/compare/$SHA...main" | jq -e '.status == "ahead" or .status == "identical"'
+
+          dispatch() {
+            local workflow=$1 title=$2 runs
+            shift 2
+            # An artifact workflow rerun must not create a second publication of the same version.
+            # A failed publication can be retried independently using its original workflow run.
+            runs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$workflow" --branch main \
+                --event workflow_dispatch --limit 100 --json displayTitle)
+            if jq -e --arg title "$title" 'any(.[]; .displayTitle == $title)' <<< "$runs" >/dev/null; then
+              echo "$title has already been dispatched."
+            else
+              gh workflow run "$workflow" --repo "$GITHUB_REPOSITORY" --ref main "$@"
+            fi
+          }
+          dispatch maven-central.yml "Maven Central $TAG" -f tag="$TAG" -f run_id="$RUN_ID"
+          dispatch nuget-publish.yml "NuGet $version" -f version="$version"
+          dispatch crates-publish.yml "crates.io $version" -f version="$version"

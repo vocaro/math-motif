@@ -1,4 +1,5 @@
-name: Stage Android package on Maven Central
+name: Publish Android packages on Maven Central
+run-name: Maven Central ${{ inputs.tag }}
 
 on:
   workflow_dispatch:
@@ -21,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  stage:
+  publish:
     if: github.ref == 'refs/heads/main' && github.repository == 'vocaro/math-motif'
     runs-on: ubuntu-latest
     environment: maven-central
@@ -69,7 +70,7 @@ jobs:
           else
             python3 scripts/maven_bundle.py repository "$VERSION" --aar published.aar --companion --bundle bundle.zip
           fi
-      - name: Upload for manual Central Portal review
+      - name: Publish and verify the Central Portal deployment
         env:
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
@@ -79,5 +80,69 @@ jobs:
           token=$(printf '%s:%s' "$MAVEN_CENTRAL_USERNAME" "$MAVEN_CENTRAL_PASSWORD" | base64 -w0)
           echo "::add-mask::$token"
           deployment=$(curl --fail-with-body --silent --show-error -H "Authorization: Bearer $token" \
-            -F bundle=@bundle.zip "https://central.sonatype.com/api/v1/publisher/upload?name=math-motif-$VERSION&publishingType=USER_MANAGED")
-          printf 'Central Portal deployment: %s\nReview its validation result and publish at https://central.sonatype.com/\n' "$deployment" >> "$GITHUB_STEP_SUMMARY"
+            -F bundle=@bundle.zip "https://central.sonatype.com/api/v1/publisher/upload?name=math-motif-$VERSION&publishingType=AUTOMATIC")
+          [[ $deployment =~ ^[0-9a-f-]{36}$ ]]
+          printf 'Central Portal deployment: %s\n' "$deployment" >> "$GITHUB_STEP_SUMMARY"
+          for _ in {1..60}; do
+            status=$(curl --fail-with-body --silent --show-error --request POST \
+              -H "Authorization: Bearer $token" "https://central.sonatype.com/api/v1/publisher/status?id=$deployment")
+            state=$(jq -er .deploymentState <<< "$status")
+            echo "Central Portal: $state"
+            case "$state" in
+              PUBLISHED) break ;;
+              FAILED) jq '.errors' <<< "$status" >&2; exit 1 ;;
+              PENDING|VALIDATING|VALIDATED|PUBLISHING) sleep 30 ;;
+              *) echo "Unexpected deployment state: $state" >&2; exit 1 ;;
+            esac
+          done
+          if [[ $state != PUBLISHED ]]; then
+            echo "Deployment $deployment did not publish within 30 minutes" >&2
+            exit 1
+          fi
+      - name: Verify the public Maven publication
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          for artifact in math-motif math-motif-font-stix; do
+            directory="com/vocaro/$artifact/$VERSION"
+            for suffix in .aar .pom .module -sources.jar -javadoc.jar; do
+              file="$directory/$artifact-$VERSION$suffix"
+              curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 10 \
+                "https://repo.maven.apache.org/maven2/$file" -o public-artifact
+              cmp "repository/$file" public-artifact
+            done
+          done
+          echo "Both Maven publications match the verified staging repository."
+
+  registry-consume:
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.9.1
+      - name: Build the gallery from Maven Central
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          [[ $TAG =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && $TAG != v0.0.0 ]]
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          gradle -p doc/examples/native/android -PmathMotifVersion="${TAG#v}" -PmathMotifStixCompanion=true assembleDebug assembleDebugAndroidTest
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Test the public Maven packages
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect
+          script: |
+            adb install -r "$(find doc/examples/native/android/build/outputs/apk/debug -name '*.apk' | head -1)"
+            adb install -r "$(find doc/examples/native/android/build/outputs/apk/androidTest/debug -name '*.apk' | head -1)"
+            adb shell am instrument -w -r -e requireStixCompanion true com.vocaro.mathmotifsample.test/androidx.test.runner.AndroidJUnitRunner > gallery.log
+            cat gallery.log
+            grep -Eq 'OK \(1 test\)' gallery.log
