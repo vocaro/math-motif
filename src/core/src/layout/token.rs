@@ -366,6 +366,11 @@ impl Engine<'_> {
                 }
             }
         }
+        // Large operators use their glyph advance. Their italic correction is reserved for
+        // shifting a lower script inward or leaning stacked limits, not added to their width.
+        if properties.flags.contains(Flags::LARGEOP) {
+            result.width -= result.italic_correction;
+        }
         if properties.flags.contains(Flags::STRETCHY) {
             let stretched = match embellishment.stretch {
                 Some(Stretch::Vertical { ascent, descent }) if !properties.horizontal => {

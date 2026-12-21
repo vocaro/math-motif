@@ -99,7 +99,7 @@ pub struct MathBox {
     pub width: f64,
     pub ascent: f64,
     pub descent: f64,
-    /// Included in `width`; scripts use it to place a superscript.
+    /// Typically included in `width`, except for large operator glyphs and assemblies.
     pub italic_correction: f64,
     /// Where an accent centers over this box, from its left edge.
     pub top_accent_attachment: Option<f64>,
