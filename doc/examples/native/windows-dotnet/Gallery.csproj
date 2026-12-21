@@ -5,7 +5,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <MathMotifVersion Condition="'$(MathMotifVersion)' == ''">2.0.0</MathMotifVersion>
+    <MathMotifVersion Condition="'$(MathMotifVersion)' == ''">2.0.1</MathMotifVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="MathMotif" Version="$(MathMotifVersion)" />

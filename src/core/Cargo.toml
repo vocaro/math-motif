@@ -1,6 +1,6 @@
 [package]
 name = "math-motif"
-version = "2.0.0"
+version = "2.0.1"
 edition = "2024"
 rust-version = "1.95"
 description = "Cross-platform core of Math Motif: LaTeX and MathML layout with OpenType MATH fonts."

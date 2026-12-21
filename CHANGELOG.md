@@ -1,5 +1,11 @@
 # Release notes
 
+## 2.0.1
+
+- Corrects superscript and subscript placement on integrals and other large operators, using the math font’s italic correction and kerning.
+- Supports iOS and iPadOS 17 and macOS 14 or later with Swift 6.2.
+- Publishes the Android package and optional STIX font package under the `com.vocaro` Maven namespace and the Rust core as `math-motif` on crates.io.
+
 ## 2.0.0
 
 - Renames MathML Motif to Math Motif, including its repository, language packages, modules, native libraries, headers and build-option prefix. See the [migration guide](doc/user-guide.md#upgrading-to-math-motif-20).

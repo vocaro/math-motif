@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "com.vocaro"
-version = providers.gradleProperty("mathMotifVersion").getOrElse("2.0.0")
+version = providers.gradleProperty("mathMotifVersion").getOrElse("2.0.1")
 
 val font = providers.gradleProperty("mathMotifStixFont").map { file(it) }
     .orElse(file("../../../target/test-fonts/STIXTwoMath.otf"))
