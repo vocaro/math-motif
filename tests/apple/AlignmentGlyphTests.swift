@@ -1,7 +1,7 @@
 import CoreGraphics
 import CoreText
 import Foundation
-import Synchronization
+import os
 @testable import MathMotif
 import Testing
 
@@ -186,7 +186,7 @@ import Testing
         #expect(throws: MathLayoutError.limitExceeded) { try markedBox(node, images: images()) }
         let largeAlt = "<mn><mglyph src='missing' alt='\(String(repeating: "1", count: MathLimits.textLength))'/><malignmark/>2</mn>"
         #expect(throws: MathLayoutError.limitExceeded) { try innerBox(largeAlt) }
-        let calls = Mutex(0)
+        let calls = OSAllocatedUnfairLock(initialState: 0)
         let image = image()
         let provider = MathImageProvider { _ in calls.withLock { $0 += 1 }; return image }
         _ = try markedBox(element("<mn><mglyph src='g'/><malignmark/><mglyph src='g'/><malignmark/></mn>"), images: provider)
