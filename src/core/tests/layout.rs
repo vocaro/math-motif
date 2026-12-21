@@ -125,6 +125,10 @@ fn layout_matches_the_swift_engine() {
     let mut failures = Vec::new();
     for case in fixture["cases"].as_array().unwrap() {
         let id = case["id"].as_str().unwrap();
+        // The Swift engine included the display integral's italic correction in its advance.
+        // Remove that excess from its historical measurements (540 of STIX's 1000 units per em
+        // at 20 points). Still compare the vertical metrics and placement of the base.
+        let legacy_italic_correction = if matches!(id, "display-integral" | "display-integral-limits") { 10.8 } else { 0.0 };
         let entry = manifest["cases"].as_array().unwrap().iter().find(|entry| entry["id"] == id).unwrap();
         let markup = entry["markup"].as_str().unwrap();
         let maximum_width = entry["maximumWidth"].as_f64().unwrap_or(f64::INFINITY);
@@ -154,7 +158,10 @@ fn layout_matches_the_swift_engine() {
             }
         }
         for (name, actual, expected) in measures {
-            let Some(expected) = expected else { continue };
+            let Some(mut expected) = expected else { continue };
+            if name.ends_with("width") || name == "widest unbreakable" {
+                expected -= legacy_italic_correction;
+            }
             if (actual - expected).abs() > 0.01 {
                 failures.push(format!("{id}: {name} {actual:.3}, Swift {expected:.3}"));
             }
@@ -175,7 +182,11 @@ fn layout_matches_the_swift_engine() {
                 failures.push(format!("{id}: Swift drew no {name} background"));
                 continue;
             };
-            let expected = ["left", "right", "top", "bottom"].map(|side| expected[side].as_f64().unwrap());
+            let mut expected = ["left", "right", "top", "bottom"].map(|side| expected[side].as_f64().unwrap());
+            if name == "blue" {
+                expected[0] -= legacy_italic_correction;
+            }
+            expected[1] -= legacy_italic_correction;
             // The raster finds every pixel of the color, so the rectangles of one color are one.
             let union = found.iter().filter(|(found, _)| *found == color).map(|&(_, rect)| rect).reduce(|a, b| {
                 [a[0].min(b[0]), a[1].max(b[1]), a[2].min(b[2]), a[3].max(b[3])]
@@ -246,6 +257,54 @@ fn operators_in_scripts_lose_their_spacing_and_phantoms_draw_nothing() {
     assert!((spaced - unspaced - 2.0 * 5.0 / 18.0 * 20.0).abs() < 1e-9);
     let phantom = lay_out(&fonts, "<math><mphantom><mi>x</mi></mphantom></math>").unwrap();
     assert!(phantom.root.width > 0.0 && phantom.root.items.is_empty());
+}
+
+/// Large operators use the uncorrected glyph advance, and their lower scripts tuck
+/// in by the italic correction. Spaces isolate the advance from corner kerns.
+#[test]
+fn large_operator_scripts_use_the_glyph_advance() {
+    let Some(fonts) = stix() else { return };
+    let face = fonts.primary();
+    let table = face.math_table(None).unwrap();
+    let scale = 20.0 / face.units_per_em();
+    let near = |actual: f64, expected: f64| assert!((actual - expected).abs() < 1e-8, "{actual} != {expected}");
+    for operator in ['∫', '∮', '∬', '∑', '∏'] {
+        for display in ["inline", "block"] {
+            let base = format!("<mo lspace='0' rspace='0' mathbackground='red'>{operator}</mo>");
+            let wrap = |formula: &str| format!("<math display='{display}'>{formula}</math>");
+            let bare = lay_out(&fonts, &wrap(&base)).unwrap();
+            let glyph = face.glyph(operator).unwrap();
+            let glyph = if display == "block" {
+                table.construction(glyph, true, None).unwrap().variants.last().unwrap().glyph
+            } else {
+                glyph
+            };
+            let advance = face.advance(glyph).unwrap() * scale;
+            let italic = table.italics_correction(glyph, None).unwrap_or(0.0) * scale;
+            near(bare.root.width, advance);
+
+            let sub = "<mspace width='1em' height='1ex' mathbackground='blue'/>";
+            let sup = "<mspace width='1em' height='1ex' mathbackground='green'/>";
+            for expression in [
+                format!("<msub>{base}{sub}</msub>"),
+                format!("<msup>{base}{sup}</msup>"),
+                format!("<msubsup>{base}{sub}{sup}</msubsup>"),
+                format!("<mmultiscripts><mrow>{base}</mrow>{sub}{sup}</mmultiscripts>"),
+                format!("<msubsup>{base}<mrow>{sub}</mrow><mrow>{sup}</mrow></msubsup>"),
+            ] {
+                let formula = lay_out(&fonts, &wrap(&expression)).unwrap();
+                let rects = backgrounds(&formula.root, Point::new(0.0, 0.0), &HashMap::new());
+                let left = |name| rects.iter().find(|(color, _)| *color == Color::parse(name).unwrap()).map(|(_, rect)| rect[0]);
+                let origin = left("red").unwrap();
+                if expression.contains(sub) {
+                    near(left("blue").unwrap() - origin, advance - italic);
+                }
+                if expression.contains(sup) {
+                    near(left("green").unwrap() - origin, advance);
+                }
+            }
+        }
+    }
 }
 
 /// A sign after a product is a sign, and a product with nothing before it has no space, as with a sum

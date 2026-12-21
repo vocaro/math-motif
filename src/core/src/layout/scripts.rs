@@ -77,8 +77,8 @@ impl Engine<'_> {
     }
 
     /// Places sub- and superscript pairs after (and before) a base. Shifts follow MathML Core
-    /// 3.4.3, TeX's rule 18 in OpenType terms. A base's width includes its italic correction,
-    /// so subscripts tuck under by that much and superscripts do not. Single glyphs also use
+    /// 3.4.3, TeX's rule 18 in OpenType terms. A base's width includes its italic correction
+    /// except on large operators. Subscripts tuck in by that correction; single glyphs also use
     /// the font's corner kerning.
     pub(crate) fn attach_scripts(&mut self, base: MathBox, post: &[Pair], pre: &[Pair], context: &Context) -> MathBox {
         let pairs: Vec<&Pair> = post.iter().chain(pre).collect();
