@@ -309,7 +309,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "math-motif"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "encoding_rs",
  "fontique",
@@ -329,7 +329,7 @@ dependencies = [
 
 [[package]]
 name = "math-motif-c"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "cbindgen",
  "cc",
@@ -340,7 +340,7 @@ dependencies = [
 
 [[package]]
 name = "math-motif-windows"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "cbindgen",
  "math-motif-c",

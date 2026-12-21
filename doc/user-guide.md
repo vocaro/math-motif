@@ -49,7 +49,7 @@ The Swift package requires Swift 6.2 or later. It supports iOS and iPadOS 17 or 
 
 ```swift
 // In the package's dependencies array
-.package(url: "https://github.com/vocaro/math-motif.git", from: "2.0.0")
+.package(url: "https://github.com/vocaro/math-motif.git", from: "2.0.1")
 
 // In the target's dependencies array
 .product(name: "MathMotif", package: "math-motif")

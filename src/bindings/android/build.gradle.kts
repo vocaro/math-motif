@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "com.vocaro"
-version = providers.gradleProperty("mathMotifVersion").getOrElse("2.0.0")
+version = providers.gradleProperty("mathMotifVersion").getOrElse("2.0.1")
 
 val repositoryDirectory = rootDir.resolve("../../../").canonicalFile
 val noticeResources = layout.buildDirectory.dir("generated/publication-notices")
