@@ -13,7 +13,7 @@ Math Motif typesets, draws and reads **LaTeX math and presentation MathML** in n
 
 | Platform | Language and graphics API | Requirements | Distribution |
 | --- | --- | --- | --- |
-| Apple | Swift, CoreGraphics/CoreText | iOS/iPadOS 17+ or macOS 14+, Swift 6.2 and Xcode 27 | Swift Package Manager |
+| Apple | Swift, CoreGraphics/CoreText | iOS/iPadOS 17+ or macOS 14+, Swift 6.2+ | Swift Package Manager |
 | Android | Kotlin, Android Canvas | Android 12 (API level 31)+ | Android library archive (AAR) |
 | Windows | C++, Direct2D/DirectWrite | Windows 10, C++17 | Architecture-specific SDK archive |
 | Windows | C#, Direct2D or pixel buffer | Windows 10, .NET 10 | NuGet package with x64 and ARM64 native libraries |

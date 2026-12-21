@@ -6,7 +6,7 @@ The image provider recognizes only the local `diamond` identifier and returns a 
 
 ## iOS, iPadOS, and macOS (SwiftUI)
 
-Install Xcode 27 and XcodeGen (`brew install xcodegen`). From the repository root, build the local Swift package and generate the gallery project:
+Install Xcode with Swift 6.2 or later, and XcodeGen (`brew install xcodegen`). From the repository root, build the local Swift package and generate the gallery project:
 
 ```sh
 scripts/build-rust-core.sh
