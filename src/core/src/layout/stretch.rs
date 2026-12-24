@@ -135,6 +135,16 @@ impl Engine<'_> {
         self.drawn_horizontal(character?, target, natural, context)
     }
 
+    /// The combining accent for a hat, tilde or arrow, at the natural glyph's height.
+    pub(crate) fn small_accent(&mut self, character: Option<char>, natural: &MathBox, context: &Context) -> Option<MathBox> {
+        let character = character.filter(|character| !BARS.contains(character))?;
+        let combining = lookup(&COMBINING_EQUIVALENTS, character).or_else(|| lookup(&ACCENT_ARROWS, character))?;
+        let accent = self.primary.glyph(combining)?;
+        let accent = self.glyph_box(accent, context);
+        let (ink, accent_ink) = (natural.ink()?, accent.ink()?);
+        Some(accent.shifted(ink.y - accent_ink.y))
+    }
+
     /// An operator that covers `width` of a base without reaching past it: an assembly that long, else
     /// the longest variant that fits, else the shortest. A bar is exactly as long.
     pub(crate) fn stretch_over(&mut self, glyph: Option<u16>, character: Option<char>, natural: &MathBox, width: f64, context: &Context) -> Option<MathBox> {

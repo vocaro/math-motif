@@ -277,7 +277,9 @@ impl Engine<'_> {
                 continue;
             }
             if let Some(child) = nodes[index] {
-                let place = if index == 0 { embellishment } else { Embellishment::form(Form::Postfix) };
+                // An accent that does not stretch is the smallest there is.
+                let smallest = [false, accent_under, accent][index].then_some(Stretch::Over { width: 0.0 });
+                let place = if index == 0 { embellishment } else { Embellishment { form: Some(Form::Postfix), stretch: smallest } };
                 boxes[index] = Some(self.layout(child, &contexts[index], place, depth + 1)?);
             }
         }

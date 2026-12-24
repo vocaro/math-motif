@@ -331,7 +331,7 @@ MathML Core places the index by the font's `RadicalDegreeBottomRaisePercent` and
 
 ### Accents and braces
 
-What stretches over or under a base does not reach past it. A bar is exactly as long as the base. An arrow is made from the font's combining arrow, and it and a brace are as long as the base where the font's parts allow that length. Otherwise, and for hats and tildes, which come in a few lengths, it is the longest that fits, or the shortest there is over a narrow letter.
+What stretches over or under a base does not reach past it. A bar is exactly as long as the base. An arrow is made from the font's combining arrow, and it and a brace are as long as the base where the font's parts allow that length. Otherwise, and for hats and tildes, which come in a few lengths, it is the longest that fits, or the shortest there is over a narrow letter. A hat, tilde or arrow with `stretchy="false"` that is an accent is the font's combining accent at its natural size.
 
 MathML Core takes the next longer size instead, which can stick out on both sides. An arrow that is itself the base, with labels over or under it, is at least as long as they are.
 
