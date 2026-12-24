@@ -10,7 +10,7 @@ Start with [Contributing](../CONTRIBUTING.md) for the review process and [the us
 | Trace the [Rust core](#rust-core) | [Parser](#parser) · [Operator dictionary](#operator-dictionary) · [Fonts](#font-layer) · [Shaping](#shaping) · [Layout](#layout) · [Display list](#display-list) · [Speech](#speech) |
 | Embed the engine | [C interface](#c-interface) · [Regenerate the header](#regenerating-the-c-header) · [Native backends](#native-backends) |
 | Check reference data | [Stack tests](#worker-stack-coverage) · [Direction tests](#bidirectional-text-regressions) · [External validation](#external-mathml-validation) · [Bundled corpora](#bundled-corpora) · [Speech tests](#testing-custom-vocabularies) · [Wording audit](speech-wording-audit.md) |
-| Prepare a release | [README gallery](#regenerating-the-readme-gallery) · [Releasing](#releasing) · [Notices](licenses/THIRD_PARTY_NOTICES.md) |
+| Prepare a release | [README gallery](#regenerating-the-readme-gallery) · [Contact sheet](#contact-sheet) · [Releasing](#releasing) · [Notices](licenses/THIRD_PARTY_NOTICES.md) |
 
 ## Repository layout
 
@@ -695,6 +695,42 @@ The tests of the measurements and the review rules need no browser:
 
 ```sh
 python3 tools/externalvalidation/test_compare.py
+```
+
+### Contact sheet
+
+`contact_sheet.py` draws the formulas of [`contact_sheet_formulas.py`](../tools/externalvalidation/contact_sheet_formulas.py) with Math Motif and other renderers and puts them side by side in one picture, a row for each formula and a column for each renderer. It makes a picture for readers and judges nothing; [`compare.py`](#comparison-with-a-browser) measures differences.
+
+```sh
+scripts/build-rust-core.sh macos
+python3 tools/externalvalidation/contact_sheet.py
+```
+
+This draws the formulas marked `readme`, and replaces [`contact-sheet.png`](renderings/contact-sheet.png) and [`contact-sheet.json`](renderings/contact-sheet.json), the README's picture and its record of each renderer's version, the font and the markup. Read the README's caption again after a run, since it names versions and faults.
+
+To review the renderings by eye, draw every formula, with XeTeX as well. The README's picture stays as it is:
+
+```sh
+python3 tools/externalvalidation/contact_sheet.py --all --output .build/contact-sheet-all
+```
+
+Both write `sheet.png`, `report.json` and each renderer's drawings to the output directory, `.build/contact-sheet` by default. The tool needs macOS, the built core, Xcode and Python with Pillow, and it installs nothing:
+
+| Column | Needs |
+| --- | --- |
+| LuaTeX, XeTeX | `lualatex` or `xelatex` with `unicode-math`, `amsmath` and `cancel`, and Poppler's `pdftoppm` |
+| Safari | nothing more; `webkit_snapshot.swift` draws with the system's WebKit |
+| Firefox, Chrome | the browser in `/Applications`, run headless with a new temporary profile |
+
+- **Missing renderers.** The tool names a renderer that it cannot run, leaves its column out, fails, and does not replace the README's picture. It has no adapter for MathJax, KaTeX or SwiftMath, and says so.
+- **Same input.** Every column has the system's STIX Two Math at 20 points and four pixels to the point, with Geeza Pro for the Arabic letters it lacks. TeX draws the LaTeX beside each formula's MathML at its design size of 10 points, with the font's script sizes of 70% and 55%, and its pages are rasterized to match.
+- **Pixels.** Each drawing is cropped to its ink and pasted on the row's baseline. Nothing is scaled, thresholded or retouched.
+- **Unsupported formulas.** A cell says "not supported" where a browser does not implement an element or attribute, as listed in `UNSUPPORTED`, or where a formula has no LaTeX. A cell with "error" makes the run fail.
+
+The tests of the formulas and the sheet need no renderer:
+
+```sh
+python3 tools/externalvalidation/test_contact_sheet.py
 ```
 
 ### Independently decoded font data
