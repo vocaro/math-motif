@@ -325,9 +325,9 @@ The automatic shift includes the minimum gap between a subscript and a superscri
 
 ### Root indices
 
-The index of an `mroot` goes in the gap between the tail of the sign and its long upstroke. Layout starts from the font's `RadicalDegreeBottomRaisePercent` and raises the index until it is clear of the tail, then moves it toward the upstroke. A short index such as 3 or *n* adds no width to the root. A longer one such as *n* + 1 also ends in the gap or starts where the tail's top ends, and moves the sign over to make room.
+The index of an `mroot` goes in the gap between the tail of the sign and its long upstroke, half a rule's thickness clear of each. It sits in that corner the same way at every size of the sign. A short index such as 3 or *n* adds no width to the root. A longer one such as *n* + 1 also ends at the upstroke, and moves the sign over to make room.
 
-MathML Core places the index by the font's constants alone, which can leave it touching the tail. Math Motif does the same when it has no outline of the sign to place the index by.
+MathML Core places the index by the font's `RadicalDegreeBottomRaisePercent` and `RadicalKernAfterDegree`, which can leave it touching the tail of a small sign and far from a tall one. Math Motif does the same when it has no outline of the sign to place the index by.
 
 ### Underscript and overscript alignment
 

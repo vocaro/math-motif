@@ -320,10 +320,11 @@ import Testing
                 let index = try #require(found.index)
                 #expect(index.maxX < found.radicand.minX, "index left of the radicand: \(label)")
                 #expect(index.minX >= -pixel, Comment(rawValue: label))
-                // Its bottom is raised by RadicalDegreeBottomRaisePercent of the sign's height, and a little
-                // more where the sign's tail is in the way.
+                // It is over the tail, which ends below where RadicalDegreeBottomRaisePercent puts the index
+                // on a tall sign.
                 let raise = FontConstants.named(nil).radicalDegreeBottomRaisePercent / 100
-                #expect(abs(index.minY - (found.sign.minY + raise * found.sign.height)) <= 1.5, "index height: \(label)")
+                #expect(index.minY > found.sign.minY + 0.3 * found.sign.height, "index height: \(label)")
+                #expect(index.minY < found.sign.minY + raise * found.sign.height + 1.5, "index height: \(label)")
                 // Two script levels down, which is the minimum size here.
                 #expect(abs(index.height - (0.6 * digit)) <= 1, "index size: \(label)")
                 #expect(index.maxY <= found.layout.ascent + pixel, Comment(rawValue: label))

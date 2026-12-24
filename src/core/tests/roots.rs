@@ -110,6 +110,31 @@ fn an_index_is_over_the_tail_and_clear_of_the_sign() {
     }
 }
 
+/// How far the index is from the sign on its right, and how high its bottom is over the top of the tail.
+fn gaps(sign: &Path, ink: Rect) -> (f64, f64) {
+    let right = (0..=200).filter_map(|step| {
+        let y = ink.y + ink.height * step as f64 / 200.0;
+        (0..2000).map(|step| step as f64 * 0.05).find(|across| is_filled(sign, Point::new(ink.max_x() + across, y)))
+    }).fold(f64::MAX, f64::min);
+    let tail = points(sign).into_iter().filter(|p| p.x < ink.max_x() && p.y <= ink.y).map(|p| p.y).fold(f64::MIN, f64::max);
+    (right, ink.y - tail)
+}
+
+#[test]
+fn an_index_is_as_close_to_the_sign_at_every_size() {
+    let Some(fonts) = stix() else { return };
+    for index in ["<mn>3</mn>", "<mi>n</mi>", "<mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow>"] {
+        let measured = RADICANDS.map(|radicand| {
+            let (sign, ink) = sign_and_index(&lay_out(&fonts, &format!("<math><mroot>{radicand}{index}</mroot></math>")));
+            gaps(&sign, ink)
+        });
+        for (radicand, (right, below)) in RADICANDS.iter().zip(measured) {
+            assert!((right - measured[0].0).abs() <= 0.1, "{index} {radicand}: {measured:?}");
+            assert!((below - measured[0].1).abs() <= 0.1, "{index} {radicand}: {measured:?}");
+        }
+    }
+}
+
 #[test]
 fn a_short_index_adds_no_width_and_a_long_one_moves_the_sign() {
     let Some(fonts) = stix() else { return };
