@@ -748,7 +748,7 @@ python3 tools/externalvalidation/test_contact_sheet.py
 
 - **Parts.** An element with an `id` in a formula's `markup` is the part that `\P{id}{...}` marks in its `latex`. A part's bounds are those of the ink it draws outside the parts within it, in ems, from the formula's leftmost ink and its baseline.
 - **Differences.** An edge more than 0.02 em from TeX's needs a review in [`tex-differences.json`](../tests/fixtures/core/tex-differences.json), with what was observed (Math Motif minus TeX: left, bottom, right and top, y up) and the name of a reason. The test also fails when a reviewed difference changes by more than 0.005 em or goes away.
-- **Reasons.** Each has a verdict: `deliberate` for a chosen departure from TeX, `specification` where MathML says otherwise, `acceptable` for a choice that neither settles, `engine` where LuaTeX is alone, and `suspected fault` for what looks wrong in Math Motif. Compare the drawings before recording one, and do not excuse a fault.
+- **Reasons.** Each has a verdict: `deliberate` for a chosen departure from TeX, `specification` where MathML or OpenType says otherwise, `acceptable` for a choice that none of them settles, and `suspected fault` for what looks wrong in Math Motif. Compare the drawings before recording one, and do not excuse a fault.
 - **Settings.** Scripts have no minimum size, except in a formula with `defaultMinimumSize`. TeX's `\nulldelimiterspace` and `\arraycolsep` have Math Motif's values, which `tex-positions.json` records with the versions of TeX and its packages and the font's hash.
 
 After changing the formulas, record the positions again. This needs LuaLaTeX with `unicode-math` and `amsmath`, as in TeX Live, and macOS's STIX Two Math (or the same file, named with `--font`):
