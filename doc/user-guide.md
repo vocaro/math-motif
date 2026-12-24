@@ -305,7 +305,7 @@ Both parsers are included by default. When building your own library, set `MATH_
 
 - **Tokens:** `mi`, `mn`, `mo`, `mtext`, `ms`, `mspace`, `mglyph`.
 - **Grouping:** `math`, `mrow`, `mstyle`, `mpadded`, `mphantom`, `semantics`, `maction`, `merror`.
-- **Scripts and limits:** `msup`, `msub`, `msubsup`, `mmultiscripts` (with `mprescripts`/`none`), `mover`, `munder`, `munderover` (with [`align`](#under-and-overscript-alignment)). `msub`, `msup`, `msubsup` and `mmultiscripts` honor [`subscriptshift` and `superscriptshift`](#script-shifts).
+- **Scripts and limits:** `msup`, `msub`, `msubsup`, `mmultiscripts` (with `mprescripts`/`none`), `mover`, `munder`, `munderover` (with [`align`](#underscript-and-overscript-alignment)). `msub`, `msup`, `msubsup` and `mmultiscripts` honor [`subscriptshift` and `superscriptshift`](#script-shifts).
 - **Fractions and roots:** `mfrac` (including `linethickness` and `bevelled`), `msqrt`, `mroot`.
 - **Fences and enclosures:** `mfenced`, `menclose`.
 - **Tables:** `mtable`, `mtr`, `mtd`, `mlabeledtr`, with `rowalign` (`top`, `bottom`, `center`, `baseline`, `axis`) and `columnalign`. A table's `rowalign` list applies by row, repeating its last value; a row's single value overrides it and a cell's overrides the row. An enclosing `mstyle` can set the table's default `rowalign` list; an explicit table value overrides that default. Nested style changes apply within their own scope. Labels inherit their row's vertical alignment and accept their own cell override. Alignment uses each cell's final size after wrapping; `axis` accounts for the cell's font size. Unspecified vertical alignment remains `baseline` ([MathML 3 §3.5](https://www.w3.org/TR/MathML3/chapter3.html#presm.mtable)). LTR and RTL `maligngroup`/`malignmark` support `groupalign` and `alignmentscope` ([alignment groups](#table-alignment-groups)).
@@ -319,7 +319,7 @@ Both parsers are included by default. When building your own library, set `MATH_
 
 The automatic shift includes the minimum gap between a subscript and a superscript, so each attribute moves its own script away from the base and leaves the other where it was. In `mmultiscripts`, the shifts apply to the scripts on both sides of the base. `munder`, `mover` and `munderover` do not take these attributes, including when `movablelimits` sets their scripts beside the base.
 
-### Under- and overscript alignment
+### Underscript and overscript alignment
 
 `align` on `munder`, `mover` or `munderover` takes `left`, `center` (the default) or `right` ([MathML 3 §3.4.4](https://www.w3.org/TR/MathML3/chapter3.html#presm.munder)) and applies to every script of the element. The sides are physical in both directions.
 
@@ -448,7 +448,7 @@ Metadata visits only the laid-out tree and is retained inside cells. Group measu
 | `mmultiscripts`, `mprescripts`, `none` | Postscripts go on the left, prescripts on the right in RTL. Each list keeps source progression order; prescripts progress toward the base and postscripts away from it. Empty slots retain the existing pair spacing. |
 | `msqrt`, `mroot` | The surd goes on the right in RTL, its bar extends left over the radicand, and the degree sits at the sign's upper right. Only the generated surd outline is reflected, including MATH variants/assemblies and drawn fallbacks. Wrapped radicands align toward the sign. |
 | `mfrac` | Stacked numerator and denominator remain vertically arranged. `numalign` and `denomalign` use physical left/right. A beveled numerator leads on the right in RTL, the denominator follows on the left, and the generated slash reverses its slope. A literal slash in `mo` retains Unicode's text policy. |
-| `munder`, `mover`, `munderover` | Children inherit their own direction and remain vertically stacked, centered unless [`align`](#under-and-overscript-alignment) says otherwise; its `left` and `right` are physical sides. Centered accents use the actual glyph's physical attachment point; centered limits retain the actual glyph's slant correction. Inline movable limits use the script policy, attaching on the left in RTL. |
+| `munder`, `mover`, `munderover` | Children inherit their own direction and remain vertically stacked, centered unless [`align`](#underscript-and-overscript-alignment) says otherwise; its `left` and `right` are physical sides. Centered accents use the actual glyph's physical attachment point; centered limits retain the actual glyph's slant correction. Inline movable limits use the script policy, attaching on the left in RTL. |
 | `mpadded` | `lspace` is leading space: content's physical left edge is `width − lspace − content.width` in RTL. Relative/pseudo-unit dimensions and vertical offsets retain their existing meaning. |
 | `menclose` | Surds and long-division curves move to the leading/right side in RTL; actuarial and madruwb vertical sides move to the trailing/left side. Only these directional decorations change. Explicit `left`/`right`, top/bottom, strikes and `updiagonalarrow` remain physical. Combined notations retain each notation's policy. |
 | `mfenced` | Fences and separators use ordinary row progression and token shaping. Stretched font glyphs and drawn fence fallbacks use the corresponding physical RTL fence. |
