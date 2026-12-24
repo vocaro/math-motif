@@ -89,7 +89,7 @@ jobs:
             MATHML_FONT_DIRECTORY="$RUNNER_TEMP/fonts" cargo test --manifest-path src/Cargo.toml --locked -p math-motif-windows --target "${{ matrix.target }}" "${features[@]}"
             mkdir -p .build/"$COMPONENT"-results
             if [[ $COMPONENT == bidi ]]; then
-              MATHML_FONT_DIRECTORY="$RUNNER_TEMP/fonts" MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf" MATHML_REQUIRE_FONT_ORACLE=1 \
+              MATHML_FONT_DIRECTORY="$RUNNER_TEMP/fonts" MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf latinmodern-math.otf" MATHML_REQUIRE_FONT_ORACLE=1 \
                 cargo test --manifest-path src/Cargo.toml --locked -p math-motif --target "${{ matrix.target }}" "${features[@]}" --features encodings,system-fonts --test layout --test shaping
             fi
             if [[ $COMPONENT == xml ]]; then
