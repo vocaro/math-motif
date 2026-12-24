@@ -6,9 +6,10 @@ import PackageDescription
 let dependency: Package.Dependency
 if let path = Context.environment["MATH_MOTIF_PACKAGE_PATH"], !path.isEmpty {
     dependency = .package(name: "math-motif", path: path)
+} else if let version = Context.environment["MATH_MOTIF_VERSION"].flatMap({ Version($0) }) {
+    dependency = .package(url: "https://github.com/vocaro/math-motif.git", exact: version)
 } else {
-    let version = Context.environment["MATH_MOTIF_VERSION"] ?? "2.0.1"
-    dependency = .package(url: "https://github.com/vocaro/math-motif.git", exact: Version(version)!)
+    fatalError("Build with run.sh, or set MATH_MOTIF_VERSION to a released version")
 }
 
 let package = Package(
