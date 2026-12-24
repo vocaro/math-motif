@@ -165,12 +165,52 @@ private func rows(onThreadWithStack stackBytes: Int, count: Int, rounds: Int) ->
     return collected.rows
 }
 
+/// Repeats work for a sampling profiler, untimed. `pipeline` takes every formula from its markup to
+/// pixels and its reading. `font` lays out the first formula with a font the package has not loaded.
+private func loop(_ work: String, seconds: Double) -> Bool {
+    guard work == "pipeline" || work == "font" else { return false }
+    let markup = formulas.map { markupBytes($0.markup) }
+    let first = try! MathMLNode.parse(xml: markup[0])
+    let color = CGColor(gray: 0, alpha: 1)
+    let context = CGContext(data: nil, width: 512, height: 256, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    let style = MathStyle(fontSize: fontSize, color: color, fontName: "STIXTwoMath-Regular")
+    let end = clock_gettime_nsec_np(CLOCK_UPTIME_RAW) + UInt64(seconds * 1e9)
+    var pass = 0
+    while clock_gettime_nsec_np(CLOCK_UPTIME_RAW) < end {
+        pass += 1
+        autoreleasepool {
+            if work == "font" {
+                // Fonts are kept by their variations, whether or not they have the axis.
+                let unseen = MathStyle(fontSize: fontSize, color: color, fontName: "STIXTwoMath-Regular", fontVariations: [0x7A7A7A7A: Double(pass)])
+                _ = try! MathLayout(first, style: unseen)
+                return
+            }
+            for bytes in markup {
+                let node = try! MathMLNode.parse(xml: bytes)
+                let layout = try! MathLayout(node, style: style)
+                layout.draw(in: context, baselineOrigin: CGPoint(x: 4, y: 128))
+                _ = node.accessibilityDescription
+            }
+        }
+    }
+    return true
+}
+
 @main
 enum PackageProbe {
     static func main() throws {
+        let arguments = Array(CommandLine.arguments.dropFirst())
+        if arguments.count == 3, arguments[0] == "loop", let seconds = Double(arguments[2]), seconds > 0 {
+            guard loop(arguments[1], seconds: seconds) else {
+                FileHandle.standardError.write(Data("the work to loop is pipeline or font\n".utf8))
+                exit(2)
+            }
+            return
+        }
         let numbers = CommandLine.arguments.dropFirst().compactMap { Int($0) }
         guard numbers.count == CommandLine.arguments.count - 1, numbers.count <= 2, numbers.allSatisfy({ $0 > 0 }) else {
-            FileHandle.standardError.write(Data("usage: PackageProbe [COUNT [ROUNDS]]\n".utf8))
+            FileHandle.standardError.write(Data("usage: PackageProbe [COUNT [ROUNDS]] | loop WORK SECONDS\n".utf8))
             exit(2)
         }
         let count = numbers.first ?? 1_000, rounds = numbers.dropFirst().first ?? 15
