@@ -60,6 +60,8 @@ pub struct Face {
     math_coordinates: Option<Vec<f64>>,
     /// Ink already measured: shaping asks for the same glyphs again and again.
     inks: Mutex<HashMap<u16, Option<Bounds>>>,
+    /// Outlines already read: a formula's roots ask for the same few signs.
+    outlines: Mutex<HashMap<u16, Option<Arc<Path>>>>,
     /// How to shape with each script, direction and feature seen: reading that from the font's tables
     /// takes longer than shaping a word does.
     plans: Mutex<Vec<Arc<ShapePlan>>>,
@@ -71,6 +73,8 @@ pub struct Face {
 
 /// The most glyphs whose ink a face remembers.
 const REMEMBERED_INKS: usize = 16_384;
+/// The most glyphs whose outlines a face remembers.
+const REMEMBERED_OUTLINES: usize = 64;
 /// The most shaping plans a face remembers.
 const REMEMBERED_PLANS: usize = 16;
 
@@ -111,7 +115,7 @@ impl Face {
             .instance_builder()
             .normalized_coords(location.iter().copied())
             .build();
-        Some(Self { data, index, shaping, variations, location, math_coordinates, inks: Mutex::new(HashMap::new()), plans: Mutex::new(Vec::new()), math_table: OnceLock::new(), host_ink, host_outline: None })
+        Some(Self { data, index, shaping, variations, location, math_coordinates, inks: Mutex::new(HashMap::new()), outlines: Mutex::new(HashMap::new()), plans: Mutex::new(Vec::new()), math_table: OnceLock::new(), host_ink, host_outline: None })
     }
 
     /// The same face, with its glyphs' ink from `measure`: for pictures, and for outlines in a table that
@@ -266,10 +270,18 @@ impl Face {
 
     /// A glyph's outline in design units, y up; `None` for a glyph without one, and in a native-ink
     /// build for a face whose host gives none.
-    pub fn outline(&self, glyph: u16) -> Option<Path> {
-        let path = self.read_outline(glyph)?;
-        let is_finite = path.bounds().is_some_and(|b| [b.x, b.y, b.width, b.height].iter().all(|value| value.is_finite()));
-        is_finite.then_some(path)
+    pub fn outline(&self, glyph: u16) -> Option<Arc<Path>> {
+        let mut outlines = self.outlines.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(known) = outlines.get(&glyph) {
+            return known.clone();
+        }
+        let is_finite = |path: &Path| path.bounds().is_some_and(|b| [b.x, b.y, b.width, b.height].iter().all(|value| value.is_finite()));
+        let outline = self.read_outline(glyph).filter(is_finite).map(Arc::new);
+        if outlines.len() >= REMEMBERED_OUTLINES {
+            outlines.clear();
+        }
+        outlines.insert(glyph, outline.clone());
+        outline
     }
 
     fn read_outline(&self, glyph: u16) -> Option<Path> {
@@ -407,5 +419,48 @@ impl OutlinePen for PathPen {
 
     fn close(&mut self) {
         self.0.close();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use super::*;
+
+    fn face() -> Face {
+        let font = "../../tests/fixtures/ExternalFixtures/fonts/fraction-axisheight7000-rulethickness1000.otf";
+        let data = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(font)).unwrap();
+        let ink: MeasureInk = Box::new(|_| None);
+        Face::from_bytes_with_ink(Arc::new(data), 0, &[], Some(ink)).unwrap()
+    }
+
+    #[test]
+    fn layouts_share_the_math_table_without_a_device_scale() {
+        let face = face();
+        let shared = face.shared_math_table(None).unwrap();
+        for ignored in [0.0, -1.0, 65.0, f64::NAN] {
+            assert!(Arc::ptr_eq(&shared, &face.shared_math_table(Some(ignored)).unwrap()), "{ignored}");
+        }
+        let scaled = face.shared_math_table(Some(2.0)).unwrap();
+        assert!(!Arc::ptr_eq(&shared, &scaled));
+        assert_eq!((shared.device_scale(), scaled.device_scale()), (None, Some(2.0)));
+    }
+
+    #[test]
+    fn a_host_is_asked_once_for_an_outline() {
+        let asked = Arc::new(AtomicUsize::new(0));
+        let count = asked.clone();
+        let face = face().with_outline(Box::new(move |glyph| {
+            count.fetch_add(1, Ordering::Relaxed);
+            let mut path = Path::new();
+            path.move_to(crate::geometry::Point::new(0.0, 0.0));
+            path.line_to(crate::geometry::Point::new(1.0, if glyph == 2 { f64::INFINITY } else { 1.0 }));
+            (glyph != 0).then_some(path)
+        }));
+        for _ in 0..3 {
+            assert_eq!([0, 1, 2].map(|glyph| face.outline(glyph).is_some()), [false, true, false]);
+        }
+        assert_eq!(asked.load(Ordering::Relaxed), 3);
     }
 }
