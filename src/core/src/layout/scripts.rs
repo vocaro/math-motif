@@ -134,8 +134,8 @@ impl Engine<'_> {
             let (sub, sup) = (sub.as_ref(), sup.as_ref());
             let adjacent = index == pre.len() - 1;
             let before = !context.right_to_left;
-            let sub_kern = if adjacent { sub.map_or(0.0, |sub| self.script_kern(&base, sub, -sub_shift, false, before)) } else { 0.0 };
-            let sup_kern = if adjacent { sup.map_or(0.0, |sup| self.script_kern(&base, sup, super_shift, true, before)) } else { 0.0 };
+            let sub_kern = if adjacent { sub.map_or(0.0, |sub| self.script_gap(&base, sub, -sub_shift, false, before, space, context)) } else { 0.0 };
+            let sup_kern = if adjacent { sup.map_or(0.0, |sup| self.script_gap(&base, sup, super_shift, true, before, space, context)) } else { 0.0 };
             let width = 0f64.max(width_of(sub) + sub_kern).max(width_of(sup) + sup_kern);
             place_pair(&mut placements, (&mut ascent, &mut descent), shifts, (sub, sup), (x + width - width_of(sub) - sub_kern, x + width - width_of(sup) - sup_kern));
             x += width + space;
@@ -145,8 +145,8 @@ impl Engine<'_> {
         for (index, (sub, sup)) in post.iter().enumerate() {
             let (sub, sup) = (sub.as_ref(), sup.as_ref());
             let before = context.right_to_left;
-            let sub_kern = if index == 0 { sub.map_or(0.0, |sub| self.script_kern(&base, sub, -sub_shift, false, before)) } else { 0.0 };
-            let sup_kern = if index == 0 { sup.map_or(0.0, |sup| self.script_kern(&base, sup, super_shift, true, before)) } else { 0.0 };
+            let sub_kern = if index == 0 { sub.map_or(0.0, |sub| self.script_gap(&base, sub, -sub_shift, false, before, 0.0, context)) } else { 0.0 };
+            let sup_kern = if index == 0 { sup.map_or(0.0, |sup| self.script_gap(&base, sup, super_shift, true, before, 0.0, context)) } else { 0.0 };
             // Italic correction is the glyph's physical right overhang, so it is no left
             // overhang when a right-to-left row puts the postscripts on the left.
             let sub_x = x - if index == 0 && !context.right_to_left { base.italic_correction } else { 0.0 } + sub_kern;
@@ -190,6 +190,18 @@ impl Engine<'_> {
             return None;
         }
         Some((run.glyphs[0], run.size, run.ink))
+    }
+
+    /// The space between a base and the script beside it: the font's corner kerning, and, left of the
+    /// base, what keeps the two apart. Ink past a box's left edge is not in its width, as the italic
+    /// correction on the right is, and the font kerns only one glyph with one glyph. `space` is what there is besides.
+    fn script_gap(&self, base: &MathBox, script: &MathBox, shift: f64, upper: bool, before: bool, space: f64, context: &Context) -> f64 {
+        let kern = self.script_kern(base, script, shift, upper, before);
+        if !before {
+            return kern;
+        }
+        let clearance = self.constant(|c| c.fraction_rule_thickness, context) / 2.0;
+        kern + self.shortfall((script, Point::new(-script.width - kern - space, shift)), (base, Point::default()), clearance, context.font_size)
     }
 
     /// The MATH table's corner kerning between a base glyph and a script glyph: the opposite

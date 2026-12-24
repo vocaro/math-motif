@@ -131,3 +131,42 @@ fn a_slash_that_is_clear_stays_in_place() {
     assert!(width("rtl", &tall) > width("ltr", &tall) + 5.0);
     assert!((width("rtl", "<mi>x</mi>") - width("ltr", "<mi>x</mi>")).abs() < 0.01);
 }
+
+#[test]
+fn a_script_on_the_left_is_clear_of_its_base() {
+    let Some((fonts, face)) = stix() else { return };
+    let scripts = [
+        "<mi>f</mi>",
+        "<msup><mi>f</mi><mi>j</mi></msup>",
+        "<msub><mi>f</mi><mi>j</mi></msub>",
+        "<mrow><mi>f</mi><mi>j</mi></mrow>",
+        "<mrow><mo>(</mo><mi>f</mi><mo>)</mo></mrow>",
+    ];
+    for base in ["A", "M", "X", "f", "j"] {
+        for script in scripts {
+            for (name, form) in [
+                ("sub", format!("<math dir='rtl'><msub><mi>{base}</mi>{script}</msub></math>")),
+                ("sup", format!("<math dir='rtl'><msup><mi>{base}</mi>{script}</msup></math>")),
+                ("presub", format!("<math><mmultiscripts><mi>{base}</mi><mprescripts/>{script}<none/></mmultiscripts></math>")),
+            ] {
+                let (runs, _) = drawn(&fonts, &face, &form);
+                let at = if name == "presub" { runs.len() - 1 } else { 0 };
+                for (other, run) in runs.iter().enumerate().filter(|&(other, _)| other != at) {
+                    let gap = gap(run, &runs[at]);
+                    assert!(gap.is_none_or(|gap| gap > 0.5), "{name} {base} {script}: {gap:?} from run {other}");
+                }
+            }
+        }
+    }
+}
+
+/// A script's background may reach under its base, and moves nothing.
+#[test]
+fn a_background_is_no_ink_to_clear() {
+    let Some((fonts, face)) = stix() else { return };
+    let width = |attribute: &str| {
+        let script = format!("<mrow {attribute}><mi>x</mi><mi>x</mi></mrow>");
+        drawn(&fonts, &face, &format!("<math dir='rtl'><msubsup><mi>A</mi>{script}{script}</msubsup></math>")).1
+    };
+    assert_eq!(width(""), width("mathbackground='yellow'"));
+}
