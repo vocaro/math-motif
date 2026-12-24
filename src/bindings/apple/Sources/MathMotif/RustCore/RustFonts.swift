@@ -225,6 +225,24 @@ final class RustFonts: @unchecked Sendable {
     /// CoreText's font for a face of a layout with these fonts, at 1 point.
     func font(_ face: OpaquePointer) -> CTFont? { source.font(face) }
 
+    private struct SizedFont: Hashable { let face: OpaquePointer; let size: Double }
+    private let sizedLock = NSLock()
+    private var sized: [SizedFont: CTFont] = [:]
+
+    /// `font(_:)` at `size` points. Formulas in one text share a few sizes, so 64 are kept:
+    /// CoreText takes longer to make a font than this takes to look one up.
+    func font(_ face: OpaquePointer, size: Double) -> CTFont? {
+        let key = SizedFont(face: face, size: size)
+        if let known = sizedLock.withLock({ sized[key] }) { return known }
+        guard let base = source.font(face) else { return nil }
+        let font = CTFontCreateCopyWithAttributes(base, size, nil, nil)
+        sizedLock.withLock {
+            if sized.count >= 64 { sized.removeAll() }
+            sized[key] = font
+        }
+        return font
+    }
+
     private static let lock = NSLock()
     nonisolated(unsafe) private static var cache: [ObjectIdentifier: (font: MathFont, fonts: RustFonts)] = [:]
 
