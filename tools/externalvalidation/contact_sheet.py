@@ -118,14 +118,20 @@ def draw_webkit(cases, output):
     return compare.draw_reference('webkit', cases, SIZE, output, capture), versions[-1]
 
 
+def revision(description):
+    """The release that `git describe --long` names, with the commit unless it is the release's own."""
+    release, distance, commit = description.rsplit('-', 2)
+    release = release.removeprefix('v')
+    return release if distance == '0' else f'{release} + {distance} commits ({commit[1:]})'
+
+
 def draw(renderer, cases, output, native):
     """The pictures by formula, each with its baseline or an error, and the renderer's versions."""
     if renderer == 'Math Motif':
         pictures, platform = compare.draw_native(cases, SIZE, output, native)
-        manifest = (ROOT / 'src/core/Cargo.toml').read_text()
         git = lambda *arguments: subprocess.run(['git', '-C', str(ROOT), *arguments], check=True, capture_output=True,
                                                 text=True).stdout.strip()
-        return pictures, {'version': re.search(r'^version = "(.+)"', manifest, re.M)[1], **platform,
+        return pictures, {'version': revision(git('describe', '--tags', '--long', '--match', 'v[0-9]*', 'HEAD')), **platform,
                           'sourceTree': git('rev-parse', 'HEAD:src'), 'sourceModified': bool(git('status', '--porcelain', 'src'))}
     if renderer in TEX:
         line = lambda command, stream: getattr(subprocess.run(command, capture_output=True, text=True), stream).splitlines()[0]
