@@ -1,0 +1,324 @@
+{
+ "fontSize": 20,
+ "cases": [
+  {
+   "id": "script-sup",
+   "kind": "scripts",
+   "markup": "<msup><mi id=\"base\">x</mi><mn id=\"sup\">2</mn></msup>"
+  },
+  {
+   "id": "script-sub",
+   "kind": "scripts",
+   "markup": "<msub><mi id=\"base\">a</mi><mi id=\"sub\">i</mi></msub>"
+  },
+  {
+   "id": "script-subsup",
+   "kind": "scripts",
+   "markup": "<msubsup><mi id=\"base\">f</mi><mi id=\"sub\">n</mi><mn id=\"sup\">2</mn></msubsup>"
+  },
+  {
+   "id": "script-nested",
+   "kind": "scripts",
+   "markup": "<msup><mi id=\"base\">e</mi><msup><mi id=\"exp\">x</mi><mn id=\"top\">2</mn></msup></msup>"
+  },
+  {
+   "id": "script-tall-base",
+   "kind": "scripts",
+   "markup": "<msubsup><mrow id=\"base\"><mo>(</mo><mfrac><mi>a</mi><mi>b</mi></mfrac><mo>)</mo></mrow><mi id=\"sub\">k</mi><mn id=\"sup\">3</mn></msubsup>"
+  },
+  {
+   "id": "script-multi",
+   "kind": "scripts",
+   "markup": "<mmultiscripts><mi id=\"base\">T</mi><mi id=\"post-sub\">j</mi><mi id=\"post-sup\">k</mi><mprescripts/><mi id=\"pre-sub\">a</mi><mi id=\"pre-sup\">b</mi></mmultiscripts>"
+  },
+  {
+   "id": "limit-sum",
+   "kind": "limits",
+   "markup": "<munderover><mo id=\"op\">∑</mo><mrow id=\"under\"><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi id=\"over\">n</mi></munderover><mi id=\"body\">i</mi>",
+   "display": true
+  },
+  {
+   "id": "limit-sum-inline",
+   "kind": "limits",
+   "markup": "<munderover><mo id=\"op\">∑</mo><mn id=\"under\">1</mn><mi id=\"over\">n</mi></munderover><mi id=\"body\">i</mi>"
+  },
+  {
+   "id": "limit-integral",
+   "kind": "limits",
+   "markup": "<msubsup><mo id=\"op\">∫</mo><mn id=\"sub\">0</mn><mn id=\"sup\">1</mn></msubsup><mi id=\"body\">f</mi>",
+   "display": true
+  },
+  {
+   "id": "limit-lim",
+   "kind": "limits",
+   "markup": "<munder><mo id=\"op\">lim</mo><mrow id=\"under\"><mi>x</mi><mo>→</mo><mn>0</mn></mrow></munder><mi id=\"body\">x</mi>",
+   "display": true
+  },
+  {
+   "id": "limit-accent-over",
+   "kind": "limits",
+   "markup": "<mover accent=\"true\"><mi id=\"base\">x</mi><mo id=\"accent\">^</mo></mover><mover accent=\"true\"><mi id=\"base2\">A</mi><mo id=\"accent2\">→</mo></mover>"
+  },
+  {
+   "id": "limit-overbrace",
+   "kind": "limits",
+   "markup": "<mover><mover accent=\"true\"><mrow id=\"base\"><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi></mrow><mo id=\"brace\">⏞</mo></mover><mi id=\"label\">n</mi></mover>"
+  },
+  {
+   "id": "limit-under-bar",
+   "kind": "limits",
+   "markup": "<munder accentunder=\"true\"><mrow id=\"base\"><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mo id=\"bar\">_</mo></munder>"
+  },
+  {
+   "id": "frac-inline",
+   "kind": "fractions",
+   "markup": "<mfrac id=\"frac\"><mn id=\"num\">1</mn><mn id=\"den\">2</mn></mfrac>"
+  },
+  {
+   "id": "frac-display",
+   "kind": "fractions",
+   "markup": "<mfrac id=\"frac\"><mrow id=\"num\"><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mi id=\"den\">c</mi></mfrac>",
+   "display": true
+  },
+  {
+   "id": "frac-nested",
+   "kind": "fractions",
+   "markup": "<mfrac id=\"outer\"><mn id=\"num\">1</mn><mrow><mn>1</mn><mo>+</mo><mfrac id=\"inner\"><mn id=\"inum\">1</mn><mi id=\"iden\">x</mi></mfrac></mrow></mfrac>",
+   "display": true
+  },
+  {
+   "id": "frac-no-bar",
+   "kind": "fractions",
+   "markup": "<mo>(</mo><mfrac linethickness=\"0\"><mi id=\"num\">n</mi><mi id=\"den\">k</mi></mfrac><mo>)</mo>",
+   "display": true
+  },
+  {
+   "id": "frac-thick",
+   "kind": "fractions",
+   "markup": "<mfrac id=\"frac\" linethickness=\"4px\"><mi id=\"num\">p</mi><mi id=\"den\">q</mi></mfrac>"
+  },
+  {
+   "id": "frac-bevelled",
+   "kind": "fractions",
+   "markup": "<mfrac id=\"frac\" bevelled=\"true\"><mn id=\"num\">3</mn><mn id=\"den\">4</mn></mfrac>",
+   "unjudged": "MathML Core has no bevelled attribute, and the browsers draw a stacked fraction."
+  },
+  {
+   "id": "frac-numalign",
+   "kind": "fractions",
+   "markup": "<mfrac id=\"frac\" numalign=\"left\"><mn id=\"num\">1</mn><mn id=\"den\">100000</mn></mfrac>",
+   "unjudged": "MathML Core has no numalign attribute, and the browsers center the numerator."
+  },
+  {
+   "id": "root-square",
+   "kind": "roots",
+   "markup": "<msqrt id=\"root\"><mi id=\"body\">x</mi></msqrt>"
+  },
+  {
+   "id": "root-index",
+   "kind": "roots",
+   "markup": "<mroot id=\"root\"><mi id=\"body\">x</mi><mn id=\"index\">3</mn></mroot>"
+  },
+  {
+   "id": "root-tall",
+   "kind": "roots",
+   "markup": "<msqrt id=\"root\"><mfrac id=\"frac\"><mi id=\"num\">a</mi><mi id=\"den\">b</mi></mfrac></msqrt>",
+   "display": true
+  },
+  {
+   "id": "root-nested",
+   "kind": "roots",
+   "markup": "<msqrt id=\"outer\"><mi id=\"a\">a</mi><mo>+</mo><msqrt id=\"inner\"><mi id=\"b\">b</mi></msqrt></msqrt>"
+  },
+  {
+   "id": "fence-paren",
+   "kind": "fences",
+   "markup": "<mrow><mo id=\"open\">(</mo><mfrac><mi id=\"num\">a</mi><mi id=\"den\">b</mi></mfrac><mo id=\"close\">)</mo></mrow>",
+   "display": true
+  },
+  {
+   "id": "fence-brace-tall",
+   "kind": "fences",
+   "markup": "<mrow><mo id=\"open\">{</mo><mtable><mtr><mtd><mn id=\"first\">1</mn></mtd></mtr><mtr><mtd><mn>2</mn></mtd></mtr><mtr><mtd><mn id=\"last\">3</mn></mtd></mtr></mtable></mrow>"
+  },
+  {
+   "id": "fence-bars-sum",
+   "kind": "fences",
+   "markup": "<mrow><mo id=\"open\">|</mo><munder><mo id=\"op\">∑</mo><mi id=\"under\">i</mi></munder><mi id=\"body\">x</mi><mo id=\"close\">|</mo></mrow>",
+   "display": true
+  },
+  {
+   "id": "fence-angle",
+   "kind": "fences",
+   "markup": "<mrow><mo id=\"open\">⟨</mo><mfrac><mi id=\"num\">ψ</mi><mn id=\"den\">2</mn></mfrac><mo id=\"close\">⟩</mo></mrow>",
+   "display": true
+  },
+  {
+   "id": "fence-mfenced",
+   "kind": "fences",
+   "markup": "<mfenced open=\"[\" close=\"]\"><mi id=\"x\">x</mi><mi id=\"y\">y</mi></mfenced>",
+   "referenceMarkup": "<mrow><mo>[</mo><mrow><mi id=\"x\">x</mi><mo>,</mo><mi id=\"y\">y</mi></mrow><mo>]</mo></mrow>",
+   "referenceNote": "mfenced is not in MathML Core; the reference draws the mrow that MathML 3 section 3.3.8 defines as equivalent"
+  },
+  {
+   "id": "table-default",
+   "kind": "tables",
+   "markup": "<mtable><mtr><mtd><mn id=\"a\">1</mn></mtd><mtd><mn id=\"b\">200</mn></mtd></mtr><mtr><mtd><mn id=\"c\">3000</mn></mtd><mtd><mn id=\"d\">4</mn></mtd></mtr></mtable>"
+  },
+  {
+   "id": "table-align",
+   "kind": "tables",
+   "markup": "<mtable columnalign=\"left right\"><mtr><mtd><mn id=\"a\">1</mn></mtd><mtd><mn id=\"b\">200</mn></mtd></mtr><mtr><mtd><mn id=\"c\">3000</mn></mtd><mtd><mn id=\"d\">4</mn></mtd></mtr></mtable>"
+  },
+  {
+   "id": "table-frame",
+   "kind": "tables",
+   "markup": "<mtable id=\"table\" frame=\"solid\" rowlines=\"solid\" columnlines=\"dashed\"><mtr><mtd><mn id=\"a\">1</mn></mtd><mtd><mn id=\"b\">200</mn></mtd></mtr><mtr><mtd><mn id=\"c\">3000</mn></mtd><mtd><mn id=\"d\">4</mn></mtd></mtr></mtable>"
+  },
+  {
+   "id": "table-spacing",
+   "kind": "tables",
+   "markup": "<mtable columnspacing=\"2em\" rowspacing=\"1em\"><mtr><mtd><mn id=\"a\">1</mn></mtd><mtd><mn id=\"b\">200</mn></mtd></mtr><mtr><mtd><mn id=\"c\">3000</mn></mtd><mtd><mn id=\"d\">4</mn></mtd></mtr></mtable>"
+  },
+  {
+   "id": "table-rowalign",
+   "kind": "tables",
+   "markup": "<mtable rowalign=\"top\"><mtr><mtd><mfrac id=\"tall\"><mn>1</mn><mn>2</mn></mfrac></mtd><mtd><mn id=\"b\">5</mn></mtd></mtr></mtable>"
+  },
+  {
+   "id": "table-span",
+   "kind": "tables",
+   "markup": "<mtable><mtr><mtd columnspan=\"2\"><mn id=\"wide\">123456</mn></mtd></mtr><mtr><mtd><mn id=\"c\">1</mn></mtd><mtd><mn id=\"d\">2</mn></mtd></mtr></mtable>"
+  },
+  {
+   "id": "table-matrix",
+   "kind": "tables",
+   "markup": "<mrow><mo id=\"open\">(</mo><mtable><mtr><mtd><mn id=\"a\">1</mn></mtd><mtd><mn id=\"b\">200</mn></mtd></mtr><mtr><mtd><mn id=\"c\">3000</mn></mtd><mtd><mn id=\"d\">4</mn></mtd></mtr></mtable><mo id=\"close\">)</mo></mrow>",
+   "display": true
+  },
+  {
+   "id": "enclose-box",
+   "kind": "enclosures",
+   "markup": "<menclose id=\"enclosure\" notation=\"box\"><mn id=\"body\">123</mn></menclose><mo id=\"next\">+</mo><mn>1</mn>"
+  },
+  {
+   "id": "enclose-roundedbox",
+   "kind": "enclosures",
+   "markup": "<menclose id=\"enclosure\" notation=\"roundedbox\"><mn id=\"body\">123</mn></menclose><mo id=\"next\">+</mo><mn>1</mn>"
+  },
+  {
+   "id": "enclose-circle",
+   "kind": "enclosures",
+   "markup": "<menclose id=\"enclosure\" notation=\"circle\"><mn id=\"body\">123</mn></menclose><mo id=\"next\">+</mo><mn>1</mn>"
+  },
+  {
+   "id": "enclose-sides",
+   "kind": "enclosures",
+   "markup": "<menclose id=\"enclosure\" notation=\"left top\"><mn id=\"body\">123</mn></menclose><mo id=\"next\">+</mo><mn>1</mn>"
+  },
+  {
+   "id": "enclose-strikes",
+   "kind": "enclosures",
+   "markup": "<menclose id=\"enclosure\" notation=\"updiagonalstrike downdiagonalstrike\"><mn id=\"body\">123</mn></menclose><mo id=\"next\">+</mo><mn>1</mn>"
+  },
+  {
+   "id": "enclose-cross",
+   "kind": "enclosures",
+   "markup": "<menclose id=\"enclosure\" notation=\"horizontalstrike verticalstrike\"><mn id=\"body\">123</mn></menclose><mo id=\"next\">+</mo><mn>1</mn>"
+  },
+  {
+   "id": "enclose-actuarial",
+   "kind": "enclosures",
+   "markup": "<menclose id=\"enclosure\" notation=\"actuarial\"><mn id=\"body\">123</mn></menclose><mo id=\"next\">+</mo><mn>1</mn>"
+  },
+  {
+   "id": "enclose-madruwb",
+   "kind": "enclosures",
+   "markup": "<menclose id=\"enclosure\" notation=\"madruwb\"><mn id=\"body\">123</mn></menclose><mo id=\"next\">+</mo><mn>1</mn>"
+  },
+  {
+   "id": "enclose-longdiv",
+   "kind": "enclosures",
+   "markup": "<menclose id=\"enclosure\" notation=\"longdiv\"><mn id=\"body\">123</mn></menclose><mo id=\"next\">+</mo><mn>1</mn>"
+  },
+  {
+   "id": "enclose-radical",
+   "kind": "enclosures",
+   "markup": "<menclose id=\"enclosure\" notation=\"radical\"><mn id=\"body\">123</mn></menclose><mo id=\"next\">+</mo><mn>1</mn>",
+   "unjudged": "Firefox draws nothing for the radical notation, and Chrome does not implement menclose."
+  },
+  {
+   "id": "enclose-arrow",
+   "kind": "enclosures",
+   "markup": "<menclose id=\"enclosure\" notation=\"northeastarrow\"><mn id=\"body\">123</mn></menclose><mo id=\"next\">+</mo><mn>1</mn>",
+   "unjudged": "Firefox draws nothing for the northeastarrow notation, and Chrome does not implement menclose."
+  },
+  {
+   "id": "enclose-phasor",
+   "kind": "enclosures",
+   "markup": "<menclose id=\"enclosure\" notation=\"phasorangle\"><mn id=\"body\">123</mn></menclose><mo id=\"next\">+</mo><mn>1</mn>"
+  },
+  {
+   "id": "elementary-mstack",
+   "kind": "elementary",
+   "markup": "<mstack><mn id=\"top\">123</mn><msrow><mo id=\"plus\">+</mo><mn id=\"addend\">49</mn></msrow><msline id=\"line\"/><mn id=\"sum\">172</mn></mstack>",
+   "unjudged": "Neither browser implements the elementary math elements (mstack)."
+  },
+  {
+   "id": "elementary-mlongdiv",
+   "kind": "elementary",
+   "markup": "<mlongdiv><mn id=\"divisor\">3</mn><mn id=\"quotient\">41</mn><mn id=\"dividend\">123</mn><msgroup><msrow position=\"1\"><mn id=\"product\">12</mn></msrow><msline id=\"line\"/><mn id=\"rest\">3</mn></msgroup></mlongdiv>",
+   "unjudged": "Neither browser implements the elementary math elements (mlongdiv)."
+  },
+  {
+   "id": "elementary-carries",
+   "kind": "elementary",
+   "markup": "<mstack><mscarries><mn id=\"carry\">1</mn><none/></mscarries><mn id=\"top\">47</mn><msrow><mo id=\"plus\">+</mo><mn id=\"addend\">8</mn></msrow><msline id=\"line\"/><mn id=\"sum\">55</mn></mstack>",
+   "unjudged": "Neither browser implements the elementary math elements (mscarries)."
+  },
+  {
+   "id": "rtl-row",
+   "kind": "rtl",
+   "markup": "<mi id=\"first\">س</mi><mo id=\"plus\">+</mo><mn id=\"second\">2</mn>",
+   "dir": "rtl"
+  },
+  {
+   "id": "rtl-script",
+   "kind": "rtl",
+   "markup": "<msubsup><mi id=\"base\">س</mi><mn id=\"sub\">1</mn><mn id=\"sup\">2</mn></msubsup>",
+   "dir": "rtl"
+  },
+  {
+   "id": "rtl-fraction",
+   "kind": "rtl",
+   "markup": "<mfrac id=\"frac\"><mi id=\"num\">س</mi><mrow id=\"den\"><mi>ص</mi><mo>+</mo><mn>1</mn></mrow></mfrac><mo id=\"eq\">=</mo><mi id=\"rhs\">ع</mi>",
+   "dir": "rtl",
+   "display": true
+  },
+  {
+   "id": "rtl-root",
+   "kind": "rtl",
+   "markup": "<mroot id=\"root\"><mi id=\"body\">س</mi><mn id=\"index\">3</mn></mroot>",
+   "dir": "rtl"
+  },
+  {
+   "id": "rtl-fence",
+   "kind": "rtl",
+   "markup": "<mo id=\"open\">(</mo><mi id=\"a\">س</mi><mo id=\"less\">&lt;</mo><mi id=\"b\">ص</mi><mo id=\"close\">)</mo>",
+   "dir": "rtl"
+  },
+  {
+   "id": "rtl-sum",
+   "kind": "rtl",
+   "markup": "<munderover><mo id=\"op\">∑</mo><mn id=\"under\">1</mn><mi id=\"over\">ن</mi></munderover><mi id=\"body\">س</mi>",
+   "dir": "rtl",
+   "display": true
+  },
+  {
+   "id": "rtl-table",
+   "kind": "rtl",
+   "markup": "<mtable><mtr><mtd><mn id=\"a\">1</mn></mtd><mtd><mn id=\"b\">200</mn></mtd></mtr><mtr><mtd><mn id=\"c\">3000</mn></mtd><mtd><mn id=\"d\">4</mn></mtd></mtr></mtable>",
+   "dir": "rtl"
+  }
+ ]
+}
