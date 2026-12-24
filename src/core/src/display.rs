@@ -126,6 +126,51 @@ pub enum Item {
     Group { items: Arc<Vec<Item>>, at: Point },
 }
 
+/// What a box draws: a list that the copies of the box, and the groups it is placed in, share until
+/// one of them changes it.
+#[derive(Clone, Default)]
+pub struct Items(Option<Arc<Vec<Item>>>);
+
+impl Items {
+    /// The list as a group has it.
+    pub(crate) fn shared(&self) -> Arc<Vec<Item>> {
+        self.0.clone().unwrap_or_default()
+    }
+}
+
+impl From<Vec<Item>> for Items {
+    fn from(items: Vec<Item>) -> Self {
+        Items(Some(Arc::new(items)))
+    }
+}
+
+impl std::ops::Deref for Items {
+    type Target = Vec<Item>;
+
+    fn deref(&self) -> &Vec<Item> {
+        static NONE: Vec<Item> = Vec::new();
+        self.0.as_deref().unwrap_or(&NONE)
+    }
+}
+
+impl std::ops::DerefMut for Items {
+    fn deref_mut(&mut self) -> &mut Vec<Item> {
+        Arc::make_mut(self.0.get_or_insert_default())
+    }
+}
+
+impl PartialEq for Items {
+    fn eq(&self, other: &Self) -> bool {
+        **self == **other
+    }
+}
+
+impl std::fmt::Debug for Items {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        (**self).fmt(formatter)
+    }
+}
+
 /// One row of a layout: a whole formula, or one line of a broken one.
 #[derive(Clone, PartialEq, Debug, Default)]
 pub struct Row {
@@ -193,5 +238,24 @@ pub fn flatten<'a>(items: &'a [Item], origin: Point, commands: &mut Vec<DrawComm
             }
             Some(item) => commands.push(DrawCommand { item, origin }),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn items_are_shared_until_one_changes() {
+        let rect = Item::Rect(Rect::new(0.0, 0.0, 1.0, 1.0), Color::BLACK);
+        let mut items = Items::default();
+        assert_eq!((items.len(), &items), (0, &Items::from(Vec::new())));
+        items.push(rect.clone());
+        let (placed, mut copy) = (items.shared(), items.clone());
+        assert!(Arc::ptr_eq(&placed, &copy.shared()));
+        copy.push(rect);
+        assert_eq!((items.len(), placed.len(), copy.len()), (1, 1, 2));
+        copy.pop();
+        assert_eq!(copy, items);
     }
 }

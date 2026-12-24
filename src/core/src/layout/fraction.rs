@@ -27,7 +27,8 @@ pub(crate) fn reflected_decoration(decoration: MathBox) -> MathBox {
     let reflection = Affine { a: -1.0, b: 0.0, c: 0.0, d: 1.0, tx: decoration.width, ty: 0.0 };
     result.items = decoration
         .items
-        .into_iter()
+        .iter()
+        .cloned()
         .map(|item| match item {
             Item::Glyphs(mut run) => {
                 run.reflection_width = Some(decoration.width);
@@ -39,7 +40,8 @@ pub(crate) fn reflected_decoration(decoration: MathBox) -> MathBox {
             Item::Path { path, line_width, color, fill } => Item::Path { path: path.transformed(&reflection), line_width, color, fill },
             other => other,
         })
-        .collect();
+        .collect::<Vec<_>>()
+        .into();
     result
 }
 
@@ -157,7 +159,7 @@ impl Engine<'_> {
             path.elements.extend(outline.transformed(&Affine { a: scale, b: 0.0, c: 0.0, d: scale, tx: at.x, ty: at.y }).elements);
         }
         if !path.is_empty() {
-            sign.items = vec![Item::Path { path, line_width: 0.0, color: context.color, fill: true }];
+            sign.items = vec![Item::Path { path, line_width: 0.0, color: context.color, fill: true }].into();
         }
         sign
     }
