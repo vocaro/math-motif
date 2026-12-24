@@ -1,0 +1,44 @@
+name: Apple consumer check
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Released Math Motif version (MAJOR.MINOR.PATCH)
+        required: true
+        default: 2.0.1
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # macOS 15 and iOS 18.5 are the oldest runtimes on hosted runners. The package declares macOS 14
+  # and iOS 17, which this job builds for but does not run.
+  consumer:
+    name: Xcode 26.0.1 on macOS 15 and iOS 18.5
+    runs-on: macos-15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.0.1.app/Contents/Developer
+      MATH_MOTIF_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check the toolchain
+        run: |
+          sw_vers
+          xcrun swift --version | tee "$RUNNER_TEMP/swift-version"
+          grep -q 'Swift version 6\.2' "$RUNNER_TEMP/swift-version"
+      - name: Build for and run on macOS
+        run: src/bindings/apple/tests/consumer/run.sh macos
+      - name: Build for iOS devices
+        run: src/bindings/apple/tests/consumer/run.sh ios
+      - name: Build for and run on the iOS simulator
+        run: |
+          udid=$(xcrun simctl create consumer com.apple.CoreSimulator.SimDeviceType.iPhone-16 com.apple.CoreSimulator.SimRuntime.iOS-18-5)
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid"
+          src/bindings/apple/tests/consumer/run.sh ios-simulator "$udid"
