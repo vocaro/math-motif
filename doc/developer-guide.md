@@ -281,7 +281,23 @@ cargo tree -p math-motif-c --no-default-features --features latex,rust-graphemes
 
 The parser entry points select the input format explicitly: Rust `latex::parse` or `mathml::parse`, C `mml_node_parse_latex` or `mml_node_parse`, Swift `MathMLNode.parse(latex:)` or `parse(xml:)`, Kotlin `MathMLNode.parseLatex` or `parse`, C++ `Node::parse_latex` or `parse`, and C# `MathMLNode.ParseLatex` or `Parse`. C and platform bindings report an unsupported error when the requested parser is unavailable. Both parsers produce the same presentation tree for layout and speech.
 
-LaTeX input is UTF-8 math without surrounding dollar signs or document markup. The supported subset consists of Unicode alphabetic identifiers, ASCII digits, arithmetic and punctuation operators (`+ - = ( ) [ ] , . / * < > | ! : ;`), brace groups, superscripts and subscripts (`^` and `_`), fractions (`\frac`, `\dfrac`, `\tfrac`), radicals (`\sqrt` and `\sqrt[n]`), scalable delimiters (`\left` and `\right`), matrices (`matrix`, `pmatrix`, `bmatrix` environments with `&` and `\\` separators), common escaped punctuation and spacing commands, and the named Greek letters, operators, functions and other symbols explicitly listed in [the symbol table](../src/core/src/latex/symbols.rs). Named operators with movable limits use under/over scripts in display style and side scripts in inline style. Whitespace between tokens is ignored. Command names and environment names outside this subset are unsupported. Missing or unexpected delimiters, operands, duplicate scripts, and malformed UTF-8 give invalid markup errors. Macro definitions and expansion, file inclusion, and document-level commands are unsupported. Parsing is bounded by 4 MiB of input, 64 levels, 20,000 work units and 20,000 output nodes. Inputs that exceed those bounds give limit exceeded errors.
+LaTeX input is UTF-8 math without surrounding dollar signs or document markup. The supported subset consists of Unicode alphabetic identifiers, ASCII digits, arithmetic and punctuation operators (`+ - = ( ) [ ] , . / * < > | ! : ;`), brace groups, superscripts and subscripts (`^` and `_`), fractions (`\frac`, `\dfrac`, `\tfrac`), radicals (`\sqrt` and `\sqrt[n]`), scalable delimiters (`\left` and `\right`), matrices (`matrix`, `pmatrix`, `bmatrix` environments with `&` and `\\` separators), integrals (`\int`, `\iint`, `\iiint`, `\iiiint`, `\oint`, `\oiint`, `\oiiint`), math alphabet commands, common escaped punctuation and spacing commands, and the named Greek letters, operators, functions and other symbols explicitly listed in [the symbol table](../src/core/src/latex/symbols.rs). Named operators with movable limits use under/over scripts in display style and side scripts in inline style. Whitespace between tokens is ignored. Command names and environment names outside this subset are unsupported. Missing or unexpected delimiters, operands, duplicate scripts, and malformed UTF-8 give invalid markup errors. Macro definitions and expansion, file inclusion, and document-level commands are unsupported. Parsing is bounded by 4 MiB of input, 64 levels, 20,000 work units and 20,000 output nodes. Inputs that exceed those bounds give limit exceeded errors.
+
+A math alphabet command takes one token or brace group and sets `mathvariant` on its `mi` and `mn` elements. An inner command takes precedence over an outer one.
+
+| LaTeX | `mathvariant` |
+|---|---|
+| `\mathrm` | `normal` |
+| `\mathbf` | `bold` |
+| `\mathit` | `italic` |
+| `\boldsymbol`, `\bm` | `bold-italic`; numbers, `\nabla` and names such as `\sin` are `bold` |
+| `\mathbb` | `double-struck` |
+| `\mathcal`, `\mathscr` | `script` |
+| `\mathfrak` | `fraktur` |
+| `\mathsf` | `sans-serif` |
+| `\mathtt` | `monospace` |
+
+Inside `\mathrm`, adjacent letters without scripts form one identifier, so `\mathrm{kg}` is `<mi mathvariant="normal">kg</mi>`. The other commands keep one identifier for each letter. Speech reads the letters without naming their alphabet, and reads an integral with limits as other large operators.
 
 The shared `tests/fixtures/core/input-formats.json` corpus records equivalent formulas and their intended display mode for parser, layout and speech regression tests.
 
