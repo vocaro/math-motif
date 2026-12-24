@@ -6,10 +6,12 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use math_motif_c::common::MMLString;
 use math_motif_c::font::{MMLFace, MMLFallback, MMLFontData, MMLFonts, MMLVariation, mml_face_new, mml_face_release, mml_face_retain, mml_fonts_free, mml_fonts_new};
-use math_motif_c::layout::MMLRect;
+use math_motif_c::layout::{MMLPathElement, MMLPathVerb, MMLPoint, MMLRect};
 
+use windows::Win32::Graphics::Direct2D::Common::*;
 use windows::Win32::Graphics::DirectWrite::*;
 use windows::core::{BOOL, HSTRING, Interface, PCWSTR, implement, w};
+use windows_numerics::Vector2;
 
 /// The most variation settings a face has.
 const MAX_VARIATIONS: usize = 64;
@@ -96,6 +98,60 @@ unsafe extern "C" fn measure_ink(context: *mut c_void, glyph: u16, ink: *mut MML
     true
 }
 
+/// Hands an outline to the core as DirectWrite draws it. The core's y goes up and DirectWrite's down.
+#[implement(ID2D1SimplifiedGeometrySink)]
+struct Outline {
+    path: *mut c_void,
+    add: unsafe extern "C" fn(*mut c_void, *const MMLPathElement, usize),
+}
+
+impl Outline {
+    fn element(&self, verb: MMLPathVerb, points: [Vector2; 3]) {
+        let points = points.map(|point| MMLPoint { x: point.X as f64, y: -point.Y as f64 });
+        unsafe { (self.add)(self.path, &MMLPathElement { verb, points }, 1) };
+    }
+}
+
+impl ID2D1SimplifiedGeometrySink_Impl for Outline_Impl {
+    fn SetFillMode(&self, _: D2D1_FILL_MODE) {}
+
+    fn SetSegmentFlags(&self, _: D2D1_PATH_SEGMENT) {}
+
+    fn BeginFigure(&self, start: &Vector2, _: D2D1_FIGURE_BEGIN) {
+        self.element(MMLPathVerb::Move, [*start, Vector2::default(), Vector2::default()]);
+    }
+
+    fn AddLines(&self, points: *const Vector2, count: u32) {
+        for index in 0..count as usize {
+            self.element(MMLPathVerb::Line, [unsafe { *points.add(index) }, Vector2::default(), Vector2::default()]);
+        }
+    }
+
+    fn AddBeziers(&self, curves: *const D2D1_BEZIER_SEGMENT, count: u32) {
+        for index in 0..count as usize {
+            let curve = unsafe { *curves.add(index) };
+            self.element(MMLPathVerb::Curve, [curve.point1, curve.point2, curve.point3]);
+        }
+    }
+
+    fn EndFigure(&self, _: D2D1_FIGURE_END) {
+        self.element(MMLPathVerb::Close, [Vector2::default(); 3]);
+    }
+
+    fn Close(&self) -> windows::core::Result<()> {
+        Ok(())
+    }
+}
+
+/// A glyph's outline from DirectWrite, in design units.
+unsafe extern "C" fn read_outline(context: *mut c_void, glyph: u16, path: *mut c_void, add: unsafe extern "C" fn(*mut c_void, *const MMLPathElement, usize)) -> bool {
+    let kept = unsafe { &*context.cast::<Kept>() };
+    let mut metrics = DWRITE_FONT_METRICS::default();
+    unsafe { kept.direct.GetMetrics(&mut metrics) };
+    let sink: ID2D1SimplifiedGeometrySink = Outline { path, add }.into();
+    unsafe { kept.direct.GetGlyphRunOutline(metrics.designUnitsPerEm as f32, &glyph, None, None, 1, false, false, &sink) }.is_ok()
+}
+
 impl Face {
     /// The core's face of the font's own file, read where DirectWrite has it. `None` when the core
     /// cannot read the font.
@@ -124,7 +180,7 @@ impl Face {
             let is_colored = has_table(b"COLR");
             let variations = variations(&direct);
             let kept = Box::into_raw(Box::new(Kept { stream, fragment, direct: direct.clone() }));
-            let data = MMLFontData { bytes: start.cast(), length: size as usize, release: Some(release_kept), ink: is_unread.then_some(measure_ink as _), context: kept.cast() };
+            let data = MMLFontData { bytes: start.cast(), length: size as usize, release: Some(release_kept), ink: is_unread.then_some(measure_ink as _), outline: is_unread.then_some(read_outline as _), context: kept.cast() };
             let core = mml_face_new(data, direct.GetIndex(), variations.as_ptr(), variations.len());
             (!core.is_null()).then_some(Face { direct, core, is_colored })
         }

@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use math_motif::display::{Color, Item, flatten};
 use math_motif::font::Face;
-use math_motif::geometry::{Affine, PathElement, Point, Rect};
+use math_motif::geometry::{Affine, Path, PathElement, Point, Rect};
 use math_motif::layout::{Image, Images, StretchDirection, Style, lines};
 
 use crate::common::{MMLStatus, MMLString, MMLText, finish, free, slice};
@@ -396,6 +396,18 @@ fn path_element(element: &PathElement) -> MMLPathElement {
         PathElement::Close => (MMLPathVerb::Close, [zero; 3]),
     };
     MMLPathElement { verb, points: points.map(MMLPoint::from) }
+}
+
+/// The reverse of [`path_element`].
+pub(crate) fn add_path_element(path: &mut Path, element: &MMLPathElement) {
+    let [a, b, c] = element.points.map(|point| Point::new(point.x, point.y));
+    match element.verb {
+        MMLPathVerb::Move => path.move_to(a),
+        MMLPathVerb::Line => path.line_to(a),
+        MMLPathVerb::Quad => path.quad_to(a, b),
+        MMLPathVerb::Curve => path.curve_to(a, b, c),
+        MMLPathVerb::Close => path.close(),
+    }
 }
 
 #[unsafe(no_mangle)]

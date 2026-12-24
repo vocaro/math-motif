@@ -36,15 +36,6 @@ typedef enum MMLStatus {
     MML_STATUS_INTERNAL,
 } MMLStatus;
 
-// Which member of `MMLContent` a command has.
-typedef enum MMLCommandKind {
-    MML_COMMAND_KIND_GLYPHS,
-    // A rectangle to fill.
-    MML_COMMAND_KIND_RECT,
-    MML_COMMAND_KIND_PATH,
-    MML_COMMAND_KIND_IMAGE,
-} MMLCommandKind;
-
 typedef enum MMLPathVerb {
     // To `points[0]`.
     MML_PATH_VERB_MOVE,
@@ -57,6 +48,15 @@ typedef enum MMLPathVerb {
     // Back to where the last move went.
     MML_PATH_VERB_CLOSE,
 } MMLPathVerb;
+
+// Which member of `MMLContent` a command has.
+typedef enum MMLCommandKind {
+    MML_COMMAND_KIND_GLYPHS,
+    // A rectangle to fill.
+    MML_COMMAND_KIND_RECT,
+    MML_COMMAND_KIND_PATH,
+    MML_COMMAND_KIND_IMAGE,
+} MMLCommandKind;
 
 // The phrases a vocabulary composes: the parts that each is given, already read, then what `number`
 // and `flag` are. They are zero and false for the others. A part is empty where the formula leaves
@@ -293,6 +293,17 @@ typedef struct MMLRect {
     double height;
 } MMLRect;
 
+typedef struct MMLPoint {
+    double x;
+    double y;
+} MMLPoint;
+
+typedef struct MMLPathElement {
+    enum MMLPathVerb verb;
+    // Those the verb does not name are zero.
+    struct MMLPoint points[3];
+} MMLPathElement;
+
 // A font file's bytes.
 typedef struct MMLFontData {
     const uint8_t *bytes;
@@ -306,6 +317,15 @@ typedef struct MMLFontData {
     // Any thread may call it, and several at once.
     bool (*ink)(void *context, uint16_t glyph, struct MMLRect *ink);
     void *context;
+    // NULL to read outlines from the font in a Rust ink build. A native ink build without this callback
+    // draws the sign of a root and its bar apart, and leaves a root's index where the font's constants put
+    // it. Calls `add` with `path` and the elements of `glyph`'s outline, in order and in one call or more,
+    // in design units with y up, or returns false for a glyph without an outline. Any thread may call it,
+    // and several at once.
+    bool (*outline)(void *context,
+                    uint16_t glyph,
+                    void *path,
+                    void (*add)(void *path, const struct MMLPathElement *elements, size_t count));
 } MMLFontData;
 
 // A font variation setting, in user coordinates.
@@ -382,11 +402,6 @@ typedef struct MMLMetrics {
     double widest_unbreakable_width;
 } MMLMetrics;
 
-typedef struct MMLPoint {
-    double x;
-    double y;
-} MMLPoint;
-
 // One row of a layout.
 typedef struct MMLRow {
     // The left end of its baseline, from the layout's.
@@ -425,12 +440,6 @@ typedef struct MMLGlyphs {
     // without ink, as for a space.
     struct MMLRect ink;
 } MMLGlyphs;
-
-typedef struct MMLPathElement {
-    enum MMLPathVerb verb;
-    // Those the verb does not name are zero.
-    struct MMLPoint points[3];
-} MMLPathElement;
 
 typedef struct MMLPath {
     const struct MMLPathElement *elements;

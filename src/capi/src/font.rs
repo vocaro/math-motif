@@ -5,11 +5,12 @@ use std::sync::Arc;
 
 #[cfg(feature = "system-fonts")]
 use math_motif::font::SystemFonts;
-use math_motif::font::{MeasureInk, Bounds, Face, Fallback, FontBytes, FontStack};
+use math_motif::font::{MeasureInk, ReadOutline, Bounds, Face, Fallback, FontBytes, FontStack};
+use math_motif::geometry::Path;
 use read_fonts::types::Tag;
 
 use crate::common::{Context, MMLString, free, guarded, own, slice};
-use crate::layout::MMLRect;
+use crate::layout::{MMLPathElement, MMLRect, add_path_element};
 
 /// One instance of a font: its bytes, its index in them and its variation settings. Counted
 /// references share it.
@@ -40,6 +41,27 @@ pub struct MMLFontData {
     /// Any thread may call it, and several at once.
     pub ink: Option<unsafe extern "C" fn(context: *mut c_void, glyph: u16, ink: *mut MMLRect) -> bool>,
     pub context: *mut c_void,
+    /// NULL to read outlines from the font in a Rust ink build. A native ink build without this callback
+    /// draws the sign of a root and its bar apart, and leaves a root's index where the font's constants put
+    /// it. Calls `add` with `path` and the elements of `glyph`'s outline, in order and in one call or more,
+    /// in design units with y up, or returns false for a glyph without an outline. Any thread may call it,
+    /// and several at once.
+    pub outline: Option<
+        unsafe extern "C" fn(
+            context: *mut c_void,
+            glyph: u16,
+            path: *mut c_void,
+            add: unsafe extern "C" fn(path: *mut c_void, elements: *const MMLPathElement, count: usize),
+        ) -> bool,
+    >,
+}
+
+/// Adds what a host's `outline` hands over to the `Path` that `path` is.
+unsafe extern "C" fn add_elements(path: *mut c_void, elements: *const MMLPathElement, count: usize) {
+    let path = unsafe { &mut *path.cast::<Path>() };
+    for element in unsafe { slice(elements, count) } {
+        add_path_element(path, element);
+    }
 }
 
 struct SharedBytes {
@@ -69,6 +91,14 @@ pub unsafe extern "C" fn mml_face_new(data: MMLFontData, index: u32, variations:
         None => Arc::new(unsafe { slice(data.bytes, data.length) }.to_vec()),
     };
     let variations: Vec<(Tag, f64)> = unsafe { slice(variations, variation_count) }.iter().map(|axis| (Tag::from_u32(axis.tag), axis.value)).collect();
+    let outlines = context.clone();
+    let host_outline = data.outline.map(|read| -> ReadOutline {
+        Box::new(move |glyph| {
+            let mut path = Path::new();
+            let has_outline = unsafe { read(outlines.pointer, glyph, (&raw mut path).cast(), add_elements) };
+            has_outline.then_some(path)
+        })
+    });
     let host_ink = data.ink.map(|measure| -> MeasureInk {
         Box::new(move |glyph| {
             let mut ink = MMLRect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 };
@@ -77,6 +107,10 @@ pub unsafe extern "C" fn mml_face_new(data: MMLFontData, index: u32, variations:
         })
     });
     let face = guarded(|| Face::from_bytes_with_ink(bytes, index, &variations, host_ink)).flatten();
+    let face = match host_outline {
+        Some(read) => face.map(|face| face.with_outline(read)),
+        None => face,
+    };
     lend(face.map(Arc::new))
 }
 

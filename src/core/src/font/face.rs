@@ -16,6 +16,7 @@ use skrifa::outline::{DrawSettings, OutlinePen};
 use skrifa::string::StringId;
 use skrifa::{GlyphId, MetadataProvider};
 
+use crate::geometry::Path;
 #[cfg(not(feature = "native-ink"))]
 use crate::geometry::{Extent, Point};
 
@@ -40,6 +41,9 @@ pub type FontBytes = Arc<dyn AsRef<[u8]> + Send + Sync>;
 /// Measures a glyph's ink with a host font service.
 pub type MeasureInk = Box<dyn Fn(u16) -> Option<Bounds> + Send + Sync>;
 
+/// A host's outline of a glyph, in design units with y up.
+pub type ReadOutline = Box<dyn Fn(u16) -> Option<Path> + Send + Sync>;
+
 /// One instance of a font: its bytes, face index and variation settings.
 ///
 /// Faces are immutable and can be shared between threads.
@@ -60,6 +64,7 @@ pub struct Face {
     /// takes longer than shaping a word does.
     plans: Mutex<Vec<Arc<ShapePlan>>>,
     host_ink: Option<MeasureInk>,
+    host_outline: Option<ReadOutline>,
 }
 
 /// The most glyphs whose ink a face remembers.
@@ -104,7 +109,7 @@ impl Face {
             .instance_builder()
             .normalized_coords(location.iter().copied())
             .build();
-        Some(Self { data, index, shaping, variations, location, math_coordinates, inks: Mutex::new(HashMap::new()), plans: Mutex::new(Vec::new()), host_ink })
+        Some(Self { data, index, shaping, variations, location, math_coordinates, inks: Mutex::new(HashMap::new()), plans: Mutex::new(Vec::new()), host_ink, host_outline: None })
     }
 
     /// The same face, with its glyphs' ink from `measure`: for pictures, and for outlines in a table that
@@ -112,6 +117,12 @@ impl Face {
     /// nothing keeps room for what they draw outside their line's ascent and descent.
     pub fn with_ink(mut self, measure: MeasureInk) -> Self {
         self.host_ink = Some(measure);
+        self
+    }
+
+    /// The same face, with its glyphs' outlines from `read`: a native-ink build reads none itself.
+    pub fn with_outline(mut self, read: ReadOutline) -> Self {
+        self.host_outline = Some(read);
         self
     }
 
@@ -251,6 +262,30 @@ impl Face {
         None
     }
 
+    /// A glyph's outline in design units, y up; `None` for a glyph without one, and in a native-ink
+    /// build for a face whose host gives none.
+    pub fn outline(&self, glyph: u16) -> Option<Path> {
+        let path = self.read_outline(glyph)?;
+        let is_finite = path.bounds().is_some_and(|b| [b.x, b.y, b.width, b.height].iter().all(|value| value.is_finite()));
+        is_finite.then_some(path)
+    }
+
+    fn read_outline(&self, glyph: u16) -> Option<Path> {
+        if let Some(read) = &self.host_outline {
+            return read(glyph);
+        }
+        #[cfg(not(feature = "native-ink"))]
+        {
+            let font = self.font();
+            let outline = font.outline_glyphs().get(GlyphId::new(glyph as u32))?;
+            let mut pen = PathPen(Path::new());
+            outline.draw(DrawSettings::unhinted(Size::unscaled(), self.location()), &mut pen).ok()?;
+            Some(pen.0)
+        }
+        #[cfg(feature = "native-ink")]
+        None
+    }
+
     /// The face's MATH table at this instance, if it has a usable one. `device_scale` opts into
     /// Device corrections as for [`MathTable::new`].
     pub fn math_table(&self, device_scale: Option<f64>) -> Option<MathTable> {
@@ -336,4 +371,31 @@ impl OutlinePen for BoundsPen {
     }
 
     fn close(&mut self) {}
+}
+
+/// Collects an outline as a path.
+#[cfg(not(feature = "native-ink"))]
+struct PathPen(Path);
+
+#[cfg(not(feature = "native-ink"))]
+impl OutlinePen for PathPen {
+    fn move_to(&mut self, x: f32, y: f32) {
+        self.0.move_to(point(x, y));
+    }
+
+    fn line_to(&mut self, x: f32, y: f32) {
+        self.0.line_to(point(x, y));
+    }
+
+    fn quad_to(&mut self, cx: f32, cy: f32, x: f32, y: f32) {
+        self.0.quad_to(point(cx, cy), point(x, y));
+    }
+
+    fn curve_to(&mut self, cx0: f32, cy0: f32, cx1: f32, cy1: f32, x: f32, y: f32) {
+        self.0.curve_to(point(cx0, cy0), point(cx1, cy1), point(x, y));
+    }
+
+    fn close(&mut self) {
+        self.0.close();
+    }
 }

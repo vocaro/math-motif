@@ -106,7 +106,7 @@ fn parsed(markup: &str) -> *mut MMLNode {
 
 fn face(path: &str) -> Option<*const MMLFace> {
     let bytes = std::fs::read(path).ok()?;
-    let data = MMLFontData { bytes: bytes.as_ptr(), length: bytes.len(), release: None, ink: None, context: null_mut() };
+    let data = MMLFontData { bytes: bytes.as_ptr(), length: bytes.len(), release: None, ink: None, outline: None, context: null_mut() };
     let face = unsafe { mml_face_new(data, 0, null(), 0) };
     assert!(!face.is_null());
     Some(face)
@@ -277,7 +277,7 @@ fn faces_last_as_long_as_what_uses_them() {
     let released = AtomicUsize::new(0);
     let context = (&raw const released).cast_mut().cast::<c_void>();
     let bytes = std::fs::read(font()).unwrap();
-    let data = |bytes: &[u8]| MMLFontData { bytes: bytes.as_ptr(), length: bytes.len(), release: Some(count), ink: None, context };
+    let data = |bytes: &[u8]| MMLFontData { bytes: bytes.as_ptr(), length: bytes.len(), release: Some(count), ink: None, outline: None, context };
     unsafe {
         assert!(mml_face_new(data(b"no font"), 0, null(), 0).is_null());
         assert_eq!(released.swap(0, Ordering::SeqCst), 1);
@@ -595,7 +595,7 @@ fn a_host_measures_the_glyphs_of_a_font_the_core_cannot() {
     }
     let bytes = std::fs::read(font()).unwrap();
     let mut tall = MMLRect { x: 0.0, y: -3000.0, width: 10.0, height: 8000.0 };
-    let data = MMLFontData { bytes: bytes.as_ptr(), length: bytes.len(), release: None, ink: Some(ink), context: (&raw mut tall).cast() };
+    let data = MMLFontData { bytes: bytes.as_ptr(), length: bytes.len(), release: None, ink: Some(ink), outline: None, context: (&raw mut tall).cast() };
     unsafe {
         let face = mml_face_new(data, 0, null(), 0);
         let fonts = mml_fonts_new(&face, 1, null());
@@ -608,5 +608,45 @@ fn a_host_measures_the_glyphs_of_a_font_the_core_cannot() {
         mml_node_free(node);
         mml_fonts_free(fonts);
         mml_face_release(face);
+    }
+}
+
+#[test]
+fn a_host_reads_the_outline_of_a_root_sign() {
+    type Add = unsafe extern "C" fn(*mut c_void, *const MMLPathElement, usize);
+    unsafe extern "C" fn square(_: *mut c_void, _: u16, path: *mut c_void, add: Add) -> bool {
+        let element = |verb, x, y| MMLPathElement { verb, points: [MMLPoint { x, y }, MMLPoint { x: 0.0, y: 0.0 }, MMLPoint { x: 0.0, y: 0.0 }] };
+        let elements = [element(MMLPathVerb::Move, 0.0, 0.0), element(MMLPathVerb::Line, 500.0, 0.0), element(MMLPathVerb::Line, 500.0, 900.0), element(MMLPathVerb::Close, 0.0, 0.0)];
+        unsafe {
+            add(path, elements.as_ptr(), 2);
+            add(path, elements[2..].as_ptr(), 2);
+        }
+        true
+    }
+    unsafe extern "C" fn none(_: *mut c_void, _: u16, _: *mut c_void, _: Add) -> bool {
+        false
+    }
+    // A font with a MATH table: the core strokes a sign of its own for one without.
+    let bytes = std::fs::read(common::repository().join("tests/fixtures/ExternalFixtures/fonts/radical-rulethickness8000.otf")).unwrap();
+    for (outline, has_outline) in [(square as unsafe extern "C" fn(_, _, _, _) -> _, true), (none, false)] {
+        let data = MMLFontData { bytes: bytes.as_ptr(), length: bytes.len(), release: None, ink: None, outline: Some(outline), context: null_mut() };
+        unsafe {
+            let face = mml_face_new(data, 0, null(), 0);
+            let fonts = mml_fonts_new(&face, 1, null());
+            let node = parsed("<math><msqrt><mspace width='1em' height='1em'/></msqrt></math>");
+            let mut layout = null_mut();
+            assert_eq!(mml_layout_new(node, fonts, &mml_style(20.0), f64::INFINITY, f64::NAN, &mut layout, null_mut()), MMLStatus::Ok);
+            let mut count = 0;
+            let commands = mml_layout_commands(layout, 0, &mut count);
+            let commands = std::slice::from_raw_parts(commands, count);
+            let path = commands.iter().find(|command| command.kind == MMLCommandKind::Path);
+            // Four elements for each glyph of the sign and five for the bar, or else glyphs and a rectangle.
+            assert_eq!(path.map(|command| command.content.path.count % 4), has_outline.then_some(1));
+            assert_eq!(commands.iter().any(|command| command.kind == MMLCommandKind::Rect), !has_outline);
+            mml_layout_free(layout);
+            mml_node_free(node);
+            mml_fonts_free(fonts);
+            mml_face_release(face);
+        }
     }
 }

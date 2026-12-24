@@ -320,7 +320,8 @@ import Testing
                 let index = try #require(found.index)
                 #expect(index.maxX < found.radicand.minX, "index left of the radicand: \(label)")
                 #expect(index.minX >= -pixel, Comment(rawValue: label))
-                // Its bottom is raised by RadicalDegreeBottomRaisePercent of the sign's height.
+                // Its bottom is raised by RadicalDegreeBottomRaisePercent of the sign's height, and a little
+                // more where the sign's tail is in the way.
                 let raise = FontConstants.named(nil).radicalDegreeBottomRaisePercent / 100
                 #expect(abs(index.minY - (found.sign.minY + raise * found.sign.height)) <= 1.5, "index height: \(label)")
                 // Two script levels down, which is the minimum size here.
@@ -345,6 +346,33 @@ import Testing
         let ink = try #require(tall.inkBounds)
         #expect(ink.maxY <= tall.ascent + 0.01)
         #expect(ink.minY >= -tall.descent - 0.01)
+    }
+
+    /// CoreText's outline of the sign puts the index in the gap over the tail, and joins the sign to its bar.
+    @Test @MainActor func aShortIndexAddsNoWidthAndClearsTheTail() throws {
+        for content in ["<mi>x</mi>", radicands[5]] {
+            let square = try radical(content, display: true), cube = try radical(content, index: "<mn>3</mn>", display: true)
+            let index = try #require(cube.index)
+            #expect(abs(cube.layout.width - square.layout.width) <= 0.01, Comment(rawValue: content))
+            #expect(index.minX > cube.sign.minX + 0.1 * em, "over the gap: \(content)")
+        }
+    }
+
+    @Test @MainActor func aSignAndItsBarAreOnePath() throws {
+        for body in ["<msqrt><mi>x</mi></msqrt>", "<mroot><mi>x</mi><mn>3</mn></mroot>", "<msqrt><mspace width=\"1em\" height=\"9em\" depth=\"8em\"/></msqrt>"] {
+            var paths = 0, bars = 0
+            func count(_ items: [MathItem]) {
+                for item in items {
+                    switch item {
+                    case .path(_, _, _, let fill): paths += fill ? 1 : 0
+                    case .rect: bars += 1
+                    default: break
+                    }
+                }
+            }
+            count(try innerBox(body).items)
+            #expect(paths == 1 && bars == 0, "\(paths) paths and \(bars) bars: \(body)")
+        }
     }
 
     @Test("testRadicalsAreDrawnWithoutAMathFont") @MainActor func testRadicalsAreDrawnWithoutAMathFont() throws {
