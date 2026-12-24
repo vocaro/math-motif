@@ -336,6 +336,35 @@ pub enum FragmentKind {
     UnderOver(Box<UnderOverParts>),
 }
 
+/// The physical side on which `align` sets the base and its under- and overscripts flush, in either
+/// direction. They are centered without one.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum FlushSide {
+    Left,
+    Right,
+}
+
+impl FlushSide {
+    /// `align`'s side; `center`, the default, and an invalid value have none.
+    pub(crate) fn of(node: &Node) -> Option<Self> {
+        match node.attributes.get("align").map(|value| value.trim().to_ascii_lowercase()).as_deref() {
+            Some("left") => Some(Self::Left),
+            Some("right") => Some(Self::Right),
+            _ => None,
+        }
+    }
+
+    /// The room before a base `base` wide in an under- or overscript `width` wide, in the order
+    /// rows progress: from the right in a right-to-left formula.
+    pub(crate) fn leading(flush: Option<Self>, width: f64, base: f64, context: &Context) -> f64 {
+        match flush {
+            None => (width - base) / 2.0,
+            Some(side) if (side == Self::Right) != context.right_to_left => width - base,
+            Some(_) => 0.0,
+        }
+    }
+}
+
 /// What an under- or overscript keeps to rebuild itself around part of its base.
 #[derive(Clone, Debug)]
 pub struct UnderOverParts {
@@ -347,6 +376,7 @@ pub struct UnderOverParts {
     pub core_flags: Flags,
     pub accent: bool,
     pub accent_under: bool,
+    pub flush: Option<FlushSide>,
 }
 
 impl BreakableRow {
@@ -601,7 +631,7 @@ impl Engine<'_> {
                 if failed {
                     return MathBox::new(crate::limits::EXTENT + 1.0, 0.0, 0.0);
                 }
-                self.assemble_under_over(boxes, &parts.context, parts.core_flags, parts.stretchy, parts.accent, parts.accent_under)
+                self.assemble_under_over(boxes, &parts.context, parts.core_flags, parts.stretchy, parts.accent, parts.accent_under, parts.flush)
             }
         }
     }
@@ -616,7 +646,7 @@ impl Engine<'_> {
                 let dimensions = crate::length::Content { width: content.width, height: content.ascent, depth: content.descent };
                 length.resolve(context.font_size, self.x_height(context), Some(content.width), Some(dimensions)).unwrap_or(0.0)
             }
-            FragmentKind::UnderOver(_) => (rebuilt.width - content.width) / 2.0,
+            FragmentKind::UnderOver(parts) => FlushSide::leading(parts.flush, rebuilt.width, content.width, &parts.context),
         }
     }
 }

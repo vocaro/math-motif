@@ -3,7 +3,7 @@
 //! Swift engine's `Elements.swift`; a base that is a row does not break across lines yet.
 
 use super::fraction::{arity, schema_x};
-use super::lines::{BreakableRow, FragmentKind, RowChild, UnderOverParts, words_row};
+use super::lines::{BreakableRow, FlushSide, FragmentKind, RowChild, UnderOverParts, words_row};
 use super::token::operator_flags;
 use super::{Context, Embellishment, Engine, MathBox, Stretch};
 use crate::display::Item;
@@ -227,7 +227,8 @@ impl Engine<'_> {
 
     /// `munder`, `mover` and `munderover`: limits on large operators in display style (scripts
     /// in text style when `movablelimits`), accents, and stretchy arrows and braces sized to the
-    /// widest child (MathML Core 3.4.4).
+    /// widest child (MathML Core 3.4.4). `align` sets them flush left or right (MathML 3 3.4.4.2);
+    /// scripts laid out as `movablelimits` ignore it.
     pub(crate) fn under_over(&mut self, node: &Node, context: &Context, embellishment: Embellishment, depth: usize) -> Result<MathBox, Error> {
         arity(node, if node.name == "munderover" { 3 } else { 2 })?;
         let children = &node.children;
@@ -306,7 +307,8 @@ impl Engine<'_> {
                 }
             }
         }
-        let mut result = self.assemble_under_over(boxes.clone(), context, core_flags, stretchy, accent, accent_under);
+        let flush = FlushSide::of(node);
+        let mut result = self.assemble_under_over(boxes.clone(), context, core_flags, stretchy, accent, accent_under, flush);
         // A row base may break across rows: each part carries the annotations, those that stretch
         // stretched to that part.
         if let Some(base) = boxes[0].clone() {
@@ -319,14 +321,15 @@ impl Engine<'_> {
                 core_flags,
                 accent,
                 accent_under,
+                flush,
             };
-            let leading = (result.width - base.width) / 2.0;
+            let leading = FlushSide::leading(flush, result.width, base.width, context);
             self.retain_fragments(&mut result, &base, leading, context, FragmentKind::UnderOver(Box::new(parts)));
         }
         Ok(result)
     }
 
-    pub(crate) fn assemble_under_over(&mut self, boxes: [Option<MathBox>; 3], context: &Context, core_flags: Flags, stretchy: [bool; 3], accent: bool, accent_under: bool) -> MathBox {
+    pub(crate) fn assemble_under_over(&mut self, boxes: [Option<MathBox>; 3], context: &Context, core_flags: Flags, stretchy: [bool; 3], accent: bool, accent_under: bool, flush: Option<FlushSide>) -> MathBox {
         let [base, under, over] = boxes;
         let base = base.unwrap_or_default();
         let value = |engine: &Self, f: fn(&crate::font::MathConstants) -> f64| engine.constant(f, context);
@@ -366,13 +369,19 @@ impl Engine<'_> {
             ascent = ascent.max(under.ascent + under_y);
         }
         // Center everything; limits of a slanted integral lean with it, and an accent sits on
-        // the base glyph's accent attachment point.
+        // the base glyph's accent attachment point. `align` instead lines up the edges of the
+        // boxes, so those two offsets, which refine centering, do not apply.
         let width = [Some(&base), under.as_ref(), over.as_ref()].into_iter().flatten().map(|part| part.width).fold(0.0, f64::max);
-        let italic = if limits { base.italic_correction } else { 0.0 };
-        let base_x = (width - base.width) / 2.0;
-        let mut over_x = over.as_ref().map_or(0.0, |over| (width - over.width) / 2.0 + italic / 2.0);
-        let under_x = under.as_ref().map_or(0.0, |under| (width - under.width) / 2.0 - italic / 2.0);
-        if accent {
+        let italic = if limits && flush.is_none() { base.italic_correction } else { 0.0 };
+        let place = |part: &MathBox| match flush {
+            Some(FlushSide::Left) => 0.0,
+            Some(FlushSide::Right) => width - part.width,
+            None => (width - part.width) / 2.0,
+        };
+        let base_x = place(&base);
+        let mut over_x = over.as_ref().map_or(0.0, |over| place(over) + italic / 2.0);
+        let under_x = under.as_ref().map_or(0.0, |under| place(under) - italic / 2.0);
+        if accent && flush.is_none() {
             if let Some(over) = &over {
                 over_x = base_x + base.top_accent_attachment.unwrap_or(base.width / 2.0) - over.top_accent_attachment.unwrap_or(over.width / 2.0);
             }
