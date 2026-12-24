@@ -4,6 +4,7 @@ In paired builds, the [application defaults](developer-guide.md#native-backends)
 
 Use the [platform baselines](#platform-baselines) to compare a build against a fixed reference. For a backend decision, compare paired builds on the same host with the same fonts and workload. The [measurement tools](../tools/layoutperformance) run from the repository root.
 
+- [Pipeline profile](#pipeline-profile) · [Rank the hotspots](#rank-the-hotspots)
 - [Combined builds](#combined-application-size-and-performance) · [Encoding](#encoding-measurements) · [Graphemes](#grapheme-measurements) · [Bidirectional text](#bidirectional-analysis-measurements) · [XML](#xml-parser-measurements) · [Glyph ink](#glyph-ink-measurements)
 - [Concurrent layout](#concurrent-layout-performance) · [Reproduce the measurements](#concurrent-layout-measurements) · [Apple package probe](#layouts-through-the-package) · [Android and Windows probes](#android-and-windows-package-baselines)
 
@@ -79,6 +80,77 @@ Four workers delivered lower throughput than one worker on the ARM64 Android emu
 ### Correctness across the measured configurations
 
 The spoken readings of all six formulas match exactly across the four language bindings. The layout width, ascent and descent of five of the six agree to the probe's three decimal places on all platforms. The mixed-direction formula uses platform-dependent system fallback fonts; its widths are 195.370 (Apple), 203.927 (Android), and 209.005 (Windows), with identical heights. Every probe verified that results were identical across repeats on its own platform, including the concurrent layout measurements.
+
+## Pipeline profile
+
+Measured December 24, 2026, on a Mac17,6 (Apple M5 Max, 18 cores, 36 GB) with macOS 27.3.1, Xcode 27.3 and Rust 1.95.0, under exclusive admission. The [pipeline workload](../tools/layoutperformance/data/pipeline.tsv) adds roots, limits and a continued fraction to the six shared formulas. The [machine-readable record](../tools/layoutperformance/baselines/pipeline-2026-12-24.json) has every row, the resource measurements, the build identities and the profiles. [Rank the hotspots](#rank-the-hotspots) gives the commands. These measurements are of the macOS package alone: iOS, Android and Windows are not profiled.
+
+### Where the time goes
+
+Shares of the samples of a loop that takes each formula from its MathML to a bitmap and an accessibility description, with the fonts already loaded. Shares are of one build's own total, so what remains has a larger share in the current build. The rows are the largest identifiable parts and do not add up to 100%.
+
+| Work | `df2a4d3` | Current | How it is treated |
+| --- | ---: | ---: | --- |
+| Reading the font's MATH table, with its constants and kerning | about 24% | under 0.1% | A face keeps its table for all layouts, and the table its constants. A layout with a device scale reads its own. |
+| Shaping: bidirectional analysis, font fallback, HarfRust | 13.2% | 20.7% | A face keeps its choice of character map. The rest is left alone: HarfRust has 5.7% of the current total, and the remainder is spread over preparing and splitting the text. |
+| Line breaking | 10.6% | 12.6% | Left alone: spread over building, measuring and assembling rows. |
+| Drawing glyphs, in CoreText | 5.1% | 7.2% | Left alone: the system's own work. |
+| MathML parsing in the core | 4.7% | 7.0% | Left alone: most of it is libxml2, which the [XML parser measurements](#xml-parser-measurements) compare with the alternative. |
+| Turning the core's commands into Swift boxes | 5.1% | 6.7% | Left alone: it is the package's own representation. |
+| Accessibility descriptions | 4.0% | 6.6% | Left alone. |
+| Copying, placing and dropping boxes, also counted in the rows for layout | 9.0% | 5.8% | Copies of a box share what it draws. |
+| Converting the style's color to sRGB | 1.3% | 1.9% | Left alone: a cache would gain at most this share. |
+| CoreText fonts at each size | 1.0% | under 0.1% | Kept for the layouts that share a font. |
+| Reading a radical sign's outline | 0.4% | under 0.1% | A face keeps the outlines it has read. |
+
+The memory allocator accounts for 29–30% of both builds, across these rows rather than beside them. With a font the process has not used, which reads that font's file and tables, the current build spends 30% of the first layout on the MATH table, 17% on opening the file and making its face, and 14% on HarfRust's lookup tables. All three happen once for a font.
+
+LaTeX parsing takes 0.5–2.5 µs for each formula of the [LaTeX workload](../tools/layoutperformance/data/latex-comparison.tsv), 3–9% of the time to parse and lay it out (medians of 15 rounds of 300 calls in one process).
+
+### Layout latency by formula
+
+Medians in microseconds of CPU time per layout on the main thread, with the least and greatest median of four processes. Each process ran five rounds of 200 calls.
+
+| Formula | `df2a4d3` | Current | Change |
+| --- | ---: | ---: | ---: |
+| x+1 | 43.9 (43.0–44.4) | 13.3 (13.0–13.5) | -70% |
+| quadratic formula | 97.0 (95.3–97.9) | 55.3 (54.6–55.9) | -43% |
+| matrix | 121.3 (120.3–123.0) | 80.9 (79.3–82.4) | -33% |
+| wrapped sum | 117.9 (116.6–119.0) | 75.1 (73.9–76.2) | -36% |
+| mixed direction | 95.5 (94.2–99.8) | 52.4 (52.0–52.8) | -45% |
+| unicode text | 81.9 (81.0–83.0) | 43.2 (42.2–43.5) | -47% |
+| cube root | 60.9 (60.1–61.7) | 25.5 (24.9–26.3) | -58% |
+| nested radicals | 92.4 (90.5–94.3) | 50.8 (50.4–51.4) | -45% |
+| sum and integral | 116.1 (113.7–117.1) | 72.9 (71.7–73.9) | -37% |
+| continued fraction | 93.3 (92.5–95.5) | 54.6 (53.8–54.8) | -41% |
+
+The summed medians of the ten formulas are 920 and 524 µs, 43% less. Parsing, descriptions and rendering differ by under 1% in sum, which is within their spread. No layout size or description differs between the builds.
+
+Each row below adds one change to the builds above it, and compares layout with the build before it over ten formulas on two threads:
+
+| Kept or shared | Median change | Range | Rows slower |
+| --- | ---: | ---: | ---: |
+| MATH constants, where no size changes them | −2.3% | −4.8 to −0.4% | 0 of 20 |
+| A face's MATH table | −30.6% | −63.4 to −23.0% | 0 of 20 |
+| Outlines of radical signs | −0.5% | −6.6 to +0.9% | 7 of 20 |
+| Sized CoreText fonts | −4.5% | −8.4 to −2.1% | 0 of 20 |
+| What a box draws | −7.3% | −14.7 to −4.2% | 0 of 20 |
+| A face's character map | −1.9% | −6.1 to +0.1% | 1 of 20 |
+
+The outline cache matters only to formulas with radicals: nested radicals take 5–7% less, and formulas without one do not change.
+
+### First use, memory, throughput and size
+
+| Measurement | `df2a4d3` | Current |
+| --- | ---: | ---: |
+| First layout of the process, four processes (ms) | 5.3–9.8 | 5.1–6.5 |
+| Peak resident memory after the workload (MiB) | 16.4–17.1 | 16.0–16.7 |
+| Layouts per second, one worker | 10,354–10,506 | 17,770–18,194 |
+| Layouts per second, four workers | 18,699–19,614 | 24,578–26,433 |
+| Stripped probe executable (bytes) | 2,653,376 | 2,670,128 |
+| macOS static core (bytes) | 3,595,432 | 3,609,528 |
+
+The first layout varies too much between processes to show a difference.
 
 ## Backend comparisons
 
@@ -332,6 +404,29 @@ The run prints the least and the median CPU time of all of a build's rounds, 45 
 `--platform macos` builds and runs the same probe on the Mac, with no `--device`.
 
 It does not time a physical iOS device: a bare program cannot be started on one, where it would need an app around it, signed and installed. The process is not an app either: it has no run loop and no bundle. For iOS its main thread is linked with the 1 MB that an app's has, where a command-line program's would have 8 MB, as the Mac build's does; each row records what its thread had as `stackBytes`.
+
+### Rank the hotspots
+
+`sample_probe.py` runs a macOS build of the package probe in a loop under the system's `sample` tool and ranks its call stacks. Build the probe with the [pipeline workload](../tools/layoutperformance/data/pipeline.tsv), then sample it under exclusive admission:
+
+```sh
+qk admit --here -- python3 tools/layoutperformance/package_probe.py build \
+  --platform macos --workload tools/layoutperformance/data/pipeline.tsv --name after
+qk admit --exclusive --here -- python3 tools/layoutperformance/sample_probe.py \
+  --probe after --work pipeline --output .build/layoutperformance/measurements/profile
+```
+
+`--work pipeline` repeats parsing, layout, drawing and the accessibility description of every formula. `--work font` lays out the first formula with a font the package has not loaded, on every pass. `--seconds` sets the sampling time, 10 by default, and `--top` how many lines of each ranking to print. The new output folder keeps `call-graph.txt` and `ranking.json`: the samples of each stage, of each function with what it calls (`inclusive`), of the innermost function of the probe with what it called outside (`innermost`), and of the function that was running (`leaves`). The compiler inlines small functions into their callers, which then have their samples.
+
+A profile finds what to change. Measure the change itself with paired builds and the interleaved runner:
+
+```sh
+qk admit --exclusive --here -- python3 tools/layoutperformance/package_probe.py run \
+  --platform macos --probe before --probe after --runs 4 --rounds 5 --count 200 \
+  --output .build/layoutperformance/measurements/pipeline
+```
+
+Build every probe of a comparison from the same `PackageProbe.swift` and workload.
 
 ### Android and Windows package baselines
 
