@@ -22,6 +22,7 @@ pub use italian::Italian;
 pub use spanish::Spanish;
 pub use vocabulary::{Accent, Accents, ScriptPosition, SpatialWords, Symbols, Vocabulary, Word};
 
+use crate::defaults;
 use crate::layout::image::keep_markers;
 use crate::layout::stack::{Crossout, columns, decimal_point, is_decimal_point};
 use crate::layout::token::{has_glyph, normalized, unmarked};
@@ -46,8 +47,10 @@ pub struct Reading {
 /// variant, else the language alone, else English throughout.
 pub fn read(node: &Node, locale: &str, catalog: &Catalog) -> Reading {
     let (language, words) = catalog.vocabulary(locale);
+    // Speech leaves out what is past a bound rather than failing.
+    let resolved = defaults::resolve(node);
     let mut reader = Reader { words, count: 0, text_length: 0, decimal_point: None };
-    Reading { text: reader.element(node, 0), language: language.to_string() }
+    Reading { text: reader.element(&resolved.root, 0), language: language.to_string() }
 }
 
 struct Reader<'a> {

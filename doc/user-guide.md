@@ -308,7 +308,7 @@ Both parsers are included by default. When building your own library, set `MATH_
 - **Scripts and limits:** `msup`, `msub`, `msubsup`, `mmultiscripts` (with `mprescripts`/`none`), `mover`, `munder`, `munderover` (with [`align`](#underscript-and-overscript-alignment)). `msub`, `msup`, `msubsup` and `mmultiscripts` honor [`subscriptshift` and `superscriptshift`](#script-shifts).
 - **Fractions and roots:** `mfrac` (including `linethickness` and `bevelled`), `msqrt`, `mroot`.
 - **Fences and enclosures:** `mfenced`, `menclose`. The `notation` values are `longdiv` (the default), `actuarial`, `radical`, `box`, `roundedbox`, `circle`, `left`, `right`, `top`, `bottom`, `updiagonalstrike`, `downdiagonalstrike`, `verticalstrike`, `horizontalstrike`, `madruwb`, `updiagonalarrow`, `northeastarrow` and `phasorangle`. `northeastarrow` draws the same arrow as `updiagonalarrow`, once when both are given. `phasorangle` draws a line under the content and a slanted side before it. Other values draw nothing.
-- **Tables:** `mtable`, `mtr`, `mtd`, `mlabeledtr`, with `rowalign` (`top`, `bottom`, `center`, `baseline`, `axis`) and `columnalign`. A table's `rowalign` list applies by row, repeating its last value; a row's single value overrides it and a cell's overrides the row. An enclosing `mstyle` can set the table's default `rowalign` list; an explicit table value overrides that default. Nested style changes apply within their own scope. Labels inherit their row's vertical alignment and accept their own cell override. Alignment uses each cell's final size after wrapping; `axis` accounts for the cell's font size. Unspecified vertical alignment remains `baseline` ([MathML 3 §3.5](https://www.w3.org/TR/MathML3/chapter3.html#presm.mtable)). LTR and RTL `maligngroup`/`malignmark` support `groupalign` and `alignmentscope` ([alignment groups](#table-alignment-groups)).
+- **Tables:** `mtable`, `mtr`, `mtd`, `mlabeledtr`, with `rowalign` (`top`, `bottom`, `center`, `baseline`, `axis`) and `columnalign`. A table's `rowalign` list applies by row, repeating its last value; a row's single value overrides it and a cell's overrides the row. An enclosing `mstyle` or `math` can set the table's default `rowalign` list; an explicit table value overrides that default. Nested style changes apply within their own scope. Labels inherit their row's vertical alignment and accept their own cell override. Alignment uses each cell's final size after wrapping; `axis` accounts for the cell's font size. Unspecified vertical alignment remains `baseline` ([MathML 3 §3.5](https://www.w3.org/TR/MathML3/chapter3.html#presm.mtable)). LTR and RTL `maligngroup`/`malignmark` support `groupalign` and `alignmentscope` ([alignment groups](#table-alignment-groups)).
 - **Elementary math** (MathML 3 §3.6): `mstack`, `mlongdiv`, `msgroup`, `msrow`, `mscarries`, `mscarry`, `msline`: digit columns with `stackalign`, `charalign`, `charspacing`, `position` and `shift`; lines with their length, overhangs and thickness; carries with `location`, `crossout` and `scriptsizemultiplier`; and all ten `longdivstyle` values.
 
 `mo` follows an operator dictionary for form, spacing, stretchiness, large operators and fences. Stretchy operators use the font's MATH variants and assemblies. Attributes include `displaystyle`, `scriptlevel`, `mathvariant`, `mathsize`, `mathcolor`, `columnalign` and table spacing. Inherited `dir` controls token shaping and structural progression, with local overrides; see [the RTL policy for each schema](#directionality).
@@ -328,6 +328,29 @@ The automatic shift includes the minimum gap between a subscript and a superscri
 - A stretchy script or base still stretches to the widest of the other parts, then aligns as any other.
 - Movable limits outside display style are placed as subscripts and superscripts, which `align` does not affect.
 - Any other value centers.
+
+### Defaults from `mstyle` and `math`
+
+An attribute on `mstyle` is the default for every element within it that has the attribute and does not set it, as [MathML 3 §3.3.4](https://www.w3.org/TR/MathML3/chapter3.html#presm.mstyle) defines. `math` accepts the same attributes ([§2.2.1](https://www.w3.org/TR/MathML3/chapter2.html#interf.toplevel.atts)), including `scriptsizemultiplier` and `scriptminsize`. An element's own attribute wins, then the nearest `mstyle`, then `math`. Spoken readings and line breaking follow the same values as the drawing.
+
+```xml
+<math><mstyle linethickness="4px"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle></math>
+```
+
+A default wins over the operator dictionary and over what an element derives from its contents or place, such as whether an operator stretches or a script is an accent. `mstyle` defaults for operators also apply to the fences and separators of `mfenced`.
+
+These are not passed down, or only to some elements:
+
+- `width`, `height` and `depth` apply to `mspace` alone, not to `mpadded`, `mtable` or `mglyph`.
+- `lspace` applies to `mo` alone, not to `mpadded`.
+- `align` applies to `munder`, `mover` and `munderover`, not to `mtable` or `mstack`.
+- `rowalign`, `columnalign` and `groupalign` apply to `mtable`, not to `mtr`, `mlabeledtr`, `mtd` or `maligngroup`.
+- `voffset`, `index`, `src`, `alt`, `actiontype` and `fontfamily` on `mglyph` are never passed down.
+- `mathbackground` fills the `mstyle`'s own box.
+- `display`, `maxwidth`, `overflow`, `altimg`, `alttext` and the other attributes of `math` alone are not defaults for anything.
+- The named space attributes, such as `thickmathspace`, are constants: setting one has no effect.
+
+A value that the element cannot read acts as it would on the element itself: an invalid `linethickness` on the nearest `mstyle` draws the standard rule. What is passed down is [bounded](#bounds).
 
 ### Table sizing and spans
 
@@ -560,7 +583,7 @@ The host supplies the image named by an `mglyph` element's `src` attribute. See 
 
 Math Motif preserves an `mo` containing `mglyph` at its author-sized dimensions and baseline by default, in inline and display math. This includes text beside the image. `width`, `height` and `valign` first establish each image's geometry according to [MathML 3 §3.2.1.2.2](https://www.w3.org/TR/MathML3/chapter3.html#presm.mglyph). Dictionary defaults continue to supply spacing, fences, accents and limit behavior, but do not scale or reposition image tokens.
 
-An explicit `stretchy="true"` on the `mo` opts into Math Motif's affine geometry extension. [MathML 3 §3.2.5.8](https://www.w3.org/TR/MathML3/chapter3.html#presm.mo.stretch) leaves reasonable stretch directions to the renderer. The renderer-specific `imagestretchdirection="horizontal"` or `"vertical"` attribute on the core `mo` chooses the whole token's axis. Invalid values are ignored. This attribute is not inherited from `mstyle` or a wrapper; put it on the `mo`. Without it, actual operator text determines direction: a recognized horizontal arrow/accent character stretches horizontally; other nonempty text stretches vertically. An image-only token with exactly one `mglyph` can instead use its host-supplied `MathImage.stretchDirection`. Without a hint, or with multiple image children, the direction is vertical. `alt` does not name an operator or choose a direction. Direction never enables geometry by itself: the core `mo` still needs explicit `stretchy="true"`, and display enlargement still needs explicit `largeop="true"`. These opt-ins are not inherited either; inherited `displaystyle`, `mathsize` and script style continue to control layout normally.
+An explicit `stretchy="true"` on the `mo` opts into Math Motif's affine geometry extension. [MathML 3 §3.2.5.8](https://www.w3.org/TR/MathML3/chapter3.html#presm.mo.stretch) leaves reasonable stretch directions to the renderer. The renderer-specific `imagestretchdirection="horizontal"` or `"vertical"` attribute on the core `mo` chooses the whole token's axis. Invalid values are ignored. This renderer-specific attribute is not inherited from `mstyle` or a wrapper; put it on the `mo`. Without it, actual operator text determines direction: a recognized horizontal arrow/accent character stretches horizontally; other nonempty text stretches vertically. An image-only token with exactly one `mglyph` can instead use its host-supplied `MathImage.stretchDirection`. Without a hint, or with multiple image children, the direction is vertical. `alt` does not name an operator or choose a direction. Direction never enables geometry by itself: the core `mo` still needs explicit `stretchy="true"`, and display enlargement still needs explicit `largeop="true"`. `stretchy` and `largeop` may also come from [`mstyle` or `math`](#defaults-from-mstyle-and-math); inherited `displaystyle`, `mathsize` and script style control layout normally.
 
 For an image-only labeled arrow, no visible operator text is necessary:
 
@@ -745,6 +768,7 @@ A formula deeper than 64 levels, larger than 20,000 nodes or longer than 50,000 
 | Width, ascent or descent | 50,000 layout units each |
 | Grid positions and cell comparisons across all tables, including spans | 200,000 per formula |
 | Text and row assembly during line breaking | 2,000,000 UTF-16 units and row parts per layout pass |
+| Attribute names and values [passed down from `mstyle` and `math`](#defaults-from-mstyle-and-math), counted at each element that takes them | 4 MiB per formula |
 
 Exceeding a work budget also raises `limitExceeded`. Cached work counts at its original cost. A narrow paragraph can exhaust the work budget even when the input is short enough to parse. These bounds do not predict elapsed time. Malformed or zero spans count as one, and row spans stop at the last source row.
 

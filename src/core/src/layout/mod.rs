@@ -29,6 +29,7 @@ mod wrap;
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use crate::defaults;
 use crate::grapheme::graphemes;
 
 use crate::display::{Color, Item};
@@ -276,6 +277,11 @@ pub struct Formula {
 
 /// Lays out a formula with `fonts`, whose primary face is the math font.
 pub fn layout<'a>(root: &Node, fonts: &'a FontStack, style: &Style<'a>) -> Result<Formula, Error> {
+    let resolved = defaults::resolve(root);
+    if resolved.truncated {
+        return Err(Error::LimitExceeded);
+    }
+    let root = &*resolved.root;
     let mut engine = Engine::new(fonts, style, root);
     let context = engine.root_context(root, style);
     let root = engine.layout(root, &context, Embellishment::NONE, 0)?.covering_ink();
@@ -348,7 +354,7 @@ const EMPTY: [&str; 4] = ["none", "mprescripts", "annotation", "annotation-xml"]
 pub const TEXT_LENGTH: usize = 50_000;
 
 impl<'a> Engine<'a> {
-    fn new(fonts: &'a FontStack, style: &Style<'a>, root: &'a Node) -> Self {
+    fn new(fonts: &'a FontStack, style: &Style<'a>, root: &Node) -> Self {
         let primary = fonts.primary().clone();
         let table = primary.math_table(style.device_scale);
         let constants = table.as_ref().map_or(MathConstants::FALLBACK, |table| *table.constants());
@@ -534,17 +540,26 @@ fn fenced(node: &Node) -> Vec<Node> {
     let open = node.attributes.get("open").map_or("(", String::as_str);
     let close = node.attributes.get("close").map_or(")", String::as_str);
     let separators = separators(node.attributes.get("separators").map_or(",", String::as_str));
+    // The defaults an enclosing `mstyle` sets for operators, under the generated ones' own.
+    let operator = |mut operator: Node| {
+        for (name, value) in &node.attributes {
+            if let Some(name) = name.strip_prefix(defaults::FOR_FENCES) {
+                operator.attributes.entry(name.to_string()).or_insert_with(|| value.clone());
+            }
+        }
+        operator
+    };
     let mut inner = Vec::new();
     for (index, child) in node.children.iter().enumerate() {
         if index > 0 && !separators.is_empty() {
             let separator = separators[(index - 1).min(separators.len() - 1)];
-            inner.push(Node::new("mo").with_attribute("separator", "true").with_text(separator.to_string()));
+            inner.push(operator(Node::new("mo").with_attribute("separator", "true").with_text(separator.to_string())));
         }
         inner.push(child.clone());
     }
     let mut row = Vec::new();
     if !open.is_empty() {
-        row.push(Node::new("mo").with_attribute("fence", "true").with_attribute("form", "prefix").with_text(open));
+        row.push(operator(Node::new("mo").with_attribute("fence", "true").with_attribute("form", "prefix").with_text(open)));
     }
     if inner.len() == 1 {
         row.extend(inner);
@@ -552,7 +567,7 @@ fn fenced(node: &Node) -> Vec<Node> {
         row.push(Node::new("mrow").with_children(inner));
     }
     if !close.is_empty() {
-        row.push(Node::new("mo").with_attribute("fence", "true").with_attribute("form", "postfix").with_text(close));
+        row.push(operator(Node::new("mo").with_attribute("fence", "true").with_attribute("form", "postfix").with_text(close)));
     }
     row
 }
