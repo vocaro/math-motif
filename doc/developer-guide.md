@@ -667,6 +667,36 @@ Open `external-validation-output/index.html`. It is a standalone gallery with so
 
 For arbitrary inputs the renderer accepts a manifest with `cases` containing safe unique `id`, standalone `markup`, optional `fontSize` (default 20), and optional `maximumWidth`. Sizes and width constraints must be finite and positive; invalid values are reported per case. An optional `images` object gives an `mglyph`'s image by its `src`: `width` and `height` in points, and optionally a `color` (`red`, `blue`, `gray` or `transparent`) it is filled with, `stretchDirection`, `italicCorrection` and `topAccentAttachment`. Without it, every `mglyph` shows its `alt` text. An optional `fonts` array supplies local paths, PostScript names and SHA-256 hashes. Corpus cases without registered fonts use system STIX Two Math. The browser adapter reports cases with `maximumWidth` constraints as unsupported references; matching browser line breaking requires separate implementation and review.
 
+### Comparison with a browser
+
+`compare.py` draws the formulas of [`comparison/formulas.json`](../tools/externalvalidation/comparison/formulas.json) with Math Motif and with an installed browser, and compares where each draws their parts. They cover scripts, limits, fractions, roots, fences, tables, enclosures, elementary math and right-to-left formulas. It runs on request, on macOS with the built core, Python with Pillow, and Firefox in `/Applications`. It installs nothing.
+
+```sh
+python3 tools/externalvalidation/compare.py external-validation-output
+```
+
+Open `external-validation-output/index.html` for each formula's two drawings, an overlay and the differences with their reviews. `report.json` holds the same with every part's bounds, the renderer versions, the font's path, version and hash, and the Math Motif revision.
+
+- **Same input.** Both sides draw the same markup at 20 points, four pixels to the point, with the system's STIX Two Math and Geeza Pro for the Arabic letters it lacks. The run stops if a plain row differs.
+- **Parts.** Each element with an `id` is a part, drawn in its own `mathcolor`. The tool measures the ink of each color: a part with its marked descendants, and as `:own` what the element draws itself, such as a fraction bar or a surd. `(unmarked)` is the rest and `(all)` the whole formula. Horizontal positions are from the formula's leftmost ink and vertical ones from the baseline. Ink bounds leave out the two renderers' different conventions for element boxes.
+- **Differences.** A part differs when an edge is more than 0.05 em from the reference's, when one side does not draw it, or, at the same size, when its pixels do not match, as with a mirrored glyph.
+- **Reviews.** [`comparison/review.json`](../tools/externalvalidation/comparison/review.json) records each difference as `acceptable` or a `fault`, with the reason, and under `issue` a name shared by the faults of one cause. The run fails on a difference without a review, on one that no longer matches what was reviewed, and on a review without a difference. Look at the pictures before recording one. Where renderers disagree, the MathML specification decides, or TeX's rules where it is silent.
+- **What a browser cannot judge.** A formula with `unjudged` is drawn but not compared: elementary math, `bevelled` and `numalign`, and the `radical` and `northeastarrow` notations. Look at its drawing when it changes. `mfenced` is compared with the `mrow` that MathML 3 defines as equivalent (`referenceMarkup`).
+
+`--also chrome` adds Chrome's drawing and differences, which need no review; Chrome implements no `menclose`. `--renderer chrome` compares with Chrome instead, against its own section of the reviews. Each browser runs headless with a new temporary profile.
+
+To check that a misplaced part is reported, raise one in Math Motif's drawing only; the run fails and names it:
+
+```sh
+python3 tools/externalvalidation/compare.py external-validation-output --displace frac-inline/num
+```
+
+The tests of the measurements and the review rules need no browser:
+
+```sh
+python3 tools/externalvalidation/test_compare.py
+```
+
 ### Independently decoded font data
 
 `stix-fonttools.json` records fontTools **4.63.0** expectations for the installed STIX Two Math: all 56 constants, coverage-keyed italic/accent values, minimum connector overlap, variants, assemblies, and glyph IDs. The Rust core's `src/core/tests/face.rs` queries every glyph, including absent coverage entries. Lengths in constants are em units; percentages remain percentages; glyph measurements remain font design units. This static-font oracle checks unadjusted metrics only. It is decoded by fontTools, not by the library, and bound to the hash of the installed font table, so a different system font skips visibly instead of being compared with another font's values. MathKernInfo and Device/VariationIndex records have independent synthetic byte and point-placement expectations in the Rust core's `src/core/tests/math_kern.rs`, `src/core/tests/math_adjustment.rs` and `src/core/tests/math_variation.rs`, including a generated variable-font fixture. The original CC0 fixture can be regenerated with fontTools 4.63.0 using `python3 tools/mathvariation/generate_font.py`; its SHA-256 is `b54cfe1902fd9cfe82d7280b0bd4bbd918326c18d07ec04567c7d23a91f1905e`. Its invariant rectangular outline and independent MATH/GDEF records establish a 4-point axis at the default and a 10-point axis at weight 650 (20-point font size), after `avar` remaps the normalized weight 0.5 to 0.75.

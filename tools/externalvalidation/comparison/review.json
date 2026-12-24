@@ -1,0 +1,1457 @@
+{
+ "firefox": {
+  "version": "162.0.2",
+  "fontSHA256": "3a5f3f26f40d5698b3c62dd085d48d6663696a3f80825aab8b553d5097518e8c",
+  "differences": {
+   "script-subsup/(all)": {
+    "observed": [
+     0.0,
+     -0.074,
+     0.0,
+     0.0
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: the subscript is set left of the base's advance by the base's italic correction. MathML Core 3.4.1 subtracts it only for large operators, and both browsers keep the subscript at the advance.",
+    "issue": "Subscript italic correction"
+   },
+   "script-subsup/sub": {
+    "observed": [
+     -0.213,
+     -0.2,
+     0.0,
+     0.0
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: the subscript is set left of the base's advance by the base's italic correction. MathML Core 3.4.1 subtracts it only for large operators, and both browsers keep the subscript at the advance.",
+    "issue": "Subscript italic correction"
+   },
+   "script-tall-base/(all)": {
+    "observed": [
+     0.0,
+     0.062,
+     0.012,
+     0.013
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif leaves 0.08em beside a fraction, as TeX's null delimiters do; Core's user-agent style sheet pads mfrac by 1px (0.05em here). Parts after the fraction move by the same amount. Here the fraction is inside the base, so the scripts move too."
+   },
+   "script-tall-base/base": {
+    "observed": [
+     0.0,
+     0.062,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif leaves 0.08em beside a fraction, as TeX's null delimiters do; Core's user-agent style sheet pads mfrac by 1px (0.05em here). Parts after the fraction move by the same amount. Here the fraction is inside the base, so the scripts move too."
+   },
+   "script-tall-base/sub": {
+    "observed": [
+     0.062,
+     0.062,
+     0.012,
+     0.013
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif leaves 0.08em beside a fraction, as TeX's null delimiters do; Core's user-agent style sheet pads mfrac by 1px (0.05em here). Parts after the fraction move by the same amount. Here the fraction is inside the base, so the scripts move too."
+   },
+   "script-multi/post-sub": {
+    "observed": [
+     -0.175,
+     -0.163,
+     0.012,
+     0.012
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: the subscript is set left of the base's advance by the base's italic correction. MathML Core 3.4.1 subtracts it only for large operators, and both browsers keep the subscript at the advance. Here the subscript j of T.",
+    "issue": "Subscript italic correction"
+   },
+   "limit-sum/(all)": {
+    "observed": [
+     0.0,
+     -0.312,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif drops operator spacing in scripts, as TeX does and MathML 3 3.2.5.7.2 allows, so i=1 is narrower; the sum, the upper limit and the summand center on it and move left."
+   },
+   "limit-sum/op": {
+    "observed": [
+     -0.15,
+     -0.15,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif drops operator spacing in scripts, as TeX does and MathML 3 3.2.5.7.2 allows, so i=1 is narrower; the sum, the upper limit and the summand center on it and move left."
+   },
+   "limit-sum/under": {
+    "observed": [
+     0.025,
+     -0.325,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif drops operator spacing in scripts, as TeX does and MathML 3 3.2.5.7.2 allows, so i=1 is narrower; the sum, the upper limit and the summand center on it and move left."
+   },
+   "limit-sum/over": {
+    "observed": [
+     -0.15,
+     -0.15,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif drops operator spacing in scripts, as TeX does and MathML 3 3.2.5.7.2 allows, so i=1 is narrower; the sum, the upper limit and the summand center on it and move left."
+   },
+   "limit-sum/body": {
+    "observed": [
+     -0.325,
+     -0.312,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif drops operator spacing in scripts, as TeX does and MathML 3 3.2.5.7.2 allows, so i=1 is narrower; the sum, the upper limit and the summand center on it and move left."
+   },
+   "limit-integral/(all)": {
+    "observed": [
+     0.0,
+     -0.063,
+     0.012,
+     0.013
+    ],
+    "verdict": "acceptable",
+    "reason": "Chrome places the summand where Math Motif does, within the tolerance; only Firefox sets it farther from the integral."
+   },
+   "limit-integral/body": {
+    "observed": [
+     -0.062,
+     -0.063,
+     0.012,
+     0.012
+    ],
+    "verdict": "acceptable",
+    "reason": "Chrome places the summand where Math Motif does, within the tolerance; only Firefox sets it farther from the integral."
+   },
+   "limit-lim/(all)": {
+    "observed": [
+     0.0,
+     -0.437,
+     0.013,
+     -0.026
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif lists lim with TeX's thin space on its right, where Core's dictionary, which lacks it, gives thick space on both sides; MathML 3 leaves the dictionary to the renderer. The limit also has no operator spacing in script size, as in TeX (MathML 3 3.2.5.7.2)."
+   },
+   "limit-lim/op": {
+    "observed": [
+     -0.162,
+     -0.163,
+     0.013,
+     0.013
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif lists lim with TeX's thin space on its right, where Core's dictionary, which lacks it, gives thick space on both sides; MathML 3 leaves the dictionary to the renderer. The limit also has no operator spacing in script size, as in TeX (MathML 3 3.2.5.7.2)."
+   },
+   "limit-lim/under": {
+    "observed": [
+     0.0,
+     -0.338,
+     -0.025,
+     -0.026
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif lists lim with TeX's thin space on its right, where Core's dictionary, which lacks it, gives thick space on both sides; MathML 3 leaves the dictionary to the renderer. The limit also has no operator spacing in script size, as in TeX (MathML 3 3.2.5.7.2)."
+   },
+   "limit-lim/body": {
+    "observed": [
+     -0.45,
+     -0.437,
+     0.012,
+     0.012
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif lists lim with TeX's thin space on its right, where Core's dictionary, which lacks it, gives thick space on both sides; MathML 3 leaves the dictionary to the renderer. The limit also has no operator spacing in script size, as in TeX (MathML 3 3.2.5.7.2)."
+   },
+   "limit-accent-over/accent": {
+    "observed": [
+     0.037,
+     0.088,
+     0.15,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif draws ^ with the stretchy circumflex U+0302, which has sizes to fit a base; the browsers draw the ASCII glyph. Its foot is where Firefox's is, and it sits over the x."
+   },
+   "limit-accent-over/base2": {
+    "observed": [
+     -0.063,
+     -0.063,
+     0.013,
+     0.013
+    ],
+    "verdict": "acceptable",
+    "reason": "A follows the hat group, whose width differs slightly with the accent glyphs."
+   },
+   "limit-accent-over/accent2": {
+    "observed": [
+     0.138,
+     0.012,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif draws the arrow at its natural size, which covers A, and places it by A's top accent attachment (MathML Core 3.4.2); Firefox draws a wider arrow from A's left. Height and thickness agree."
+   },
+   "limit-overbrace/(all)": {
+    "observed": [
+     0.0,
+     0.013,
+     0.125,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "Chrome places the label where Math Motif does, within the tolerance; Firefox leaves a larger gap above the brace."
+   },
+   "limit-overbrace/label": {
+    "observed": [
+     0.0,
+     0.0,
+     0.125,
+     0.125
+    ],
+    "verdict": "acceptable",
+    "reason": "Chrome places the label where Math Motif does, within the tolerance; Firefox leaves a larger gap above the brace."
+   },
+   "frac-nested/(all)": {
+    "observed": [
+     0.0,
+     0.075,
+     0.013,
+     0.012
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif leaves 0.08em beside a fraction, as TeX's null delimiters do; Core's user-agent style sheet pads mfrac by 1px (0.05em here). Parts after the fraction move by the same amount."
+   },
+   "frac-nested/outer": {
+    "observed": [
+     0.0,
+     0.075,
+     0.013,
+     0.012
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif leaves 0.08em beside a fraction, as TeX's null delimiters do; Core's user-agent style sheet pads mfrac by 1px (0.05em here). Parts after the fraction move by the same amount."
+   },
+   "frac-nested/outer:own": {
+    "observed": [
+     0.0,
+     0.075,
+     0.0,
+     0.013
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif leaves 0.08em beside a fraction, as TeX's null delimiters do; Core's user-agent style sheet pads mfrac by 1px (0.05em here). Parts after the fraction move by the same amount."
+   },
+   "frac-no-bar/(all)": {
+    "observed": [
+     0.0,
+     0.2,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif and Chrome stretch the parentheses over the stack, as stretchy operators must cover their row (MathML Core 3.2.4); Firefox leaves them at text size. Widths differ with the parenthesis variant and the fraction's side room."
+   },
+   "frac-no-bar/(unmarked)": {
+    "observed": [
+     0.0,
+     0.2,
+     -0.474,
+     0.475
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif and Chrome stretch the parentheses over the stack, as stretchy operators must cover their row (MathML Core 3.2.4); Firefox leaves them at text size. Widths differ with the parenthesis variant and the fraction's side room."
+   },
+   "frac-no-bar/num": {
+    "observed": [
+     0.088,
+     0.1,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif and Chrome stretch the parentheses over the stack, as stretchy operators must cover their row (MathML Core 3.2.4); Firefox leaves them at text size. Widths differ with the parenthesis variant and the fraction's side room."
+   },
+   "frac-no-bar/den": {
+    "observed": [
+     0.087,
+     0.088,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif and Chrome stretch the parentheses over the stack, as stretchy operators must cover their row (MathML Core 3.2.4); Firefox leaves them at text size. Widths differ with the parenthesis variant and the fraction's side room."
+   },
+   "root-square/(all)": {
+    "observed": [
+     0.0,
+     0.013,
+     -0.088,
+     0.274
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar.",
+    "issue": "Radical placement"
+   },
+   "root-square/root": {
+    "observed": [
+     0.0,
+     0.013,
+     -0.088,
+     0.274
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar.",
+    "issue": "Radical placement"
+   },
+   "root-square/root:own": {
+    "observed": [
+     0.0,
+     0.013,
+     -0.088,
+     0.287
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar.",
+    "issue": "Radical placement"
+   },
+   "root-index/(all)": {
+    "observed": [
+     0.0,
+     0.025,
+     -0.075,
+     0.274
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar. The index follows the surd.",
+    "issue": "Radical placement"
+   },
+   "root-index/root": {
+    "observed": [
+     0.0,
+     0.025,
+     -0.075,
+     0.274
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar. The index follows the surd.",
+    "issue": "Radical placement"
+   },
+   "root-index/root:own": {
+    "observed": [
+     0.0,
+     0.025,
+     -0.088,
+     0.287
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar. The index follows the surd.",
+    "issue": "Radical placement"
+   },
+   "root-index/index": {
+    "observed": [
+     0.013,
+     0.037,
+     0.038,
+     0.075
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar. The index follows the surd.",
+    "issue": "Radical placement"
+   },
+   "root-tall/(all)": {
+    "observed": [
+     0.0,
+     0.051,
+     -0.175,
+     -0.174
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar. The fraction inside also has Math Motif's side room.",
+    "issue": "Radical placement"
+   },
+   "root-tall/root": {
+    "observed": [
+     0.0,
+     0.051,
+     -0.175,
+     -0.174
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar. The fraction inside also has Math Motif's side room.",
+    "issue": "Radical placement"
+   },
+   "root-tall/root:own": {
+    "observed": [
+     0.0,
+     0.051,
+     -0.175,
+     -0.174
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar. The fraction inside also has Math Motif's side room.",
+    "issue": "Radical placement"
+   },
+   "root-nested/(all)": {
+    "observed": [
+     0.0,
+     0.238,
+     -0.45,
+     0.351
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar. The inner radical's extra height then makes the outer one choose a wider surd, which moves a and the inner root right.",
+    "issue": "Radical placement"
+   },
+   "root-nested/outer": {
+    "observed": [
+     0.0,
+     0.238,
+     -0.45,
+     0.351
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar. The inner radical's extra height then makes the outer one choose a wider surd, which moves a and the inner root right.",
+    "issue": "Radical placement"
+   },
+   "root-nested/outer:own": {
+    "observed": [
+     0.0,
+     0.238,
+     -0.45,
+     0.351
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar. The inner radical's extra height then makes the outer one choose a wider surd, which moves a and the inner root right.",
+    "issue": "Radical placement"
+   },
+   "root-nested/a": {
+    "observed": [
+     0.237,
+     0.225,
+     0.0,
+     0.0
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar. The inner radical's extra height then makes the outer one choose a wider surd, which moves a and the inner root right.",
+    "issue": "Radical placement"
+   },
+   "root-nested/inner": {
+    "observed": [
+     0.224,
+     0.238,
+     -0.15,
+     0.162
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar. The inner radical's extra height then makes the outer one choose a wider surd, which moves a and the inner root right.",
+    "issue": "Radical placement"
+   },
+   "root-nested/inner:own": {
+    "observed": [
+     0.224,
+     0.238,
+     -0.15,
+     0.162
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar. The inner radical's extra height then makes the outer one choose a wider surd, which moves a and the inner root right.",
+    "issue": "Radical placement"
+   },
+   "root-nested/b": {
+    "observed": [
+     0.225,
+     0.225,
+     0.0,
+     0.0
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar. The inner radical's extra height then makes the outer one choose a wider surd, which moves a and the inner root right.",
+    "issue": "Radical placement"
+   },
+   "fence-paren/(all)": {
+    "observed": [
+     0.0,
+     0.024,
+     0.087,
+     -0.038
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif applies TeX's delimiter factor and shortfall, so the fence may be a little shorter than what it covers (user guide, Operator spacing and stretching)."
+   },
+   "fence-paren/open": {
+    "observed": [
+     0.0,
+     -0.012,
+     0.112,
+     -0.125
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif applies TeX's delimiter factor and shortfall, so the fence may be a little shorter than what it covers (user guide, Operator spacing and stretching)."
+   },
+   "fence-paren/close": {
+    "observed": [
+     0.038,
+     0.024,
+     0.112,
+     -0.125
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif applies TeX's delimiter factor and shortfall, so the fence may be a little shorter than what it covers (user guide, Operator spacing and stretching)."
+   },
+   "fence-brace-tall/(all)": {
+    "observed": [
+     0.0,
+     -0.075,
+     0.938,
+     -0.924
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif applies TeX's delimiter factor and shortfall, so the fence may be a little shorter than what it covers (user guide, Operator spacing and stretching). The rows are where Chrome's are; Firefox spaces them farther apart, and so draws a taller brace."
+   },
+   "fence-brace-tall/(unmarked)": {
+    "observed": [
+     -0.075,
+     -0.075,
+     0.062,
+     0.062
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif applies TeX's delimiter factor and shortfall, so the fence may be a little shorter than what it covers (user guide, Operator spacing and stretching). The rows are where Chrome's are; Firefox spaces them farther apart, and so draws a taller brace."
+   },
+   "fence-brace-tall/open": {
+    "observed": [
+     0.0,
+     -0.137,
+     1.076,
+     -1.037
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif applies TeX's delimiter factor and shortfall, so the fence may be a little shorter than what it covers (user guide, Operator spacing and stretching). The rows are where Chrome's are; Firefox spaces them farther apart, and so draws a taller brace."
+   },
+   "fence-brace-tall/first": {
+    "observed": [
+     -0.076,
+     -0.075,
+     0.688,
+     0.688
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif applies TeX's delimiter factor and shortfall, so the fence may be a little shorter than what it covers (user guide, Operator spacing and stretching). The rows are where Chrome's are; Firefox spaces them farther apart, and so draws a taller brace."
+   },
+   "fence-brace-tall/last": {
+    "observed": [
+     -0.075,
+     -0.076,
+     -0.562,
+     -0.562
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif applies TeX's delimiter factor and shortfall, so the fence may be a little shorter than what it covers (user guide, Operator spacing and stretching). The rows are where Chrome's are; Firefox spaces them farther apart, and so draws a taller brace."
+   },
+   "fence-bars-sum/(all)": {
+    "observed": [
+     0.0,
+     0.013,
+     -0.537,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif and Chrome stretch the bars over the sum and its limit, the bars being stretchy in Core's dictionary; Firefox leaves them at text size. Math Motif's are a little shorter by TeX's delimiter shortfall."
+   },
+   "fence-bars-sum/open": {
+    "observed": [
+     0.0,
+     0.0,
+     -0.537,
+     0.55
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif and Chrome stretch the bars over the sum and its limit, the bars being stretchy in Core's dictionary; Firefox leaves them at text size. Math Motif's are a little shorter by TeX's delimiter shortfall."
+   },
+   "fence-bars-sum/close": {
+    "observed": [
+     0.0,
+     0.013,
+     -0.537,
+     0.55
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif and Chrome stretch the bars over the sum and its limit, the bars being stretchy in Core's dictionary; Firefox leaves them at text size. Math Motif's are a little shorter by TeX's delimiter shortfall."
+   },
+   "table-default/(all)": {
+    "observed": [
+     0.0,
+     0.0,
+     0.375,
+     -0.238
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are."
+   },
+   "table-default/a": {
+    "observed": [
+     0.0,
+     -0.012,
+     0.375,
+     0.375
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are."
+   },
+   "table-default/b": {
+    "observed": [
+     0.0,
+     0.0,
+     0.375,
+     0.376
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are."
+   },
+   "table-default/c": {
+    "observed": [
+     0.0,
+     -0.013,
+     -0.237,
+     -0.238
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are."
+   },
+   "table-default/d": {
+    "observed": [
+     0.0,
+     0.0,
+     -0.237,
+     -0.238
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are."
+   },
+   "table-align/(all)": {
+    "observed": [
+     0.0,
+     0.0,
+     0.375,
+     -0.238
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are."
+   },
+   "table-align/a": {
+    "observed": [
+     0.0,
+     0.0,
+     0.375,
+     0.375
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are."
+   },
+   "table-align/b": {
+    "observed": [
+     0.0,
+     0.0,
+     0.375,
+     0.376
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are."
+   },
+   "table-align/c": {
+    "observed": [
+     0.0,
+     -0.013,
+     -0.237,
+     -0.238
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are."
+   },
+   "table-align/d": {
+    "observed": [
+     0.0,
+     0.0,
+     -0.237,
+     -0.238
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are."
+   },
+   "table-frame/(all)": {
+    "observed": [
+     0.0,
+     -0.038,
+     0.626,
+     -0.625
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are. The frame follows the rows with MathML 3's default framespacing of 0.4em 0.5ex; its line thickness is not specified."
+   },
+   "table-frame/table": {
+    "observed": [
+     0.0,
+     -0.038,
+     0.626,
+     -0.625
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are. The frame follows the rows with MathML 3's default framespacing of 0.4em 0.5ex; its line thickness is not specified."
+   },
+   "table-frame/table:own": {
+    "observed": [
+     0.0,
+     -0.038,
+     0.626,
+     -0.625
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are. The frame follows the rows with MathML 3's default framespacing of 0.4em 0.5ex; its line thickness is not specified."
+   },
+   "table-frame/a": {
+    "observed": [
+     -0.013,
+     -0.025,
+     0.375,
+     0.375
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are. The frame follows the rows with MathML 3's default framespacing of 0.4em 0.5ex; its line thickness is not specified."
+   },
+   "table-frame/b": {
+    "observed": [
+     -0.013,
+     -0.012,
+     0.375,
+     0.376
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are. The frame follows the rows with MathML 3's default framespacing of 0.4em 0.5ex; its line thickness is not specified."
+   },
+   "table-frame/c": {
+    "observed": [
+     -0.013,
+     -0.025,
+     -0.225,
+     -0.225
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are. The frame follows the rows with MathML 3's default framespacing of 0.4em 0.5ex; its line thickness is not specified."
+   },
+   "table-frame/d": {
+    "observed": [
+     -0.012,
+     -0.013,
+     -0.225,
+     -0.226
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are. The frame follows the rows with MathML 3's default framespacing of 0.4em 0.5ex; its line thickness is not specified."
+   },
+   "table-spacing/(all)": {
+    "observed": [
+     0.0,
+     0.0,
+     0.375,
+     -0.237
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox's row pitch is 0.61em more than Math Motif's here as without rowspacing, so both add the same for rowspacing=1em, and the column gaps agree. Chrome ignores both spacing attributes."
+   },
+   "table-spacing/a": {
+    "observed": [
+     0.0,
+     -0.012,
+     0.375,
+     0.375
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox's row pitch is 0.61em more than Math Motif's here as without rowspacing, so both add the same for rowspacing=1em, and the column gaps agree. Chrome ignores both spacing attributes."
+   },
+   "table-spacing/b": {
+    "observed": [
+     0.0,
+     0.0,
+     0.375,
+     0.375
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox's row pitch is 0.61em more than Math Motif's here as without rowspacing, so both add the same for rowspacing=1em, and the column gaps agree. Chrome ignores both spacing attributes."
+   },
+   "table-spacing/c": {
+    "observed": [
+     0.0,
+     -0.013,
+     -0.238,
+     -0.237
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox's row pitch is 0.61em more than Math Motif's here as without rowspacing, so both add the same for rowspacing=1em, and the column gaps agree. Chrome ignores both spacing attributes."
+   },
+   "table-spacing/d": {
+    "observed": [
+     0.0,
+     0.0,
+     -0.238,
+     -0.238
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox's row pitch is 0.61em more than Math Motif's here as without rowspacing, so both add the same for rowspacing=1em, and the column gaps agree. Chrome ignores both spacing attributes."
+   },
+   "table-rowalign/(all)": {
+    "observed": [
+     0.0,
+     0.037,
+     0.062,
+     0.05
+    ],
+    "verdict": "acceptable",
+    "reason": "rowalign=top: Math Motif lines the tops of the two cells' ink up (MathML 3 3.5.1); Firefox sets the 5 lower, and Chrome ignores rowalign."
+   },
+   "table-rowalign/tall": {
+    "observed": [
+     0.0,
+     0.013,
+     0.062,
+     0.05
+    ],
+    "verdict": "acceptable",
+    "reason": "rowalign=top: Math Motif lines the tops of the two cells' ink up (MathML 3 3.5.1); Firefox sets the 5 lower, and Chrome ignores rowalign."
+   },
+   "table-rowalign/b": {
+    "observed": [
+     0.025,
+     0.037,
+     -0.125,
+     -0.125
+    ],
+    "verdict": "acceptable",
+    "reason": "rowalign=top: Math Motif lines the tops of the two cells' ink up (MathML 3 3.5.1); Firefox sets the 5 lower, and Chrome ignores rowalign."
+   },
+   "table-span/(all)": {
+    "observed": [
+     0.0,
+     0.0,
+     0.375,
+     -0.238
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are."
+   },
+   "table-span/wide": {
+    "observed": [
+     0.0,
+     0.0,
+     0.375,
+     0.376
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are."
+   },
+   "table-span/c": {
+    "observed": [
+     0.0,
+     -0.013,
+     -0.237,
+     -0.238
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are."
+   },
+   "table-span/d": {
+    "observed": [
+     0.0,
+     -0.013,
+     -0.237,
+     -0.238
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are."
+   },
+   "table-matrix/(all)": {
+    "observed": [
+     0.0,
+     -0.125,
+     0.625,
+     -0.601
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are. Math Motif applies TeX's delimiter factor and shortfall, so the fence may be a little shorter than what it covers (user guide, Operator spacing and stretching)."
+   },
+   "table-matrix/open": {
+    "observed": [
+     0.0,
+     -0.05,
+     0.675,
+     -0.65
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are. Math Motif applies TeX's delimiter factor and shortfall, so the fence may be a little shorter than what it covers (user guide, Operator spacing and stretching)."
+   },
+   "table-matrix/a": {
+    "observed": [
+     -0.062,
+     -0.062,
+     0.375,
+     0.375
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are. Firefox's parentheses differ in width, which moves the cells."
+   },
+   "table-matrix/b": {
+    "observed": [
+     -0.062,
+     -0.063,
+     0.375,
+     0.376
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are. Firefox's parentheses differ in width, which moves the cells."
+   },
+   "table-matrix/c": {
+    "observed": [
+     -0.062,
+     -0.063,
+     -0.237,
+     -0.238
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are. Firefox's parentheses differ in width, which moves the cells."
+   },
+   "table-matrix/d": {
+    "observed": [
+     -0.049,
+     -0.062,
+     -0.237,
+     -0.238
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are. Firefox's parentheses differ in width, which moves the cells."
+   },
+   "table-matrix/close": {
+    "observed": [
+     -0.075,
+     -0.125,
+     0.688,
+     -0.65
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are. Math Motif applies TeX's delimiter factor and shortfall, so the fence may be a little shorter than what it covers (user guide, Operator spacing and stretching)."
+   },
+   "enclose-box/enclosure": {
+    "observed": [
+     0.0,
+     0.063,
+     0.025,
+     -0.038
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-box/enclosure:own": {
+    "observed": [
+     0.0,
+     0.063,
+     0.025,
+     -0.038
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-box/next": {
+    "observed": [
+     0.063,
+     0.05,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-roundedbox/enclosure": {
+    "observed": [
+     0.0,
+     0.063,
+     0.037,
+     -0.038
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-roundedbox/enclosure:own": {
+    "observed": [
+     0.0,
+     0.063,
+     0.037,
+     -0.038
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-roundedbox/next": {
+    "observed": [
+     0.063,
+     0.05,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-circle/(all)": {
+    "observed": [
+     0.0,
+     0.563,
+     -0.188,
+     0.188
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif's ellipse is drawn around the corners of the contents, larger than Firefox's. MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-circle/(unmarked)": {
+    "observed": [
+     0.576,
+     0.563,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif's ellipse is drawn around the corners of the contents, larger than Firefox's. MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-circle/enclosure": {
+    "observed": [
+     0.0,
+     0.575,
+     -0.188,
+     0.188
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif's ellipse is drawn around the corners of the contents, larger than Firefox's. MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-circle/enclosure:own": {
+    "observed": [
+     0.0,
+     0.575,
+     -0.188,
+     0.188
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif's ellipse is drawn around the corners of the contents, larger than Firefox's. MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-circle/body": {
+    "observed": [
+     0.287,
+     0.275,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif's ellipse is drawn around the corners of the contents, larger than Firefox's. MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-circle/next": {
+    "observed": [
+     0.575,
+     0.563,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "Math Motif's ellipse is drawn around the corners of the contents, larger than Firefox's. MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-sides/enclosure": {
+    "observed": [
+     0.0,
+     0.063,
+     -0.025,
+     -0.038
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-sides/enclosure:own": {
+    "observed": [
+     0.0,
+     0.063,
+     -0.025,
+     -0.038
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-sides/next": {
+    "observed": [
+     0.063,
+     0.05,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-strikes/(all)": {
+    "observed": [
+     0.0,
+     0.0,
+     0.112,
+     -0.213
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-strikes/enclosure": {
+    "observed": [
+     0.0,
+     0.026,
+     0.112,
+     -0.237
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-strikes/enclosure:own": {
+    "observed": [
+     0.0,
+     0.026,
+     0.112,
+     -0.237
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-cross/(all)": {
+    "observed": [
+     0.0,
+     -0.013,
+     0.112,
+     -0.213
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-cross/enclosure": {
+    "observed": [
+     0.0,
+     0.0,
+     0.112,
+     -0.237
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-cross/enclosure:own": {
+    "observed": [
+     0.0,
+     0.0,
+     0.125,
+     -0.237
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-actuarial/enclosure": {
+    "observed": [
+     0.0,
+     0.063,
+     -0.025,
+     -0.038
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-actuarial/enclosure:own": {
+    "observed": [
+     0.0,
+     0.063,
+     -0.025,
+     -0.038
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-actuarial/next": {
+    "observed": [
+     0.063,
+     0.05,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-madruwb/enclosure": {
+    "observed": [
+     0.0,
+     0.063,
+     -0.025,
+     -0.038
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-madruwb/enclosure:own": {
+    "observed": [
+     0.0,
+     0.063,
+     -0.025,
+     -0.038
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-madruwb/next": {
+    "observed": [
+     0.063,
+     0.05,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-longdiv/(all)": {
+    "observed": [
+     0.0,
+     0.337,
+     -0.063,
+     0.175
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-longdiv/(unmarked)": {
+    "observed": [
+     0.35,
+     0.337,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-longdiv/enclosure": {
+    "observed": [
+     0.0,
+     0.363,
+     -0.063,
+     0.199
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-longdiv/enclosure:own": {
+    "observed": [
+     0.0,
+     0.363,
+     -0.063,
+     0.199
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-longdiv/body": {
+    "observed": [
+     0.15,
+     0.138,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-longdiv/next": {
+    "observed": [
+     0.35,
+     0.35,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-phasor/(all)": {
+    "observed": [
+     0.0,
+     0.412,
+     -0.188,
+     -0.038
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-phasor/(unmarked)": {
+    "observed": [
+     0.426,
+     0.412,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-phasor/enclosure": {
+    "observed": [
+     0.0,
+     0.438,
+     -0.188,
+     -0.038
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-phasor/enclosure:own": {
+    "observed": [
+     0.0,
+     0.438,
+     -0.188,
+     -0.038
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-phasor/body": {
+    "observed": [
+     0.4,
+     0.4,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "enclose-phasor/next": {
+    "observed": [
+     0.437,
+     0.426,
+     0.0,
+     0.0
+    ],
+    "verdict": "acceptable",
+    "reason": "MathML 3 3.3.9 leaves the size of an enclosure's strokes and the room around the contents to the renderer. The strokes enclose or cross the contents as the notation says; what follows moves with the width."
+   },
+   "rtl-root/(all)": {
+    "observed": [
+     0.0,
+     0.0,
+     0.087,
+     0.275
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar. The index follows the mirrored surd.",
+    "issue": "Radical placement"
+   },
+   "rtl-root/root": {
+    "observed": [
+     0.0,
+     0.0,
+     0.087,
+     0.275
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar. The index follows the mirrored surd.",
+    "issue": "Radical placement"
+   },
+   "rtl-root/root:own": {
+    "observed": [
+     0.0,
+     0.0,
+     0.087,
+     0.275
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar. The index follows the mirrored surd.",
+    "issue": "Radical placement"
+   },
+   "rtl-root/index": {
+    "observed": [
+     -0.038,
+     -0.012,
+     0.137,
+     0.175
+    ],
+    "verdict": "fault",
+    "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar. The index follows the mirrored surd.",
+    "issue": "Radical placement"
+   },
+   "rtl-sum/op:shape": {
+    "observed": "drawn with another shape",
+    "verdict": "fault",
+    "reason": "FAULT: the summation sign is not mirrored in a right-to-left formula, though U+2211 is Bidi_Mirrored (MathML 3 3.1.5.3). The bounds agree; the shape check reports it, and Firefox draws the mirror image.",
+    "issue": "Right-to-left large operators"
+   },
+   "rtl-table/(all)": {
+    "observed": [
+     0.0,
+     0.0,
+     0.375,
+     -0.238
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are."
+   },
+   "rtl-table/a": {
+    "observed": [
+     0.0,
+     -0.012,
+     0.375,
+     0.375
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are."
+   },
+   "rtl-table/b": {
+    "observed": [
+     0.0,
+     0.0,
+     0.375,
+     0.376
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are."
+   },
+   "rtl-table/c": {
+    "observed": [
+     -0.012,
+     0.0,
+     -0.237,
+     -0.238
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are."
+   },
+   "rtl-table/d": {
+    "observed": [
+     0.0,
+     0.0,
+     -0.237,
+     -0.238
+    ],
+    "verdict": "acceptable",
+    "reason": "Firefox spaces rows farther apart than rowspacing's default of 1.0ex (MathML 3 3.5.1). Chrome's rows are where Math Motif's are."
+   }
+  }
+ },
+ "unjudged": {
+  "elementary-mstack": "Seen in Math Motif's drawing: digits in right-aligned columns, the plus at the left, the line across all columns, 172 below (MathML 3 3.6.1).",
+  "elementary-mlongdiv": "Seen in Math Motif's drawing: the default lefttop layout, 41 over the digits it belongs to, 12 under 12, the line, and the remainder 3 under the last column (MathML 3 3.6.2).",
+  "elementary-carries": "Seen in Math Motif's drawing: a small carry 1 above the 4, the columns of 47, 8 and 55 aligned (MathML 3 3.6.5).",
+  "frac-bevelled": "Seen in Math Motif's drawing: a raised 3, a slash and a lowered 4 (MathML 3 3.3.2).",
+  "frac-numalign": "Seen in Math Motif's drawing: the numerator flush left over the denominator (MathML 3 3.3.2).",
+  "enclose-radical": "Seen in Math Motif's drawing: a surd and overbar around 123.",
+  "enclose-arrow": "Seen in Math Motif's drawing: an arrow from the lower left to the upper right of 123."
+ }
+}
