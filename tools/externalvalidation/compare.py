@@ -187,7 +187,7 @@ def screenshot(renderer, source, target, width, height):
         raise RuntimeError(f'{renderer} made no screenshot:\n{log.read().decode(errors="replace")[-2000:]}')
 
 
-def draw_reference(renderer, cases, size, output):
+def draw_reference(renderer, cases, size, output, capture=screenshot):
     pictures = {}
     for start in range(0, len(cases), COLUMNS * ROWS):
         batch = cases[start:start + COLUMNS * ROWS]
@@ -195,7 +195,7 @@ def draw_reference(renderer, cases, size, output):
         source, target = output / f'{stem}.html', output / f'{stem}.png'
         source.write_text(page(batch, size))
         width, height = COLUMNS * CELL_WIDTH, ROWS * CELL_HEIGHT
-        screenshot(renderer, source.resolve(), target.resolve(), width, height)
+        capture(renderer, source.resolve(), target.resolve(), width, height)
         whole = Image.open(target).convert('RGB')
         if whole.size != (width, height):
             raise RuntimeError(f'{renderer} drew {whole.size} pixels, not {(width, height)}')

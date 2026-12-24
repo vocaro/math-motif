@@ -146,6 +146,19 @@ Rendered by Math Motif on macOS 27 with STIX Two Math at 28 points. The PNGs use
 
 The [MathML files](doc/examples/mathml), [LaTeX files](doc/examples/latex), and [macOS renderer](doc/examples/RenderGallery.swift) are included; see [how to regenerate the images](doc/developer-guide.md#regenerating-the-readme-gallery).
 
+### Comparison with other renderers
+
+The same formulas drawn by Math Motif, LuaTeX, Safari, Firefox and Chrome, each with STIX Two Math at 20 points.
+
+<p align="center"><img src="doc/renderings/contact-sheet.png" alt="Eight formulas, one to a row, each drawn by Math Motif, LuaTeX, Safari, Firefox and Chrome"></p>
+
+These are selected examples, chosen to show details that Math Motif draws well. They are not a survey of any renderer. LuaTeX is there as the reference for typesetting; this setup of it has no right-to-left math. In the versions shown:
+
+- Firefox 162.0.2 and Chrome 159.0.8154.113 leave a step where the bar of the cube root meets its sign.
+- Chrome 159.0.8154.113 does not stretch the hat over *x* + *y* or the labeled arrow, and does not mirror the right-to-left root sign.
+
+The [record of the run](doc/renderings/contact-sheet.json) has every version, the font and the markup. See [how the sheet is made](doc/developer-guide.md#contact-sheet).
+
 ## Documentation
 
 - [User guide](doc/user-guide.md) covers [supported markup](doc/user-guide.md#supported-markup), [line breaking](doc/user-guide.md#line-breaking), [speech](doc/user-guide.md#spoken-readings) and [limits](doc/user-guide.md#bounds-and-limitations). See [LaTeX input](doc/user-guide.md#latex-input) and the [Swift examples](doc/examples).

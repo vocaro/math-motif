@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Tests of contact_sheet.py's formulas and sheet; they start no renderer."""
+import unittest
+from unittest import mock
+
+from PIL import Image, ImageDraw
+
+import compare
+import contact_sheet
+from contact_sheet_formulas import FORMULAS, formula
+
+
+def picture(box, baseline, color='#777777'):
+    image = Image.new('RGB', (400, 300), 'white')
+    ImageDraw.Draw(image).rectangle(box, fill=color)
+    return {'image': image, 'baseline': baseline}
+
+
+class ContactSheetTests(unittest.TestCase):
+    def test_formulas_have_unique_ids_and_parse(self):
+        self.assertEqual(len({c['id'] for c in FORMULAS}), len(FORMULAS))
+        for case in FORMULAS:
+            compare.document(case, case['markup'])
+        self.assertTrue(any(c['readme'] for c in FORMULAS))
+
+    def test_a_formula_has_tex_or_a_reason_that_it_has_none(self):
+        with self.assertRaises(ValueError):
+            formula('x', 'X', '<mi>x</mi>')
+
+    def test_an_unsupported_element_is_named(self):
+        case = formula('x', 'X', '<menclose notation="box"><mi>x</mi></menclose>', no_tex='none')
+        self.assertEqual(contact_sheet.unsupported('Chrome', case), 'no menclose')
+        self.assertIsNone(contact_sheet.unsupported('Firefox', case))
+        self.assertEqual(contact_sheet.unsupported('LuaTeX', case), 'none')
+        beveled = formula('y', 'Y', '<mfrac bevelled="true"><mi>x</mi><mi>y</mi></mfrac>', 'x')
+        self.assertEqual(contact_sheet.unsupported('Safari', beveled), 'no bevelled')
+        self.assertIsNone(contact_sheet.unsupported('Math Motif', beveled))
+
+    def test_a_missing_renderer_is_reported(self):
+        with mock.patch.object(contact_sheet.shutil, 'which', return_value=None):
+            self.assertEqual(contact_sheet.missing('LuaTeX'), 'lualatex and pdftoppm not found')
+        self.assertIsNone(contact_sheet.missing('Math Motif'))
+
+    def test_drawings_share_a_baseline_and_keep_their_pixels(self):
+        case = formula('x', 'X', '<menclose><mi>x</mi></menclose>', 'x')
+        drawn = {'Math Motif': {'x': picture((50, 60, 89, 99), 100)}, 'Firefox': {'x': picture((10, 170, 49, 219), 200)},
+                 'Chrome': {}}
+        names = list(drawn)
+        result = contact_sheet.sheet([case], names, drawn, {n: {'version': '1'} for n in names}, [])
+        column = result.width // 3
+        rows = lambda index: [y for y in range(result.height)
+                              if result.getpixel((index * column + contact_sheet.PAD + 20, y)) == (0x77, 0x77, 0x77)]
+        first, second = rows(0), rows(1)
+        self.assertEqual((len(first), len(second)), (40, 50))
+        self.assertEqual(first[-1] + 20, second[-1])
+        self.assertTrue(result.crop((2 * column, 140, 3 * column, result.height)).getcolors(1 << 20)[1:])
+
+
+if __name__ == '__main__':
+    unittest.main()

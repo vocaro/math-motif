@@ -1,0 +1,100 @@
+{
+ "renderers": {
+  "Math Motif": {
+   "version": "2.0.1",
+   "os": "Version 27.3.1 (Build 26C91)",
+   "sourceTree": "cc4f05b8caec186fe7b58911bfe63d0ab466be43",
+   "sourceModified": false
+  },
+  "LuaTeX": {
+   "version": "1.24.0",
+   "banner": "This is LuaHBTeX, Version 1.24.0 (TeX Live 2026/Homebrew)",
+   "rasterizer": "pdftoppm version 26.04.0"
+  },
+  "Safari": {
+   "version": "27.3.1",
+   "webKit": "22626.1.17.11.7"
+  },
+  "Firefox": {
+   "version": "162.0.2"
+  },
+  "Chrome": {
+   "version": "159.0.8154.113"
+  }
+ },
+ "leftOut": {},
+ "notCompared": {
+  "MathJax": "the tool has no adapter for it",
+  "KaTeX": "the tool has no adapter for it",
+  "SwiftMath": "the tool has no adapter for it"
+ },
+ "font": {
+  "path": "/System/Library/Fonts/Supplemental/STIXTwoMath.otf",
+  "sha256": "3a5f3f26f40d5698b3c62dd085d48d6663696a3f80825aab8b553d5097518e8c",
+  "version": "Version 2.13 b171"
+ },
+ "fallbackFont": "Geeza Pro",
+ "fontSize": 20,
+ "pixelsPerPoint": 4,
+ "formulas": [
+  {
+   "id": "root-cube",
+   "title": "Cube root",
+   "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mroot><mi>x</mi><mn>3</mn></mroot></math>",
+   "tex": "\\sqrt[3]{x}",
+   "notSupported": {}
+  },
+  {
+   "id": "root-nested-index",
+   "title": "Nested roots with indices",
+   "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mroot><mrow><mi>a</mi><mo>+</mo><mroot><mrow><mi>b</mi><mo>+</mo><msqrt><mi>c</mi></msqrt></mrow><mn>3</mn></mroot></mrow><mi>n</mi></mroot></math>",
+   "tex": "\\sqrt[n]{a+\\sqrt[3]{b+\\sqrt{c}}}",
+   "notSupported": {}
+  },
+  {
+   "id": "script-tall",
+   "title": "Scripts on a tall base",
+   "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><msubsup><mrow><mo>(</mo><mfrac><mi>a</mi><mi>b</mi></mfrac><mo>)</mo></mrow><mi>k</mi><mn>3</mn></msubsup></math>",
+   "tex": "\\left(\\frac{a}{b}\\right)_k^3",
+   "notSupported": {}
+  },
+  {
+   "id": "sum",
+   "title": "Sum with limits",
+   "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mfrac><mn>1</mn><msup><mi>i</mi><mn>2</mn></msup></mfrac></math>",
+   "tex": "\\sum_{i=1}^n\\frac{1}{i^2}",
+   "notSupported": {}
+  },
+  {
+   "id": "fence-nested",
+   "title": "Nested fences",
+   "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><mrow><mo>[</mo><mrow><mi>a</mi><mo>+</mo><mrow><mo>(</mo><mrow><mi>b</mi><mo>+</mo><mfrac><mi>c</mi><mi>d</mi></mfrac></mrow><mo>)</mo></mrow></mrow><mo>]</mo></mrow></math>",
+   "tex": "\\left[a+\\left(b+\\frac{c}{d}\\right)\\right]",
+   "notSupported": {}
+  },
+  {
+   "id": "accent-wide",
+   "title": "Stretched accents",
+   "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mover accent=\"true\"><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mo>^</mo></mover><mo>=</mo><mover accent=\"true\"><mrow><mi>A</mi><mi>B</mi></mrow><mo>→</mo></mover></math>",
+   "tex": "\\widehat{x+y}=\\overrightarrow{AB}",
+   "notSupported": {}
+  },
+  {
+   "id": "arrow-labeled",
+   "title": "Labeled arrow",
+   "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><mi>A</mi><munderover><mo>→</mo><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mi>f</mi></munderover><mi>B</mi></math>",
+   "tex": "A\\xrightarrow[x+y]{f}B",
+   "notSupported": {}
+  },
+  {
+   "id": "rtl-root",
+   "title": "Right-to-left root",
+   "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" dir=\"rtl\"><mroot><mi>س</mi><mn>٣</mn></mroot></math>",
+   "tex": null,
+   "notSupported": {
+    "LuaTeX": "no right-to-left math in unicode-math"
+   }
+  }
+ ],
+ "errors": {}
+}
