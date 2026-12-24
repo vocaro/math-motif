@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 
 use super::{Context, Engine, MathBox};
 use crate::display::{GlyphRun, Item};
-use crate::font::GlyphConstruction;
+use crate::font::{GlyphConstruction, Variant};
 use crate::geometry::{Affine, Path, Point, Rect};
 use crate::mathml::Node;
 use crate::text::BaseDirection;
@@ -23,6 +23,13 @@ const COMBINING_EQUIVALENTS: [(char, char); 9] =
 /// Long arrows, which a font may give no construction of their own, and the short arrow each is
 /// a longer form of: stretched, the two are one arrow.
 const SHORT_ARROWS: [(char, char); 8] = [('⟵', '←'), ('⟶', '→'), ('⟷', '↔'), ('⟸', '⇐'), ('⟹', '⇒'), ('⟺', '⇔'), ('⟻', '↤'), ('⟼', '↦')];
+
+/// The combining accent for each arrow, which a font makes to go over letters.
+const ACCENT_ARROWS: [(char, char); 8] =
+    [('←', '\u{20D6}'), ('⟵', '\u{20D6}'), ('→', '\u{20D7}'), ('⟶', '\u{20D7}'), ('↔', '\u{20E1}'), ('⟷', '\u{20E1}'), ('↼', '\u{20D0}'), ('⇀', '\u{20D1}')];
+
+/// Bars, which are as long as what they cover.
+const BARS: [char; 5] = ['‾', '¯', '_', '\u{305}', '\u{332}'];
 
 fn lookup(table: &[(char, char)], key: char) -> Option<char> {
     table.iter().find(|&&(from, _)| from == key).map(|&(_, to)| to)
@@ -128,6 +135,40 @@ impl Engine<'_> {
         self.drawn_horizontal(character?, target, natural, context)
     }
 
+    /// An operator that covers `width` of a base without reaching past it: an assembly that long, else
+    /// the longest variant that fits, else the shortest. A bar is exactly as long.
+    pub(crate) fn stretch_over(&mut self, glyph: Option<u16>, character: Option<char>, natural: &MathBox, width: f64, context: &Context) -> Option<MathBox> {
+        let target = width.min(EXTENT);
+        let bar = character.is_some_and(|character| BARS.contains(&character));
+        let combining = character.and_then(|character| lookup(&COMBINING_EQUIVALENTS, character).or_else(|| lookup(&ACCENT_ARROWS, character)));
+        let accent = combining.and_then(|combining| self.primary.glyph(combining));
+        // An arrow's own glyph is for rows and labels: its parts make few lengths.
+        for candidate in accent.into_iter().chain(glyph.filter(|_| combining.is_none())) {
+            let Some(construction) = self.table.as_ref().and_then(|table| table.construction(candidate, false, Some(context.font_size))) else { continue };
+            let slack = if bar { 1e-6 } else { context.font_size * 0.05 };
+            let assembly = self.assemble(&construction, false, target, context).filter(|assembly| (assembly.width - target).abs() <= slack);
+            let stretched = match assembly {
+                Some(assembly) => assembly,
+                None if bar => continue,
+                None => {
+                    let fits = |variant: &&Variant| self.points(variant.advance, context.font_size) <= target;
+                    let variant = construction.variants.iter().filter(fits).last().or(construction.variants.first());
+                    let Some(variant) = variant.map(|variant| variant.glyph) else { continue };
+                    self.glyph_box(variant, context)
+                }
+            };
+            // Keep the natural glyph's height: accents are designed to sit where they are.
+            if let (Some(_), Some(ink), Some(stretched_ink)) = (combining, natural.ink(), stretched.ink()) {
+                return Some(stretched.shifted(ink.y - stretched_ink.y));
+            }
+            return Some(stretched);
+        }
+        if bar && target > 0.0 {
+            return self.drawn_horizontal(character?, target, natural, context);
+        }
+        self.stretch_horizontally(glyph, character, natural, width, context)
+    }
+
     /// A bar, arrow or brace drawn `width` long at the natural glyph's height.
     fn drawn_horizontal(&self, character: char, width: f64, natural: &MathBox, context: &Context) -> Option<MathBox> {
         let em = context.font_size;
@@ -138,7 +179,7 @@ impl Engine<'_> {
             return Some(self.drawn_arrow(shape, width, middle, context));
         }
         match character {
-            '‾' | '¯' | '_' | '\u{305}' | '\u{332}' => {
+            _ if BARS.contains(&character) => {
                 let mut result = MathBox::new(width, middle + stroke / 2.0, -middle + stroke / 2.0);
                 result.items.push(Item::Rect(Rect::new(0.0, middle - stroke / 2.0, width, stroke), context.color));
                 Some(result)

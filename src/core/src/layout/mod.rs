@@ -304,8 +304,10 @@ pub(crate) struct Embellishment {
 pub(crate) enum Stretch {
     /// These extents around the baseline: fences, bars, vertical arrows.
     Vertical { ascent: f64, descent: f64 },
-    /// This width: arrows, bars and braces over or under a base.
+    /// This width: an arrow under or over its labels.
     Horizontal { width: f64 },
+    /// No more than this width: arrows, bars, braces and accents over or under a base.
+    Over { width: f64 },
 }
 
 impl Embellishment {

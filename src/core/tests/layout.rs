@@ -115,6 +115,12 @@ fn backgrounds(root: &MathBox, origin: Point, images: &HashMap<String, Color>) -
     found
 }
 
+/// The Swift engine let what it stretched over or under a base reach past it. `accents.rs` tests how
+/// long these are.
+const STRETCHED_OVER: [&str; 10] = [
+    "hat", "wide-hat", "vector-arrow", "overbar", "overbrace", "underbrace", "not-accent", "fragment-overbrace", "glyph-accent-place", "glyph-accent-mixed",
+];
+
 #[test]
 fn layout_matches_the_swift_engine() {
     let Some(fonts) = stix() else { return };
@@ -144,6 +150,10 @@ fn layout_matches_the_swift_engine() {
                 continue;
             }
         };
+        if STRETCHED_OVER.contains(&id) {
+            assert_eq!(case["rows"].as_array().map_or(0, Vec::len), formula.rows.len(), "{id}");
+            continue;
+        }
         let mut measures = vec![
             ("width".to_string(), formula.width, case["width"].as_f64()),
             ("ascent".to_string(), formula.ascent, case["ascent"].as_f64()),

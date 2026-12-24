@@ -289,7 +289,8 @@ impl Engine<'_> {
             let Some(child) = nodes[index] else { continue };
             let mut stretch = Embellishment { form: forms[index], stretch: None };
             stretch.stretch = match widest {
-                Some(width) => Some(Stretch::Horizontal { width }),
+                Some(width) if index == 0 => Some(Stretch::Horizontal { width }),
+                Some(width) => Some(Stretch::Over { width }),
                 None if index == 0 => embellishment.stretch,
                 None => None,
             };
@@ -382,7 +383,8 @@ impl Engine<'_> {
         let mut over_x = over.as_ref().map_or(0.0, |over| place(over) + italic / 2.0);
         let under_x = under.as_ref().map_or(0.0, |under| place(under) - italic / 2.0);
         if accent && flush.is_none() {
-            if let Some(over) = &over {
+            // One stretched to the whole base is centered on it instead.
+            if let Some(over) = over.as_ref().filter(|over| !(stretchy[2] && (over.width - base.width).abs() < 1e-6)) {
                 over_x = base_x + base.top_accent_attachment.unwrap_or(base.width / 2.0) - over.top_accent_attachment.unwrap_or(over.width / 2.0);
             }
         }

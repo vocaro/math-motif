@@ -561,7 +561,7 @@ impl Engine<'_> {
                 // With nothing to cover it is centered on the axis, as a font's operator is.
                 super::stretch::centered(stretched, if top + bottom > 0.0 { (top - bottom) / 2.0 } else { axis })
             }
-            Some(Stretch::Horizontal { width: covered }) if properties.horizontal && width > 0.0 => {
+            Some(Stretch::Horizontal { width: covered } | Stretch::Over { width: covered }) if properties.horizontal && width > 0.0 => {
                 let target = size(covered.max(result.width), width);
                 scaled(&result, target / result.width, 1.0)
             }
