@@ -36,6 +36,10 @@ class ContactSheetTests(unittest.TestCase):
         self.assertEqual(contact_sheet.unsupported('Safari', beveled), 'no bevelled')
         self.assertIsNone(contact_sheet.unsupported('Math Motif', beveled))
 
+    def test_an_unreleased_build_is_not_labeled_as_a_release(self):
+        self.assertEqual(contact_sheet.revision('v2.0.1-0-g458f7fc'), '2.0.1')
+        self.assertEqual(contact_sheet.revision('v2.0.1-21-g458f7fc'), '2.0.1 + 21 commits (458f7fc)')
+
     def test_a_missing_renderer_is_reported(self):
         with mock.patch.object(contact_sheet.shutil, 'which', return_value=None):
             self.assertEqual(contact_sheet.missing('LuaTeX'), 'lualatex and pdftoppm not found')
