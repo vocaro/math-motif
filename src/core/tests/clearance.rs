@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use math_motif::display::{DrawCommand, Item, flatten};
 use math_motif::font::{Face, FontStack};
-use math_motif::geometry::{Affine, Path, PathElement, Point};
+use math_motif::geometry::{Affine, Path, PathElement, Point, Rect};
 use math_motif::layout::{Style, layout};
 use math_motif::mathml::parse;
 
@@ -48,13 +48,23 @@ fn lines(path: &Path) -> Vec<(Point, Point)> {
     lines
 }
 
-/// The outlines of the glyphs a formula draws at 100 points, a run each, in drawing order, and its width.
+/// The outlines of what a formula draws at 100 points, a run of glyphs or an enclosure's box each, in
+/// drawing order, and its width.
 fn drawn(fonts: &FontStack, face: &Face, markup: &str) -> (Vec<Vec<(Point, Point)>>, f64) {
     let formula = layout(&parse(markup.as_bytes()).unwrap(), fonts, &Style::new(100.0)).unwrap();
     let mut commands: Vec<DrawCommand> = Vec::new();
     flatten(&formula.root.items, Point::new(0.0, 0.0), &mut commands);
     let runs = commands.iter().filter_map(|command| {
-        let Item::Glyphs(run) = command.item else { return None };
+        let run = match command.item {
+            Item::Glyphs(run) => run,
+            Item::Path { path, line_width, fill: false, .. } => {
+                let bounds = path.bounds()?.offset(command.origin.x, command.origin.y);
+                let mut outer = Path::new();
+                outer.add_rect(Rect::new(bounds.x - line_width / 2.0, bounds.y - line_width / 2.0, bounds.width + line_width, bounds.height + line_width));
+                return Some(lines(&outer));
+            }
+            _ => return None,
+        };
         let scale = run.size / face.units_per_em();
         Some(run.glyphs.iter().zip(&run.positions).flat_map(|(&glyph, at)| {
             let mut to = Affine { a: scale, b: 0.0, c: 0.0, d: scale, tx: at.x, ty: at.y };
@@ -121,6 +131,27 @@ fn a_slash_is_clear_of_both_parts() {
     }
 }
 
+/// The box is stroked, not a glyph, and its corners are where a slash first meets it.
+#[test]
+fn a_slash_is_clear_of_a_box() {
+    let Some((fonts, face)) = stix() else { return };
+    let boxed = |body: &str| format!("<menclose notation='box'>{body}</menclose>");
+    for dir in ["ltr", "rtl"] {
+        for body in ["<mi>f</mi>", "<mi>x</mi>", "<mfrac><mi>a</mi><mi>b</mi></mfrac>"] {
+            for (numerator, denominator) in [(boxed(body), "<mi>x</mi>".to_string()), ("<mi>x</mi>".to_string(), boxed(body)), (boxed(body), boxed(body))] {
+                let markup = beveled(dir, &numerator, &denominator);
+                let (runs, _) = drawn(&fonts, &face, &markup);
+                let slash = drawn(&fonts, &face, &format!("<math display='block'>{numerator}</math>")).0.len();
+                for (other, run) in runs.iter().enumerate().filter(|&(other, _)| other != slash) {
+                    let is_left = (other < slash) == (dir == "ltr");
+                    let gap = if is_left { gap(run, &runs[slash]) } else { gap(&runs[slash], run) };
+                    assert!(gap.is_none_or(|gap| gap > 1.0), "{markup}: {gap:?} from run {other}");
+                }
+            }
+        }
+    }
+}
+
 #[test]
 fn a_slash_that_is_clear_stays_in_place() {
     let Some((fonts, face)) = stix() else { return };
@@ -169,4 +200,20 @@ fn a_background_is_no_ink_to_clear() {
         drawn(&fonts, &face, &format!("<math dir='rtl'><msubsup><mi>A</mi>{script}{script}</msubsup></math>")).1
     };
     assert_eq!(width(""), width("mathbackground='yellow'"));
+}
+
+/// A negative space or a narrower box puts a part over its neighbor on purpose.
+#[test]
+fn a_part_moved_past_its_own_box_stays() {
+    let Some((fonts, face)) = stix() else { return };
+    for narrow in ["<mrow><mi>M</mi><mspace width='-0.5em'/></mrow>", "<mpadded width='0.4em'><mi>M</mi></mpadded>"] {
+        for (markup, base) in [
+            (format!("<math dir='rtl'><msub>{narrow}<mi>x</mi></msub></math>"), 0),
+            (format!("<math><mmultiscripts><mi>M</mi><mprescripts/>{narrow}<none/></mmultiscripts></math>"), 1),
+        ] {
+            let (runs, _) = drawn(&fonts, &face, &markup);
+            let gap = gap(&runs[1 - base], &runs[base]);
+            assert!(gap.is_some_and(|gap| gap < -3.0), "{markup}: {gap:?}");
+        }
+    }
 }
