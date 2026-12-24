@@ -374,6 +374,7 @@ python3 tools/rust/math_variants.py PATH/TO/mathml-core
 - display-size large operators, `mathbackground`, and a result that covers its ink
 - vertical stretching (`layout/stretch.rs`): fences, bars and arrows cover the rest of their row, within `minsize` and `maxsize`, by the MATH table's size variants and glyph assemblies, or drawn when the font has neither
 - fractions and radicals (`layout/fraction.rs`): `mfrac` with `linethickness`, `numalign`, `denomalign` and `bevelled`, `msqrt` and `mroot`
+- ink kept apart (`layout/clearance.rs`): a beveled fraction's slash from a part it would cut through, compared by the glyphs' outlines
 - scripts (`layout/scripts.rs`): `msub`, `msup`, `msubsup` and `mmultiscripts` with the MATH table's cut-in kerns, and `munder`, `mover` and `munderover` with accents, movable limits and horizontal stretching to the widest child, again by variants, assemblies or a drawn bar, brace or arrow
 - `mpadded` with relative values and pseudo-units, `menclose` and `merror` (`layout/enclose.rs`)
 - tables (`layout/table.rs`): `mtable`, `mtr` and `mlabeledtr` with row and column spans, `rowalign`, `columnalign`, `align`, spacing, lines, frame, labels on either side, `columnwidth`, `width`, `equalrows` and `equalcolumns`, and cells that are stretchy operators stretched to cover their row or column

@@ -11,6 +11,7 @@
 //! Lengths are in points, y up, from the box's origin on its baseline at its left edge.
 
 mod align;
+mod clearance;
 mod context;
 mod enclose;
 mod fraction;
