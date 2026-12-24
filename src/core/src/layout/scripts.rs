@@ -37,7 +37,8 @@ impl Engine<'_> {
             };
             (vec![(sub, sup)], Vec::new())
         };
-        Ok(self.attach_scripts(base, &post, &pre, context))
+        let minimums = ["subscriptshift", "superscriptshift"].map(|name| node.attributes.get(name));
+        Ok(self.attach_scripts(base, &post, &pre, minimums, context))
     }
 
     /// A script one level smaller, cramped below the base; `none` is no script. An operator
@@ -79,8 +80,9 @@ impl Engine<'_> {
     /// Places sub- and superscript pairs after (and before) a base. Shifts follow MathML Core
     /// 3.4.3, TeX's rule 18 in OpenType terms. A base's width includes its italic correction
     /// except on large operators. Subscripts tuck in by that correction; single glyphs also use
-    /// the font's corner kerning.
-    pub(crate) fn attach_scripts(&mut self, base: MathBox, post: &[Pair], pre: &[Pair], context: &Context) -> MathBox {
+    /// the font's corner kerning. `minimums` are `subscriptshift` and `superscriptshift` (MathML 3
+    /// 3.4.1.2, 3.4.2.2).
+    pub(crate) fn attach_scripts(&mut self, base: MathBox, post: &[Pair], pre: &[Pair], minimums: [Option<&String>; 2], context: &Context) -> MathBox {
         let pairs: Vec<&Pair> = post.iter().chain(pre).collect();
         let value = |engine: &Self, f: fn(&crate::font::MathConstants) -> f64| engine.constant(f, context);
         let mut sub_shift = 0.0f64;
@@ -115,6 +117,12 @@ impl Engine<'_> {
                 sub_shift -= lift;
             }
         }
+        // Each attribute is the least its own shift may be, applied to the finished automatic shift,
+        // to which percentages and unitless numbers refer. Raising either only widens the gap
+        // between the scripts, so the other stays put.
+        let at_least = |shift: f64, minimum: Option<&String>| self.length(minimum, context, Some(shift)).map_or(shift, |length| shift.max(length));
+        sub_shift = at_least(sub_shift, minimums[0]);
+        super_shift = at_least(super_shift, minimums[1]);
         let space = value(self, |c| c.space_after_script);
         // What is drawn, in order: the pre-scripts, the base, then the post-scripts.
         let mut placements: Vec<(&MathBox, Point)> = Vec::new();
@@ -249,7 +257,7 @@ impl Engine<'_> {
                 Some(over) => Some(self.layout(over, &self.script_context(context, 1, None), postfix, depth + 1)?),
                 None => None,
             };
-            return Ok(self.attach_scripts(base, &[(sub, sup)], &[], context));
+            return Ok(self.attach_scripts(base, &[(sub, sup)], &[], [None, None], context));
         }
         let mut base_context = context.clone();
         if accent {

@@ -305,13 +305,19 @@ Both parsers are included by default. When building your own library, set `MATH_
 
 - **Tokens:** `mi`, `mn`, `mo`, `mtext`, `ms`, `mspace`, `mglyph`.
 - **Grouping:** `math`, `mrow`, `mstyle`, `mpadded`, `mphantom`, `semantics`, `maction`, `merror`.
-- **Scripts and limits:** `msup`, `msub`, `msubsup`, `mmultiscripts` (with `mprescripts`/`none`), `mover`, `munder`, `munderover`.
+- **Scripts and limits:** `msup`, `msub`, `msubsup`, `mmultiscripts` (with `mprescripts`/`none`), `mover`, `munder`, `munderover`. `msub`, `msup`, `msubsup` and `mmultiscripts` honor [`subscriptshift` and `superscriptshift`](#script-shifts).
 - **Fractions and roots:** `mfrac` (including `linethickness` and `bevelled`), `msqrt`, `mroot`.
 - **Fences and enclosures:** `mfenced`, `menclose`.
 - **Tables:** `mtable`, `mtr`, `mtd`, `mlabeledtr`, with `rowalign` (`top`, `bottom`, `center`, `baseline`, `axis`) and `columnalign`. A table's `rowalign` list applies by row, repeating its last value; a row's single value overrides it and a cell's overrides the row. An enclosing `mstyle` can set the table's default `rowalign` list; an explicit table value overrides that default. Nested style changes apply within their own scope. Labels inherit their row's vertical alignment and accept their own cell override. Alignment uses each cell's final size after wrapping; `axis` accounts for the cell's font size. Unspecified vertical alignment remains `baseline` ([MathML 3 §3.5](https://www.w3.org/TR/MathML3/chapter3.html#presm.mtable)). LTR and RTL `maligngroup`/`malignmark` support `groupalign` and `alignmentscope` ([alignment groups](#table-alignment-groups)).
 - **Elementary math** (MathML 3 §3.6): `mstack`, `mlongdiv`, `msgroup`, `msrow`, `mscarries`, `mscarry`, `msline`: digit columns with `stackalign`, `charalign`, `charspacing`, `position` and `shift`; lines with their length, overhangs and thickness; carries with `location`, `crossout` and `scriptsizemultiplier`; and all ten `longdivstyle` values.
 
 `mo` follows an operator dictionary for form, spacing, stretchiness, large operators and fences. Stretchy operators use the font's MATH variants and assemblies. Attributes include `displaystyle`, `scriptlevel`, `mathvariant`, `mathsize`, `mathcolor`, `columnalign` and table spacing. Inherited `dir` controls token shaping and structural progression, with local overrides; see [the RTL policy for each schema](#directionality).
+
+### Script shifts
+
+`subscriptshift` and `superscriptshift` on `msub`, `msup`, `msubsup` or `mmultiscripts` set the least distance from the base's baseline down to the subscripts' baseline, and up to the superscripts' ([MathML 3 §3.4.1.2](https://www.w3.org/TR/MathML3/chapter3.html#presm.msub), [§3.4.2.2](https://www.w3.org/TR/MathML3/chapter3.html#presm.msup)). A length larger than the automatic shift replaces it; a smaller, negative or invalid one changes nothing. `em` and `ex` use the element's own font size, after its `mathsize` and `scriptlevel`. Percentages and unitless numbers are multiples of the automatic shift, so `150%` adds half of it.
+
+The automatic shift includes the minimum gap between a subscript and a superscript, so each attribute moves its own script away from the base and leaves the other where it was. In `mmultiscripts`, the shifts apply to the scripts on both sides of the base. `munder`, `mover` and `munderover` do not take these attributes, including when `movablelimits` sets their scripts beside the base.
 
 ### Table sizing and spans
 
