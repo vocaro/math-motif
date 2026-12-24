@@ -742,6 +742,28 @@ The tests of the formulas and the sheet need no renderer:
 python3 tools/externalvalidation/test_contact_sheet.py
 ```
 
+### Comparison with TeX
+
+`src/core/tests/tex_positions.rs` compares where Math Motif and LuaTeX draw the parts of the formulas in [`tex-formulas.json`](../tests/fixtures/core/tex-formulas.json), with STIX Two Math on both sides. They cover rows, fractions, roots, scripts, large operators, delimiters, accents and matrices. TeX's results are stored, so the test needs no TeX.
+
+- **Parts.** An element with an `id` in a formula's `markup` is the part that `\P{id}{...}` marks in its `latex`. A part's bounds are those of the ink it draws outside the parts within it, in ems, from the formula's leftmost ink and its baseline.
+- **Differences.** An edge more than 0.02 em from TeX's needs a review in [`tex-differences.json`](../tests/fixtures/core/tex-differences.json), with what was observed (Math Motif minus TeX: left, bottom, right and top, y up) and the name of a reason. The test also fails when a reviewed difference changes by more than 0.005 em or goes away.
+- **Reasons.** Each has a verdict: `deliberate` for a chosen departure from TeX, `specification` where MathML says otherwise, `acceptable` for a choice that neither settles, `engine` where LuaTeX is alone, and `suspected fault` for what looks wrong in Math Motif. Compare the drawings before recording one, and do not excuse a fault.
+- **Settings.** Scripts have no minimum size, except in a formula with `defaultMinimumSize`. TeX's `\nulldelimiterspace` and `\arraycolsep` have Math Motif's values, which `tex-positions.json` records with the versions of TeX and its packages and the font's hash.
+
+After changing the formulas, record the positions again. This needs LuaLaTeX with `unicode-math` and `amsmath`, as in TeX Live, and macOS's STIX Two Math (or the same file, named with `--font`):
+
+```sh
+python3 tools/externalvalidation/tex_positions.py
+cargo test --manifest-path src/Cargo.toml --locked --test tex_positions
+```
+
+`--keep DIRECTORY` keeps TeX's input and output. Review the change to `tex-positions.json` when the version of TeX changes. The tests of the tool need no TeX:
+
+```sh
+python3 tools/externalvalidation/test_tex_positions.py
+```
+
 ### Independently decoded font data
 
 `stix-fonttools.json` records fontTools **4.63.0** expectations for the installed STIX Two Math: all 56 constants, coverage-keyed italic/accent values, minimum connector overlap, variants, assemblies, and glyph IDs. The Rust core's `src/core/tests/face.rs` queries every glyph, including absent coverage entries. Lengths in constants are em units; percentages remain percentages; glyph measurements remain font design units. This static-font oracle checks unadjusted metrics only. It is decoded by fontTools, not by the library, and bound to the hash of the installed font table, so a different system font skips visibly instead of being compared with another font's values. MathKernInfo and Device/VariationIndex records have independent synthetic byte and point-placement expectations in the Rust core's `src/core/tests/math_kern.rs`, `src/core/tests/math_adjustment.rs` and `src/core/tests/math_variation.rs`, including a generated variable-font fixture. The original CC0 fixture can be regenerated with fontTools 4.63.0 using `python3 tools/mathvariation/generate_font.py`; its SHA-256 is `b54cfe1902fd9cfe82d7280b0bd4bbd918326c18d07ec04567c7d23a91f1905e`. Its invariant rectangular outline and independent MATH/GDEF records establish a 4-point axis at the default and a 10-point axis at weight 650 (20-point font size), after `avar` remaps the normalized weight 0.5 to 0.75.
