@@ -185,7 +185,8 @@ impl Engine<'_> {
                     let shown = context.variant.map_or_else(|| shown.to_string(), |variant| self.styled(shown, variant));
                     // The background fills the box of what is drawn instead of the image (3.1.10).
                     let mut content = self.text_box(&shown, context).0;
-                    content.items.insert(0, Item::Rect(Rect::new(0.0, -content.descent, content.width, content.height()), color));
+                    let area = Rect::new(0.0, -content.descent, content.width, content.height());
+                    content.items.insert(0, Item::Rect(area, color));
                     Attachment { content, alt: Some((shown, color)) }
                 }
             };
@@ -276,7 +277,8 @@ impl Engine<'_> {
         let shift = if advance == 0.0 { -bounds.x } else { 0.0 };
         let mut result = MathBox::new(if advance == 0.0 { bounds.width } else { advance }, bounds.max_y(), -bounds.y);
         if let Some(color) = background(node) {
-            result.items.push(Item::Rect(Rect::new(0.0, -result.descent, result.width, result.height()), color));
+            let area = Rect::new(0.0, -result.descent, result.width, result.height());
+            result.items.push(Item::Rect(area, color));
         }
         result.items.push(Item::Glyphs(GlyphRun {
             font: self.face_index(&face),
@@ -593,7 +595,7 @@ fn scaled(source: &MathBox, x: f64, y: f64) -> MathBox {
             *width *= x;
         }
     }
-    result.items = scaled_items(&source.items, x, y);
+    result.items = scaled_items(&source.items, x, y).into();
     result
 }
 

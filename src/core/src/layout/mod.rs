@@ -33,7 +33,7 @@ use std::sync::Arc;
 use crate::defaults;
 use crate::grapheme::graphemes;
 
-use crate::display::{Color, Item};
+use crate::display::{Color, Item, Items};
 use crate::error::Error;
 use crate::font::{Face, FontStack, MathConstants, MathTable};
 use crate::geometry::{Point, Rect};
@@ -109,7 +109,7 @@ pub struct MathBox {
     pub op: Option<OperatorProperties>,
     /// Takes space but draws nothing (`mphantom`).
     pub phantom: bool,
-    pub items: Vec<Item>,
+    pub items: Items,
     /// The ink of phantoms within, which is not drawn but counts where ink is covered, as the
     /// ink they stand in for would.
     pub hidden_ink: Option<Rect>,
@@ -190,7 +190,7 @@ impl MathBox {
         if !draws {
             return;
         }
-        self.items.push(Item::Group { items: Arc::new(child.items.clone()), at });
+        self.items.push(Item::Group { items: child.items.shared(), at });
     }
 
     /// Keeps the place of an element's `id`.

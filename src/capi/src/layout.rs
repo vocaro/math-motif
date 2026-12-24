@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use math_motif::display::{Color, Item, flatten};
+use math_motif::display::{Color, Item, Items, flatten};
 use math_motif::font::Face;
 use math_motif::geometry::{Affine, Path, PathElement, Point, Rect};
 use math_motif::layout::{Image, Images, StretchDirection, Style, lines};
@@ -141,7 +141,7 @@ pub struct MMLLayout {
     rows: Vec<(MMLRow, Vec<MMLCommand>)>,
     fonts: Vec<Arc<Face>>,
     /// What the commands point into.
-    _items: Vec<Vec<Item>>,
+    _items: Vec<Items>,
     _paths: Vec<Vec<MMLPathElement>>,
 }
 
@@ -458,4 +458,4 @@ pub unsafe extern "C" fn mml_layout_face(layout: *const MMLLayout, index: usize)
 
 // A layout is read by several threads at once.
 const fn shared<T: Send + Sync>() {}
-const _: () = shared::<(Vec<Vec<Item>>, Vec<Arc<Face>>)>();
+const _: () = shared::<(Vec<Items>, Vec<Arc<Face>>)>();
