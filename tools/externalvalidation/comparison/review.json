@@ -1390,7 +1390,7 @@
    "rtl-sum/op:shape": {
     "observed": "drawn with another shape",
     "verdict": "fault",
-    "reason": "FAULT: the summation sign is not mirrored in a right-to-left formula, though U+2211 is Bidi_Mirrored (MathML 3 3.1.5.3). The bounds agree; the shape check reports it, and Firefox draws the mirror image.",
+    "reason": "FAULT, issue #59: the summation sign is not mirrored in a right-to-left formula, though U+2211 is Bidi_Mirrored (MathML 3 3.1.5.3). The bounds agree; the shape check reports it, and Firefox draws the mirror image.",
     "issue": "Right-to-left large operators"
    },
    "rtl-table/(all)": {
