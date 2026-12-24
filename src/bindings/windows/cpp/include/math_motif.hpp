@@ -594,7 +594,7 @@ class Fonts {
     if (!file) throw InvalidMarkup("font");
     const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
     // No release: the core copies the bytes.
-    const MMLFontData data{bytes.data(), bytes.size(), nullptr, nullptr, nullptr};
+    const MMLFontData data{bytes.data(), bytes.size(), nullptr, nullptr, nullptr, nullptr};
     const MMLFace *face = mml_face_new(data, key.index, variations.data(), variations.size());
     if (!face) throw InvalidMarkup("font");
     MMLFonts *fonts = mml_fonts_new(&face, 1, nullptr);

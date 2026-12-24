@@ -635,7 +635,7 @@ JNIEXPORT jlong JNICALL Java_com_vocaro_mathmotif_Native_faceNew(JNIEnv *env, jc
         release_face_keep(keep);
         return 0;
     }
-    MMLFontData data = {bytes, (size_t)length, release_face_keep, measurer ? measure_ink : NULL, keep};
+    MMLFontData data = {bytes, (size_t)length, release_face_keep, measurer ? measure_ink : NULL, keep, NULL};
     return (jlong)(intptr_t)mml_face_new(data, (uint32_t)index, variations, (size_t)count);
 }
 

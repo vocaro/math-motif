@@ -119,8 +119,29 @@ final class RustFace: @unchecked Sendable {
                                     ink!.pointee = MMLRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height)
                                     return true
                                 } : nil,
-                                context: Unmanaged.passRetained(Kept(data, font)).toOpaque())
+                                context: Unmanaged.passRetained(Kept(data, font)).toOpaque(),
+                                outline: isUnread ? { context, glyph, path, add in
+                                    let font = Unmanaged<Kept>.fromOpaque(context!).takeUnretainedValue().font
+                                    guard let outline = CTFontCreatePathForGlyph(font, glyph, nil) else { return false }
+                                    outline.applyWithBlock { element in
+                                        var added = RustFace.pathElement(element.pointee)
+                                        add!(path, &added, 1)
+                                    }
+                                    return true
+                                } : nil)
         return mml_face_new(bytes, index, variations, variations.count)
+    }
+
+    private static func pathElement(_ element: CGPathElement) -> MMLPathElement {
+        func point(_ index: Int) -> MMLPoint { MMLPoint(x: element.points[index].x, y: element.points[index].y) }
+        let none = MMLPoint(x: 0, y: 0)
+        switch element.type {
+        case .moveToPoint: return MMLPathElement(verb: MML_PATH_VERB_MOVE, points: (point(0), none, none))
+        case .addLineToPoint: return MMLPathElement(verb: MML_PATH_VERB_LINE, points: (point(0), none, none))
+        case .addQuadCurveToPoint: return MMLPathElement(verb: MML_PATH_VERB_QUAD, points: (point(0), point(1), none))
+        case .addCurveToPoint: return MMLPathElement(verb: MML_PATH_VERB_CURVE, points: (point(0), point(1), point(2)))
+        default: return MMLPathElement(verb: MML_PATH_VERB_CLOSE, points: (none, none, none))
+        }
     }
 }
 

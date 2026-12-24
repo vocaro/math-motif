@@ -131,6 +131,9 @@ fn layout_matches_the_swift_engine() {
         let legacy_italic_correction = if matches!(id, "display-integral" | "display-integral-limits") { 10.8 } else { 0.0 };
         let entry = manifest["cases"].as_array().unwrap().iter().find(|entry| entry["id"] == id).unwrap();
         let markup = entry["markup"].as_str().unwrap();
+        // The Swift engine left a root's index where the font's constants put it, on the tail of the
+        // sign, so only the vertical metrics compare. `roots.rs` tests where the index goes.
+        let has_index = markup.contains("<mroot");
         let maximum_width = entry["maximumWidth"].as_f64().unwrap_or(f64::INFINITY);
         // The one other font a case names.
         let fonts = if entry["font"].is_string() { &bidi } else { &fonts };
@@ -159,6 +162,9 @@ fn layout_matches_the_swift_engine() {
         }
         for (name, actual, expected) in measures {
             let Some(mut expected) = expected else { continue };
+            if has_index && (name.ends_with("width") || name == "widest unbreakable") {
+                continue;
+            }
             if name.ends_with("width") || name == "widest unbreakable" {
                 expected -= legacy_italic_correction;
             }
@@ -171,7 +177,7 @@ fn layout_matches_the_swift_engine() {
             // Only the backgrounds the markup asks for, and the rules and strokes the case names: red
             // text is measured as red too.
             let shows_image = image_colors.iter().any(|(source, found)| *found == color && markup.contains(&format!("src='{source}'")));
-            if !markup.contains(&format!("mathbackground='{name}'")) && entry["strokes"] != name && !shows_image {
+            if !markup.contains(&format!("mathbackground='{name}'")) && entry["strokes"] != name && !shows_image || has_index {
                 continue;
             }
             let Some(expected) = case["rectangles"].get(name) else {

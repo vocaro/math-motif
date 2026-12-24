@@ -5,7 +5,7 @@ use super::lines::IndentAlign;
 use super::{Context, Embellishment, Engine, MathBox};
 use crate::display::Item;
 use crate::error::Error;
-use crate::geometry::{Affine, Point, Rect};
+use crate::geometry::{Affine, Path, PathElement, Point, Rect};
 use crate::length::flag;
 use crate::mathml::Node;
 use crate::text::BaseDirection;
@@ -43,7 +43,124 @@ pub(crate) fn reflected_decoration(decoration: MathBox) -> MathBox {
     result
 }
 
+/// Where a root's index fits: over the tail of an unreflected sign, up against its upstroke.
+struct Notch {
+    /// The right end of the top of the tail.
+    peak: Point,
+    /// The lines of the sign's outline, its curves flattened.
+    segments: Vec<(Point, Point)>,
+    /// How far the sign's stroke reaches past its path: zero for a filled outline.
+    pen: f64,
+}
+
+impl Notch {
+    fn new(sign: &MathBox) -> Option<Notch> {
+        let [Item::Path { path, line_width, fill, .. }] = sign.items.as_slice() else { return None };
+        let segments = flattened(path);
+        let mut notch = Notch { peak: Point::default(), segments, pen: if *fill { 0.0 } else { line_width / 2.0 } };
+        // Going up, the left edge of the sign jumps from the tail to the upstroke where the tail ends:
+        // the widest jump there is.
+        let mut widest = 0.0;
+        for index in 0..notch.segments.len() {
+            let height = notch.segments[index].1.y;
+            let Some(upstroke) = notch.upstroke(height) else { continue };
+            let level = notch.segments.iter().map(|&(_, end)| end).filter(|end| end.y == height && end.x < upstroke);
+            let Some((left, right)) = level.fold(None, |ends: Option<(f64, f64)>, end| {
+                Some(ends.map_or((end.x, end.x), |(left, right)| (left.min(end.x), right.max(end.x))))
+            }) else { continue };
+            if upstroke - left > widest {
+                widest = upstroke - left;
+                notch.peak = Point::new(right, height + notch.pen);
+            }
+        }
+        (widest > 0.0).then_some(notch)
+    }
+
+    /// The left edge of what the sign draws above `height`.
+    fn upstroke(&self, height: f64) -> Option<f64> {
+        let mut left: Option<f64> = None;
+        for &(a, b) in &self.segments {
+            let (low, high) = if a.y <= b.y { (a, b) } else { (b, a) };
+            if high.y <= height {
+                continue;
+            }
+            let at = if low.y >= height { low.x } else { low.x + (high.x - low.x) * (height - low.y) / (high.y - low.y) };
+            let x = at.min(high.x);
+            left = Some(left.map_or(x, |left| left.min(x)));
+        }
+        left.map(|left| left - self.pen)
+    }
+}
+
+/// A path's lines, with each curve as a few.
+fn flattened(path: &Path) -> Vec<(Point, Point)> {
+    const STEPS: usize = 8;
+    let mut lines = Vec::new();
+    let (mut start, mut current) = (Point::default(), Point::default());
+    for element in &path.elements {
+        let end = match *element {
+            PathElement::MoveTo(p) => {
+                (start, current) = (p, p);
+                continue;
+            }
+            PathElement::LineTo(p) => p,
+            PathElement::Close => start,
+            PathElement::QuadTo(c, p) => {
+                let from = current;
+                for step in 1..STEPS {
+                    let t = step as f64 / STEPS as f64;
+                    let u = 1.0 - t;
+                    let at = |a: f64, b: f64, c: f64| u * u * a + 2.0 * u * t * b + t * t * c;
+                    let next = Point::new(at(from.x, c.x, p.x), at(from.y, c.y, p.y));
+                    lines.push((current, next));
+                    current = next;
+                }
+                p
+            }
+            PathElement::CurveTo(c0, c1, p) => {
+                let from = current;
+                for step in 1..STEPS {
+                    let t = step as f64 / STEPS as f64;
+                    let u = 1.0 - t;
+                    let at = |a: f64, b: f64, c: f64, d: f64| u * u * u * a + 3.0 * u * u * t * b + 3.0 * u * t * t * c + t * t * t * d;
+                    let next = Point::new(at(from.x, c0.x, c1.x, p.x), at(from.y, c0.y, c1.y, p.y));
+                    lines.push((current, next));
+                    current = next;
+                }
+                p
+            }
+        };
+        lines.push((current, end));
+        current = end;
+    }
+    lines
+}
+
+/// Twice the area a path encloses, positive when it runs counterclockwise.
+fn signed_area(path: &Path) -> f64 {
+    flattened(path).iter().map(|(a, b)| a.x * b.y - b.x * a.y).sum()
+}
+
 impl Engine<'_> {
+    /// A sign's glyphs as one filled outline, so that its bar can be part of the same shape; the sign
+    /// as it is where the font has no outlines to give.
+    fn outlined(&self, mut sign: MathBox, context: &Context) -> MathBox {
+        let [Item::Glyphs(run)] = sign.items.as_slice() else { return sign };
+        if !std::sync::Arc::ptr_eq(&self.faces[run.font], &self.primary) || run.glyph_transform.is_some() {
+            return sign;
+        }
+        let scale = run.size / self.units_per_em;
+        let mut path = Path::new();
+        for (&glyph, at) in run.glyphs.iter().zip(&run.positions) {
+            let Some(outline) = self.primary.outline(glyph) else { return sign };
+            path.elements.extend(outline.transformed(&Affine { a: scale, b: 0.0, c: 0.0, d: scale, tx: at.x, ty: at.y }).elements);
+        }
+        if !path.is_empty() {
+            sign.items = vec![Item::Path { path, line_width: 0.0, color: context.color, fill: true }];
+        }
+        sign
+    }
+
     pub(crate) fn fraction(&mut self, node: &Node, context: &Context, embellishment: Embellishment, depth: usize) -> Result<MathBox, Error> {
         arity(node, 2)?;
         let inner = self.script_context(context, if context.display { 0 } else { 1 }, None);
@@ -203,6 +320,8 @@ impl Engine<'_> {
             }
             _ => self.drawn_delimiter('√', target, context).unwrap_or(natural),
         };
+        sign = self.outlined(sign, context);
+        let notch = index.as_ref().and_then(|_| Notch::new(&sign));
         if context.right_to_left {
             sign = reflected_decoration(sign);
         }
@@ -216,9 +335,20 @@ impl Engine<'_> {
         let mut descent = base.descent.max(sign.descent - sign_shift);
         if let Some(index) = &index {
             let before = self.constant(|c| c.radical_kern_before_degree, context);
-            let after = self.constant(|c| c.radical_kern_after_degree, context);
+            let mut after = self.constant(|c| c.radical_kern_after_degree, context);
             let raise = self.constants.radical_degree_bottom_raise_percent / 100.0;
-            let index_shift = sign_shift - sign.descent + raise * sign.height() + index.descent;
+            let mut index_shift = sign_shift - sign.descent + raise * sign.height() + index.descent;
+            // The font's place for the index can be on the tail of the sign. From there it goes up until
+            // it is clear of the tail, and toward the upstroke until it is close to that, or starts
+            // where the tail's top ends.
+            if let Some(notch) = notch.filter(|_| index.width > 0.0) {
+                let clearance = thickness / 2.0;
+                index_shift = index_shift.max(sign_shift + notch.peak.y + clearance + index.descent);
+                if let Some(upstroke) = notch.upstroke(index_shift - index.descent - sign_shift) {
+                    let end = (upstroke - clearance).min(notch.peak.x + index.width);
+                    after = after.min(-end);
+                }
+            }
             x = (before + index.width + after).max(0.0);
             index_point = Some(Point::new((x - after - index.width).max(0.0), index_shift));
             ascent = ascent.max(index_shift + index.ascent);
@@ -229,10 +359,10 @@ impl Engine<'_> {
         if let (Some(index), Some(point)) = (&index, index_point) {
             result.add(index, Point::new(schema_x(point.x, index.width, total, context), point.y));
         }
-        result.add(&sign, Point::new(schema_x(x, sign.width, total, context), sign_shift));
+        let sign_x = schema_x(x, sign.width, total, context);
         x += sign.width;
         let base_x = schema_x(x, base.width, total, context);
-        result.items.push(Item::Rect(Rect::new(base_x, top - thickness, base.width, thickness), context.color));
+        self.add_barred(&mut result, sign, Point::new(sign_x, sign_shift), Rect::new(base_x, top - thickness, base.width, thickness), context);
         result.add(&base, Point::new(base_x, 0.0));
         result.ascent = ascent;
         result.descent = descent;
@@ -244,5 +374,37 @@ impl Engine<'_> {
             }
         }
         result
+    }
+
+    /// A radical sign at `at` and the `bar` that joins its top. Where the sign is a path, the two are
+    /// drawn as one shape: drawn apart, their edges are shaded apart too, and the bar seems to step
+    /// where they meet.
+    fn add_barred(&self, result: &mut MathBox, mut sign: MathBox, at: Point, bar: Rect, context: &Context) {
+        if let [Item::Path { path, line_width, fill, .. }] = sign.items.as_mut_slice() {
+            let bar = bar.offset(-at.x, -at.y);
+            if *fill {
+                // The rule goes the way the outline does, which TrueType and CFF do not agree on, so that
+                // the nonzero rule fills where they overlap.
+                let mut rule = Path::new();
+                rule.add_rect(bar);
+                if signed_area(path) < 0.0 {
+                    rule = Path::new();
+                    rule.move_to(Point::new(bar.x, bar.y));
+                    rule.line_to(Point::new(bar.x, bar.max_y()));
+                    rule.line_to(Point::new(bar.max_x(), bar.max_y()));
+                    rule.line_to(Point::new(bar.max_x(), bar.y));
+                    rule.close();
+                }
+                path.elements.extend(rule.elements);
+            } else if bar.width > *line_width {
+                // The pen goes on from the sign's last point, its round end inside the bar's.
+                let end = if context.right_to_left { bar.x + *line_width / 2.0 } else { bar.max_x() - *line_width / 2.0 };
+                path.line_to(Point::new(end, bar.max_y() - *line_width / 2.0));
+            }
+            result.add(&sign, at);
+            return;
+        }
+        result.add(&sign, at);
+        result.items.push(Item::Rect(bar, context.color));
     }
 }

@@ -48,6 +48,7 @@ internal unsafe struct MMLFontData
     public delegate* unmanaged<void*, void> Release;
     public delegate* unmanaged<void*, ushort, MMLRect*, byte> Ink;
     public void* Context;
+    public delegate* unmanaged<void*, ushort, void*, delegate* unmanaged<void*, void*, nuint, void>, byte> Outline;
 }
 
 [StructLayout(LayoutKind.Sequential)]
