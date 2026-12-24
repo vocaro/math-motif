@@ -1,0 +1,187 @@
+//! The attributes `mstyle` and `math` set for what is in them (MathML 3, 2.2.1 and 3.3.4), put on
+//! each element that takes them before layout and speech read the tree, so that they read such a
+//! default as they read the element's own attribute.
+//!
+//! An element's own attribute wins, then the nearest `mstyle` or `math`. The attributes that the
+//! layout context carries down (`displaystyle` beyond `mtable`, `scriptlevel`, `mathsize`,
+//! `mathcolor`, `mathvariant`, `dir`, `rowalign`, `groupalign`, `decimalpoint`,
+//! `scriptsizemultiplier`, `scriptminsize`, the line-breaking and indentation attributes, and
+//! their deprecated spellings) are not listed here.
+
+use std::borrow::Cow;
+use std::collections::BTreeMap;
+use std::rc::Rc;
+
+use crate::limits;
+use crate::mathml::Node;
+
+/// Each attribute passed down, with the elements that take it: what reads an attribute by one of
+/// these names on one of these elements gets the default.
+///
+/// An element missing from a list is one the specification excludes, or one that does not have the
+/// attribute (3.3.4): `width`, `height` and `depth` are only `mspace`'s here, `lspace` only `mo`'s,
+/// `align` only that of under- and overscripts, and `columnalign` only `mtable`'s. `index`, `src`,
+/// `alt`, `actiontype`, `voffset` and `mathbackground` are never passed down, nor is what only
+/// `math` has (`display`, `maxwidth`, `overflow`, `altimg`, `alttext` and the like).
+const PASSED_DOWN: &[(&str, &[&str])] = &[
+    // Operators.
+    ("form", &["mo"]),
+    ("fence", &["mo"]),
+    ("separator", &["mo"]),
+    ("lspace", &["mo"]),
+    ("rspace", &["mo"]),
+    ("stretchy", &["mo"]),
+    ("symmetric", &["mo"]),
+    ("minsize", &["mo"]),
+    ("maxsize", &["mo"]),
+    ("largeop", &["mo"]),
+    ("movablelimits", &["mo"]),
+    ("accent", &["mo", "mover", "munderover"]),
+    ("accentunder", &["munder", "munderover"]),
+    // Other tokens and spaces.
+    ("lquote", &["ms"]),
+    ("rquote", &["ms"]),
+    ("width", &["mspace"]),
+    ("height", &["mspace"]),
+    ("depth", &["mspace"]),
+    ("valign", &["mglyph"]),
+    // General layout.
+    ("linethickness", &["mfrac"]),
+    ("numalign", &["mfrac"]),
+    ("denomalign", &["mfrac"]),
+    ("bevelled", &["mfrac"]),
+    ("notation", &["menclose"]),
+    ("open", &["mfenced"]),
+    ("close", &["mfenced"]),
+    ("separators", &["mfenced"]),
+    ("selection", &["maction"]),
+    // Scripts and limits.
+    ("subscriptshift", &["msub", "msubsup", "mmultiscripts"]),
+    ("superscriptshift", &["msup", "msubsup", "mmultiscripts"]),
+    ("align", &["munder", "mover", "munderover"]),
+    // Tables.
+    ("displaystyle", &["mtable"]),
+    ("columnalign", &["mtable"]),
+    ("alignmentscope", &["mtable"]),
+    ("columnwidth", &["mtable"]),
+    ("rowspacing", &["mtable"]),
+    ("columnspacing", &["mtable"]),
+    ("rowlines", &["mtable"]),
+    ("columnlines", &["mtable"]),
+    ("frame", &["mtable"]),
+    ("framespacing", &["mtable"]),
+    ("equalrows", &["mtable"]),
+    ("equalcolumns", &["mtable"]),
+    ("side", &["mtable"]),
+    ("minlabelspacing", &["mtable"]),
+    ("rowspan", &["mtd"]),
+    ("columnspan", &["mtd"]),
+    ("edge", &["malignmark"]),
+    // Elementary math. An `mscarry` takes its `location` and `crossout` from its `mscarries`.
+    ("stackalign", &["mstack", "mlongdiv"]),
+    ("charalign", &["mstack", "mlongdiv"]),
+    ("charspacing", &["mstack", "mlongdiv"]),
+    ("longdivstyle", &["mlongdiv"]),
+    ("position", &["msgroup", "msrow", "mscarries", "msline"]),
+    ("shift", &["msgroup"]),
+    ("location", &["mscarries"]),
+    ("crossout", &["mscarries"]),
+    ("length", &["msline"]),
+    ("leftoverhang", &["msline"]),
+    ("rightoverhang", &["msline"]),
+    ("mslinethickness", &["msline"]),
+];
+
+/// Before the name of an operator's attribute on an `mfenced`, which has no operators of its own
+/// until it is expanded: no XML attribute name has a space.
+pub(crate) const FOR_FENCES: &str = " mo ";
+
+/// What the elements around one set, by place in [`PASSED_DOWN`].
+type Scope<'a> = Rc<BTreeMap<usize, &'a str>>;
+
+/// The tree with the defaults in place, and whether all of them are.
+pub(crate) struct Resolved<'a> {
+    pub root: Cow<'a, Node>,
+    /// The names and values passed down, counted at every element that takes them, came to more
+    /// than [`limits::MARKUP_BYTES`]: the elements past that have none.
+    pub truncated: bool,
+}
+
+fn sets_defaults(node: &Node) -> bool {
+    matches!(node.name.as_str(), "math" | "mstyle") && node.attributes.keys().any(|name| PASSED_DOWN.iter().any(|(passed, _)| passed == name))
+}
+
+/// `root` with the defaults of its `math` and `mstyle` elements on the elements that take them: a
+/// copy when there are any, made without recursion, however deep a host nests its nodes.
+pub(crate) fn resolve(root: &Node) -> Resolved<'_> {
+    let mut pending = vec![root];
+    loop {
+        match pending.pop() {
+            None => return Resolved { root: Cow::Borrowed(root), truncated: false },
+            Some(node) if sets_defaults(node) => break,
+            Some(node) => pending.extend(&node.children),
+        }
+    }
+    let mut budget = limits::MARKUP_BYTES;
+    let mut truncated = false;
+    let mut copy = |node: &Node, scope: &Scope| {
+        let mut result = Node::new(node.name.clone()).with_text(node.text.clone());
+        result.attributes = node.attributes.clone();
+        result.token_text_offset = node.token_text_offset;
+        for (&place, &value) in scope.iter() {
+            let (name, elements) = PASSED_DOWN[place];
+            let name = if elements.contains(&node.name.as_str()) {
+                // Only an image is raised by `valign`; one on a font's glyph would hide it.
+                if node.name == "mglyph" && !node.attributes.contains_key("src") {
+                    continue;
+                }
+                name.to_string()
+            } else if node.name == "mfenced" && elements.contains(&"mo") {
+                format!("{FOR_FENCES}{name}")
+            } else {
+                continue;
+            };
+            if result.attributes.contains_key(&name) {
+                continue;
+            }
+            match budget.checked_sub(name.len() + value.len()) {
+                Some(left) => {
+                    budget = left;
+                    result.attributes.insert(name, value.to_string());
+                }
+                None => truncated = true,
+            }
+        }
+        result
+    };
+    // The scope within `node`, which is its parent's own unless it sets something.
+    fn within<'a>(node: &'a Node, outer: &Scope<'a>) -> Scope<'a> {
+        let mut scope = outer.clone();
+        if sets_defaults(node) {
+            let own = Rc::make_mut(&mut scope);
+            for (place, (name, _)) in PASSED_DOWN.iter().enumerate() {
+                if let Some(value) = node.attributes.get(*name) {
+                    own.insert(place, value);
+                }
+            }
+        }
+        scope
+    }
+    let outer = Scope::default();
+    // Each element whose children are being copied: its copy, those left, and its scope.
+    let mut open = vec![(copy(root, &outer), root.children.iter(), within(root, &outer))];
+    let result = loop {
+        let (_, children, scope) = open.last_mut().expect("the root is open until it returns");
+        if let Some(child) = children.next() {
+            let entry = (copy(child, scope), child.children.iter(), within(child, scope));
+            open.push(entry);
+        } else {
+            let (done, ..) = open.pop().expect("an element is open");
+            match open.last_mut() {
+                Some((parent, ..)) => parent.children.push(done),
+                None => break done,
+            }
+        }
+    };
+    Resolved { root: Cow::Owned(result), truncated }
+}

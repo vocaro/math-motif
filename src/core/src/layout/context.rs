@@ -32,9 +32,9 @@ pub struct Context {
     pub direction: BaseDirection,
     /// Rows progress right to left.
     pub right_to_left: bool,
-    /// An enclosing `mstyle`'s `rowalign`, for tables that have none.
+    /// An enclosing `mstyle`'s or `math`'s `rowalign`, for tables that have none.
     pub table_row_align: Option<String>,
-    /// An enclosing `mstyle`'s `groupalign`, for tables that have none.
+    /// An enclosing `mstyle`'s or `math`'s `groupalign`, for tables that have none.
     pub table_group_align: Option<String>,
     /// `decimalpoint`: what `groupalign="decimalpoint"` looks for in a number; `None` is ".".
     pub decimal_point: Option<String>,
@@ -140,7 +140,8 @@ impl Engine<'_> {
             }
             _ => {}
         }
-        if node.name == "mstyle" {
+        // `math` takes what `mstyle` does (MathML 3, 2.2.1).
+        if node.name == "mstyle" || node.name == "math" {
             if let Some(row_align) = attributes.get("rowalign") {
                 context.table_row_align = Some(row_align.clone());
             }
@@ -155,8 +156,6 @@ impl Engine<'_> {
             if let Some(minimum) = self.length(attributes.get("scriptminsize"), &context, Some(context.font_size)) {
                 context.min_size = minimum.max(1.0);
             }
-        }
-        if node.name == "mstyle" || node.name == "math" {
             if let Some(point) = attributes.get("decimalpoint").map(|value| value.trim()).filter(|point| !point.is_empty()) {
                 context.decimal_point = Some(point.to_string());
             }

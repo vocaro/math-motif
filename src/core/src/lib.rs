@@ -1,6 +1,7 @@
 //! Math Motif core.
 
 mod bidi;
+mod defaults;
 pub mod display;
 pub mod error;
 pub mod font;
