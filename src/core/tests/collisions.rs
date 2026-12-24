@@ -373,29 +373,23 @@ fn recorded() -> Option<(usize, Found)> {
 
 // The reviewed collisions.
 
-const BEVELED: &str = "issue #66: the slash of a beveled fraction runs into a table beside it in a right-to-left formula";
-const SUBSCRIPT: &str = "issue #67: the subscript's f reaches back under the A in a right-to-left formula";
-const SLASH: &str = "issue #66: the slash of a beveled fraction touches the corner of a box beside it";
 const BEARING: &str = "the letter's ink goes past its advance, and nothing is between it and its neighbor";
 const NEGATIVE: &str = "the markup moves the part back with a negative space";
 const OVERLAP: &str = "side='leftoverlap' and 'rightoverlap' let a label run over its row";
 const FRAME: &str = "the lines of one enclosure or table meet";
 
-const STIX: [(&str, &str); 10] = [
-    ("beveled(box,x) ltr block", SLASH),
-    ("beveled(box,x) rtl block", SLASH),
-    ("beveled(table,f) rtl block", BEVELED),
-    ("beveled(table,j) rtl block", BEVELED),
-    ("beveled(table,x) rtl block", BEVELED),
+const STIX: [(&str, &str); 8] = [
     ("row(A,A) ltr block", BEARING),
     ("row(A,A) rtl block", BEARING),
     ("row(A,box) rtl block", BEARING),
+    ("row(A,vec) ltr block", BEARING),
+    ("row(A,vec) rtl block", BEARING),
     ("row(box,A) ltr block", BEARING),
-    ("sub(A,sup) rtl block", SUBSCRIPT),
+    ("row(box,vec) ltr block", BEARING),
+    ("row(vec,box) rtl block", BEARING),
 ];
 
-const LATIN_MODERN: [(&str, &str); 8] = [
-    ("beveled(table,x) rtl block", BEVELED),
+const LATIN_MODERN: [(&str, &str); 7] = [
     ("circle(box,j) ltr block", BEARING),
     ("longdiv(box,j) ltr block", BEARING),
     ("overbar(box,j) ltr block", BEARING),
