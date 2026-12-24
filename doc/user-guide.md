@@ -297,7 +297,7 @@ Pass a LaTeX math string to the format-specific parser. For example, the followi
 | C++ | `Node::parse_latex(R"(\frac{a}{b^2})")` |
 | C# | `MathMLNode.ParseLatex(@"\frac{a}{b^2}")` |
 
-Use the resulting node with the existing layout and accessibility APIs. Set display style through the layout style as with MathML. The parser accepts math expressions without surrounding dollar signs or a LaTeX document preamble. It supports fractions, radicals, scripts, matrices, scalable delimiters and many named mathematical symbols. The [developer guide](developer-guide.md#input-formats) lists the precise syntax and parsing bounds.
+Use the resulting node with the existing layout and accessibility APIs. Set display style through the layout style as with MathML. The parser accepts math expressions without surrounding dollar signs or a LaTeX document preamble. It supports fractions, radicals, scripts, matrices, scalable delimiters, single and multiple integrals, math alphabets such as `\mathbf` and `\mathbb`, and many named mathematical symbols. The [developer guide](developer-guide.md#input-formats) lists the precise syntax and parsing bounds.
 
 Both parsers are included by default. When building your own library, set `MATH_MOTIF_INPUT_FORMATS=mathml` or `latex` to include a single format. A request for an omitted parser or an unknown LaTeX command produces the existing unsupported error. Malformed math produces an invalid markup error, and expressions past the parsing bounds produce a limit exceeded error.
 

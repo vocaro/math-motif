@@ -71,5 +71,53 @@
     "display": false,
     "latex": "\\sin\\theta\\leq\\cos\\theta",
     "mathml": "<math><mi>sin</mi><mi>θ</mi><mo>≤</mo><mi>cos</mi><mi>θ</mi></math>"
+  },
+  {
+    "name": "double-integral",
+    "display": true,
+    "latex": "\\iint_D f(x,y)\\,dx\\,dy",
+    "mathml": "<math><msub><mo>∬</mo><mi>D</mi></msub><mi>f</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo><mspace width=\"0.167em\"/><mi>d</mi><mi>x</mi><mspace width=\"0.167em\"/><mi>d</mi><mi>y</mi></math>"
+  },
+  {
+    "name": "contour-integral-bold",
+    "display": true,
+    "latex": "\\oint_C \\mathbf F\\cdot d\\mathbf r=0",
+    "mathml": "<math><msub><mo>∮</mo><mi>C</mi></msub><mi mathvariant=\"bold\">F</mi><mo>⋅</mo><mi>d</mi><mi mathvariant=\"bold\">r</mi><mo>=</mo><mn>0</mn></math>"
+  },
+  {
+    "name": "multiple-integrals",
+    "display": false,
+    "latex": "\\iiint_V\\iiiint\\oiint_S\\oiiint_V",
+    "mathml": "<math><msub><mo>∭</mo><mi>V</mi></msub><mo>⨌</mo><msub><mo>∯</mo><mi>S</mi></msub><msub><mo>∰</mo><mi>V</mi></msub></math>"
+  },
+  {
+    "name": "integral-limits",
+    "display": true,
+    "latex": "\\iint_{a}^{b}f",
+    "mathml": "<math><msubsup><mo>∬</mo><mi>a</mi><mi>b</mi></msubsup><mi>f</mi></math>"
+  },
+  {
+    "name": "upright-word",
+    "display": false,
+    "latex": "\\mathrm{max}+\\mathrm d x",
+    "mathml": "<math><mi mathvariant=\"normal\">max</mi><mo>+</mo><mi mathvariant=\"normal\">d</mi><mi>x</mi></math>"
+  },
+  {
+    "name": "bold-group",
+    "display": false,
+    "latex": "\\mathbf{v_1+12}",
+    "mathml": "<math><mrow><msub><mi mathvariant=\"bold\">v</mi><mn mathvariant=\"bold\">1</mn></msub><mo>+</mo><mn mathvariant=\"bold\">12</mn></mrow></math>"
+  },
+  {
+    "name": "math-alphabets",
+    "display": false,
+    "latex": "\\mathit{a}\\mathbb R\\mathcal{L}\\mathscr F\\mathfrak g\\mathsf T\\mathtt x",
+    "mathml": "<math><mi mathvariant=\"italic\">a</mi><mi mathvariant=\"double-struck\">R</mi><mi mathvariant=\"script\">L</mi><mi mathvariant=\"script\">F</mi><mi mathvariant=\"fraktur\">g</mi><mi mathvariant=\"sans-serif\">T</mi><mi mathvariant=\"monospace\">x</mi></math>"
+  },
+  {
+    "name": "bold-symbols",
+    "display": true,
+    "latex": "\\boldsymbol{\\alpha}\\bm{\\nabla 1}",
+    "mathml": "<math><mi mathvariant=\"bold-italic\">α</mi><mrow><mo mathvariant=\"bold\">∇</mo><mn mathvariant=\"bold\">1</mn></mrow></math>"
   }
 ]

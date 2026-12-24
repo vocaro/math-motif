@@ -7,6 +7,8 @@ use math_motif::{
     speech::{Catalog, read},
 };
 
+mod common;
+
 #[test]
 fn fractions_scripts_radicals_and_matrices() {
     let fraction = parse(br"\frac{a}{b^2}").unwrap();
@@ -59,6 +61,79 @@ fn equivalent_mathml_has_identical_tree_and_speech() {
             read(&mathml, "en", Catalog::standard()).text
         );
     }
+}
+
+#[test]
+fn math_alphabet_arguments() {
+    let tokens = |input: &str| -> Vec<(String, Option<String>)> {
+        parse(input.as_bytes())
+            .unwrap()
+            .children
+            .iter()
+            .map(|node| (node.text.clone(), node.attributes.get("mathvariant").cloned()))
+            .collect()
+    };
+    let token = |text: &str, variant: &str| {
+        (text.to_string(), (!variant.is_empty()).then(|| variant.to_string()))
+    };
+    // An argument is one token or one group, as for `\frac`.
+    assert_eq!(tokens(r"\mathbf xy"), [token("x", "bold"), token("y", "")]);
+    assert_eq!(tokens(r"\mathbf12"), [token("1", "bold"), token("2", "")]);
+    // The innermost command wins, and `\mathrm` spells words only from typed letters.
+    let nested = parse(br"\mathbf{a\mathit{b}}").unwrap();
+    assert_eq!(nested.children[0].children[1].attributes["mathvariant"], "italic");
+    assert_eq!(tokens(r"\mathrm kg"), [token("k", "normal"), token("g", "")]);
+    let word = parse(br"\mathrm{k g\alpha m^2}").unwrap();
+    let parts = &word.children[0].children;
+    assert_eq!(parts.len(), 3);
+    assert_eq!(parts[0].text, "kg");
+    assert_eq!(parts[1].text, "α");
+    assert_eq!(parts[2].name, "msup");
+    for input in [r"\mathbf", r"{\mathbf}", r"\mathbb{R", r"\mathbf^2"] {
+        assert!(
+            matches!(parse(input.as_bytes()), Err(Error::InvalidMarkup(_))),
+            "{input}"
+        );
+    }
+    for input in [r"\mathbold{x}", r"\mathbf{\unknown}", r"\iiiiint", r"\idotsint"] {
+        assert!(
+            matches!(parse(input.as_bytes()), Err(Error::Unsupported(_))),
+            "{input}"
+        );
+    }
+    let deep = format!("{}x", r"\mathbf ".repeat(limits::DEPTH));
+    assert_eq!(parse(deep.as_bytes()), Err(Error::LimitExceeded));
+}
+
+#[test]
+fn integrals_enlarge_in_display_style_and_are_read() {
+    use math_motif::{
+        font::{Face, FontStack},
+        layout::{Style, layout},
+    };
+    use std::sync::Arc;
+    let Some(font) = common::read_system_font("Supplemental/STIXTwoMath.otf") else {
+        return;
+    };
+    let fonts = FontStack::new(Arc::new(Face::new(Arc::from(font), 0, &[]).unwrap()));
+    let height = |input: &str, display: bool| {
+        let style = Style {
+            display,
+            ..Style::new(20.0)
+        };
+        let formula = parse(input.as_bytes()).unwrap();
+        let root = layout(&formula, &fonts, &style).unwrap().root;
+        root.ascent + root.descent
+    };
+    for command in ["int", "iint", "iiint", "iiiint", "oint", "oiint", "oiiint"] {
+        let input = format!("\\{command}_D f");
+        assert!(height(&input, true) > height(&input, false), "{command}");
+    }
+    let formula = parse(br"\oint_C\mathbf F").unwrap();
+    assert_eq!(
+        read(&formula, "en", Catalog::standard()).text,
+        "the contour integral sub C F"
+    );
 }
 
 #[test]
