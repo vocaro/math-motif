@@ -7,6 +7,8 @@
 #  - Noto Sans Arabic and Noto Sans Hebrew (SIL Open Font License 1.1,
 #    https://github.com/notofonts/notofonts.github.io), by commit. Apple's SF Arabic and SF Hebrew
 #    cannot be redistributed; the shaping fixtures are recorded with CoreText against these.
+#  - Latin Modern Math 1.959 (GUST Font License, https://ctan.org/pkg/lm-math), by commit of a
+#    repository that carries it. It is a second font with a MATH table, for the test of ink collisions.
 #  - Liberation Sans 2.1.5, Regular and Bold (SIL Open Font License 1.1,
 #    https://github.com/liberationfonts/liberation-fonts), in the release's archive. It stands in
 #    for Apple's Arial, which has no MATH table either.
@@ -29,6 +31,9 @@ noto=https://raw.githubusercontent.com/notofonts/notofonts.github.io/3a2262c1710
 fonts+=(
     "NotoSansArabic-Regular.ttf $noto/NotoSansArabic/hinted/ttf/NotoSansArabic-Regular.ttf bdff3e5659d67e67def05b33f749683b9376ae819d65d3dd62ac4640b3aaef48"
     "NotoSansHebrew-Regular.ttf $noto/NotoSansHebrew/hinted/ttf/NotoSansHebrew-Regular.ttf cdefaf8efd47045f6820928eba84db5bed7557539328952b5f828315485e02ee"
+)
+fonts+=(
+    "latinmodern-math.otf https://raw.githubusercontent.com/mgriebling/SwiftMath/c4e9bd8c572266dfde749673e0119548ff25face/Sources/SwiftMath/mathFonts.bundle/latinmodern-math.otf 6075562b771f8b82f0c179e363389684f2dd09de30038269e2628e504bd7be0f"
 )
 liberation=https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz
 liberation_hash=7191c669bf38899f73a2094ed00f7b800553364f90e2637010a69c0e268f25d0

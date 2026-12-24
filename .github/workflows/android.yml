@@ -99,7 +99,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2.38.0
         env:
           MATHML_FONT_DIRECTORY: ${{ runner.temp }}/fonts
-          MATHML_REQUIRE_FONTS: STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf
+          MATHML_REQUIRE_FONTS: STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf latinmodern-math.otf
           MATHML_REQUIRE_FONT_ORACLE: "1"
         with:
           api-level: ${{ matrix.api-level }}

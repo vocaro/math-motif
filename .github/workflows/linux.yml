@@ -47,6 +47,6 @@ jobs:
       - name: Test the Rust backends
         env:
           MATHML_FONT_DIRECTORY: ${{ runner.temp }}/fonts
-          MATHML_REQUIRE_FONTS: STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf
+          MATHML_REQUIRE_FONTS: STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf latinmodern-math.otf
           MATHML_REQUIRE_FONT_ORACLE: "1"
         run: cargo test --manifest-path src/Cargo.toml --locked --workspace --no-default-features --features encodings,system-fonts,rust-graphemes,rust-bidi,rust-xml,rust-encodings

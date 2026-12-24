@@ -93,12 +93,12 @@ Run the workspace tests from the repository root.
 cargo test --manifest-path src/Cargo.toml --locked
 ```
 
-Many of them use fonts and return early without them: STIX Two Math and STIX Two Text from macOS's font folder, and Noto Sans Arabic, Noto Sans Hebrew and Liberation Sans, which no system has by default. Fetch them, pinned and checked by hash, and name their folder (macOS has the STIX Two fonts itself, and finds the others in `src/target/test-fonts`):
+Many of them use fonts and return early without them: STIX Two Math and STIX Two Text from macOS's font folder, and Noto Sans Arabic, Noto Sans Hebrew, Liberation Sans and Latin Modern Math, which macOS does not have. Fetch them, pinned and checked by hash, and name their folder (macOS has the STIX Two fonts itself, and finds the others in `src/target/test-fonts`):
 
 ```sh
 scripts/fetch-test-fonts.sh /tmp/fonts
 MATHML_FONT_DIRECTORY=/tmp/fonts \
-MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf" \
+MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf latinmodern-math.otf" \
     cargo test --manifest-path src/Cargo.toml --locked
 ```
 
@@ -136,6 +136,14 @@ Two tests read the table: `attribute_pairs.rs` in the core compares what is to b
 ```sh
 UPDATE_SUPPORTED_ATTRIBUTES=1 cargo test --manifest-path src/Cargo.toml --locked --test attribute_pairs
 ```
+
+### Ink collisions
+
+`src/core/tests/collisions.rs` lays formulas out and fails where the ink of one part covers the ink of another. It fills the shape of each drawing command (glyph outlines, rules, strokes, filled paths and images) on 50 lines to the em and adds up what two commands share. Glyphs of one run are not compared with each other.
+
+- **Formulas.** Seventeen schemata, such as scripts, fractions, roots, fences, enclosures and tables, are filled with 19 parts chosen for ink near their edges, in both directions, with STIX Two Math and with Latin Modern Math. Large operators are also tried inline. All pairs of parts are tried side by side in a row. A schema that sets its second part apart takes six for it (three letters, a fraction, a root and a script), and one that only sets parts side by side takes three, which keeps the test to a few seconds in debug. The formulas of `swift-layout-manifest.json`, `mathml3-attributes.json` and `input-formats.json` are scanned as well.
+- **Deliberate overlaps.** Backgrounds, strikes and crossed-out digits are taken out of the markup before layout. The lines of a long division may meet at their corners.
+- **Reviewed collisions.** The lists at the end of the test name each formula that may collide, with the reason or the issue. A listed formula that no longer collides fails the test: remove its entry.
 
 ### Release gate
 
