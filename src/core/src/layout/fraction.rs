@@ -161,6 +161,49 @@ impl Engine<'_> {
         sign
     }
 
+    /// The corners of what `items` draw, with each curve as a few lines: of a glyph's ink where the
+    /// font has no outline to give.
+    fn corners(&self, items: &[Item], at: Point, corners: &mut Vec<Point>) {
+        let mut path_corners = |path: &Path, pen: f64, at: Point| {
+            for (_, end) in flattened(path) {
+                corners.extend([-pen, pen].map(|pen| Point::new(at.x + end.x + pen, at.y + end.y)));
+            }
+        };
+        let rect_path = |rect: Rect| {
+            let mut path = Path::new();
+            path.add_rect(rect);
+            path
+        };
+        for item in items {
+            match item {
+                Item::Glyphs(run) => {
+                    let face = &self.faces[run.font];
+                    let scale = run.size / face.units_per_em();
+                    let plain = run.reflection_width.is_none() && run.glyph_transform.is_none();
+                    let outlines = plain.then(|| run.glyphs.iter().map(|&glyph| face.outline(glyph)).collect::<Option<Vec<_>>>()).flatten();
+                    match outlines {
+                        Some(outlines) => {
+                            for (outline, place) in outlines.iter().zip(&run.positions) {
+                                let placed = Affine { a: scale, b: 0.0, c: 0.0, d: scale, tx: place.x, ty: place.y };
+                                path_corners(&outline.transformed(&placed), 0.0, at);
+                            }
+                        }
+                        None => path_corners(&rect_path(run.ink), 0.0, at),
+                    }
+                }
+                Item::Rect(rect, _) | Item::Image { rect, .. } => path_corners(&rect_path(*rect), 0.0, at),
+                Item::Path { path, line_width, fill, .. } => path_corners(path, if *fill { 0.0 } else { line_width / 2.0 }, at),
+                Item::Dashes { path, line_width, .. } => path_corners(path, line_width / 2.0, at),
+                Item::Group { .. } => {}
+            }
+        }
+        for item in items {
+            if let Item::Group { items, at: inner } = item {
+                self.corners(items, Point::new(at.x + inner.x, at.y + inner.y), corners);
+            }
+        }
+    }
+
     pub(crate) fn fraction(&mut self, node: &Node, context: &Context, embellishment: Embellishment, depth: usize) -> Result<MathBox, Error> {
         arity(node, 2)?;
         let inner = self.script_context(context, if context.display { 0 } else { 1 }, None);
@@ -339,12 +382,18 @@ impl Engine<'_> {
             let raise = self.constants.radical_degree_bottom_raise_percent / 100.0;
             let mut index_shift = sign_shift - sign.descent + raise * sign.height() + index.descent;
             // The font's place for the index can be on the tail of a small sign, and is far from the tail
-            // and the upstroke of a tall one. The index goes as close to both at every size instead.
+            // and the upstroke of a tall one. The index goes as close to both at every size instead: as
+            // far from the upstroke where the two are closest, whatever the shape of its last character.
             if let Some(notch) = notch.filter(|_| index.width > 0.0) {
-                let clearance = thickness / 2.0;
-                index_shift = sign_shift + notch.peak.y + clearance + index.descent;
-                if let Some(upstroke) = notch.upstroke(index_shift - index.descent - sign_shift) {
-                    after = clearance - upstroke;
+                index_shift = sign_shift + notch.peak.y + thickness / 2.0 + index.descent;
+                let mut corners = Vec::new();
+                self.corners(&index.items, Point::default(), &mut corners);
+                let room = corners.iter().filter_map(|corner| {
+                    let x = if context.right_to_left { index.width - corner.x } else { corner.x };
+                    notch.upstroke(corner.y + index_shift - sign_shift).map(|upstroke| upstroke - x)
+                });
+                if let Some(room) = room.reduce(f64::min) {
+                    after = thickness - room - index.width;
                 }
             }
             x = (before + index.width + after).max(0.0);

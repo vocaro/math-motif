@@ -110,27 +110,45 @@ fn an_index_is_over_the_tail_and_clear_of_the_sign() {
     }
 }
 
-/// How far the index is from the sign on its right, and how high its bottom is over the top of the tail.
-fn gaps(sign: &Path, ink: Rect) -> (f64, f64) {
-    let right = (0..=200).filter_map(|step| {
-        let y = ink.y + ink.height * step as f64 / 200.0;
-        (0..2000).map(|step| step as f64 * 0.05).find(|across| is_filled(sign, Point::new(ink.max_x() + across, y)))
-    }).fold(f64::MAX, f64::min);
-    let tail = points(sign).into_iter().filter(|p| p.x < ink.max_x() && p.y <= ink.y).map(|p| p.y).fold(f64::MIN, f64::max);
-    (right, ink.y - tail)
-}
-
 #[test]
-fn an_index_is_as_close_to_the_sign_at_every_size() {
+fn an_index_is_as_close_to_the_tail_at_every_size() {
     let Some(fonts) = stix() else { return };
     for index in ["<mn>3</mn>", "<mi>n</mi>", "<mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow>"] {
         let measured = RADICANDS.map(|radicand| {
             let (sign, ink) = sign_and_index(&lay_out(&fonts, &format!("<math><mroot>{radicand}{index}</mroot></math>")));
-            gaps(&sign, ink)
+            let tail = points(&sign).into_iter().filter(|p| p.x < ink.max_x() && p.y <= ink.y).map(|p| p.y).fold(f64::MIN, f64::max);
+            ink.y - tail
         });
-        for (radicand, (right, below)) in RADICANDS.iter().zip(measured) {
-            assert!((right - measured[0].0).abs() <= 0.1, "{index} {radicand}: {measured:?}");
-            assert!((below - measured[0].1).abs() <= 0.1, "{index} {radicand}: {measured:?}");
+        assert!(measured.iter().all(|gap| (gap - measured[0]).abs() <= 0.1), "{index}: {measured:?}");
+    }
+}
+
+/// Whatever the shape of the index's last character, it is a bar's thickness from the upstroke where the
+/// two are closest.
+#[test]
+fn every_index_is_as_close_to_the_upstroke() {
+    let data = common::read_system_font("Supplemental/STIXTwoMath.otf");
+    let (Some(fonts), Some(data)) = (stix(), data) else { return };
+    let face = Face::new(Arc::from(data), 0, &[]).unwrap();
+    for radicand in RADICANDS {
+        for index in ["<mn>2</mn>", "<mn>3</mn>", "<mn>4</mn>", "<mn>7</mn>", "<mi>n</mi>", "<mi>k</mi>"] {
+            let formula = lay_out(&fonts, &format!("<math><mroot>{radicand}{index}</mroot></math>"));
+            let mut commands: Vec<DrawCommand> = Vec::new();
+            flatten(&formula.root.items, Point::new(0.0, 0.0), &mut commands);
+            let (sign, _) = sign_and_index(&formula);
+            let command = &commands[0];
+            let Item::Glyphs(run) = command.item else { panic!("the index is drawn first") };
+            let scale = run.size / face.units_per_em();
+            let outline = face.outline(run.glyphs[0]).unwrap();
+            // The ends of its lines and curves are enough to find the closest place to within a point.
+            let closest = outline.elements.iter().filter_map(|element| match *element {
+                PathElement::MoveTo(p) | PathElement::LineTo(p) | PathElement::QuadTo(_, p) | PathElement::CurveTo(_, _, p) => Some(p),
+                PathElement::Close => None,
+            }).filter_map(|p| {
+                let at = Point::new(command.origin.x + run.positions[0].x + p.x * scale, command.origin.y + run.positions[0].y + p.y * scale);
+                (0..2000).map(|step| step as f64 * 0.05).find(|across| is_filled(&sign, Point::new(at.x + across, at.y)))
+            }).fold(f64::MAX, f64::min);
+            assert!((closest - 6.8).abs() < 1.0, "{index} {radicand}: {closest}");
         }
     }
 }

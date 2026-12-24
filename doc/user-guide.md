@@ -325,9 +325,15 @@ The automatic shift includes the minimum gap between a subscript and a superscri
 
 ### Root indices
 
-The index of an `mroot` goes in the gap between the tail of the sign and its long upstroke, half a rule's thickness clear of each. It sits in that corner the same way at every size of the sign. A short index such as 3 or *n* adds no width to the root. A longer one such as *n* + 1 also ends at the upstroke, and moves the sign over to make room.
+The index of an `mroot` goes in the gap between the tail of the sign and its long upstroke, half a rule's thickness above the tail and a rule's thickness from the upstroke where the two are closest. It sits in that corner the same way at every size of the sign, whatever the shape of its last character. A short index such as 3 or *n* adds no width to the root. A longer one such as *n* + 1 also ends at the upstroke, and moves the sign over to make room.
 
 MathML Core places the index by the font's `RadicalDegreeBottomRaisePercent` and `RadicalKernAfterDegree`, which can leave it touching the tail of a small sign and far from a tall one. Math Motif does the same when it has no outline of the sign to place the index by.
+
+### Accents and braces
+
+What stretches over or under a base does not reach past it. A bar is exactly as long as the base. An arrow is made from the font's combining arrow, and it and a brace are as long as the base where the font's parts allow that length. Otherwise, and for hats and tildes, which come in a few lengths, it is the longest that fits, or the shortest there is over a narrow letter.
+
+MathML Core takes the next longer size instead, which can stick out on both sides. An arrow that is itself the base, with labels over or under it, is at least as long as they are.
 
 ### Underscript and overscript alignment
 
@@ -335,7 +341,7 @@ MathML Core places the index by the font's `RadicalDegreeBottomRaisePercent` and
 
 - `left` and `right` line up that edge of the base's box and of each script's box. A script wider than the base extends past the base's other edge.
 - Centered limits lean with a large operator's italic correction, and a centered accent sits on the base glyph's attachment point. `left` and `right` apply neither offset.
-- A stretchy script or base still stretches to the widest of the other parts, then aligns as any other.
+- A stretchy script or base still stretches to the other parts, as [below](#accents-and-braces), then aligns as any other.
 - Movable limits outside display style are placed as subscripts and superscripts, which `align` does not affect.
 - Any other value centers.
 

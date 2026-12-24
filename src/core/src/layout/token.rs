@@ -383,6 +383,7 @@ impl Engine<'_> {
                     self.stretch_vertically(node, glyph, character, &result, ascent, descent, symmetric, context)
                 }
                 Some(Stretch::Horizontal { width }) if properties.horizontal => self.stretch_horizontally(glyph, character, &result, width, context),
+                Some(Stretch::Over { width }) if properties.horizontal => self.stretch_over(glyph, character, &result, width, context),
                 _ => None,
             };
             if let Some(stretched) = stretched {
