@@ -145,7 +145,7 @@ import Testing
             let ltr = rectangles(try box(body, rtl: false)), rtl = rectangles(try box(body, rtl: true))
             #expect(abs(rtl[1].minX - ltr[1].minX) <= 0.001, "physical numalign \(alignment)")
         }
-        for notation in ["longdiv", "actuarial", "madruwb", "radical box"] {
+        for notation in ["longdiv", "actuarial", "madruwb", "radical box", "phasorangle"] {
             let body = "<menclose notation='\(notation)'>\(space(40))</menclose>"
             let ltr = try box(body, rtl: false), rtl = try box(body, rtl: true)
             #expect(abs(rectangles(rtl)[0].minX - (rtl.width - rectangles(ltr)[0].maxX)) <= 0.001)
@@ -153,7 +153,7 @@ import Testing
             #expect(abs(b.minX - (rtl.width - a.maxX)) <= 0.001)
             #expect(abs(b.maxX - (rtl.width - a.minX)) <= 0.001)
         }
-        for notation in ["left", "right", "updiagonalstrike", "downdiagonalstrike", "updiagonalarrow"] {
+        for notation in ["left", "right", "updiagonalstrike", "downdiagonalstrike", "updiagonalarrow", "northeastarrow"] {
             let body = "<menclose notation='\(notation)'>\(space(40))</menclose>"
             let ltr = try box(body, rtl: false), rtl = try box(body, rtl: true)
             #expect(ltr.inkBounds == rtl.inkBounds, "physical notation \(notation)")
