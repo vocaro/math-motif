@@ -338,15 +338,13 @@ impl Engine<'_> {
             let mut after = self.constant(|c| c.radical_kern_after_degree, context);
             let raise = self.constants.radical_degree_bottom_raise_percent / 100.0;
             let mut index_shift = sign_shift - sign.descent + raise * sign.height() + index.descent;
-            // The font's place for the index can be on the tail of the sign. From there it goes up until
-            // it is clear of the tail, and toward the upstroke until it is close to that, or starts
-            // where the tail's top ends.
+            // The font's place for the index can be on the tail of a small sign, and is far from the tail
+            // and the upstroke of a tall one. The index goes as close to both at every size instead.
             if let Some(notch) = notch.filter(|_| index.width > 0.0) {
                 let clearance = thickness / 2.0;
-                index_shift = index_shift.max(sign_shift + notch.peak.y + clearance + index.descent);
+                index_shift = sign_shift + notch.peak.y + clearance + index.descent;
                 if let Some(upstroke) = notch.upstroke(index_shift - index.descent - sign_shift) {
-                    let end = (upstroke - clearance).min(notch.peak.x + index.width);
-                    after = after.min(-end);
+                    after = clearance - upstroke;
                 }
             }
             x = (before + index.width + after).max(0.0);
