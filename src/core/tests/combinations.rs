@@ -602,7 +602,7 @@ fn an_embellished_operators_space_is_around_the_whole() {
     }
 }
 
-/// Known fault: an `mfrac` whose numerator is an operator is an embellished operator (3.2.5.7.3),
+/// Known fault, issue #57: an `mfrac` whose numerator is an operator is an embellished operator (3.2.5.7.3),
 /// spaced in the `mrow` it is in by its core's dictionary entry (3.2.5.7.5). In an inline formula,
 /// where the numerator is a script level smaller, it takes no space, though the fraction is not in a
 /// script. When this fails, compare the inline fraction as the display one and remove this test.
@@ -617,7 +617,7 @@ fn known_fault_an_inline_embellished_fraction_takes_no_operator_space() {
     near(after(&math(&body(""))), after(&math(&body("lspace='0' rspace='0'"))), "inline");
 }
 
-/// Known fault: the space of an embellished operator is around the whole of it (3.2.5.7.5), and an
+/// Known fault, issue #58: the space of an embellished operator is around the whole of it (3.2.5.7.5), and an
 /// `mstyle` or `mrow` in it is as the `mo` (3.2.5.7.3, 3.2.5.7.4). Where such a row is the base of a
 /// script, an `rspace` that the core sets is put between the base and the script instead. When this
 /// fails, add `<msup><mstyle><mo @>+</mo></mstyle>#</msup>` to `EMBELLISHED` and remove this test.
