@@ -786,6 +786,37 @@ Sampling is deterministic from a recorded seed and stratified by inline/display 
 
 Corpus tests verify each markup hash and check finite/bounded dimensions, determinism, and ink containment when the raster budget permits. At 2x, they allow one point (the public contract's two device pixels) for bitmap quantization/smoothing. Robustness success remains `unreviewed` for typography. Differential comparisons and manual review classify outcomes, input-limit errors included, as a pass, a bug, an intentional difference, an unsupported feature, invalid or out-of-bounds input, or an unsuitable reference or test.
 
+### W3C MathML test suite
+
+[W3C's MathML test suite](https://www.w3.org/Math/testsuite/) supplies formulas with sample renderings. Its [overview](https://www.w3.org/Math/testsuite/) places the tests under the [W3C Document License](https://www.w3.org/copyright/document-license-2023/), which allows unmodified copies but not adapted ones, and the harness adapts the markup before rendering it. No file of the suite is therefore in the repository. [`w3c-suite-pins.json`](../tools/externalvalidation/w3c-suite-pins.json) lists the tests and the SHA-256 of each file, and [`w3c-suite-outcomes.json`](../tests/fixtures/ExternalFixtures/w3c-suite-outcomes.json) records one outcome per test.
+
+Fetch the files, measure every formula, and compare the measurements with the record:
+
+```sh
+python3 -I tools/externalvalidation/w3c_suite.py fetch
+MATHML_REQUIRE_W3C_SUITE=1 swift test --jobs 2 --filter W3CSuiteTests
+```
+
+The files go to `~/Library/Caches/MathMotif/w3c-mathml-suite`; `--cache` and `MATHML_W3C_SUITE` name another directory. A first fetch makes one request every three seconds. w3.org refuses clients that it takes for bots: the command then stops, keeps what it has, and can be run again later.
+
+The regular `swift test` run always checks that each pinned test has an outcome. It measures the formulas only where a fetched copy exists, so it needs no network. A test fails when a formula's width, ascent, descent or error changes by more than 0.5 points, and, on the OS version of the record, when its bitmap changes.
+
+To compare the pictures by eye, render the cases and write a page that shows each sample rendering beside Math Motif's picture and recorded outcome:
+
+```sh
+python3 -I tools/externalvalidation/w3c_suite.py manifest w3c-cases.json
+swift run -c release MathMLExternalRender w3c-cases.json w3c-output
+python3 -I tools/externalvalidation/w3c_suite.py gallery w3c-output
+```
+
+| Field | Values |
+| --- | --- |
+| `outcome` | `correct`; `gap`, with `issue`; `out-of-scope`. `note` gives the reason for the last two. |
+| `judged` | `looked`: a person or agent compared the picture with the sample rendering, or with the markup where there is none. `automatic`: the measurements were compared with those of a case judged by looking. `not judged`: never `correct`. |
+| `observed` | What the formula measures. |
+
+The samples use other fonts and renderers, so a judgment compares structure and position, not pixels. Tests whose layout depends on the page width are laid out at 860 points. To accept a change, review the pictures, record the measurements with `MATHML_W3C_SUITE_RECORD=observed.json`, and copy the changed `observed` values and the OS version into the outcomes file. `w3c_suite.py pin` rewrites the pins from the files that w3.org serves; review its difference before committing it.
+
 ### Updating fixtures and lanes
 
 Obtain a WPT checkout at the exact manifest revision, including the selected `mathml` sources and `fonts/math` files. The importer is deliberately restricted to reviewed arithmetic expressions and rectangle assertions.
