@@ -4,9 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Released Math Motif version (MAJOR.MINOR.PATCH)
-        required: true
-        default: 2.0.1
+        description: Released Math Motif version (MAJOR.MINOR.PATCH); the version of the core if empty
+        required: false
         type: string
 
 permissions:

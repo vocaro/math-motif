@@ -64,7 +64,7 @@ src/bindings/apple/tests/consumer/run.sh ios                    # builds and lin
 src/bindings/apple/tests/consumer/run.sh ios-simulator <UDID>   # a booted simulator
 ```
 
-`MATH_MOTIF_VERSION` selects a release, `MATH_MOTIF_PACKAGE_PATH` uses a checkout instead, and `DEVELOPER_DIR` selects the Xcode. The script prints the compiler, the package version, the binary's minimum OS and, for a run, the OS version.
+`MATH_MOTIF_VERSION` selects a release (by default the version in `src/core/Cargo.toml`), `MATH_MOTIF_PACKAGE_PATH` uses a checkout instead, and `DEVELOPER_DIR` selects the Xcode. The script prints the compiler, the package version, the binary's minimum OS and, for a run, the OS version.
 
 The manually dispatched [Apple consumer check](../.github/workflows/apple-consumer.yml) builds with Xcode 26.0.1 (Swift 6.2) and runs on macOS 15 and iOS 18.5, the oldest runtimes on GitHub's hosted runners. To check the minimum versions, run the script on a Mac with an iOS 17 simulator runtime, and run the `macos` binary on macOS 14: its path is in the script's output when `MATH_MOTIF_CONSUMER_BUILD` names a directory to keep.
 

@@ -5,8 +5,8 @@
 #   run.sh ios-simulator [UDID]  builds for the iOS simulator; runs on the booted simulator UDID if given
 #   run.sh ios                   builds and links for iOS devices
 #
-# MATH_MOTIF_VERSION picks the release, MATH_MOTIF_PACKAGE_PATH a checkout instead of one, and
-# DEVELOPER_DIR the Xcode. The build goes under MATH_MOTIF_CONSUMER_BUILD, or a new temporary directory.
+# MATH_MOTIF_VERSION picks the release (by default the core's version), MATH_MOTIF_PACKAGE_PATH a
+# checkout instead of one, and DEVELOPER_DIR the Xcode. The build goes under MATH_MOTIF_CONSUMER_BUILD, or a new temporary directory.
 set -euo pipefail
 
 case ${1:-} in
@@ -25,6 +25,7 @@ if [[ -n ${MATH_MOTIF_PACKAGE_PATH:-} ]]; then
 fi
 
 cd "$(dirname "$0")"
+export MATH_MOTIF_VERSION=${MATH_MOTIF_VERSION:-$(sed -n 's/^version = "\(.*\)"$/\1/p' ../../../../core/Cargo.toml)}
 xcodebuild -version
 xcrun swift --version
 # A resolution left by another version or checkout does not carry over.
