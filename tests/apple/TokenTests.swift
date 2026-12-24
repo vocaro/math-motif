@@ -79,6 +79,10 @@ import Testing
         for legacy in ["initial", "tailed", "looped", "stretched"] {
             try assertSameLayout("<mi mathvariant=\"\(legacy)\">R</mi>", "<mi mathvariant=\"normal\">R</mi>", legacy)
         }
+        // No font macOS comes with has these forms of seen, so the letter is drawn.
+        for variant in ["initial", "tailed", "looped", "stretched", "double-struck"] {
+            try assertSameLayout("<mi mathvariant=\"\(variant)\">س</mi>", "<mi mathvariant=\"normal\">س</mi>", variant)
+        }
     }
 
     @Test("testMathVariantIsInherited") @MainActor func testMathVariantIsInherited() throws {

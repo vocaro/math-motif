@@ -391,7 +391,7 @@ For `mglyph`, the host fills `Style::images` with sizes and optional metrics key
 
 `Style::script_forms` enables the font's `ssty` forms at script levels by default (see [Shaping](#shaping)). The reference layout tests disable these forms to match the STIX Two Math glyphs in the fixtures.
 
-`length` parses MathML lengths, `display::Color::parse` parses colors and `variant` applies `mathvariant`. The [variant generator](../tools/rust/math_variants.py) writes MathML Core's mappings, including the Arabic mathematical alphabet and bold digamma, to [`variant/core.rs`](../src/core/src/variant/core.rs).
+`length` parses MathML lengths, `display::Color::parse` parses colors and `variant` applies `mathvariant`. The [variant generator](../tools/rust/math_variants.py) writes MathML Core's mappings, including the Arabic mathematical alphabet and bold digamma, to [`variant/core.rs`](../src/core/src/variant/core.rs). Where no font has the Arabic mathematical symbol a letter maps to, layout draws the letter.
 
 [Layout tests](../src/core/tests/layout.rs) compare 656 reference formulas, including wrapped rows, alignment groups, elementary math, images and bidirectional text. They check formula and row metrics, the widest unbreakable unit and the positions of marked backgrounds and strokes within 0.01 point. Cases with different operator spacing are covered separately by the [operator tests](../src/core/tests/operators.rs).
 

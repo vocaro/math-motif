@@ -131,6 +131,11 @@ impl Engine<'_> {
         }
     }
 
+    /// Text in a `mathvariant`'s style, as the fonts can draw it.
+    pub(crate) fn styled(&self, text: &str, variant: Variant) -> String {
+        variant.apply_drawable(text, |form| self.fonts.face_for(form).glyph(form).is_some())
+    }
+
     /// `mi`, `mn`, `mtext` and `ms`. A single-character `mi` is italic unless a `mathvariant`
     /// says otherwise, and its width includes its italic correction (TeX's rule 17). An `mglyph`
     /// is no character: an `mi` of one is upright even when its `alt` is drawn.
@@ -154,7 +159,7 @@ impl Engine<'_> {
             variant = Some(Variant::Italic);
         }
         if let Some(variant) = variant {
-            text = variant.apply(&text);
+            text = self.styled(&text, variant);
         }
         if !attachments.is_empty() {
             let (mut result, caret) = if node.name == "mtext" { self.paragraph_box(&text, &attachments, &context) } else { self.side_by_side(&text, &attachments, &context) };
@@ -338,7 +343,7 @@ impl Engine<'_> {
         self.count_text(&text)?;
         if has_glyph(node) {
             if let Some(variant) = context.variant {
-                text = variant.apply(&text);
+                text = self.styled(&text, variant);
             }
             let (mut natural, caret) = self.side_by_side(&text, &attachments, context);
             self.token_alignment(&mut natural, node, &text, mark, Some(&caret), context);
@@ -352,7 +357,7 @@ impl Engine<'_> {
             return Ok(result);
         }
         if let Some(variant) = context.variant {
-            text = variant.apply(&text);
+            text = self.styled(&text, variant);
         }
         let (mut result, glyph) = self.text_box(&text, context);
         let mut characters = text.chars();

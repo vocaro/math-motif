@@ -3,6 +3,9 @@
 //! (U+1EE00–U+1EEFF). The mappings are MathML Core's, generated into `core.rs` by
 //! `tools/rust/math_variants.py`.
 //!
+//! Few fonts have the Arabic symbols, so layout draws a letter as it is written where no font has
+//! the one a variant maps it to.
+//!
 //! The Swift engine's `MathVariant` computes the same Latin, Greek and digit mappings; it leaves
 //! Arabic and the MathML 3 values `initial`, `tailed`, `looped` and `stretched` unchanged.
 
@@ -79,5 +82,15 @@ impl Variant {
             return text.to_string();
         }
         text.chars().map(|character| self.apply_char(character)).collect()
+    }
+
+    /// [`apply`](Self::apply), but for each Arabic letter whose mathematical form `has` rejects,
+    /// which stays as it is.
+    pub(crate) fn apply_drawable(self, text: &str, has: impl Fn(char) -> bool) -> String {
+        let styled = |character| {
+            let styled = self.apply_char(character);
+            if matches!(styled, '\u{1EE00}'..='\u{1EEFF}') && !has(styled) { character } else { styled }
+        };
+        text.chars().map(styled).collect()
     }
 }

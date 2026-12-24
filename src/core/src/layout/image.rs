@@ -182,7 +182,7 @@ impl Engine<'_> {
                         continue;
                     };
                     self.count_text(shown)?;
-                    let shown = context.variant.map_or_else(|| shown.to_string(), |variant| variant.apply(shown));
+                    let shown = context.variant.map_or_else(|| shown.to_string(), |variant| self.styled(shown, variant));
                     // The background fills the box of what is drawn instead of the image (3.1.10).
                     let mut content = self.text_box(&shown, context).0;
                     content.items.insert(0, Item::Rect(Rect::new(0.0, -content.descent, content.width, content.height()), color));
