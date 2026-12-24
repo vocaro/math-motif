@@ -93,7 +93,7 @@ impl Notch {
 }
 
 /// A path's lines, with each curve as a few.
-fn flattened(path: &Path) -> Vec<(Point, Point)> {
+pub(crate) fn flattened(path: &Path) -> Vec<(Point, Point)> {
     const STEPS: usize = 8;
     let mut lines = Vec::new();
     let (mut start, mut current) = (Point::default(), Point::default());
@@ -304,14 +304,31 @@ impl Engine<'_> {
         if let Some(stretched) = glyph.and_then(|glyph| self.stretched_glyph(glyph, true, height, context)) {
             slash = stretched;
         }
+        let has_outlines = self.has_outlines(&slash);
         if context.right_to_left {
             slash = reflected_decoration(slash);
         }
         let center = (numerator_shift + numerator.ascent - denominator_shift - denominator.descent) / 2.0;
         let dy = center - (slash.ascent - slash.descent) / 2.0;
         let slash = slash.shifted(dy);
-        let slash_x = numerator.width + horizontal_gap / 2.0 - slash.width / 2.0;
-        let denominator_x = (numerator.width + horizontal_gap).max(slash_x + slash.width);
+        let mut slash_x = numerator.width + horizontal_gap / 2.0 - slash.width / 2.0;
+        // The slash is centered on the height of the whole, so beside a tall part it is not between the
+        // two boxes but in the wider one's. There only the slant of the letters, which a slash in a
+        // left-to-right row shares and a mirrored one does not, may keep the ink apart.
+        let clearance = self.constant(|c| c.fraction_rule_thickness, context) / 2.0;
+        // By how much `later` has to move away from `earlier`, given where each starts in the row.
+        let shortfall = |earlier: (&MathBox, f64, f64), later: (&MathBox, f64, f64)| {
+            if !has_outlines {
+                return 0.0;
+            }
+            let place = |(part, x, y): (&MathBox, f64, f64)| Point::new(schema_x(x, part.width, 0.0, context), y);
+            let (earlier, later) = ((earlier.0, place(earlier)), (later.0, place(later)));
+            let (left, right) = if context.right_to_left { (later, earlier) } else { (earlier, later) };
+            self.shortfall(left, right, clearance, context.font_size)
+        };
+        slash_x += shortfall((&numerator, 0.0, numerator_shift), (&slash, slash_x, 0.0));
+        let mut denominator_x = (numerator.width + horizontal_gap).max(slash_x + slash.width);
+        denominator_x += shortfall((&slash, slash_x, 0.0), (&denominator, denominator_x, -denominator_shift));
         let mut result = MathBox::new(denominator_x + denominator.width, 0.0, 0.0);
         let total = result.width;
         result.add(&numerator, Point::new(schema_x(0.0, numerator.width, total, context), numerator_shift));
