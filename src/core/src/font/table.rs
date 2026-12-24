@@ -140,6 +140,10 @@ impl MathTable {
 
     /// The constants at a font size in points, with device corrections when opted in.
     pub fn constants_at(&self, size: f64) -> MathConstants {
+        // Without a device scale no value depends on the size, and layout asks for them many times an element.
+        if self.device_scale.is_none() {
+            return self.constants;
+        }
         let Ok(math) = self.math() else { return self.constants };
         match math.math_constants() {
             Ok(raw) => self.read_constants(&raw, Some(size)),
