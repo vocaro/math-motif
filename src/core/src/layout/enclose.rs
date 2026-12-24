@@ -14,8 +14,13 @@ use crate::length::{Content, Length};
 use crate::mathml::Node;
 
 /// The notations that frame their content, and so pad it.
-const FRAMED: [&str; 11] =
-    ["box", "roundedbox", "circle", "left", "right", "top", "bottom", "longdiv", "actuarial", "madruwb", "radical"];
+const FRAMED: [&str; 12] =
+    ["box", "roundedbox", "circle", "left", "right", "top", "bottom", "longdiv", "actuarial", "madruwb", "radical", "phasorangle"];
+
+/// The phasor angle in ems: its least height, and the widest run of its slanted side, which is 0.6
+/// of its height below that.
+const PHASOR_HEIGHT: f64 = 0.6;
+const PHASOR_RUN: f64 = 0.75;
 
 impl Engine<'_> {
     /// `mpadded` with MathML 3's relative values and pseudo-units (`+0.5width`). A width, height
@@ -61,11 +66,18 @@ impl Engine<'_> {
     }
 
     /// `menclose` notations: box, roundedbox, circle, the four sides, strikes, longdiv,
-    /// actuarial and madruwb. Unknown notations are ignored, as MathML Core asks.
+    /// actuarial, madruwb, radical, updiagonalarrow (also named northeastarrow) and phasorangle.
+    /// Unknown notations are ignored, as MathML Core asks.
     pub(crate) fn enclose(&mut self, node: &Node, context: &Context, depth: usize) -> Result<MathBox, Error> {
         let mut content = self.row(&node.children, context, Embellishment::NONE, depth)?;
-        let notations: BTreeSet<&str> =
-            node.attributes.get("notation").map_or("longdiv", String::as_str).split_whitespace().collect();
+        // A set, so that an arrow given under both of its names is drawn once.
+        let notations: BTreeSet<&str> = node
+            .attributes
+            .get("notation")
+            .map_or("longdiv", String::as_str)
+            .split_whitespace()
+            .map(|notation| if notation == "northeastarrow" { "updiagonalarrow" } else { notation })
+            .collect();
         if notations.len() == 1 && notations.contains("radical") {
             return Ok(self.radical(content, None, context));
         }
@@ -75,13 +87,25 @@ impl Engine<'_> {
         let pad = if notations.iter().any(|notation| FRAMED.contains(notation)) { (stroke * 3.0).max(em * 0.12) } else { 0.0 };
         let (mut left, mut right, mut top, mut bottom) = (pad, pad, pad, pad);
         let leading = if notations.contains("longdiv") { em * 0.3 } else { 0.0 } + if notations.contains("radical") { em * 0.6 } else { 0.0 };
-        if rtl { right += leading } else { left += leading }
+        // The phasor angle's slanted side stays within its run of the leading edge, so content that
+        // starts the padding past the run clears it at any height. The run depends on the height,
+        // which wrapping sets, so wrapping allows for the widest.
+        let phasor = notations.contains("phasorangle");
+        let phasor_room = if phasor { em * PHASOR_RUN } else { 0.0 };
+        if rtl { right += leading + phasor_room } else { left += leading + phasor_room }
         // Content too wide for the line stacks in rows inside the one enclosure. A circle is √2 times
         // as wide as its padded content, so it leaves that share of the line.
         let budget = self.next_wrap_width();
         let bulge = if notations.contains("circle") && budget.is_finite() { (budget - left - right + 2.0 * pad) * (1.0 - 0.5f64.sqrt()) } else { 0.0 };
         if let Some(stacked) = self.wrapped(&content, left + right + bulge, if rtl { IndentAlign::Right } else { IndentAlign::Left }) {
             content = stacked;
+        }
+        let mut run = 0.0;
+        if phasor {
+            // Content with little or no height still gets an angle that reads as one.
+            top = top.max(em * PHASOR_HEIGHT - content.height() - bottom);
+            run = ((content.height() + top + bottom) * 0.6).min(phasor_room);
+            if rtl { right -= phasor_room - run } else { left -= phasor_room - run }
         }
         if notations.contains("circle") {
             // An ellipse through the padded box's corners.
@@ -153,6 +177,12 @@ impl Engine<'_> {
                     }
                 }
                 "downdiagonalstrike" => line(&mut path, (min_x, max_y), (max_x, min_y)),
+                "phasorangle" => {
+                    let (vertex, end, side) = if rtl { (max_x, min_x, -1.0) } else { (min_x, max_x, 1.0) };
+                    path.move_to(Point::new(vertex + side * run, max_y));
+                    path.line_to(Point::new(vertex, min_y));
+                    path.line_to(Point::new(end, min_y));
+                }
                 "longdiv" => {
                     line(&mut path, (min_x, max_y), (max_x, max_y));
                     let side = if rtl { max_x } else { min_x };

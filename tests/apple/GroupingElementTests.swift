@@ -220,12 +220,12 @@ import Testing
 
     @Test("testStrikesAndUnknownNotationsDoNotResizeTheContent") @MainActor func testStrikesAndUnknownNotationsDoNotResizeTheContent() throws {
         for notation in ["updiagonalstrike", "downdiagonalstrike", "horizontalstrike", "verticalstrike", "updiagonalstrike downdiagonalstrike",
-                         "updiagonalarrow", "no-such-notation", "", "phasorangle"] {
+                         "updiagonalarrow", "northeastarrow", "no-such-notation", ""] {
             let found = try enclosed(notation)
             #expect([found.box.width, found.box.ascent, found.box.descent] == [2 * em, em, 0.5 * em], Comment(rawValue: notation))
             #expect(abs(found.content.minX - 0) <= pixel, Comment(rawValue: notation))
         }
-        for notation in ["no-such-notation", "", "phasorangle", "Box"] { #expect(try enclosed(notation).lines == nil, "\(notation) draws nothing") }
+        for notation in ["no-such-notation", "", "Phasorangle", "Box"] { #expect(try enclosed(notation).lines == nil, "\(notation) draws nothing") }
         // Each strike crosses the content the way its name says.
         let up = try #require(try inks("<menclose notation=\"updiagonalstrike\"><mspace width=\"2em\" height=\"1em\" depth=\"0.5em\"/></menclose>")[.black])
         #expect(abs(up.width - (2 * em)) <= 1.5); #expect(abs(up.height - (1.5 * em)) <= 1.5)
@@ -281,7 +281,7 @@ import Testing
     @Test("testEveryNotationKeepsItsInkInsideItsBox") @MainActor func testEveryNotationKeepsItsInkInsideItsBox() throws {
         let notations = ["box", "roundedbox", "circle", "left", "right", "top", "bottom", "longdiv", "actuarial", "madruwb", "radical",
                          "updiagonalstrike", "downdiagonalstrike", "horizontalstrike", "verticalstrike", "box updiagonalstrike", "circle horizontalstrike",
-                         "radical box", "longdiv circle"]
+                         "radical box", "longdiv circle", "phasorangle", "phasorangle box", "phasorangle circle", "phasorangle longdiv"]
         for notation in notations {
             for content in ["<mi>x</mi>", "<mfrac><mi>a</mi><mi>b</mi></mfrac>", "<mn>1234567</mn>"] {
                 let box = try innerBox("<menclose notation=\"\(notation)\">\(content)</menclose>")
@@ -340,6 +340,28 @@ import Testing
         let thin = try innerBox(narrow), content = try #require(try inks(narrow)[.red])
         #expect(content.minX > 1, "room at the left"); #expect(thin.width > content.maxX + 1, "and at the right")
         #expect([thin.ascent, thin.descent] == [em, 0])
+    }
+
+    @Test("testTheNortheastArrowIsTheUpDiagonalArrowDrawnOnce") @MainActor func testTheNortheastArrowIsTheUpDiagonalArrowDrawnOnce() throws {
+        for content in ["<mi>x</mi>", "<mspace width=\"0.5em\" height=\"3em\"/>"] {
+            for names in ["northeastarrow", "updiagonalarrow northeastarrow", "northeastarrow northeastarrow"] {
+                try assertSameBox("<menclose notation=\"\(names)\">\(content)</menclose>",
+                                               "<menclose notation=\"updiagonalarrow\">\(content)</menclose>")
+                #expect(try inks("<menclose notation=\"\(names)\">\(content)</menclose>") == inks("<menclose notation=\"updiagonalarrow\">\(content)</menclose>"))
+            }
+        }
+    }
+
+    @Test("testThePhasorAngleStandsClearOfItsContent") @MainActor func testThePhasorAngleStandsClearOfItsContent() throws {
+        // Content of no height, ordinary content, and content far taller than the angle is wide.
+        for (width, height) in [(2.0, 0.0), (2.0, 1.0), (0.5, 8.0)] {
+            let body = "<menclose notation=\"phasorangle\"><mspace width=\"\(width)em\" height=\"\(height)em\" depth=\"0.5em\" mathbackground=\"red\"/></menclose>"
+            let found = try inks(body), lines = try #require(found[.black]), content = try #require(found[.red]), box = try innerBox(body)
+            #expect(abs(lines.minX) <= pixel); #expect(abs(lines.maxX - box.width) <= pixel, "the line runs under the content")
+            #expect(lines.minY < content.minY - 2, "and clear of it")
+            #expect(content.minX > 0.25 * em, "the slanted side is before the content")
+            #expect(lines.height >= 0.6 * em - 1.5, "content with little height still gets an angle")
+        }
     }
 
     // MARK: merror, maction, semantics

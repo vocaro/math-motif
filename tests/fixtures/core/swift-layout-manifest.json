@@ -123,7 +123,7 @@
   {"id": "enclose-actuarial", "markup": "<math><menclose notation='actuarial'><mi mathbackground='red'>x</mi></menclose><menclose notation='madruwb'><mn mathbackground='blue'>2</mn></menclose></math>"},
   {"id": "enclose-radical", "markup": "<math><menclose notation='radical'><mi mathbackground='red'>x</mi></menclose><mn mathbackground='blue'>2</mn></math>"},
   {"id": "enclose-radical-box", "markup": "<math><menclose notation='radical box'><mi mathbackground='red'>x</mi></menclose><mn mathbackground='blue'>2</mn></math>"},
-  {"id": "enclose-unknown", "markup": "<math><menclose notation='phasorangle'><mi mathbackground='red'>x</mi></menclose><mn mathbackground='blue'>2</mn></math>"},
+  {"id": "enclose-unknown", "markup": "<math><menclose notation='no-such-notation'><mi mathbackground='red'>x</mi></menclose><mn mathbackground='blue'>2</mn></math>"},
   {"id": "enclose-rtl", "markup": "<math dir='rtl'><menclose notation='longdiv'><mi mathbackground='red'>x</mi></menclose><mn mathbackground='blue'>2</mn></math>"},
   {"id": "enclose-rtl-actuarial", "markup": "<math dir='rtl'><menclose notation='actuarial radical'><mi mathbackground='red'>x</mi></menclose><mn mathbackground='blue'>2</mn></math>"},
   {"id": "error", "markup": "<math><merror><mtext mathbackground='blue'>bad</mtext></merror><mi>x</mi></math>"},

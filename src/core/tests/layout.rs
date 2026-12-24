@@ -9,7 +9,7 @@ use std::sync::Arc;
 use math_motif::Error;
 use math_motif::display::{Color, Item};
 use math_motif::font::{Face, Fallback, FontStack};
-use math_motif::geometry::Point;
+use math_motif::geometry::{PathElement, Point};
 use math_motif::layout::{Formula, Image, Images, Lines, MathBox, StretchDirection, Style, layout, lines};
 use math_motif::mathml::parse;
 use serde_json::Value;
@@ -571,8 +571,61 @@ fn enclosures_and_errors_draw_their_frames() {
     assert_eq!(found.len(), 1);
     assert!(found[0].0.red > 0.8 && found[0].0.green == 0.0);
     // Unknown notations draw nothing and leave the content unpadded.
-    let (width, found) = paths("<math><menclose notation='phasorangle'><mi>x</mi></menclose></math>");
+    let (width, found) = paths("<math><menclose notation='no-such-notation'><mi>x</mi></menclose></math>");
     assert!(found.is_empty() && width == lay_out(&fonts, "<math><mi>x</mi></math>").unwrap().root.width);
+}
+
+#[test]
+fn northeast_arrows_and_phasor_angles() {
+    let Some(fonts) = stix() else { return };
+    let lay = |notation: &str, content: &str, rtl: bool| {
+        let dir = if rtl { " dir='rtl'" } else { "" };
+        lay_out(&fonts, &format!("<math{dir}><menclose notation='{notation}'>{content}</menclose></math>")).unwrap().root
+    };
+    fn strokes(items: &[Item], found: &mut Vec<PathElement>) {
+        for item in items {
+            match item {
+                Item::Path { path, .. } => found.extend(path.elements.iter().cloned()),
+                Item::Group { items, .. } => strokes(items, found),
+                _ => {}
+            }
+        }
+    }
+    let drawn = |root: &MathBox| {
+        let mut found = Vec::new();
+        strokes(&root.items, &mut found);
+        format!("{} {} {} {found:?}", root.width, root.ascent, root.descent)
+    };
+    for rtl in [false, true] {
+        for names in ["northeastarrow", "updiagonalarrow northeastarrow", "northeastarrow northeastarrow"] {
+            assert_eq!(drawn(&lay(names, "<mi>x</mi>", rtl)), drawn(&lay("updiagonalarrow", "<mi>x</mi>", rtl)), "{names} {rtl}");
+        }
+        // Content of no size, ordinary content and content far taller than it is wide.
+        for (width, height) in [(0.0, 0.0), (40.0, 10.0), (10.0, 400.0)] {
+            let root = lay("phasorangle", &format!("<mspace width='{width}pt' height='{height}pt'/>"), rtl);
+            let mut found = Vec::new();
+            strokes(&root.items, &mut found);
+            let [PathElement::MoveTo(top), PathElement::LineTo(vertex), PathElement::LineTo(end)] = found[..] else { panic!("{found:?}") };
+            // Distances from the leading edge, which is at the right in a right-to-left formula.
+            let from_leading = |x: f64| if rtl { root.width - x } else { x };
+            let (top_x, vertex_x, end_x) = (from_leading(top.x), from_leading(vertex.x), from_leading(end.x));
+            assert!(vertex.y == end.y && vertex.y < 0.0 && top.y > height, "{found:?}");
+            assert!(vertex_x > 0.0 && vertex_x < top_x && top_x < end_x && end_x < root.width, "{found:?}");
+            assert!(top.y - vertex.y >= 10.0 && top_x - vertex_x <= 15.0, "{found:?}");
+            // The content starts past the whole slanted side and ends inside the line under it.
+            // The padding after the content is three strokes or 0.12 em, as before it.
+            let stroke = 2.0 * (root.width - end_x);
+            let content_start = root.width - (3.0 * stroke).max(2.4) - width;
+            assert!(content_start - (top_x + stroke / 2.0) > 1.0, "{content_start} {top_x}");
+        }
+        // The angle is added to what a frame draws, and the arrow keeps it in one box.
+        for names in ["phasorangle box", "phasorangle circle", "phasorangle northeastarrow", "longdiv phasorangle"] {
+            let (both, alone) = (lay(names, "<mi>x</mi>", rtl), lay("phasorangle", "<mi>x</mi>", rtl));
+            assert!(both.width >= alone.width, "{names}");
+        }
+    }
+    let (left, right) = (lay("phasorangle", "<mi>x</mi>", false), lay("phasorangle", "<mi>x</mi>", true));
+    assert_eq!((left.width, left.ascent, left.descent), (right.width, right.ascent, right.descent));
 }
 
 #[test]
