@@ -71,12 +71,13 @@ extension RustCore {
     /// Turns a layout's commands into the boxes the package draws.
     private struct Drawing {
         let layout: OpaquePointer
-        let fonts: [CTFont?]
+        let fonts: RustFonts
+        let faces: [OpaquePointer?]
         let images: [String: MathImage]
         /// The host's color in its own color space, and as the core has it.
         let color: CGColor, coreColor: MMLColor
-        private var colors: [[Double]: CGColor] = [:]
-        private struct SizedFont: Hashable { let face: Int; let size: Double; let matrix: [Double] }
+        private var colors: [SIMD4<Double>: CGColor] = [:]
+        private struct SizedFont: Hashable { let face: Int; let size: Double; let matrix: SIMD4<Double> }
         private var sized: [SizedFont: CTFont] = [:]
 
         init(_ layout: OpaquePointer, _ fonts: RustFonts, _ images: [String: MathImage], _ color: CGColor, _ coreColor: MMLColor) {
@@ -84,7 +85,8 @@ extension RustCore {
             self.images = images
             self.color = color
             self.coreColor = coreColor
-            self.fonts = (0..<mml_layout_face_count(layout)).map { mml_layout_face(layout, $0).flatMap(fonts.font) }
+            self.fonts = fonts
+            faces = (0..<mml_layout_face_count(layout)).map { mml_layout_face(layout, $0) }
         }
 
         mutating func row(_ index: Int) -> (box: MathBox, origin: CGPoint) {
@@ -151,8 +153,8 @@ extension RustCore {
 
         /// The host's own color where it is the one, so that one outside sRGB is drawn as it is.
         private mutating func color(_ color: MMLColor) -> CGColor {
-            let parts = [color.red, color.green, color.blue, color.alpha]
-            if parts == [coreColor.red, coreColor.green, coreColor.blue, coreColor.alpha] { return self.color }
+            let parts = SIMD4(color.red, color.green, color.blue, color.alpha)
+            if parts == SIMD4(coreColor.red, coreColor.green, coreColor.blue, coreColor.alpha) { return self.color }
             if let known = colors[parts] { return known }
             let result = CGColor(srgbRed: color.red, green: color.green, blue: color.blue, alpha: color.alpha)
             colors[parts] = result
@@ -161,12 +163,12 @@ extension RustCore {
 
         private mutating func font(_ run: MMLGlyphs) -> CTFont? {
             let transform = run.transform
-            let key = SizedFont(face: run.face, size: run.size, matrix: [transform.a, transform.b, transform.c, transform.d])
+            let key = SizedFont(face: run.face, size: run.size, matrix: SIMD4(transform.a, transform.b, transform.c, transform.d))
             if let known = sized[key] { return known }
-            guard let base = fonts[run.face] else { return nil }
+            guard let face = faces[run.face] else { return nil }
             var matrix = CGAffineTransform(a: transform.a, b: transform.b, c: transform.c, d: transform.d, tx: transform.tx, ty: transform.ty)
-            let font = matrix.isIdentity ? CTFontCreateCopyWithAttributes(base, run.size, nil, nil)
-                : CTFontCreateCopyWithAttributes(base, run.size, &matrix, nil)
+            guard let font = matrix.isIdentity ? fonts.font(face, size: run.size)
+                : fonts.font(face).map({ CTFontCreateCopyWithAttributes($0, run.size, &matrix, nil) }) else { return nil }
             sized[key] = font
             return font
         }
