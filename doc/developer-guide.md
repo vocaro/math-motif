@@ -54,6 +54,20 @@ To try changes in an app, add the checkout as a local Swift package after buildi
 
 In a tree that a host builds, one list of children may be under many parents. The core has every element apart, so the wrapper hands over at most four times the node bound, and refuses to lay out more.
 
+### Consumer check
+
+[src/bindings/apple/tests/consumer](../src/bindings/apple/tests/consumer) is an application that depends on the released package and builds for macOS 14 and iOS 17. It checks parsing, layout, the scripts of a stretched integral, drawing, speech and font selection, and exits with a nonzero status if a check fails.
+
+```sh
+src/bindings/apple/tests/consumer/run.sh macos
+src/bindings/apple/tests/consumer/run.sh ios                    # builds and links for devices
+src/bindings/apple/tests/consumer/run.sh ios-simulator <UDID>   # a booted simulator
+```
+
+`MATH_MOTIF_VERSION` selects a release, `MATH_MOTIF_PACKAGE_PATH` uses a checkout instead, and `DEVELOPER_DIR` selects the Xcode. The script prints the compiler, the package version, the binary's minimum OS and, for a run, the OS version.
+
+The manually dispatched [Apple consumer check](../.github/workflows/apple-consumer.yml) builds with Xcode 26.0.1 (Swift 6.2) and runs on macOS 15 and iOS 18.5, the oldest runtimes on GitHub's hosted runners. To check the minimum versions, run the script on a Mac with an iOS 17 simulator runtime, and run the `macos` binary on macOS 14: its path is in the script's output when `MATH_MOTIF_CONSUMER_BUILD` names a directory to keep.
+
 ## Running tests
 
 ### Swift tests
