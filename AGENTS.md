@@ -14,6 +14,12 @@ Land changes on `main` through Queuekeeper. Commit the changes on a separate bra
 
 The core is also packaged for Android (`src/bindings/android/`, Kotlin, with a JNI layer that `scripts/build-android.sh` builds) and for Windows (`src/bindings/windows/native`, the library apps load, with a C++ header and a C# library in `src/bindings/windows/`). [Android builds](doc/developer-guide.md#android-builds) and [Windows builds](doc/developer-guide.md#windows-builds) say how to build and test them. A change to what the Swift package offers belongs in all of them.
 
+## Layout decisions
+
+Decide how a formula is laid out by what is best and what looks correct, not by what other renderers do. Agreement with another renderer is not a reason for a layout, and a difference from one is not a fault. The one exception is an official reference implementation.
+
+Judge a change by drawing it in several formulas, not only in the one that prompted it: a spacing that suits one pair of letters can look wrong with another.
+
 ## Writing
 
 Use American spelling in code, comments, documentation and commit messages. Localized text that users see follows its own locale.
