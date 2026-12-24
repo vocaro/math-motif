@@ -345,6 +345,7 @@ These are not passed down, or only to some elements:
 - `lspace` applies to `mo` alone, not to `mpadded`.
 - `align` applies to `munder`, `mover` and `munderover`, not to `mtable` or `mstack`.
 - `rowalign`, `columnalign` and `groupalign` apply to `mtable`, not to `mtr`, `mlabeledtr`, `mtd` or `maligngroup`.
+- `displaystyle` does not reach within an `mtable`: without its own `displaystyle="true"`, a table's cells are not in display style, whatever surrounds it ([§3.5.1](https://www.w3.org/TR/MathML3/chapter3.html#presm.mtable)).
 - `voffset`, `index`, `src`, `alt`, `actiontype` and `fontfamily` on `mglyph` are never passed down.
 - `mathbackground` fills the `mstyle`'s own box.
 - `display`, `maxwidth`, `overflow`, `altimg`, `alttext` and the other attributes of `math` alone are not defaults for anything.
