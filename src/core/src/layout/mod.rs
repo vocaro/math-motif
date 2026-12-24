@@ -42,7 +42,7 @@ use crate::operator::{Flags, Form};
 pub use align::{AlignmentEvent, AlignmentKind};
 pub use context::Context;
 pub use image::{Image, Images, StretchDirection};
-pub use lines::{BreakPoint, BreakableRow, FenceLayout, FragmentKind, RowFragment, UnderOverParts, IndentAlign, LineLength, LineStyle, Linebreak, LinebreakStyle, RowChild, Word, Words};
+pub use lines::{BreakPoint, BreakableRow, FenceLayout, FragmentKind, RowFragment, UnderOverParts, FlushSide, IndentAlign, LineLength, LineStyle, Linebreak, LinebreakStyle, RowChild, Word, Words};
 pub use paragraph::{Line, Lines, lines};
 pub use stack::{CarryLocation, LongDivision, StackAlignment};
 
