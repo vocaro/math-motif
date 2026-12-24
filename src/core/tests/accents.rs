@@ -32,8 +32,14 @@ fn stix() -> Option<FontStack> {
 
 /// The ink of the red `mo` over or under a base, and the base's box, both from the base's left edge.
 fn stretched(fonts: &FontStack, base: &str, operator: &str, under: bool) -> (Rect, Rect) {
+    drawn(fonts, base, &format!("<mo mathcolor='red'>{operator}</mo>"), under)
+}
+
+fn drawn(fonts: &FontStack, base: &str, operator: &str, under: bool) -> (Rect, Rect) {
     let name = if under { "munder" } else { "mover" };
-    let markup = format!("<math><{name}><mrow mathbackground='blue'>{base}</mrow><mo mathcolor='red'>{operator}</mo></{name}></math>");
+    // An arrow is a label, not an accent, unless the markup says otherwise.
+    let accent = if operator.contains("stretchy") { " accent='true'" } else { "" };
+    let markup = format!("<math><{name}{accent}><mrow mathbackground='blue'>{base}</mrow>{operator}</{name}></math>");
     let formula = layout(&parse(markup.as_bytes()).unwrap(), fonts, &Style::new(EM)).unwrap();
     let mut commands: Vec<DrawCommand> = Vec::new();
     flatten(&formula.root.items, Point::new(0.0, 0.0), &mut commands);
@@ -89,6 +95,17 @@ fn an_arrow_reaches_both_ends_of_several_letters() {
         for operator in ["→", "←", "⟶"] {
             let (ink, covered) = stretched(&fonts, base, operator, false);
             assert!(ink.x.abs() < 0.05 * EM && (ink.max_x() - covered.width).abs() < 0.05 * EM, "{operator} on {base}: {ink:?} over {covered:?}");
+        }
+    }
+}
+
+#[test]
+fn an_accent_that_does_not_stretch_is_no_wider_than_a_letter() {
+    let Some(fonts) = stix() else { return };
+    for (operator, widest) in [("^", 0.3), ("~", 0.33), ("→", 0.44), ("←", 0.44)] {
+        for base in BASES {
+            let (ink, _) = drawn(&fonts, base, &format!("<mo mathcolor='red' stretchy='false'>{operator}</mo>"), false);
+            assert!(ink.width <= widest * EM, "{operator} on {base}: {ink:?}");
         }
     }
 }

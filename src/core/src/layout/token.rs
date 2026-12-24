@@ -390,6 +390,12 @@ impl Engine<'_> {
                 result = stretched;
             }
         }
+        // An accent that does not stretch is still drawn with the glyph the font makes to go over a letter.
+        if let (false, Some(Stretch::Over { .. })) = (properties.flags.contains(Flags::STRETCHY), embellishment.stretch) {
+            if let Some(accent) = self.small_accent(character, &result, context) {
+                result = accent;
+            }
+        }
         // Display-style large operators center on the math axis (MathML Core 3.2.4.3).
         if large {
             let axis = self.constant(|constants| constants.axis_height, context);
