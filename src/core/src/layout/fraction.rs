@@ -142,9 +142,10 @@ fn signed_area(path: &Path) -> f64 {
 }
 
 impl Engine<'_> {
-    /// A sign's glyphs as one filled outline, so that its bar can be part of the same shape; the sign
-    /// as it is where the font has no outlines to give.
-    fn outlined(&self, mut sign: MathBox, context: &Context) -> MathBox {
+    /// A box's one run of glyphs as one filled outline, so that a root's bar can be part of the same shape
+    /// as its sign, and the overlapping parts of an assembly are not shaded apart; the box as it is where
+    /// the font has no outlines to give.
+    pub(crate) fn outlined(&self, mut sign: MathBox, context: &Context) -> MathBox {
         let [Item::Glyphs(run)] = sign.items.as_slice() else { return sign };
         if !std::sync::Arc::ptr_eq(&self.faces[run.font], &self.primary) || run.glyph_transform.is_some() {
             return sign;

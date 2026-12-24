@@ -158,7 +158,7 @@ impl Engine<'_> {
             let slack = if bar { 1e-6 } else { context.font_size * 0.05 };
             let assembly = self.assemble(&construction, false, target, context).filter(|assembly| (assembly.width - target).abs() <= slack);
             let stretched = match assembly {
-                Some(assembly) => assembly,
+                Some(assembly) => self.outlined(assembly, context),
                 None if bar => continue,
                 None => {
                     let fits = |variant: &&Variant| self.points(variant.advance, context.font_size) <= target;

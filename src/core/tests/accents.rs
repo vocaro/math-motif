@@ -50,6 +50,7 @@ fn drawn(fonts: &FontStack, base: &str, operator: &str, under: bool) -> (Rect, R
         let (x, y) = (command.origin.x, command.origin.y);
         match command.item {
             Item::Glyphs(run) if run.color == red => ink = Some(run.ink.offset(x, y)),
+            Item::Path { path, color, .. } if *color == red => ink = path.bounds().map(|bounds| bounds.offset(x, y)),
             Item::Rect(rect, color) if *color == red => ink = Some(rect.offset(x, y)),
             Item::Rect(rect, color) if *color == blue => covered = Some(rect.offset(x, y)),
             _ => {}
@@ -107,6 +108,22 @@ fn an_accent_that_does_not_stretch_is_no_wider_than_a_letter() {
             let (ink, _) = drawn(&fonts, base, &format!("<mo mathcolor='red' stretchy='false'>{operator}</mo>"), false);
             assert!(ink.width <= widest * EM, "{operator} on {base}: {ink:?}");
         }
+    }
+}
+
+/// Its parts overlap: drawn apart, their edges would be shaded apart too.
+#[test]
+fn what_is_assembled_over_a_base_is_one_shape() {
+    let Some(fonts) = stix() else { return };
+    for operator in ["¯", "→", "⏞"] {
+        let markup = format!("<math><mover><mrow><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi></mrow><mo mathcolor='red'>{operator}</mo></mover></math>");
+        let formula = layout(&parse(markup.as_bytes()).unwrap(), &fonts, &Style::new(EM)).unwrap();
+        let mut commands: Vec<DrawCommand> = Vec::new();
+        flatten(&formula.root.items, Point::new(0.0, 0.0), &mut commands);
+        let red = math_motif::display::Color::parse("red").unwrap();
+        let paths = commands.iter().filter(|command| matches!(command.item, Item::Path { color, fill: true, .. } if *color == red)).count();
+        let runs = commands.iter().filter(|command| matches!(command.item, Item::Glyphs(run) if run.color == red)).count();
+        assert_eq!((paths, runs), (1, 0), "{operator}");
     }
 }
 
