@@ -13,6 +13,7 @@ use read_fonts::{FontRef, TableProvider};
 use skrifa::instance::{LocationRef, Size};
 #[cfg(not(feature = "native-ink"))]
 use skrifa::outline::{DrawSettings, OutlinePen};
+use skrifa::charmap::MappingIndex;
 use skrifa::string::StringId;
 use skrifa::{GlyphId, MetadataProvider};
 
@@ -53,6 +54,9 @@ pub struct Face {
     /// The same instance for harfrust, which keeps its shaping caches with it.
     shaping: harfrust::Font,
     variations: Vec<(Tag, f64)>,
+    units_per_em: f64,
+    /// Which of the font's character maps to read.
+    mapping: MappingIndex,
     /// skrifa's location, with avar 1 and 2, for outlines and metrics.
     location: Vec<F2Dot14>,
     /// Our `fvar`/`avar` 1.0 coordinates for the MATH variation store; `None` without variations
@@ -115,7 +119,9 @@ impl Face {
             .instance_builder()
             .normalized_coords(location.iter().copied())
             .build();
-        Some(Self { data, index, shaping, variations, location, math_coordinates, inks: Mutex::new(HashMap::new()), outlines: Mutex::new(HashMap::new()), plans: Mutex::new(Vec::new()), math_table: OnceLock::new(), host_ink, host_outline: None })
+        let units_per_em = font.head().map_or(1000.0, |head| head.units_per_em() as f64);
+        let mapping = MappingIndex::new(&font);
+        Some(Self { data, index, shaping, variations, units_per_em, mapping, location, math_coordinates, inks: Mutex::new(HashMap::new()), outlines: Mutex::new(HashMap::new()), plans: Mutex::new(Vec::new()), math_table: OnceLock::new(), host_ink, host_outline: None })
     }
 
     /// The same face, with its glyphs' ink from `measure`: for pictures, and for outlines in a table that
@@ -198,7 +204,7 @@ impl Face {
     }
 
     pub fn units_per_em(&self) -> f64 {
-        self.font().head().map_or(1000.0, |head| head.units_per_em() as f64)
+        self.units_per_em
     }
 
     pub fn glyph_count(&self) -> u32 {
@@ -226,7 +232,7 @@ impl Face {
 
     /// The font's glyph for a character, or `None` when the font lacks it.
     pub fn glyph(&self, character: char) -> Option<u16> {
-        let glyph = self.font().charmap().map(character)?.to_u32();
+        let glyph = self.mapping.charmap(&self.font()).map(character)?.to_u32();
         (glyph != 0).then_some(glyph as u16)
     }
 
