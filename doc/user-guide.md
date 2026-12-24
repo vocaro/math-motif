@@ -303,6 +303,8 @@ Both parsers are included by default. When building your own library, set `MATH_
 
 ## Supported markup
 
+[Supported presentation elements and attributes](supported-attributes.md) lists, element by element, what of MathML 3 chapter 3 is drawn as the specification expects.
+
 - **Tokens:** `mi`, `mn`, `mo`, `mtext`, `ms`, `mspace`, `mglyph`.
 - **Grouping:** `math`, `mrow`, `mstyle`, `mpadded`, `mphantom`, `semantics`, `maction`, `merror`.
 - **Scripts and limits:** `msup`, `msub`, `msubsup`, `mmultiscripts` (with `mprescripts`/`none`), `mover`, `munder`, `munderover` (with [`align`](#underscript-and-overscript-alignment)). `msub`, `msup`, `msubsup` and `mmultiscripts` honor [`subscriptshift` and `superscriptshift`](#script-shifts).

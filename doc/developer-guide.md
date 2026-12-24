@@ -122,6 +122,21 @@ ANDROID_NDK_HOME=/path/to/ndk MATHML_FONT_DIRECTORY=/tmp/fonts \
 
 For the binding tests, see [Android builds](#android-builds) and [Windows builds](#windows-builds).
 
+### Attribute pairs
+
+`tests/fixtures/core/mathml3-attributes.json` lists the presentation elements and attributes of MathML 3, chapter 3, as pairs of formulas. A row's `markup` is the body of a `math` element (or a whole `math` element), with `@` where the attribute in `set` goes. It is compared with one other formula:
+
+- `same`: markup that means the same, which must be drawn the same, to the same extents.
+- `differs`: markup that must be drawn differently. Without either key, it is `markup` without `set`.
+
+`section` and `expects` state what the specification asks. `width` breaks lines at that many points, and `defaults` checks the row again with `set` on an `mstyle` around the markup and on `math`. A missing-character box fails either comparison. A row with `gap` (`mstyleGap` or `mathGap` for a default) records a fault, named by its issue: that comparison must fail, so fixing the fault means removing the key. A row that tests an attribute uses a value other than its default, on content the value visibly changes. `elements` lists what must have a row, and `omitted` what has none, with the reason.
+
+Two tests read the table: `attribute_pairs.rs` in the core compares what is to be drawn, and `AttributePairTests.swift` compares drawn pixels. [Supported presentation elements and attributes](supported-attributes.md) is written from it; after changing the table, write the document again:
+
+```sh
+UPDATE_SUPPORTED_ATTRIBUTES=1 cargo test --manifest-path src/Cargo.toml --locked --test attribute_pairs
+```
+
 ### Release gate
 
 Run `qk docs check` for documentation changes.
