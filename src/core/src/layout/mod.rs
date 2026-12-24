@@ -322,7 +322,7 @@ impl Embellishment {
 pub(crate) struct Engine<'a> {
     fonts: &'a FontStack,
     primary: Arc<Face>,
-    table: Option<MathTable>,
+    table: Option<Arc<MathTable>>,
     /// The constants without device corrections, for script sizes.
     constants: MathConstants,
     units_per_em: f64,
@@ -359,7 +359,7 @@ pub const TEXT_LENGTH: usize = 50_000;
 impl<'a> Engine<'a> {
     fn new(fonts: &'a FontStack, style: &Style<'a>, root: &Node) -> Self {
         let primary = fonts.primary().clone();
-        let table = primary.math_table(style.device_scale);
+        let table = primary.shared_math_table(style.device_scale);
         let constants = table.as_ref().map_or(MathConstants::FALLBACK, |table| *table.constants());
         let units_per_em = primary.units_per_em();
         Engine { fonts, primary, table, constants, units_per_em, faces: Vec::new(), nodes: 0, rows: row::Rows::new(root), text_length: 0, script_forms: style.script_forms, images: style.images, named_faces: HashMap::new(), text_work: Default::default(), text_cache: Default::default(), table_work: 0, measured_tables: Default::default(), alignment_sequence: 0, wrap: wrap::WrapState::default() }

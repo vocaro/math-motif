@@ -75,6 +75,11 @@ pub const MAX_DEVICE_KERN_HEIGHTS: usize = 1024;
 /// Per-size device decodings retained for one corner table.
 const KERN_SIZE_CACHE: usize = 4;
 
+/// Whether Device corrections apply at `scale` output pixels per point.
+pub(crate) fn is_device_scale(scale: f64) -> bool {
+    (1.0 / 64.0..=64.0).contains(&scale)
+}
+
 /// A MATH table read from its bytes. Every read is checked, so a malformed table yields
 /// missing data rather than a crash.
 pub struct MathTable {
@@ -101,8 +106,7 @@ impl MathTable {
     ) -> Option<Self> {
         let units_per_em =
             if units_per_em.is_finite() && units_per_em > 0.0 { units_per_em } else { 1000.0 };
-        let device_scale =
-            device_scale.filter(|s| s.is_finite() && (1.0 / 64.0..=64.0).contains(s));
+        let device_scale = device_scale.filter(|&scale| is_device_scale(scale));
         let math = Math::read(FontData::new(data)).ok()?;
         if math.version().major != 1 {
             return None;

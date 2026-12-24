@@ -5,7 +5,7 @@
 //! elsewhere the host supplies them.
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use harfrust::{Direction, Feature, Script, ShapePlan, ShapePlanKey};
 use read_fonts::types::{F2Dot14, Tag};
@@ -20,7 +20,7 @@ use crate::geometry::Path;
 #[cfg(not(feature = "native-ink"))]
 use crate::geometry::{Extent, Point};
 
-use super::table::MathTable;
+use super::table::{MathTable, is_device_scale};
 use super::variation::{VariationStore, normalized_coordinates};
 
 /// The most variation settings read for one instance.
@@ -63,6 +63,8 @@ pub struct Face {
     /// How to shape with each script, direction and feature seen: reading that from the font's tables
     /// takes longer than shaping a word does.
     plans: Mutex<Vec<Arc<ShapePlan>>>,
+    /// The MATH table without Device corrections, once a layout has asked for it.
+    math_table: OnceLock<Option<Arc<MathTable>>>,
     host_ink: Option<MeasureInk>,
     host_outline: Option<ReadOutline>,
 }
@@ -109,7 +111,7 @@ impl Face {
             .instance_builder()
             .normalized_coords(location.iter().copied())
             .build();
-        Some(Self { data, index, shaping, variations, location, math_coordinates, inks: Mutex::new(HashMap::new()), plans: Mutex::new(Vec::new()), host_ink, host_outline: None })
+        Some(Self { data, index, shaping, variations, location, math_coordinates, inks: Mutex::new(HashMap::new()), plans: Mutex::new(Vec::new()), math_table: OnceLock::new(), host_ink, host_outline: None })
     }
 
     /// The same face, with its glyphs' ink from `measure`: for pictures, and for outlines in a table that
@@ -296,6 +298,14 @@ impl Face {
             VariationStore::new(gdef.as_bytes(), coordinates)
         });
         MathTable::new(math.as_bytes(), self.units_per_em(), variation, device_scale)
+    }
+
+    /// [`Face::math_table`], read once for all the layouts without a device scale.
+    pub(crate) fn shared_math_table(&self, device_scale: Option<f64>) -> Option<Arc<MathTable>> {
+        if device_scale.is_some_and(is_device_scale) {
+            return self.math_table(device_scale).map(Arc::new);
+        }
+        self.math_table.get_or_init(|| self.math_table(None).map(Arc::new)).clone()
     }
 }
 
