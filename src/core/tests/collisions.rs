@@ -375,7 +375,7 @@ fn recorded() -> Option<(usize, Found)> {
 
 const BEVELED: &str = "issue #66: the slash of a beveled fraction runs into a table beside it in a right-to-left formula";
 const SUBSCRIPT: &str = "issue #67: the subscript's f reaches back under the A in a right-to-left formula";
-const SLASH: &str = "a suspected fault: the slash of a beveled fraction touches the corner of a box beside it";
+const SLASH: &str = "issue #66: the slash of a beveled fraction touches the corner of a box beside it";
 const BEARING: &str = "the letter's ink goes past its advance, and nothing is between it and its neighbor";
 const NEGATIVE: &str = "the markup moves the part back with a negative space";
 const OVERLAP: &str = "side='leftoverlap' and 'rightoverlap' let a label run over its row";
