@@ -1,9 +1,9 @@
 {
  "renderers": {
   "Math Motif": {
-   "version": "2.0.1 + 22 commits (48e9713)",
+   "version": "2.0.1 + 26 commits (60f2151)",
    "os": "Version 27.3.1 (Build 26C91)",
-   "sourceTree": "18987650d919d96e382e82fef0bdfc56223c2329",
+   "sourceTree": "7a9ead5941141baaffafc2ad11bb4bbab82a7ecc",
    "sourceModified": false
   },
   "LuaTeX": {
