@@ -76,7 +76,6 @@ const CASES: &[(&str, &str)] = &[
     ("columnlines='solid'", "<mtable @><mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr></mtable>"),
     ("columnspacing='3em'", "<mtable @><mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr></mtable>"),
     ("rowspacing='3em'", "<mtable @><mtr><mtd><mn>1</mn></mtd></mtr><mtr><mtd><mn>2</mn></mtd></mtr></mtable>"),
-    ("displaystyle='true'", "<mtable @><mtr><mtd><mfrac><mn>1</mn><mn>2</mn></mfrac></mtd></mtr></mtable>"),
     ("stackalign='left'", "<mstack @><mn>1</mn><mn>222</mn></mstack>"),
     ("charalign='left'", "<mstack @><mn>1</mn><mi>W</mi></mstack>"),
     ("charspacing='loose'", "<mstack @><mn>12</mn></mstack>"),
@@ -179,6 +178,24 @@ fn what_the_specification_excludes_is_not_passed_down() {
     // `mathbackground` fills the `mstyle`'s own box, once.
     let filled = drawn(&fonts, &math("<mstyle mathbackground='red'><mi>x</mi></mstyle>"));
     assert_eq!(filled.matches("Rect(Rect").count(), 1, "{filled}");
+}
+
+/// `mtable` sets `displaystyle` to "false" within itself unless it says otherwise (3.5.1.2).
+#[test]
+fn displaystyle_around_a_table_leaves_its_cells_in_text_style() {
+    let Some(fonts) = stix() else { return };
+    let table = "<mtable><mtr><mtd><mfrac><mn>1</mn><mn>2</mn></mfrac></mtd></mtr></mtable>";
+    let plain = drawn(&fonts, &math(table));
+    for markup in [
+        math(&format!("<mstyle displaystyle='true'>{table}</mstyle>")),
+        math(&format!("<mstyle displaystyle='true' scriptlevel='0'><mrow>{table}</mrow></mstyle>")),
+        format!("<math displaystyle='true'>{table}</math>"),
+    ] {
+        assert_eq!(drawn(&fonts, &markup), plain, "{markup}");
+    }
+    let own = drawn(&fonts, &math(&table.replace("<mtable>", "<mtable displaystyle='true'>")));
+    assert_ne!(own, plain);
+    assert_eq!(drawn(&fonts, &math(&format!("<mstyle displaystyle='false'>{}</mstyle>", table.replace("<mtable>", "<mtable displaystyle='true'>")))), own);
 }
 
 #[test]

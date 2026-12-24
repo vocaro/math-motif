@@ -3,10 +3,10 @@
 //! default as they read the element's own attribute.
 //!
 //! An element's own attribute wins, then the nearest `mstyle` or `math`. The attributes that the
-//! layout context carries down (`displaystyle` beyond `mtable`, `scriptlevel`, `mathsize`,
-//! `mathcolor`, `mathvariant`, `dir`, `rowalign`, `groupalign`, `decimalpoint`,
-//! `scriptsizemultiplier`, `scriptminsize`, the line-breaking and indentation attributes, and
-//! their deprecated spellings) are not listed here.
+//! layout context carries down (`displaystyle`, `scriptlevel`, `mathsize`, `mathcolor`,
+//! `mathvariant`, `dir`, `rowalign`, `groupalign`, `decimalpoint`, `scriptsizemultiplier`,
+//! `scriptminsize`, the line-breaking and indentation attributes, and their deprecated spellings)
+//! are not listed here.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -22,7 +22,8 @@ use crate::mathml::Node;
 /// attribute (3.3.4): `width`, `height` and `depth` are only `mspace`'s here, `lspace` only `mo`'s,
 /// `align` only that of under- and overscripts, and `columnalign` only `mtable`'s. `index`, `src`,
 /// `alt`, `actiontype`, `voffset` and `mathbackground` are never passed down, nor is what only
-/// `math` has (`display`, `maxwidth`, `overflow`, `altimg`, `alttext` and the like).
+/// `math` has (`display`, `maxwidth`, `overflow`, `altimg`, `alttext` and the like). Nor is
+/// `displaystyle` to `mtable`, which is "false" within a table without the attribute (3.5.1.2).
 const PASSED_DOWN: &[(&str, &[&str])] = &[
     // Operators.
     ("form", &["mo"]),
@@ -60,7 +61,6 @@ const PASSED_DOWN: &[(&str, &[&str])] = &[
     ("superscriptshift", &["msup", "msubsup", "mmultiscripts"]),
     ("align", &["munder", "mover", "munderover"]),
     // Tables.
-    ("displaystyle", &["mtable"]),
     ("columnalign", &["mtable"]),
     ("alignmentscope", &["mtable"]),
     ("columnwidth", &["mtable"]),
