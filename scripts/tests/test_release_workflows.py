@@ -42,6 +42,24 @@ class ReleaseWorkflowTests(unittest.TestCase):
                 self.assertRegex(push, r'(?m)^branches: \S+')
                 self.assertNotRegex(push, r'(?m)^tags(?:-ignore)?:')
 
+    def test_workflows_that_check_main_can_be_run_by_hand(self):
+        found = set()
+        for path in WORKFLOWS.glob('*.yml'):
+            events = block(path.read_text(), 'on:')
+            if re.search(r'^push:', events, re.M) and 'branches: [main]' in block(events, 'push:'):
+                found.add(path.stem)
+                with self.subTest(workflow=path.name):
+                    self.assertRegex(events, r'(?m)^workflow_dispatch:')
+        self.assertEqual(found, {'android', 'linux', 'webassembly', 'windows'})
+
+    def test_linux_and_webassembly_build_the_latex_parser(self):
+        for name, count in (('linux', 1), ('webassembly', 3)):
+            selections = re.findall(r'--no-default-features --features (\S+)', (WORKFLOWS / f'{name}.yml').read_text())
+            with self.subTest(workflow=name):
+                self.assertEqual(len(selections), count)
+                for selection in selections:
+                    self.assertIn('latex', selection.split(','))
+
     def test_source_filtered_workflows_keep_branch_and_path_filters(self):
         workflows = ('bidi-backends', 'combined-backends', 'encoding-backends',
                      'grapheme-backends', 'ink-backends', 'platform-baseline',

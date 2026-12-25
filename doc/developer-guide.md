@@ -111,7 +111,14 @@ qk run rust
 qk run gate-rust-core
 ```
 
-The second is the gate's lane for the same tests, and for the `math-motif` crate's own tests in the package that crates.io receives, with the one Rust version that `scripts/build-rust-core.sh` names; the gate's other lanes test the whole package on the core they build. Both need [rustup](https://rustup.rs).
+The second is the gate's lane for the same tests, and for the `math-motif` crate's own tests in the package that crates.io receives, with the one Rust version that `scripts/build-rust-core.sh` names; the gate's other lanes test the whole package on the core they build. It also tests the C interface with each input format alone. In the gate and in the hosted workflows a Rust warning is an error, and a font in the list above that is missing fails its tests. Both lanes need [rustup](https://rustup.rs).
+
+To repeat the single-format tests, run:
+
+```sh
+scripts/build-rust-core.sh --test-mathml-only
+scripts/build-rust-core.sh --test-latex-only
+```
 
 To run them on an Android device or emulator that `adb` reaches, name the NDK and build through `scripts/android-cargo.sh`, which copies each test and the files it reads to the device:
 
@@ -151,7 +158,7 @@ UPDATE_SUPPORTED_ATTRIBUTES=1 cargo test --manifest-path src/Cargo.toml --locked
 
 ### Release gate
 
-Run `qk docs check` for documentation changes.
+Run `qk docs check` for documentation changes. A landing of Markdown alone skips the code gate, except for the documents that `queue.unread.exclude` in [queuekeeper.json](../queuekeeper.json) names, which a test or a build reads. When you add a test that reads a document, add the document there. `scripts/tests/test_gate.py` fails for one that is missing, if the source names it in one string.
 
 Maintainers run `qk run gate-platform` and `qk run gate` through [Queuekeeper](https://github.com/vocaro/queuekeeper). Both are required by the merge queue. Queuekeeper supplies the Python modules for [scripts/gate.py](../scripts/gate.py) and runs the [configured lanes](../queuekeeper.json), including iOS simulator tests, external validation and documentation checks. See [Gate bounds](#gate-bounds) for the timeout measurements.
 
@@ -929,7 +936,7 @@ Obtain a WPT checkout at the exact manifest revision, including the selected `ma
 /tmp/mathml-validation-venv/bin/python tools/externalvalidation/import_wpt_supplement.py \
   /path/to/pinned/wpt tests/fixtures/ExternalFixtures
 /tmp/mathml-validation-venv/bin/python -m unittest discover \
-  -s tools/externalvalidation -p test_tools.py
+  -s tools/externalvalidation -p 'test_*.py'
 ```
 
 The importer and converter reject source/font hash mismatches using `wpt-pins.json`. Changing the WPT revision and pins is the explicit source review. Review `reviewed-outcomes.json` independently of imports; a review may change only an entry's classification, issue reference and observed value, never the expectation.
@@ -941,7 +948,7 @@ swift build --product MathMLExternalRender
 MATHML_NATIVE_RENDERER="$(swift build --show-bin-path)/MathMLExternalRender" \
   MATHML_BROWSER_NODE="$(command -v node)" \
   /tmp/mathml-validation-venv/bin/python -m unittest discover \
-  -s tools/externalvalidation -p test_tools.py
+  -s tools/externalvalidation -p 'test_*.py'
 ```
 
 The `external-debug` and `external-release` Queuekeeper lanes run the pinned subset, the font oracle and the bundled corpora in debug and release and keep their JSON reports ([bounds](#time-limits)). The normal `swift test` suite includes them as well. These Swift checks run on the maintainer Macs. Broader corpus/browser/fuzz jobs remain on demand, with no periodic scheduler.

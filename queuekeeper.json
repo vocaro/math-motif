@@ -206,12 +206,12 @@
         "scripts/tests/",
         "tests/apple/",
         "tests/fixtures/ExternalFixtures/",
-        "tools/externalvalidation/test_tools.py"
+        "tools/externalvalidation/"
       ],
       "gate-macos-debug": [
         "tests/apple/",
         "tests/fixtures/ExternalFixtures/",
-        "tools/externalvalidation/test_tools.py"
+        "tools/externalvalidation/"
       ],
       "gate-macos-optimized": [
         "tests/apple/",
@@ -258,6 +258,14 @@
     "lanes": [
       "gate-platform",
       "gate"
-    ]
+    ],
+    "unread": {
+      "exclude": {
+        "doc/supported-attributes.md": "src/core/tests/attribute_pairs.rs compares it with the attribute table",
+        "doc/user-guide.md": "scripts/tests/test_nuget_readme.py renders its Windows section, and scripts/tests/test_release.py edits its version",
+        "doc/examples/native/README.md": "scripts/tests/test_release.py edits its version",
+        "doc/licenses/": "scripts/tests/test_rust_crate_licenses.py compares it with the crate's copy, and the Android package carries it"
+      }
+    }
   }
 }

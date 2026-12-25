@@ -3,6 +3,7 @@
 name: WebAssembly
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
@@ -36,13 +37,13 @@ jobs:
           rustup default "$TOOLCHAIN"
 
       - name: Build with encodings
-        run: cargo build --locked --workspace --target "$TARGET" --no-default-features --features encodings,rust-graphemes,rust-bidi,rust-xml
+        run: cargo build --locked --workspace --target "$TARGET" --no-default-features --features latex,encodings,rust-graphemes,rust-bidi,rust-xml
 
       # A host that has encoding tables of its own leaves these out and hands over UTF-8.
       - name: Build without encodings
-        run: cargo build --locked --workspace --target "$TARGET" --no-default-features --features rust-graphemes,rust-bidi,rust-xml
+        run: cargo build --locked --workspace --target "$TARGET" --no-default-features --features latex,rust-graphemes,rust-bidi,rust-xml
 
       - name: Build the C interface for release
         run: |
-          cargo build --locked --release --package math-motif-c --target "$TARGET" --no-default-features --features encodings,rust-graphemes,rust-bidi,rust-xml
+          cargo build --locked --release --package math-motif-c --target "$TARGET" --no-default-features --features latex,encodings,rust-graphemes,rust-bidi,rust-xml
           ls -l "target/$TARGET/release/math_motif_c.wasm"

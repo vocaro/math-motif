@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import gate  # noqa: E402
+from queuekeeper import config as queue_config  # noqa: E402
 from queuekeeper_apple.simulators.matrix import BundleResults  # noqa: E402
 
 
@@ -98,6 +100,78 @@ class PathCaseTests(unittest.TestCase):
         with mock.patch.object(gate.subprocess, "run", return_value=listing):
             with self.assertRaisesRegex(gate.Failed, "differ only in letter case: Tools and tools$"):
                 gate.path_case()
+
+
+def tracked(*patterns):
+    listing = subprocess.run(["git", "ls-files", "-z", *patterns], cwd=gate.ROOT, capture_output=True, check=True,
+                             timeout=60).stdout.decode()
+    return [path for path in listing.split("\0") if path]
+
+
+class CoverageTests(unittest.TestCase):
+    """What the tests read and where they are, against what a landing runs."""
+
+    # A string that is a path under doc/, from the root or relative: "doc/a.md", "../../../doc/a.md", 'doc/a/*'.
+    DOCUMENT = re.compile(r"""["'](?:\.\./)*(doc/[^"'\s#]+)["']""")
+
+    def documents_read(self, sources, documents):
+        """Each document that a string in the sources names, itself or by its directory, with the sources."""
+        found = {}
+        for source, text in sources.items():
+            for name in self.DOCUMENT.findall(text):
+                folder = name.rstrip("*").rstrip("/") + "/"
+                for document in documents:
+                    if document == name or document.startswith(folder):
+                        found.setdefault(document, set()).add(source)
+        return found
+
+    def test_a_document_is_found_by_its_path_or_its_directory(self):
+        documents = ["doc/a.md", "doc/b/c.md", "doc/b/d.md", "doc/e.md"]
+        sources = {"x.rs": 'include_str!("../../doc/a.md"); // see doc/e.md#part', "y.py": "ROOT / 'doc/b'",
+                   "z.csproj": '<None Include="../doc/b/*" />', "w.py": '"doc/missing.md"'}
+        self.assertEqual(self.documents_read(sources, documents),
+                         {"doc/a.md": {"x.rs"}, "doc/b/c.md": {"y.py", "z.csproj"}, "doc/b/d.md": {"y.py", "z.csproj"}})
+
+    def test_a_document_that_code_reads_takes_the_code_gate(self):
+        """A landing of documents alone skips the gate, so queue.unread.exclude names each one that a test
+        or a build reads. This finds the ones that a string in the sources names in one piece."""
+        config = queue_config.load(gate.ROOT)
+        paths = tracked("*.rs", "*.py", "*.sh", "*.swift", "*.kt", "*.kts", "*.cs", "*.csproj", "*.cpp", "*.hpp",
+                        "*.txt", "*.toml", ":!doc/")
+        sources = {path: (gate.ROOT / path).read_text(encoding="utf-8", errors="replace") for path in paths}
+        found = self.documents_read(sources, tracked("doc/"))
+        self.assertIn("src/core/tests/attribute_pairs.rs", found["doc/supported-attributes.md"])
+        self.assertIn("doc/licenses/THIRD_PARTY_NOTICES.md", found)
+        self.assertEqual({path: sorted(readers) for path, readers in found.items()
+                          if queue_config.unread(config, path)}, {})
+        # An entry that names no document protects nothing.
+        for key in config["queue"]["unread"]["exclude"]:
+            self.assertTrue(tracked(key), key)
+
+    def test_every_python_test_module_is_in_a_folder_that_a_step_discovers(self):
+        discovered = []
+        def run(command, **_):
+            if "discover" in command:
+                options = dict(zip(command, command[1:]))
+                discovered.append((gate.ROOT / options["-s"], options.get("-p", "test*.py")))
+            return 0, "Ran 13 tests in 1.0s\n\nOK\n"
+        with mock.patch.object(gate, "run", side_effect=run), \
+                mock.patch.object(gate, "chromium", return_value="node"), \
+                mock.patch.object(gate, "inspected", return_value=Path("/nonexistent/python")), \
+                mock.patch.object(gate.subprocess, "run", return_value=mock.Mock(stdout="/nonexistent/bin\n")):
+            gate.own_tests()
+            gate.tool_tests()
+        modules = [gate.ROOT / path for path in tracked("*.py") if Path(path).name.startswith("test_")]
+        self.assertTrue(modules)
+        self.assertEqual([str(module) for module in modules
+                          if not any(module.parent == folder and module.match(pattern) for folder, pattern in discovered)], [])
+
+    def test_the_gate_requires_the_fonts_that_the_hosted_workflows_do(self):
+        for name in ("android", "linux", "windows"):
+            with self.subTest(workflow=name):
+                source = (gate.ROOT / f".github/workflows/{name}.yml").read_text()
+                self.assertEqual(re.findall(r"MATHML_REQUIRE_FONTS: (.+)", source),
+                                 [gate.TEST_ENVIRONMENT["MATHML_REQUIRE_FONTS"]])
 
 
 class PrerequisiteTests(unittest.TestCase):
@@ -286,7 +360,8 @@ class RustCoreTests(unittest.TestCase):
         self.assertEqual(result, "818 tests passed, none skipped")
         (build, build_environment), (suite, _) = calls
         self.assertEqual(build, [str(gate.RUST_CORE), "macos", "ios-simulator"])
-        self.assertEqual(build_environment, {"CARGO_BUILD_JOBS": "2", "CARGO_NET_OFFLINE": "true", **gate.TEST_ENVIRONMENT})
+        self.assertEqual(build_environment, {"CARGO_BUILD_JOBS": "2", "CARGO_NET_OFFLINE": "true",
+                                             "RUSTFLAGS": "-D warnings", **gate.TEST_ENVIRONMENT})
         self.assertEqual(suite[:5], ["swift", "test", "--jobs", "2", "--no-parallel"])
 
     def test_a_core_that_does_not_build_fails_and_runs_no_suite(self):
@@ -307,9 +382,10 @@ class RustCoreTests(unittest.TestCase):
             return "".join(f"test result: {'FAILED' if failed else 'ok'}. {passed} passed; {failed} failed; {ignored} ignored; "
                            "0 measured; 0 filtered out; finished in 0.10s\n" for passed, failed, ignored in runs)
         result, calls = self.core(gate.rust_tests, (0, log((20, 0, 0), (0, 0, 0), (9, 0, 0))),
-                                  (0, log((2, 0, 0))), (0, log((15, 0, 0))))
-        self.assertEqual(result, "46 tests passed, none ignored")
-        self.assertEqual([command[-1] for command, _ in calls], ["--test", "--test-native-graphemes", "--test-package"])
+                                  (0, log((2, 0, 0))), (0, log((15, 0, 0))), (0, log((1, 0, 0))), (0, log((1, 0, 0))))
+        self.assertEqual(result, "48 tests passed, none ignored")
+        self.assertEqual([command[-1] for command, _ in calls],
+                         ["--test", "--test-native-graphemes", "--test-package", "--test-mathml-only", "--test-latex-only"])
         self.assertTrue(all(environment["CARGO_NET_OFFLINE"] == "true" for _, environment in calls))
         for status, output in ((101, log((20, 0, 0), (8, 1, 0))), (0, log((20, 0, 1))), (0, log((0, 0, 0))), (101, "")):
             self.assertIsInstance(self.core(gate.rust_tests, (status, output))[0], gate.Failed, output)
