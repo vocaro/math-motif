@@ -5,7 +5,8 @@
 //! roxmltree reads the XML; this module keeps the engine's rules on top:
 //!
 //! - Namespaces are resolved and dropped, so a prefixed `<m:math>` reads as `<math>`, and an
-//!   attribute keeps only its local name.
+//!   attribute keeps only its local name. Attributes of any namespace but MathML's, XML's and
+//!   XLink's are ignored.
 //! - Only XML's predefined and numeric character references are known. A document type
 //!   declaration is refused, in every encoding, so no entity can expand and nothing external
 //!   loads.
@@ -37,6 +38,16 @@ use crate::limits;
 
 /// The character that marks an `mglyph`'s place in its token's text.
 pub const GLYPH_MARKER: char = '\u{FFFC}';
+
+/// The namespaces whose attributes are read, beside those without one. MathML 3 (2.1.6) allows
+/// attributes of any other namespace on every element, and says that they are ignored.
+#[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
+const ATTRIBUTE_NAMESPACES: [&str; 3] = [
+    "http://www.w3.org/1998/Math/MathML",
+    "http://www.w3.org/XML/1998/namespace",
+    // `xlink:href`, which MathML 2 had for links.
+    "http://www.w3.org/1999/xlink",
+];
 
 /// The elements whose text is drawn.
 pub const TOKENS: [&str; 5] = ["mi", "mn", "mo", "mtext", "ms"];
@@ -302,7 +313,10 @@ fn edges<'a, 'input>(root: roxmltree::Node<'a, 'input>) -> impl Iterator<Item = 
         for edge in edges(document.root_element()) {
             match edge {
                 Edge::Open(node) if node.is_element() => {
-                    let attributes = node.attributes().map(|attribute| (attribute.name().to_string(), attribute.value().to_string()));
+                    let attributes = node
+                        .attributes()
+                        .filter(|attribute| attribute.namespace().is_none_or(|namespace| ATTRIBUTE_NAMESPACES.contains(&namespace)))
+                        .map(|attribute| (attribute.name().to_string(), attribute.value().to_string()));
                     builder.open(node.tag_name().name(), attributes)?;
                 }
                 Edge::Close(node) if node.is_element() => builder.close()?,

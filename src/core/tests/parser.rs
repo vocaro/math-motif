@@ -106,6 +106,16 @@ fn attributes_keep_their_values_and_lose_namespace_prefixes() {
 }
 
 #[test]
+fn attributes_of_other_namespaces_are_ignored() {
+    // Before and after the element's own, whose value they do not replace.
+    let parsed = read("<math xmlns:d=\"urn:x\"><mi d:mathcolor=\"red\" mathcolor=\"blue\" d:mathsize=\"40px\" xml:id=\"i\">x</mi><mi mathcolor=\"blue\" d:mathcolor=\"red\">y</mi></math>").unwrap();
+    assert_eq!(parsed, Node::new("math").with_children(vec![
+        Node::new("mi").with_attribute("mathcolor", "blue").with_attribute("id", "i").with_text("x"),
+        Node::new("mi").with_attribute("mathcolor", "blue").with_text("y"),
+    ]));
+}
+
+#[test]
 fn prefixed_default_and_absent_namespaces_read_the_same() {
     let plain = read("<math><mfrac><mi>a</mi><mn>2</mn></mfrac></math>").unwrap();
     let defaulted = read("<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mfrac><mi>a</mi><mn>2</mn></mfrac></math>").unwrap();

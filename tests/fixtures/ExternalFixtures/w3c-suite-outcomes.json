@@ -383,7 +383,7 @@
   "Presentation/CSS/semantics/semantics-02": {"judged": "looked", "observed": {"ascent": 12.84, "descent": 0.22, "picture": "d18d8867f4ed2740", "width": 74.91}, "outcome": "correct"},
   "Presentation/CSS/semantics/semantics-03": {"judged": "looked", "observed": {"ascent": 12.84, "descent": 0.22, "picture": "d18d8867f4ed2740", "width": 74.91}, "outcome": "correct"},
   "Presentation/CSS/semantics/semantics-04": {"judged": "looked", "observed": {"ascent": 12.84, "descent": 0.22, "picture": "d18d8867f4ed2740", "width": 74.91}, "outcome": "correct"},
-  "Presentation/DynamicExpressions/maction/mactionBhigh1": {"issue": "#47", "judged": "looked", "note": "an attribute of another namespace colors the content", "observed": {"ascent": 18.94, "descent": 11.7, "picture": "9ac36469c4ed6fd7", "width": 45.42}, "outcome": "gap"},
+  "Presentation/DynamicExpressions/maction/mactionBhigh1": {"judged": "looked", "observed": {"ascent": 18.94, "descent": 11.7, "picture": "dee214de8c33dddb", "width": 45.42}, "outcome": "correct"},
   "Presentation/DynamicExpressions/maction/mactionBstatus1": {"judged": "looked", "observed": {"ascent": 12.88, "descent": 0.8, "picture": "d53496b8aaa88412", "width": 44.57}, "outcome": "correct"},
   "Presentation/DynamicExpressions/maction/mactionBtoggle1": {"judged": "looked", "observed": {"ascent": 18.94, "descent": 11.7, "picture": "dee214de8c33dddb", "width": 45.42}, "outcome": "correct"},
   "Presentation/DynamicExpressions/maction/mactionBtooltip1": {"judged": "looked", "observed": {"ascent": 18.97, "descent": 11.84, "picture": "dbc3e72116398ec1", "width": 12.23}, "outcome": "correct"},

@@ -40,6 +40,12 @@ class ParserTests {
     }
 
     @Test
+    fun attributesOfOtherNamespacesAreIgnored() {
+        val tokens = math("""<math xmlns:d="urn:x"><mi d:mathcolor="red" mathcolor="blue" d:mathsize="40px" xml:id="i">x</mi><mi mathcolor="blue" d:mathcolor="red">y</mi></math>""").children
+        assertEquals(listOf(mapOf("mathcolor" to "blue", "id" to "i"), mapOf("mathcolor" to "blue")), tokens.map { it.attributes })
+    }
+
+    @Test
     fun anImageMarksItsPlaceInItsToken() {
         val token = math("""<math><mi>a<mglyph src="s" alt="t"/>b</mi></math>""").children.single()
         assertEquals("a\uFFFCb", token.text)
