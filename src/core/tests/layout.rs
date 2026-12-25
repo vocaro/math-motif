@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use math_motif::Error;
-use math_motif::display::{Color, Item};
+use math_motif::display::{Color, Item, flatten};
 use math_motif::font::{Face, Fallback, FontStack};
 use math_motif::geometry::{PathElement, Point};
 use math_motif::layout::{Formula, Image, Images, Lines, MathBox, StretchDirection, Style, layout, lines};
@@ -140,6 +140,11 @@ const ROW_AFTER_A_LINE: [&str; 3] = ["stack-baseline-axis2", "stack-baseline-cen
 /// room beside the table.
 const OVERLAPPING_LABELS: [&str; 2] = ["table-labels-overlap", "table-labels-rightoverlap"];
 
+/// The Swift engine ended a strike at its content's corners, with no room above and below, and drew it
+/// as thick as an overline. `diagonal_strikes_pass_their_content` tests what is drawn here.
+const STRUCK: &str = "enclose-strikes";
+const CROSSED_OUT: &str = "stack-cross-";
+
 #[test]
 fn layout_matches_the_swift_engine() {
     let Some(fonts) = stix() else { return };
@@ -195,6 +200,9 @@ fn layout_matches_the_swift_engine() {
             if compares_only_heights && (name.ends_with("width") || name == "widest unbreakable") {
                 continue;
             }
+            if id == STRUCK && (name.ends_with("ascent") || name.ends_with("descent")) {
+                continue;
+            }
             if name.ends_with("width") || name == "widest unbreakable" {
                 expected -= legacy_italic_correction;
             }
@@ -232,7 +240,9 @@ fn layout_matches_the_swift_engine() {
                 continue;
             };
             // Measured at 4 pixels a point: a partly covered edge pixel moves an edge a quarter point.
-            if actual.iter().zip(expected).any(|(actual, expected)| (actual - expected).abs() > 0.26) {
+            // The thinner strikes move theirs by at most a quarter point more.
+            let tolerance = if id.starts_with(CROSSED_OUT) && entry["strokes"] == name { 0.5 } else { 0.26 };
+            if actual.iter().zip(expected).any(|(actual, expected)| (actual - expected).abs() > tolerance) {
                 failures.push(format!("{id}: {name} {actual:.2?}, Swift {expected:.2?}"));
             }
         }
@@ -619,6 +629,98 @@ fn enclosures_and_errors_draw_their_frames() {
     // Unknown notations draw nothing and leave the content unpadded.
     let (width, found) = paths("<math><menclose notation='no-such-notation'><mi>x</mi></menclose></math>");
     assert!(found.is_empty() && width == lay_out(&fonts, "<math><mi>x</mi></math>").unwrap().root.width);
+}
+
+/// A formula at 100 points, with the ends of each of its stroked lines, their thickness, and the heights of its bars.
+struct Struck {
+    root: MathBox,
+    lines: Vec<(Vec<Point>, f64)>,
+    bars: Vec<(f64, f64)>,
+}
+
+fn struck(fonts: &FontStack, body: &str) -> Struck {
+    let root = layout(&parse(format!("<math>{body}</math>").as_bytes()).unwrap(), fonts, &Style::new(100.0)).unwrap().root;
+    let (mut commands, mut lines, mut bars) = (Vec::new(), Vec::new(), Vec::new());
+    flatten(&root.items, Point::new(0.0, 0.0), &mut commands);
+    for command in &commands {
+        match command.item {
+            Item::Path { path, line_width, .. } => {
+                let ends = path.elements.iter().filter_map(|element| match element {
+                    PathElement::MoveTo(at) | PathElement::LineTo(at) => Some(Point::new(at.x + command.origin.x, at.y + command.origin.y)),
+                    PathElement::Close => None,
+                    other => panic!("{other:?}"),
+                });
+                lines.push((ends.collect(), *line_width));
+            }
+            Item::Rect(rect, _) if rect.width > 0.0 => bars.push((command.origin.y + rect.y, command.origin.y + rect.max_y())),
+            _ => {}
+        }
+    }
+    Struck { root, lines, bars }
+}
+
+#[test]
+fn diagonal_strikes_pass_their_content() {
+    let Some(fonts) = stix() else { return };
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-6;
+    let strike = |content: &str| {
+        let found = struck(&fonts, &format!("<menclose notation='updiagonalstrike'>{content}</menclose>")).lines;
+        let [(ends, thickness)] = &found[..] else { panic!("{found:?}") };
+        (ends[1].x - ends[0].x, ends[1].y - ends[0].y, *thickness)
+    };
+    // One character, in any grouping: 0.2 em more above and below, and no more at the sides.
+    for content in ["<mi>x</mi>", "<mn>1</mn>", "<mrow><mstyle><mi>x</mi></mstyle></mrow>"] {
+        let (plain, (run, rise, thickness)) = (struck(&fonts, content).root, strike(content));
+        let (width, height) = (plain.width, plain.height());
+        assert!(run <= width && run > width - 10.0, "{content} {run} {width}");
+        assert!(rise > height + 30.0 && rise <= height + 40.0, "{content} {rise} {height}");
+        assert!(near(thickness, 4.6), "{thickness}");
+    }
+    // Anything wider: 0.2 em more at each end, on the slope of its corners.
+    let (run, rise, _) = strike("<mspace width='3em' height='4em'/>");
+    assert!(near(run, 300.0 + 24.0 - 6.8) && near(rise, 400.0 + 32.0 - 6.8), "{run} {rise}");
+    // A frame's corners, or an arrow's ends, are the strike's ends too.
+    for other in ["box", "updiagonalarrow"] {
+        let found = struck(&fonts, &format!("<menclose notation='updiagonalstrike {other}'><mspace width='3em' height='4em'/></menclose>")).lines;
+        let ends = &found.last().unwrap().0;
+        let (run, rise) = (ends[1].x - ends[0].x, ends[1].y - ends[0].y);
+        let pad = if other == "box" { 2.0 * 20.4 } else { 0.0 };
+        assert!(near(run, 300.0 + pad - 6.8) && near(rise, 400.0 + pad - 6.8), "{other} {run} {rise}");
+    }
+}
+
+#[test]
+fn strikes_leave_room_above_and_below_and_do_not_move_their_neighbors() {
+    let Some(fonts) = stix() else { return };
+    let strike = |content: &str| format!("<menclose notation='updiagonalstrike downdiagonalstrike'>{content}</menclose>");
+    let group = "<mrow><mo>(</mo><mi>x</mi><mo>−</mo><mn>1</mn><mo>)</mo></mrow>";
+    for content in ["<mi>x</mi>", "<mn>25</mn>", group] {
+        // Between two spaces wide enough for the ends.
+        let between = |content: &str| struck(&fonts, &format!("<mspace width='1em'/>{content}<mspace width='1em'/>")).root;
+        let (plain, struck_out) = (between(content), between(&strike(content)));
+        assert!((plain.width - struck_out.width).abs() < 1e-6, "{content}");
+        assert!(struck_out.ascent > plain.ascent && struck_out.descent > plain.descent, "{content}");
+        // In a fraction the strikes stay clear of the bar.
+        let fraction = struck(&fonts, &format!("<mfrac>{0}{0}</mfrac>", strike(content)));
+        let ([(over, _), (under, _)], [(bottom, top)]) = (&fraction.lines[..], &fraction.bars[..]) else { panic!("{content}") };
+        assert!(over.iter().all(|end| end.y > top + 2.3) && under.iter().all(|end| end.y < bottom - 2.3), "{content}");
+    }
+}
+
+#[test]
+fn all_strikes_are_thin() {
+    // Latin Modern Math's own lines are thinner still.
+    for (file, thickness) in [("Supplemental/STIXTwoMath.otf", 4.6), ("latinmodern-math.otf", 4.0)] {
+        let Some(data) = common::read_system_font(file) else { continue };
+        let fonts = FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[]).unwrap()));
+        for notation in ["updiagonalstrike", "downdiagonalstrike", "horizontalstrike", "verticalstrike"] {
+            for body in [format!("<menclose notation='{notation}'><mi>x</mi></menclose>"),
+                         format!("<mstack><mscarries crossout='{notation}'><mn>1</mn></mscarries><mn>2</mn></mstack>")] {
+                let found = struck(&fonts, &body).lines;
+                assert!(found.iter().any(|(_, width)| (width - thickness).abs() < 1e-6), "{body} {found:?}");
+            }
+        }
+    }
 }
 
 #[test]

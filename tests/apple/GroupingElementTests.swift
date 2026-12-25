@@ -224,16 +224,22 @@ import Testing
     }
 
     @Test("testStrikesAndUnknownNotationsDoNotResizeTheContent") @MainActor func testStrikesAndUnknownNotationsDoNotResizeTheContent() throws {
-        for notation in ["updiagonalstrike", "downdiagonalstrike", "horizontalstrike", "verticalstrike", "updiagonalstrike downdiagonalstrike",
-                         "updiagonalarrow", "northeastarrow", "no-such-notation", ""] {
+        for notation in ["horizontalstrike", "verticalstrike", "updiagonalarrow", "northeastarrow", "no-such-notation", ""] {
             let found = try enclosed(notation)
             #expect([found.box.width, found.box.ascent, found.box.descent] == [2 * em, em, 0.5 * em], Comment(rawValue: notation))
             #expect(abs(found.content.minX - 0) <= pixel, Comment(rawValue: notation))
         }
         for notation in ["no-such-notation", "", "Phasorangle", "Box"] { #expect(try enclosed(notation).lines == nil, "\(notation) draws nothing") }
+        // A diagonal strike passes the content's corners by 0.2em along its slope, 0.12em of it up or
+        // down, where the box makes room for it, and 0.16em to the side, where it does not.
+        for notation in ["updiagonalstrike", "downdiagonalstrike", "updiagonalstrike downdiagonalstrike"] {
+            let box = try enclosed(notation).box
+            #expect(abs(box.width - 2 * em) <= 0.01, Comment(rawValue: notation))
+            #expect(abs(box.ascent - 1.12 * em) <= 0.01, Comment(rawValue: notation)); #expect(abs(box.descent - 0.62 * em) <= 0.01, Comment(rawValue: notation))
+        }
         // Each strike crosses the content the way its name says.
         let up = try #require(try inks("<menclose notation=\"updiagonalstrike\"><mspace width=\"2em\" height=\"1em\" depth=\"0.5em\"/></menclose>")[.black])
-        #expect(abs(up.width - (2 * em)) <= 1.5); #expect(abs(up.height - (1.5 * em)) <= 1.5)
+        #expect(abs(up.width - (2.32 * em)) <= 1.5); #expect(abs(up.height - (1.74 * em)) <= 1.5)
         let horizontal = try #require(try inks("<menclose notation=\"horizontalstrike\"><mspace width=\"2em\" height=\"1em\" depth=\"0.5em\"/></menclose>")[.black])
         #expect(abs(horizontal.midY - (0.25 * em)) <= pixel, "through the middle of the content")
         #expect(abs(horizontal.width - (2 * em)) <= 1.5); #expect(horizontal.height < 3)
@@ -291,7 +297,8 @@ import Testing
             for content in ["<mi>x</mi>", "<mfrac><mi>a</mi><mi>b</mi></mfrac>", "<mn>1234567</mn>"] {
                 let box = try innerBox("<menclose notation=\"\(notation)\">\(content)</menclose>")
                 let ink = try #require(box.inkBounds), label = "\(notation) around \(content)"
-                #expect(ink.minX >= -0.15 * em, "left: \(label)"); #expect(ink.maxX <= box.width + 0.15 * em, "right: \(label)")
+                // A diagonal strike passes its content by up to 0.2em at the sides.
+                #expect(ink.minX >= -0.2 * em, "left: \(label)"); #expect(ink.maxX <= box.width + 0.2 * em, "right: \(label)")
                 #expect(ink.maxY <= box.ascent + 0.01, "top: \(label)"); #expect(ink.minY >= -box.descent - 0.01, "bottom: \(label)")
             }
         }
@@ -314,7 +321,7 @@ import Testing
     }
 
     /// The box makes room for the head where the head needs it, and the arrow is drawn as it was:
-    /// from corner to corner of the content, along the strike that converters write with it.
+    /// from corner to corner of the content, and so is the strike that converters write with it.
     @Test("testTheDiagonalArrowGrowsItsBoxByItsHead") @MainActor func testTheDiagonalArrowGrowsItsBoxByItsHead() throws {
         let barb = 0.25 * em
         func enclosure(_ notation: String, _ content: String) throws -> (box: MathBox, lines: CGRect) {
@@ -323,19 +330,19 @@ import Testing
         }
         // Wide content: the upper barb passes the top, and nothing else moves.
         let wide = "<mspace width=\"3em\" height=\"0.5em\"/>"
-        let over = try enclosure("updiagonalarrow", wide), strike = try enclosure("updiagonalstrike", wide)
+        let over = try enclosure("updiagonalarrow", wide)
         #expect([over.box.width, over.box.descent] == [3 * em, 0], "room above only")
         #expect(over.box.ascent > 0.5 * em + 1); #expect(over.box.ascent < 0.5 * em + barb / 2, "less than half a barb")
         #expect(try abs(over.box.ascent - #require(over.box.inkBounds).maxY) <= 0.01, "what the head needs and no more")
-        #expect(abs(over.lines.minX - strike.lines.minX) <= pixel); #expect(abs(over.lines.minY - strike.lines.minY) <= pixel)
-        #expect(abs(over.lines.maxX - strike.lines.maxX) <= pixel, "the tip is the strike's end")
+        #expect(abs(over.lines.minX) <= 1.5); #expect(abs(over.lines.minY) <= 1.5)
+        #expect(abs(over.lines.maxX - 3 * em) <= 1.5, "the tip is the content's corner")
         // Tall content: the lower barb passes the right side.
         let tall = "<mspace width=\"0.5em\" height=\"3em\"/>"
-        let beside = try enclosure("updiagonalarrow", tall), upright = try enclosure("updiagonalstrike", tall)
+        let beside = try enclosure("updiagonalarrow", tall)
         #expect([beside.box.ascent, beside.box.descent] == [3 * em, 0], "room at the right only")
         #expect(beside.box.width > 0.5 * em + 1); #expect(beside.box.width < 0.5 * em + barb / 2)
         #expect(try abs(beside.box.width - #require(beside.box.inkBounds).maxX) <= 0.01)
-        #expect(abs(beside.lines.minX - upright.lines.minX) <= pixel); #expect(abs(beside.lines.maxY - upright.lines.maxY) <= pixel)
+        #expect(abs(beside.lines.minX) <= 1.5); #expect(abs(beside.lines.maxY - 3 * em) <= 1.5)
         // With the strike the box is the arrow's, and with a frame the room is outside the frame.
         try assertSameBox("<menclose notation=\"updiagonalstrike updiagonalarrow\">\(wide)</menclose>", "<menclose notation=\"updiagonalarrow\">\(wide)</menclose>")
         let framed = try innerBox("<menclose notation=\"box\">\(wide)</menclose>"), both = try innerBox("<menclose notation=\"box updiagonalarrow\">\(wide)</menclose>")

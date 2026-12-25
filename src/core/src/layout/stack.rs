@@ -464,7 +464,7 @@ impl Engine<'_> {
     }
 
     /// A MATH constant in points at `size`.
-    fn constant_at(&self, value: impl Fn(&MathConstants) -> f64, size: f64) -> f64 {
+    pub(crate) fn constant_at(&self, value: impl Fn(&MathConstants) -> f64, size: f64) -> f64 {
         value(&self.table.as_ref().map_or(MathConstants::FALLBACK, |table| table.constants_at(size))) * size
     }
 
@@ -1012,7 +1012,7 @@ impl Engine<'_> {
                         path.line_to(Point::new(to.0, to.1));
                     }
                 }
-                stack.content.items.push(Item::Path { path, line_width: self.constant_at(|c| c.overbar_rule_thickness, line.em), color: carry.color, fill: false });
+                stack.content.items.push(Item::Path { path, line_width: self.strike_thickness(line.em), color: carry.color, fill: false });
             }
             stack.drawn.extend(drawn);
         }
