@@ -93,6 +93,8 @@ pub struct OperatorProperties {
     pub own_spacing: (bool, bool),
     /// What a line may do at the operator.
     pub break_point: Option<Arc<BreakPoint>>,
+    /// The font's own gap between the operator, over or under a base as an accent, and the base's ink.
+    pub accent_gap: Option<f64>,
 }
 
 /// A laid-out element.

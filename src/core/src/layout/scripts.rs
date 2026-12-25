@@ -350,7 +350,11 @@ impl Engine<'_> {
         let value = |engine: &Self, f: fn(&crate::font::MathConstants) -> f64| engine.constant(f, context);
         let limits = core_flags.contains(Flags::LARGEOP);
         let stretch_stack = !limits && stretchy[0];
+        // An accent is as far from the base's ink as the font makes it to be: a bar or a dot needs more
+        // room than the point of a hat. What the font does not make as an accent is a rule's thickness away.
+        // A base lower than a letter counts as one, so a bar over a minus does not make an equals sign.
         let rule = value(self, |c| c.fraction_rule_thickness);
+        let accent_gap = |script: &MathBox| script.op.as_ref().and_then(|op| op.accent_gap).unwrap_or(rule);
         let (mut ascent, mut descent) = (base.ascent, base.descent);
         let (mut over_y, mut under_y) = (0.0f64, 0.0f64);
         if let Some(over) = &over {
@@ -359,7 +363,7 @@ impl Engine<'_> {
             } else if stretch_stack {
                 value(self, |c| c.stretch_stack_top_shift_up).max(base.ascent + value(self, |c| c.stretch_stack_gap_above_min) + over.descent)
             } else if accent {
-                0f64.max(base.ascent - value(self, |c| c.accent_base_height)).max(base.ascent + rule + over.descent)
+                base.ascent.max(value(self, |c| c.accent_base_height)) + accent_gap(over) + over.descent
             } else {
                 let gap = if stretchy[2] { value(self, |c| c.stretch_stack_gap_below_min) } else { value(self, |c| c.overbar_vertical_gap) };
                 base.ascent + gap + over.descent
@@ -374,7 +378,7 @@ impl Engine<'_> {
             } else if stretch_stack {
                 -value(self, |c| c.stretch_stack_bottom_shift_down).max(base.descent + value(self, |c| c.stretch_stack_gap_below_min) + under.ascent)
             } else if accent_under {
-                0f64.min(-(base.descent + rule / 2.0 + under.ascent))
+                -(base.descent.max(0.0) + accent_gap(under) + under.ascent)
             } else {
                 let gap = if stretchy[1] { value(self, |c| c.stretch_stack_gap_above_min) } else { value(self, |c| c.underbar_vertical_gap) };
                 -(base.descent + gap + under.ascent)
