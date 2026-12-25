@@ -10,6 +10,7 @@ use super::{Context, Embellishment, Engine, MathBox};
 use crate::display::Item;
 use crate::error::Error;
 use crate::geometry::{Path, Point, Rect};
+use crate::grapheme::graphemes;
 use crate::length::{Content, Length};
 use crate::mathml::Node;
 
@@ -22,7 +23,29 @@ const FRAMED: [&str; 12] =
 const PHASOR_HEIGHT: f64 = 0.6;
 const PHASOR_RUN: f64 = 0.75;
 
+/// A strike in ems: its greatest thickness, and how far a diagonal one passes its content at each end.
+const STRIKE_THICKNESS: f64 = 0.046;
+const STRIKE_REACH: f64 = 0.2;
+
+/// Whether the content is one character: a token of one, alone in any `mrow` and `mstyle` around it.
+fn is_character(mut nodes: &[Node]) -> bool {
+    while let [node] = nodes {
+        match node.name.as_str() {
+            "mrow" | "mstyle" => nodes = &node.children,
+            "mi" | "mn" | "mo" | "mtext" => return node.children.is_empty() && graphemes(node.text.trim()).take(2).count() == 1,
+            _ => return false,
+        }
+    }
+    false
+}
+
 impl Engine<'_> {
+    /// The thickness of a line that crosses content out: the font's own for lines, or
+    /// less where that would hide the content.
+    pub(crate) fn strike_thickness(&self, em: f64) -> f64 {
+        self.constant_at(|c| c.overbar_rule_thickness, em).min(em * STRIKE_THICKNESS)
+    }
+
     /// `mpadded` with MathML 3's relative values and pseudo-units (`+0.5width`). A width, height
     /// or depth decremented past zero is zero (MathML 3, 3.3.6.2), so what follows the box is
     /// never placed before where it began. `lspace` and `voffset` may be negative.
@@ -68,6 +91,13 @@ impl Engine<'_> {
     /// `menclose` notations: box, roundedbox, circle, the four sides, strikes, longdiv,
     /// actuarial, madruwb, radical, updiagonalarrow (also named northeastarrow) and phasorangle.
     /// Unknown notations are ignored, as MathML Core asks.
+    ///
+    /// MathML 3 (3.3.9.2) draws a diagonal strike from corner to corner of the element. That hides it
+    /// along the strokes of a letter such as x, so it passes its content at both ends. On one
+    /// character it extends only up and down, which makes it steeper than the letter's own diagonal.
+    /// On wider content it keeps the slope of the corners, which keeps it clear of a fraction bar.
+    /// The box makes room for it above and below but not at the sides, so that striking a factor
+    /// does not move its neighbors. In a frame, or along an arrow, it ends at the corners.
     pub(crate) fn enclose(&mut self, node: &Node, context: &Context, depth: usize) -> Result<MathBox, Error> {
         let mut content = self.row(&node.children, context, Embellishment::NONE, depth)?;
         // A set, so that an arrow given under both of its names is drawn once.
@@ -95,9 +125,13 @@ impl Engine<'_> {
         if rtl { right += leading + phasor_room } else { left += leading + phasor_room }
         // Content too wide for the line stacks in rows inside the one enclosure. A circle is √2 times
         // as wide as its padded content, so it leaves that share of the line.
+        let diagonal = notations.contains("updiagonalstrike") || notations.contains("downdiagonalstrike");
+        let reaching = diagonal && pad == 0.0 && !notations.contains("updiagonalarrow");
+        let steep = reaching && is_character(&node.children);
+        let overhang = if reaching && !steep { 2.0 * em * STRIKE_REACH } else { 0.0 };
         let budget = self.next_wrap_width();
         let bulge = if notations.contains("circle") && budget.is_finite() { (budget - left - right + 2.0 * pad) * (1.0 - 0.5f64.sqrt()) } else { 0.0 };
-        if let Some(stacked) = self.wrapped(&content, left + right + bulge, if rtl { IndentAlign::Right } else { IndentAlign::Left }) {
+        if let Some(stacked) = self.wrapped(&content, left + right + bulge + overhang, if rtl { IndentAlign::Right } else { IndentAlign::Left }) {
             content = stacked;
         }
         let mut run = 0.0;
@@ -115,6 +149,14 @@ impl Engine<'_> {
             right += dx;
             top += dy;
             bottom += dy;
+        }
+        let mut reach = 0.0;
+        if reaching {
+            let slant = content.width.hypot(content.height());
+            let (dx, dy) = if steep { (0.0, 1.0) } else if slant > 0.0 { (content.width / slant, content.height() / slant) } else { (0.0, 0.0) };
+            reach = em * STRIKE_REACH * dx;
+            top += em * STRIKE_REACH * dy;
+            bottom += em * STRIKE_REACH * dy;
         }
         let width = left + content.width + right;
         let (ascent, descent) = (content.ascent + top, content.descent + bottom);
@@ -139,7 +181,7 @@ impl Engine<'_> {
         result.add(&content, Point::new(room_left + left, 0.0));
         let (min_x, max_x, min_y, max_y) = (inner.x, inner.max_x(), inner.y, inner.max_y());
         let (mid_x, mid_y) = (inner.x + inner.width / 2.0, inner.y + inner.height / 2.0);
-        let mut path = Path::new();
+        let (mut path, mut strikes) = (Path::new(), Path::new());
         let line = |path: &mut Path, from: (f64, f64), to: (f64, f64)| {
             path.move_to(Point::new(from.0, from.1));
             path.line_to(Point::new(to.0, to.1));
@@ -165,18 +207,17 @@ impl Engine<'_> {
                 "bottom" => line(&mut path, (min_x, min_y), (max_x, min_y)),
                 "horizontalstrike" => {
                     let y = (content.ascent - content.descent) / 2.0;
-                    line(&mut path, (min_x, y), (max_x, y));
+                    line(&mut strikes, (min_x, y), (max_x, y));
                 }
-                "verticalstrike" => line(&mut path, (mid_x, min_y), (mid_x, max_y)),
-                "updiagonalstrike" | "updiagonalarrow" => {
+                "verticalstrike" => line(&mut strikes, (mid_x, min_y), (mid_x, max_y)),
+                "updiagonalstrike" => line(&mut strikes, (min_x - reach, min_y), (max_x + reach, max_y)),
+                "downdiagonalstrike" => line(&mut strikes, (min_x - reach, max_y), (max_x + reach, min_y)),
+                "updiagonalarrow" => {
                     line(&mut path, (min_x, min_y), (max_x, max_y));
-                    if notation == "updiagonalarrow" {
-                        for barb in &barbs {
-                            line(&mut path, (max_x, max_y), (max_x + barb.x, max_y + barb.y));
-                        }
+                    for barb in &barbs {
+                        line(&mut path, (max_x, max_y), (max_x + barb.x, max_y + barb.y));
                     }
                 }
-                "downdiagonalstrike" => line(&mut path, (min_x, max_y), (max_x, min_y)),
                 "phasorangle" => {
                     let (vertex, end, side) = if rtl { (max_x, min_x, -1.0) } else { (min_x, max_x, 1.0) };
                     path.move_to(Point::new(vertex + side * run, max_y));
@@ -206,8 +247,10 @@ impl Engine<'_> {
         for (sign, at) in &decorations {
             result.add(sign, *at);
         }
-        if !path.is_empty() {
-            result.items.push(Item::Path { path, line_width: stroke, color: context.color, fill: false });
+        for (path, line_width) in [(path, stroke), (strikes, self.strike_thickness(em))] {
+            if !path.is_empty() {
+                result.items.push(Item::Path { path, line_width, color: context.color, fill: false });
+            }
         }
         Ok(result)
     }
