@@ -50,7 +50,9 @@ impl Engine<'_> {
     /// The host's style, before the root applies its own attributes.
     pub(crate) fn root_context(&self, root: &Node, style: &Style) -> Context {
         let size = if style.font_size.is_nan() { 1.0 } else { style.font_size.clamp(1.0, 1000.0) };
-        let block = root.attributes.get("display").is_some_and(|value| value.trim().eq_ignore_ascii_case("block"));
+        // `mode="display"` is the deprecated spelling of `display="block"` (MathML 3, 2.2.2).
+        let is = |name: &str, block: &str| root.attributes.get(name).map(|value| value.trim().eq_ignore_ascii_case(block));
+        let block = is("display", "block").or_else(|| is("mode", "display")).unwrap_or(false);
         Context {
             font_size: size,
             unclamped_size: size,

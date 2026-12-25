@@ -4,7 +4,7 @@ This lists the elements and attributes of [MathML 3, chapter 3](https://www.w3.o
 
 ## `math`
 
-As the specification expects: `scriptsizemultiplier`, `scriptminsize`, `infixlinebreakstyle`, `decimalpoint`, `dir`, `displaystyle`, `display`, `mathcolor`, `mathbackground`.
+As the specification expects: `scriptsizemultiplier`, `scriptminsize`, `infixlinebreakstyle`, `decimalpoint`, `dir`, `displaystyle`, `display`, `mode`, `mathcolor`, `mathbackground`.
 
 ## `mi`
 
