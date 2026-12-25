@@ -341,5 +341,119 @@
     "display": false,
     "latex": "A\\xrightarrow{f}B\\xleftarrow[n]{abc}C\\xrightarrow[k]{}D\\xrightarrow{}E",
     "mathml": "<math><mi>A</mi><mover><mo stretchy=\"true\">→</mo><mi>f</mi></mover><mi>B</mi><munderover><mo stretchy=\"true\">←</mo><mi>n</mi><mrow><mi>a</mi><mi>b</mi><mi>c</mi></mrow></munderover><mi>C</mi><munder><mo stretchy=\"true\">→</mo><mi>k</mi></munder><mi>D</mi><mo stretchy=\"true\">→</mo><mi>E</mi></math>"
+  },
+  {
+    "name": "primes",
+    "display": false,
+    "latex": "f'(x)+f''+f'''+f''''",
+    "mathml": "<math><msup><mi>f</mi><mo>′</mo></msup><mo>(</mo><mi>x</mi><mo>)</mo><mo>+</mo><msup><mi>f</mi><mo>″</mo></msup><mo>+</mo><msup><mi>f</mi><mo>‴</mo></msup><mo>+</mo><msup><mi>f</mi><mo>⁗</mo></msup></math>"
+  },
+  {
+    "name": "primes-with-scripts",
+    "display": true,
+    "latex": "f'^2+f_1'+f'_1+f_1'^{n}",
+    "mathml": "<math><msup><mi>f</mi><mrow><mo>′</mo><mn>2</mn></mrow></msup><mo>+</mo><msubsup><mi>f</mi><mn>1</mn><mo>′</mo></msubsup><mo>+</mo><msubsup><mi>f</mi><mn>1</mn><mo>′</mo></msubsup><mo>+</mo><msubsup><mi>f</mi><mn>1</mn><mrow><mo>′</mo><mi>n</mi></mrow></msubsup></math>"
+  },
+  {
+    "name": "binomials-display",
+    "display": true,
+    "latex": "\\binom{n}{k}+\\dbinom{n}{k}+\\tbinom{n}{k}",
+    "mathml": "<math><mrow><mo>(</mo><mfrac linethickness=\"0\"><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></mrow><mo>+</mo><mrow><mo>(</mo><mfrac linethickness=\"0\" displaystyle=\"true\"><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></mrow><mo>+</mo><mrow><mo>(</mo><mfrac linethickness=\"0\" displaystyle=\"false\"><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></mrow></math>"
+  },
+  {
+    "name": "binomials-inline",
+    "display": false,
+    "latex": "\\binom{n}{k}+\\dbinom{n}{k}+\\tbinom{n}{k}",
+    "mathml": "<math><mrow><mo>(</mo><mfrac linethickness=\"0\"><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></mrow><mo>+</mo><mrow><mo>(</mo><mfrac linethickness=\"0\" displaystyle=\"true\"><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></mrow><mo>+</mo><mrow><mo>(</mo><mfrac linethickness=\"0\" displaystyle=\"false\"><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></mrow></math>"
+  },
+  {
+    "name": "continued-fractions-display",
+    "display": true,
+    "latex": "\\cfrac{1}{a+\\cfrac[l]{1}{b+\\cfrac[r]{1}{c}}}",
+    "mathml": "<math><mfrac displaystyle=\"true\"><mn>1</mn><mrow><mi>a</mi><mo>+</mo><mfrac displaystyle=\"true\" numalign=\"left\"><mn>1</mn><mrow><mi>b</mi><mo>+</mo><mfrac displaystyle=\"true\" numalign=\"right\"><mn>1</mn><mi>c</mi></mfrac></mrow></mfrac></mrow></mfrac></math>"
+  },
+  {
+    "name": "continued-fractions-inline",
+    "display": false,
+    "latex": "\\cfrac{1}{a+\\cfrac[l]{1}{b+\\cfrac[r]{1}{c}}}",
+    "mathml": "<math><mfrac displaystyle=\"true\"><mn>1</mn><mrow><mi>a</mi><mo>+</mo><mfrac displaystyle=\"true\" numalign=\"left\"><mn>1</mn><mrow><mi>b</mi><mo>+</mo><mfrac displaystyle=\"true\" numalign=\"right\"><mn>1</mn><mi>c</mi></mfrac></mrow></mfrac></mrow></mfrac></math>"
+  },
+  {
+    "name": "limits-display",
+    "display": true,
+    "latex": "\\sum\\limits_{k=0}^{n}\\int\\limits_a^b\\lim\\limits_x\\log\\limits^n",
+    "mathml": "<math><munderover><mo movablelimits=\"false\">∑</mo><mrow><mi>k</mi><mo>=</mo><mn>0</mn></mrow><mi>n</mi></munderover><munderover><mo>∫</mo><mi>a</mi><mi>b</mi></munderover><munder><mo movablelimits=\"false\">lim</mo><mi>x</mi></munder><mover><mi>log</mi><mi>n</mi></mover></math>"
+  },
+  {
+    "name": "limits-inline",
+    "display": false,
+    "latex": "\\sum\\limits_{k=0}^{n}\\int\\limits_a^b\\lim\\limits_x\\log\\limits^n",
+    "mathml": "<math><munderover><mo movablelimits=\"false\">∑</mo><mrow><mi>k</mi><mo>=</mo><mn>0</mn></mrow><mi>n</mi></munderover><munderover><mo>∫</mo><mi>a</mi><mi>b</mi></munderover><munder><mo movablelimits=\"false\">lim</mo><mi>x</mi></munder><mover><mi>log</mi><mi>n</mi></mover></math>"
+  },
+  {
+    "name": "nolimits-display",
+    "display": true,
+    "latex": "\\sum\\nolimits_{k=0}^{n}\\int\\nolimits_a^b\\lim\\nolimits_x",
+    "mathml": "<math><msubsup><mo movablelimits=\"true\">∑</mo><mrow><mi>k</mi><mo>=</mo><mn>0</mn></mrow><mi>n</mi></msubsup><msubsup><mo>∫</mo><mi>a</mi><mi>b</mi></msubsup><msub><mo movablelimits=\"true\">lim</mo><mi>x</mi></msub></math>"
+  },
+  {
+    "name": "nolimits-inline",
+    "display": false,
+    "latex": "\\sum\\nolimits_{k=0}^{n}\\int\\nolimits_a^b\\lim\\nolimits_x",
+    "mathml": "<math><msubsup><mo movablelimits=\"true\">∑</mo><mrow><mi>k</mi><mo>=</mo><mn>0</mn></mrow><mi>n</mi></msubsup><msubsup><mo>∫</mo><mi>a</mi><mi>b</mi></msubsup><msub><mo movablelimits=\"true\">lim</mo><mi>x</mi></msub></math>"
+  },
+  {
+    "name": "style-declarations-display",
+    "display": true,
+    "latex": "{\\displaystyle\\frac12}{\\textstyle\\frac12}{\\scriptstyle\\frac12}{\\scriptscriptstyle\\frac12}x",
+    "mathml": "<math><mstyle displaystyle=\"true\" scriptlevel=\"0\"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mstyle displaystyle=\"false\" scriptlevel=\"0\"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mstyle displaystyle=\"false\" scriptlevel=\"1\"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mstyle displaystyle=\"false\" scriptlevel=\"2\"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mi>x</mi></math>"
+  },
+  {
+    "name": "style-declarations-inline",
+    "display": false,
+    "latex": "{\\displaystyle\\frac12}{\\textstyle\\frac12}{\\scriptstyle\\frac12}{\\scriptscriptstyle\\frac12}x",
+    "mathml": "<math><mstyle displaystyle=\"true\" scriptlevel=\"0\"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mstyle displaystyle=\"false\" scriptlevel=\"0\"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mstyle displaystyle=\"false\" scriptlevel=\"1\"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mstyle displaystyle=\"false\" scriptlevel=\"2\"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mi>x</mi></math>"
+  },
+  {
+    "name": "style-declaration-ends-display",
+    "display": true,
+    "latex": "\\left(a\\displaystyle\\sum_n\\middle|b\\right)+\\sqrt[\\textstyle n]{x}",
+    "mathml": "<math><mrow><mo stretchy=\"true\">(</mo><mi>a</mi><mstyle displaystyle=\"true\" scriptlevel=\"0\"><munder><mo movablelimits=\"true\">∑</mo><mi>n</mi></munder></mstyle><mo stretchy=\"true\" lspace=\"0\" rspace=\"0\">|</mo><mi>b</mi><mo stretchy=\"true\">)</mo></mrow><mo>+</mo><mroot><mi>x</mi><mstyle displaystyle=\"false\" scriptlevel=\"0\"><mi>n</mi></mstyle></mroot></math>"
+  },
+  {
+    "name": "style-declaration-ends-inline",
+    "display": false,
+    "latex": "\\left(a\\displaystyle\\sum_n\\middle|b\\right)+\\sqrt[\\textstyle n]{x}",
+    "mathml": "<math><mrow><mo stretchy=\"true\">(</mo><mi>a</mi><mstyle displaystyle=\"true\" scriptlevel=\"0\"><munder><mo movablelimits=\"true\">∑</mo><mi>n</mi></munder></mstyle><mo stretchy=\"true\" lspace=\"0\" rspace=\"0\">|</mo><mi>b</mi><mo stretchy=\"true\">)</mo></mrow><mo>+</mo><mroot><mi>x</mi><mstyle displaystyle=\"false\" scriptlevel=\"0\"><mi>n</mi></mstyle></mroot></math>"
+  },
+  {
+    "name": "delimiter-sizes",
+    "display": false,
+    "latex": "\\big(\\Big[\\bigg|\\Bigg/x",
+    "mathml": "<math><mo stretchy=\"true\" minsize=\"1.2em\" maxsize=\"1.2em\">(</mo><mo stretchy=\"true\" minsize=\"1.8em\" maxsize=\"1.8em\">[</mo><mo stretchy=\"true\" lspace=\"0\" rspace=\"0\" minsize=\"2.4em\" maxsize=\"2.4em\">|</mo><mo stretchy=\"true\" symmetric=\"true\" minsize=\"3em\" maxsize=\"3em\">/</mo><mi>x</mi></math>"
+  },
+  {
+    "name": "delimiter-size-forms",
+    "display": false,
+    "latex": "\\bigl(a\\Bigm|b\\biggm/c\\Biggr)^2+\\bigl\\uparrow",
+    "mathml": "<math><mo stretchy=\"true\" form=\"prefix\" minsize=\"1.2em\" maxsize=\"1.2em\">(</mo><mi>a</mi><mo stretchy=\"true\" form=\"infix\" minsize=\"1.8em\" maxsize=\"1.8em\">|</mo><mi>b</mi><mo stretchy=\"true\" symmetric=\"true\" lspace=\"0.278em\" rspace=\"0.278em\" form=\"infix\" minsize=\"2.4em\" maxsize=\"2.4em\">/</mo><mi>c</mi><msup><mo stretchy=\"true\" form=\"postfix\" minsize=\"3em\" maxsize=\"3em\">)</mo><mn>2</mn></msup><mo>+</mo><mo stretchy=\"true\" symmetric=\"true\" lspace=\"0\" rspace=\"0\" form=\"prefix\" minsize=\"1.2em\" maxsize=\"1.2em\">↑</mo></math>"
+  },
+  {
+    "name": "inner-delimiters",
+    "display": true,
+    "latex": "\\left\\{x\\middle|\\left[y\\middle\\|z\\right]\\middle/w\\right\\}",
+    "mathml": "<math><mrow><mo stretchy=\"true\">{</mo><mi>x</mi><mo stretchy=\"true\" lspace=\"0\" rspace=\"0\">|</mo><mrow><mo stretchy=\"true\">[</mo><mi>y</mi><mo stretchy=\"true\">‖</mo><mi>z</mi><mo stretchy=\"true\">]</mo></mrow><mo stretchy=\"true\" symmetric=\"true\">/</mo><mi>w</mi><mo stretchy=\"true\">}</mo></mrow></math>"
+  },
+  {
+    "name": "more-delimiters",
+    "display": false,
+    "latex": "\\left/x\\right\\backslash\\left\\uparrow x\\right\\Updownarrow\\left\\lvert x\\right\\rVert",
+    "mathml": "<math><mrow><mo stretchy=\"true\" symmetric=\"true\">/</mo><mi>x</mi><mo stretchy=\"true\" symmetric=\"true\" lspace=\"0\" rspace=\"0\">\\</mo></mrow><mrow><mo stretchy=\"true\" symmetric=\"true\" lspace=\"0\" rspace=\"0\">↑</mo><mi>x</mi><mo stretchy=\"true\" symmetric=\"true\" lspace=\"0\" rspace=\"0\">⇕</mo></mrow><mrow><mo stretchy=\"true\">|</mo><mi>x</mi><mo stretchy=\"true\">‖</mo></mrow></math>"
+  },
+  {
+    "name": "tie",
+    "display": false,
+    "latex": "a~b",
+    "mathml": "<math><mi>a</mi><mspace width=\"0.333em\"/><mi>b</mi></math>"
   }
 ]
