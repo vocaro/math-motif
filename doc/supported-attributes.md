@@ -132,19 +132,11 @@ As the specification expects: the element, `align`, `rowalign`, `columnalign`, `
 
 ## `mlabeledtr`
 
-As the specification expects: the element, `rowalign`, `columnalign`, `groupalign`, `mathcolor`.
-
-Not drawn as the specification expects:
-
-- `mathbackground`: The element's box is filled with the color.
+As the specification expects: the element, `rowalign`, `columnalign`, `groupalign`, `mathcolor`, `mathbackground`.
 
 ## `mtr`
 
-As the specification expects: the element, `rowalign`, `columnalign`, `groupalign`, `mathcolor`.
-
-Not drawn as the specification expects:
-
-- `mathbackground`: The row's box is filled with the color.
+As the specification expects: the element, `rowalign`, `columnalign`, `groupalign`, `mathbackground`, `mathcolor`.
 
 ## `mtd`
 

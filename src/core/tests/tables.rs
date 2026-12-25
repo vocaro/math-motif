@@ -157,3 +157,30 @@ fn labels_overlap_rows_only_without_room_beside_them() {
     near(lay_out(&fonts, markup, 260.0).width, 256.0, "room for all");
     near(lay_out(&fonts, markup, 250.0).width, 200.0, "room without the labels");
 }
+
+#[test]
+fn the_background_of_a_row_is_behind_its_cells() {
+    let Some(fonts) = stix() else { return };
+    let cell = |width: f64, color: &str| format!("<mtd><mspace width='{width}em' height='1em' mathbackground='{color}'/></mtd>");
+    let rows = format!("<mtr mathbackground='red'>{}{}</mtr><mtr>{}{}</mtr>", cell(1.0, "blue"), cell(1.0, "blue"), cell(3.0, "lime"), cell(2.0, "lime"));
+    for (attributes, inset) in [("", 0.0), ("frame='solid' framespacing='1em 1em'", 20.0), ("dir='rtl'", 0.0)] {
+        let formula = lay_out(&fonts, &format!("<math><mtable columnspacing='1em' {attributes}>{rows}</mtable></math>"), f64::INFINITY);
+        let row = rectangles(&formula, "red");
+        assert_eq!(row.len(), 1);
+        near(row[0].x, inset, "the left edge");
+        near(row[0].width, 120.0, "both columns and the gap");
+        near(row[0].height, 20.0, "the row without the gap after it");
+        near(row[0].y, rectangles(&formula, "blue")[0].y, "the row's place");
+    }
+    // Over the label where it is beside the table, and never over other rows.
+    let label = format!("<mlabeledtr mathbackground='red'>{}{}</mlabeledtr>", cell(1.0, "lime"), cell(5.0, "blue"));
+    for (side, x, width, line) in [("right", 0.0, 140.0, 200.0), ("left", 0.0, 140.0, 200.0), ("leftoverlap", 0.0, 140.0, 200.0), ("leftoverlap", 0.0, 100.0, 110.0)] {
+        let formula = lay_out(&fonts, &format!("<math><mtable minlabelspacing='1em' side='{side}'>{label}</mtable></math>"), line);
+        let row = rectangles(&formula, "red");
+        near(row[0].x, x, side);
+        near(row[0].width, width, side);
+        near(row[0].height, 20.0, side);
+    }
+    // A row outside a table, whose background is drawn once.
+    assert_eq!(rectangles(&lay_out(&fonts, &format!("<math><mtr mathbackground='red'>{}</mtr></math>", cell(1.0, "blue")), f64::INFINITY), "red").len(), 1);
+}
