@@ -115,10 +115,12 @@ fn backgrounds(root: &MathBox, origin: Point, images: &HashMap<String, Color>) -
     found
 }
 
-/// The Swift engine let what it stretched over or under a base reach past it. `accents.rs` tests how
-/// long these are.
-const STRETCHED_OVER: [&str; 10] = [
+/// The Swift engine let what it stretched over or under a base reach past it, and had one gap for all
+/// accents over a base and half of it under one, where the two underlines are now a little lower.
+/// `accents.rs` tests how long these are and how far from the base.
+const STRETCHED_OVER: [&str; 12] = [
     "hat", "wide-hat", "vector-arrow", "overbar", "overbrace", "underbrace", "not-accent", "fragment-overbrace", "glyph-accent-place", "glyph-accent-mixed",
+    "underline", "fragment-underline",
 ];
 
 #[test]

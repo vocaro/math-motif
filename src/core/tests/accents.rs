@@ -1,4 +1,4 @@
-//! How long arrows, bars, braces and accents are over and under a base.
+//! How long arrows, bars, braces and accents are over and under a base, and how far from it.
 
 mod common;
 
@@ -26,7 +26,11 @@ const BASES: [&str; 9] = [
 ];
 
 fn stix() -> Option<FontStack> {
-    let data = common::read_system_font("Supplemental/STIXTwoMath.otf")?;
+    font("Supplemental/STIXTwoMath.otf")
+}
+
+fn font(file: &str) -> Option<FontStack> {
+    let data = common::read_system_font(file)?;
     Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[])?)))
 }
 
@@ -38,7 +42,11 @@ fn stretched(fonts: &FontStack, base: &str, operator: &str, under: bool) -> (Rec
 fn drawn(fonts: &FontStack, base: &str, operator: &str, under: bool) -> (Rect, Rect) {
     let name = if under { "munder" } else { "mover" };
     // An arrow is a label, not an accent, unless the markup says otherwise.
-    let accent = if operator.contains("stretchy") { " accent='true'" } else { "" };
+    let accent = match operator.contains("stretchy") {
+        true if under => " accentunder='true'",
+        true => " accent='true'",
+        false => "",
+    };
     let markup = format!("<math><{name}{accent}><mrow mathbackground='blue'>{base}</mrow>{operator}</{name}></math>");
     let formula = layout(&parse(markup.as_bytes()).unwrap(), fonts, &Style::new(EM)).unwrap();
     let mut commands: Vec<DrawCommand> = Vec::new();
@@ -143,4 +151,79 @@ fn an_arrow_with_a_label_is_no_shorter_than_it() {
         }).reduce(|a, b| a.union(&b)).unwrap()
     };
     assert!(ink(true).width >= ink(false).width - 0.1 * EM, "{:?} under {:?}", ink(true), ink(false));
+}
+
+/// The space between a base and the accent over or under it.
+fn gap(fonts: &FontStack, base: &str, operator: &str, stretchy: bool, under: bool) -> f64 {
+    let (ink, covered) = drawn(fonts, base, &format!("<mo mathcolor='red' stretchy='{stretchy}'>{operator}</mo>"), under);
+    if under { covered.y - ink.max_y() } else { ink.y - covered.max_y() }
+}
+
+/// Letters of each height, slanted and upright, and several of them.
+const LETTERS: [&str; 11] = [
+    "<mi>x</mi>",
+    "<mi>a</mi>",
+    "<mi>v</mi>",
+    "<mi>f</mi>",
+    "<mi>A</mi>",
+    "<mi>h</mi>",
+    "<mi>i</mi>",
+    "<mi>j</mi>",
+    "<mi>ı</mi>",
+    "<mi>A</mi><mi>B</mi>",
+    "<mi>x</mi><mo>+</mo><mi>y</mi>",
+];
+
+/// STIX Two Math makes its accents for letters 0.48 em tall: its hat starts at 0.521 em, its dot at 0.56 em.
+#[test]
+fn an_accent_is_as_far_from_a_letter_as_the_font_makes_it() {
+    let Some(fonts) = stix() else { return };
+    for (operator, under, expected) in [
+        ("^", false, 0.041),
+        ("~", false, 0.053),
+        ("˙", false, 0.08),
+        ("¨", false, 0.08),
+        ("¯", false, 0.075),
+        ("‾", false, 0.075),
+        ("→", false, 0.1),
+        ("⏞", false, 0.108),
+        // The font does not make a period as an accent.
+        (".", false, 0.068),
+        ("^", true, 0.041),
+        ("_", true, 0.077),
+        ("⏟", true, 0.062),
+    ] {
+        for base in LETTERS {
+            for stretchy in [false, true] {
+                let gap = gap(&fonts, base, operator, stretchy, under) / EM;
+                assert!((gap - expected).abs() < 0.005, "{operator} on {base}, stretchy {stretchy}: {gap} em");
+            }
+        }
+    }
+}
+
+#[test]
+fn no_accent_touches_its_base() {
+    for file in ["Supplemental/STIXTwoMath.otf", "latinmodern-math.otf"] {
+        let Some(fonts) = font(file) else { continue };
+        for operator in ["^", "~", "ˇ", "˘", "´", "`", "˙", "¨", ".", "¯", "‾", "_", "→", "←", "↔", "⇀", "⇒", "⏞", "⏟", "⏜"] {
+            for base in LETTERS.iter().chain(&BASES).chain(&["<mover accent='true'><mi>x</mi><mo>^</mo></mover>", "<mo>−</mo>", ""]) {
+                for (stretchy, under) in [(false, false), (true, false), (false, true), (true, true)] {
+                    if operator == "‾" && file.starts_with("latin") {
+                        continue; // The font has no such glyph.
+                    }
+                    let gap = gap(&fonts, base, operator, stretchy, under) / EM;
+                    assert!(gap >= 0.02, "{file}: {operator} on {base}, stretchy {stretchy}, under {under}: {gap} em");
+                }
+            }
+        }
+    }
+}
+
+/// Close to the minus sign, the bar would make an equals sign.
+#[test]
+fn a_bar_over_a_minus_is_as_high_as_over_a_letter() {
+    let Some(fonts) = stix() else { return };
+    let height = |base: &str| drawn(&fonts, base, "<mo mathcolor='red' stretchy='true'>¯</mo>", false).0.y;
+    assert!((height("<mo>−</mo>") - height("<mi>x</mi>")).abs() < 0.002 * EM);
 }
