@@ -987,6 +987,9 @@ impl Paragraph {
                 event.order = order;
             }
         }
+        if !result.alignment.is_empty() {
+            result.mark_rooms(rtl);
+        }
         let physical = ink.map(|ink| if rtl { Rect::new(width - ink.max_x(), ink.y, ink.width, ink.height) } else { ink });
         let (covered, left) = covering(&result, physical);
         // Unusual variants may widen the ink despite smaller advances. The chosen rows must still
