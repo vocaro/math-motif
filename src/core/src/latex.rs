@@ -4,6 +4,7 @@ use crate::{Error, limits, mathml::Node};
 
 mod accents;
 mod constructs;
+mod decorations;
 mod environments;
 mod symbols;
 mod text;
@@ -319,6 +320,9 @@ impl<'a> Parser<'a> {
                 };
                 Ok(Node::new("mspace").with_attribute("width", width))
             }
+            "color" | "textcolor" => self.colored(name, depth),
+            "cancel" | "bcancel" | "xcancel" | "boxed" => self.enclosed(name, depth),
+            "phantom" | "hphantom" | "vphantom" => self.phantom(name, depth),
             "not" => self.negation(depth),
             "pmod" | "mod" | "pod" => self.modulus(name, depth),
             _ => symbols::symbol(name).ok_or_else(|| Error::Unsupported(format!("\\{name}"))),
