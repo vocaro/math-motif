@@ -203,5 +203,65 @@
     "display": false,
     "latex": "\\begin{array}{|c|}\\hline a\\\\\\hline\\end{array}",
     "mathml": "<math><mtable frame=\"solid\"><mtr><mtd><mi>a</mi></mtd></mtr></mtable></math>"
+  },
+  {
+    "name": "starred-operator-name-display",
+    "display": true,
+    "latex": "\\operatorname*{argmax}_{x} f(x) \\text{ if } x > 0",
+    "mathml": "<math><munder><mo form=\"prefix\" lspace=\"0\" rspace=\"0.167em\" movablelimits=\"true\">argmax</mo><mi>x</mi></munder><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mtext> if </mtext><mi>x</mi><mo>&gt;</mo><mn>0</mn></math>"
+  },
+  {
+    "name": "starred-operator-name-inline",
+    "display": false,
+    "latex": "\\operatorname*{argmax}_{x} f(x) \\text{ if } x > 0",
+    "mathml": "<math><munder><mo form=\"prefix\" lspace=\"0\" rspace=\"0.167em\" movablelimits=\"true\">argmax</mo><mi>x</mi></munder><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mtext> if </mtext><mi>x</mi><mo>&gt;</mo><mn>0</mn></math>"
+  },
+  {
+    "name": "starred-operator-name-space",
+    "display": true,
+    "latex": "\\operatorname*{arg\\,min}_{x}^{n}x",
+    "mathml": "<math><munderover><mo form=\"prefix\" lspace=\"0\" rspace=\"0.167em\" movablelimits=\"true\">arg min</mo><mi>x</mi><mi>n</mi></munderover><mi>x</mi></math>"
+  },
+  {
+    "name": "operator-name",
+    "display": false,
+    "latex": "\\operatorname{rank}(A)+\\operatorname{d}x",
+    "mathml": "<math><mi>rank</mi><mo>(</mo><mi>A</mi><mo>)</mo><mo>+</mo><mi mathvariant=\"normal\">d</mi><mi>x</mi></math>"
+  },
+  {
+    "name": "operator-name-script",
+    "display": true,
+    "latex": "\\operatorname{ad}_x y",
+    "mathml": "<math><msub><mi>ad</mi><mi>x</mi></msub><mi>y</mi></math>"
+  },
+  {
+    "name": "text-spaces",
+    "display": false,
+    "latex": "x\\text{ if  and\\ \\ only~if }y",
+    "mathml": "<math><mi>x</mi><mtext> if and  only if </mtext><mi>y</mi></math>"
+  },
+  {
+    "name": "text-script",
+    "display": false,
+    "latex": "v_\\text{max}+\\mbox{50\\% off}",
+    "mathml": "<math><msub><mi>v</mi><mtext>max</mtext></msub><mo>+</mo><mtext>50% off</mtext></math>"
+  },
+  {
+    "name": "text-styles",
+    "display": false,
+    "latex": "\\textrm{a}\\textbf{b}\\textit{c}\\textsf{d}\\texttt{e}\\textbf{f \\textit{g}}",
+    "mathml": "<math><mtext>a</mtext><mtext mathvariant=\"bold\">b</mtext><mtext mathvariant=\"italic\">c</mtext><mtext mathvariant=\"sans-serif\">d</mtext><mtext mathvariant=\"monospace\">e</mtext><mrow><mtext mathvariant=\"bold\">f </mtext><mtext mathvariant=\"bold-italic\">g</mtext></mrow></math>"
+  },
+  {
+    "name": "text-with-math",
+    "display": true,
+    "latex": "\\text{for all $x\\in\\mathbb R$, $\\sum_i x_i$}",
+    "mathml": "<math><mrow><mtext>for all </mtext><mstyle displaystyle=\"false\"><mi>x</mi><mo>∈</mo><mi mathvariant=\"double-struck\">R</mi></mstyle><mtext>, </mtext><mstyle displaystyle=\"false\"><munder><mo movablelimits=\"true\">∑</mo><mi>i</mi></munder><msub><mi>x</mi><mi>i</mi></msub></mstyle></mrow></math>"
+  },
+  {
+    "name": "text-other-scripts",
+    "display": false,
+    "latex": "x\\text{ если }y\\text{ 或者 }z\\text{ אם }w",
+    "mathml": "<math><mi>x</mi><mtext> если </mtext><mi>y</mi><mtext> 或者 </mtext><mi>z</mi><mtext> אם </mtext><mi>w</mi></math>"
   }
 ]
