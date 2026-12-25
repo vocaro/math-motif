@@ -2,7 +2,7 @@
 
 `shared-layout.tsv` holds named cases drawn from the Apple table, line-breaking,
 RTL, script, legacy glyph, image, variation and enclosure suites. The same cases run through the
-public layouts on Apple, Android and Windows. Fields are the case ID, font file
+core's layout and the public layouts on Apple, Android and Windows. Fields are the case ID, font file
 (from `../fonts`), optional weight-axis value, maximum width and first row maximum width (`-` means omitted),
 MathML, and the reference geometry. At 20 units, the reference geometry comprises
 width, ascent, descent, axis height and widest unbreakable width, followed by the
@@ -34,3 +34,8 @@ support. Successful parses are also read twice. The fixture includes 48 fixed
 character mutations of six XML and LaTeX seeds, generated with a pseudorandom
 seed of `0x4d415448`. The cases are checked in so that every binding encounters
 identical inputs without relying on language-specific random number generators.
+
+`src/core/tests/shared_fixtures.rs` runs both files in the core's own tests. The core draws no
+pixels, so that test checks the ink of the drawing commands instead. Every line must be a case: the
+files have no comments or blank lines. The number of cases is in that test and in the test of each
+binding (Swift, Kotlin, C# and C++), so change all five when adding or removing one.
