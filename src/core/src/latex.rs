@@ -191,11 +191,11 @@ impl<'a> Parser<'a> {
         }
         match self.take().ok_or_else(|| invalid("missing operand"))? {
             '{' => {
-                let nodes = self.row(depth + 1, false)?;
+                let nodes = limits::with_stack(|| self.row(depth + 1, false))?;
                 self.require("}")?;
                 Ok(Self::group(nodes))
             }
-            '\\' => self.command(depth + 1),
+            '\\' => limits::with_stack(|| self.command(depth + 1)),
             c if c.is_alphabetic() => Ok(Node::new("mi").with_text(c.to_string())),
             c if c.is_ascii_digit() => Ok(Node::new("mn").with_text(c.to_string())),
             c @ ('+' | '-' | '=' | '(' | ')' | '[' | ']' | ',' | '.' | '/' | '*' | '<' | '>'
@@ -273,6 +273,7 @@ impl<'a> Parser<'a> {
             "mathsf" => self.alphabet("sans-serif", depth),
             "mathtt" => self.alphabet("monospace", depth),
             "begin" => self.environment(depth),
+            "substack" => self.substack(depth),
             "left" => self.fenced(depth),
             "{" | "}" | "$" | "&" | "#" | "%" | "_" => Ok(Node::new("mo").with_text(name)),
             "\\" => Ok(Node::new("mo").with_text("\\")),
