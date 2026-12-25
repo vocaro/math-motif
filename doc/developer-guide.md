@@ -344,7 +344,7 @@ The shared `tests/fixtures/core/input-formats.json` corpus records equivalent fo
 
 - **Encodings:** UTF-8, UTF-16 with a byte order mark or starting with `<`, or the ASCII-compatible encoding the XML declaration names. Malformed bytes are invalid markup. The encodings other than UTF-8 and UTF-16 are encoding_rs's, behind the default `encodings` feature; the Swift package leaves them out, and Foundation decodes those.
 - **Entities:** only XML's predefined and numeric references. roxmltree refuses any document type declaration, in every encoding.
-- **Tree:** namespaces are dropped, and text is kept only in tokens. A token's descendants add their text to it, but only its direct children are kept. An `mglyph` marks its place with U+FFFC; a typed U+FFFC is dropped.
+- **Tree:** namespaces are dropped, and text is kept only in tokens. An attribute of another namespace than MathML's, XML's (`xml:id`) or XLink's (`xlink:href`) is ignored ([MathML 3 §2.1.6](https://www.w3.org/TR/MathML3/chapter2.html#fund.globatt)). A token's descendants add their text to it, but only its direct children are kept. An `mglyph` marks its place with U+FFFC; a typed U+FFFC is dropped.
 - **Limits:** 4 MiB, 64 levels and 20,000 elements (`limits`). The tree is walked and dropped without recursion, so deep markup cannot exhaust the stack.
 
 A `malignmark`'s `token_text_offset` counts UTF-8 bytes in Rust and UTF-16 units in Swift.

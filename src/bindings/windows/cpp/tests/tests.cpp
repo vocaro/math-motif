@@ -149,6 +149,11 @@ TEST(a_prefixed_document_reads_the_same) {
   CHECK(plain != math("<math><mi>x</mi></math>"));
 }
 
+TEST(attributes_of_other_namespaces_are_ignored) {
+  const Node tree = math(R"(<math xmlns:d="urn:x"><mi mathcolor="blue" d:mathcolor="red" d:mathsize="40px" xml:id="i">x</mi></math>)");
+  CHECK((tree.children.at(0).attributes == std::map<std::string, std::string>{{"id", "i"}, {"mathcolor", "blue"}}));
+}
+
 TEST(an_image_marks_its_place_in_its_token) {
   const Node tree = math(R"(<math><mi>a<mglyph src="s" alt="t"/>b</mi></math>)");
   const Node &leaf = tree.children.at(0);

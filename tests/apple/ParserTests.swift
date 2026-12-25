@@ -73,6 +73,14 @@ import Testing
         #expect(parsed.children[0].attributes == ["mathvariant": "bold", "href": "#x", "id": "i1"])
     }
 
+    @Test @MainActor func attributesOfOtherNamespacesAreIgnored() throws {
+        let parsed = try parse("""
+        <math xmlns:d="urn:x"><mi d:mathcolor="red" mathcolor="blue" d:mathsize="40px" xml:id="i">x</mi>\
+        <mi mathcolor="blue" d:mathcolor="red">y</mi></math>
+        """)
+        #expect(parsed.children.map(\.attributes) == [["mathcolor": "blue", "id": "i"], ["mathcolor": "blue"]])
+    }
+
     @Test("testPrefixedDefaultAndAbsentNamespacesReadTheSame") @MainActor func testPrefixedDefaultAndAbsentNamespacesReadTheSame() throws {
         let plain = try parse("<math><mfrac><mi>a</mi><mn>2</mn></mfrac></math>")
         let defaulted = try parse("<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mfrac><mi>a</mi><mn>2</mn></mfrac></math>")

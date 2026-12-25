@@ -42,6 +42,15 @@ public sealed class ParserTests
     }
 
     [Test]
+    public void AttributesOfOtherNamespacesAreIgnored()
+    {
+        MathMLNode token = Formula("""<math xmlns:d="urn:x"><mi mathcolor="blue" d:mathcolor="red" d:mathsize="40px" xml:id="i">x</mi></math>""").Children.Single();
+        Check.Equal(2, token.Attributes.Count);
+        Check.Equal("blue", token.Attributes["mathcolor"]);
+        Check.Equal("i", token.Attributes["id"]);
+    }
+
+    [Test]
     public void AnImageMarksItsPlaceInItsToken()
     {
         MathMLNode token = Formula("""<math><mi>a<mglyph src="s" alt="t"/>b</mi></math>""").Children.Single();

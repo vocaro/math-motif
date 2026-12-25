@@ -1,6 +1,6 @@
 //! Windows XmlLite streaming reader. The shared core has already decoded the input to UTF-8.
 
-use super::{Error, Node, TreeBuilder, limits, utf8_declaration};
+use super::{ATTRIBUTE_NAMESPACES, Error, Node, TreeBuilder, limits, utf8_declaration};
 use windows::{
     Win32::{Data::Xml::XmlLite::*, System::Com::IMalloc, UI::Shell::SHCreateMemStream},
     core::{Interface, PCWSTR},
@@ -40,7 +40,8 @@ fn attributes(reader: &IXmlReader) -> Result<Vec<(String, String)>, Error> {
         let mut status = reader.MoveToFirstAttribute();
         while status.0 == 0 {
             let namespace = string(reader, IXmlReader::GetNamespaceUri)?;
-            if namespace != "http://www.w3.org/2000/xmlns/" {
+            // A namespace declaration is in a namespace of its own, and is not kept.
+            if namespace.is_empty() || ATTRIBUTE_NAMESPACES.contains(&namespace.as_str()) {
                 attributes.push((
                     string(reader, IXmlReader::GetLocalName)?,
                     string(reader, IXmlReader::GetValue)?,

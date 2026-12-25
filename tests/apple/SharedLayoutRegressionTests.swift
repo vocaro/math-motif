@@ -9,7 +9,7 @@ import Testing
         let fixture = try #require(Bundle.module.url(forResource: "shared-layout", withExtension: "tsv",
                                                        subdirectory: "ExternalFixtures/layout"))
         let lines = try String(contentsOf: fixture, encoding: .utf8).split(separator: "\n")
-        #expect(lines.count == 24)
+        #expect(lines.count == 25)
         var fonts: [String: String] = [:]
         let context = try #require(CGContext(data: nil, width: 8, height: 4, bitsPerComponent: 8, bytesPerRow: 32,
                                               space: CGColorSpace(name: CGColorSpace.sRGB)!,
