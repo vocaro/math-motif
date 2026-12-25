@@ -44,6 +44,8 @@ pub enum AlignmentKind {
     Number,
     /// An element this wide.
     Extent(f64),
+    /// The room a row gives the group it is in, this wide: its elements with the space around them.
+    Room(f64),
     /// Part of the element beside a mark, this wide.
     TargetExtent(usize, f64),
 }
@@ -62,7 +64,8 @@ impl AlignmentEvent {
     }
 }
 
-/// One group of a cell: the path to it, its edges and its alignment point.
+/// One group of a cell: the path to it, the ends of its room, which has its elements and the space
+/// around them, and its alignment point.
 pub(crate) struct AlignmentGroup {
     path: Vec<usize>,
     pub start: f64,
@@ -159,6 +162,33 @@ impl MathBox {
         }
     }
 
+    /// Marks the room each group has in this row or line of its cell: from the place of its
+    /// `maligngroup` to that of the next, or to the end of the row. What comes before the first
+    /// `maligngroup` belongs to the group of the line before, or, at the start of a cell, where it is
+    /// only space, to the first.
+    pub(crate) fn mark_rooms(&mut self, right_to_left: bool) {
+        let (start, end) = if right_to_left { (self.width, 0.0) } else { (0.0, self.width) };
+        let places: Vec<f64> = self.alignment.iter().filter(|event| event.is_group()).map(|event| event.x).collect();
+        let room = |from: f64, to: f64| AlignmentEvent::new(AlignmentKind::Room((to - from).abs()), from.min(to));
+        let mut marked = Vec::with_capacity(self.alignment.len() + places.len() + 1);
+        // An empty room says nothing, and would stretch a group from another line to this place.
+        let mark = |marked: &mut Vec<AlignmentEvent>, from: f64, to: f64| {
+            if from != to {
+                marked.push(room(from, to));
+            }
+        };
+        mark(&mut marked, start, places.first().copied().unwrap_or(end));
+        let mut next = places.iter().skip(1).copied().chain([end]);
+        for event in self.alignment.drain(..) {
+            let place = event.is_group().then_some(event.x);
+            marked.push(event);
+            if let Some(place) = place {
+                mark(&mut marked, place, next.next().unwrap());
+            }
+        }
+        self.alignment = marked;
+    }
+
     /// The edges of what it holds: its elements' and its ink's.
     pub(crate) fn alignment_edges(&self) -> (f64, f64) {
         let mut edges: Option<(f64, f64)> = None;
@@ -187,6 +217,7 @@ impl MathBox {
             mark: Option<(f64, usize)>,
             number: Option<(f64, usize)>,
             edges: Option<(f64, f64)>,
+            room: Option<(f64, f64)>,
             mode: String,
         }
         fn close(group: &mut AlignmentGroup, found: &Found) {
@@ -199,8 +230,9 @@ impl MathBox {
             };
             let point = found.mark.map_or(automatic, |mark| mark.0);
             // A mark with nothing beside it marks an empty element where it is.
-            group.start = left.min(point);
-            group.end = right.max(point);
+            let (from, to) = found.room.unwrap_or((point, point));
+            group.start = left.min(point).min(from);
+            group.end = right.max(point).max(to);
             group.point = point;
         }
         let first = |known: &mut Option<(f64, usize)>, event: &AlignmentEvent| {
@@ -208,24 +240,28 @@ impl MathBox {
                 *known = Some((event.x, event.order));
             }
         };
+        let widen = |known: &mut Option<(f64, f64)>, event: &AlignmentEvent, width: f64| {
+            let (left, right) = known.unwrap_or((f64::INFINITY, f64::NEG_INFINITY));
+            *known = Some((left.min(event.x), right.max(event.x + width)));
+        };
         let mut groups: Vec<AlignmentGroup> = Vec::new();
         let mut found = Found::default();
         for event in &self.alignment {
             match &event.kind {
                 AlignmentKind::Group(own) => {
+                    // Space before the first group is part of its room.
+                    let room = if groups.is_empty() { found.room } else { None };
                     if let Some(group) = groups.last_mut() {
                         close(group, &found);
                     }
                     let fallback = inherited.get(groups.len().min(inherited.len().saturating_sub(1))).map_or("left", String::as_str);
-                    found = Found { mode: own.as_deref().and_then(mode).unwrap_or_else(|| fallback.to_string()), ..Found::default() };
+                    found = Found { mode: own.as_deref().and_then(mode).unwrap_or_else(|| fallback.to_string()), room, ..Found::default() };
                     groups.push(AlignmentGroup { path: event.path.clone(), start: event.x, end: event.x, point: event.x });
                 }
                 AlignmentKind::Mark => first(&mut found.mark, event),
                 AlignmentKind::Number => first(&mut found.number, event),
-                AlignmentKind::Extent(width) => {
-                    let known = found.edges.unwrap_or((f64::INFINITY, f64::NEG_INFINITY));
-                    found.edges = Some((known.0.min(event.x), known.1.max(event.x + width)));
-                }
+                AlignmentKind::Extent(width) => widen(&mut found.edges, event, *width),
+                AlignmentKind::Room(width) => widen(&mut found.room, event, *width),
                 AlignmentKind::TargetExtent(..) => {}
             }
         }
@@ -457,7 +493,7 @@ impl Engine<'_> {
         if matches!(name, "mn" | "mspace" | "mtext") || changes_direction {
             edges = (edges.0.min(0.0), edges.1.max(result.width));
         }
-        result.alignment.retain(|event| !event.is_extent());
+        result.alignment.retain(|event| !matches!(event.kind, AlignmentKind::Extent(_) | AlignmentKind::Room(_)));
         result.alignment.push(AlignmentEvent::new(AlignmentKind::Extent(edges.1 - edges.0), edges.0));
     }
 
