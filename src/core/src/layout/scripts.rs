@@ -25,7 +25,7 @@ impl Engine<'_> {
             _ if node.children.is_empty() => return Err(Error::InvalidMarkup(node.name.clone())),
             _ => {}
         }
-        let base = self.layout(&node.children[0], context, embellishment, depth + 1)?;
+        let base = self.layout(&node.children[0], context, embellishment.within(), depth + 1)?;
         let (post, pre) = if node.name == "mmultiscripts" {
             self.multiscript_pairs(node, context, depth)?
         } else {
@@ -243,6 +243,7 @@ impl Engine<'_> {
     /// scripts laid out as `movablelimits` ignore it.
     pub(crate) fn under_over(&mut self, node: &Node, context: &Context, embellishment: Embellishment, depth: usize) -> Result<MathBox, Error> {
         arity(node, if node.name == "munderover" { 3 } else { 2 })?;
+        let embellishment = embellishment.within();
         let children = &node.children;
         let base_node = &children[0];
         let under_node = if node.name == "mover" { None } else { Some(&children[1]) };

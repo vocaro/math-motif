@@ -395,6 +395,8 @@ A whole-cell embellished operator stretches vertically against eligible cells in
 
 Layout follows MathML Core with TeX's choices where it leaves room: a unary minus after `=` or `(`, and a delimiter factor and shortfall so `f(x)` keeps plain parentheses. Text is an operand to the operators beside it, so a word equation (`<mtext>` operands) is spaced like any other. A label on a stretchy arrow is placed by the MATH table's StretchStack constants as OpenType defines them, with the shifts from the baseline ([w3c/mathml-core#121](https://github.com/w3c/mathml-core/issues/121)); Core's text has them from the arrow's ink, which sets the label far too high with STIX Two Math. An operator with nothing beside it (alone in `math`, a table cell or a radicand) is not padded with the dictionary's spacing, as TeX sets a lone atom, where Core pads it. An `lspace` or `rspace` written on it is applied.
 
+An operator with scripts, limits, a denominator or padding is spaced as a whole: its `lspace` and `rspace`, or the dictionary's spacing, go around all of it, and a script sits as close to the operator in an `mrow`, `mstyle` or `mpadded` as to a bare one ([MathML 3 §3.2.5.7](https://www.w3.org/TR/MathML3/chapter3.html#presm.mo)). A word equation in an `mrow` of its own is the exception: MathML 3 counts `mtext` as space-like, which would put the space of the `=` in "speed = rate" outside the words, so on a side where the operator has text its space stays between the two.
+
 ## Line breaking
 
 Pass `maximumWidth` to wrap a block. For a formula that starts partway through a line, also pass `firstRowMaximumWidth` and draw the rows individually. For example, if a 320-point column has 90 points left on the current line, use the following widths.
