@@ -1,0 +1,7 @@
+id	title	mode	latex	mathml
+addition	Addition	inline	x+1	<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>x</mi><mo>+</mo><mn>1</mn></math>
+quadratic	Quadratic formula	display	x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}	<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mi>x</mi><mo>=</mo><mfrac><mrow><mo>−</mo><mi>b</mi><mo>±</mo><msqrt><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></msqrt></mrow><mrow><mn>2</mn><mi>a</mi></mrow></mfrac></math>
+roots	Nested roots	display	\sqrt{1+\sqrt{1+\sqrt{1+x}}}	<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><msqrt><mn>1</mn><mo>+</mo><msqrt><mn>1</mn><mo>+</mo><msqrt><mn>1</mn><mo>+</mo><mi>x</mi></msqrt></msqrt></msqrt></math>
+sum	Sum with limits	display	\sum_{i=1}^n\frac{1}{i^2}	<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mfrac><mn>1</mn><msup><mi>i</mi><mn>2</mn></msup></mfrac></math>
+integral	Integral with limits	display	\int_0^1 x^2\,dx	<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><msubsup><mo>∫</mo><mn>0</mn><mn>1</mn></msubsup><msup><mi>x</mi><mn>2</mn></msup><mspace width="0.1667em"/><mi>d</mi><mi>x</mi></math>
+matrix	Matrix	display	\begin{pmatrix}a&b\\c&d\end{pmatrix}	<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mo>(</mo><mtable><mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr><mtr><mtd><mi>c</mi></mtd><mtd><mi>d</mi></mtd></mtr></mtable><mo>)</mo></mrow></math>

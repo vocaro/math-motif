@@ -3,6 +3,8 @@
 A server on the loopback interface serves the page and the folders it names. The browser runs with a
 new profile, without a window, and is stopped when the page has reported.
 """
+import atexit
+import functools
 import http.server
 import json
 import mimetypes
@@ -70,17 +72,25 @@ def serve(page, folders):
     return server, done, result
 
 
+@functools.cache
+def webkit():
+    """The program that loads a page in WebKit, built once in a process."""
+    folder = tempfile.mkdtemp(prefix='webkit-page-')
+    atexit.register(shutil.rmtree, folder, ignore_errors=True)
+    subprocess.run(['swiftc', '-O', '-swift-version', '6', str(compare.HERE / 'webkit_page.swift'), '-o', f'{folder}/webkit_page'],
+                   check=True, timeout=600)
+    return f'{folder}/webkit_page'
+
+
 def command(browser, url, profile):
     if browser == 'safari':
-        program = Path(profile) / 'webkit_page'
-        subprocess.run(['swiftc', '-O', '-swift-version', '6', str(compare.HERE / 'webkit_page.swift'), '-o', str(program)],
-                       check=True, timeout=600)
-        return [str(program), url]
+        return [webkit(), url]
     executable = str(compare.APPLICATIONS[browser] / compare.EXECUTABLES[browser])
     if browser == 'firefox':
         return [executable, '--headless', '--no-remote', '--profile', profile, url]
     return [executable, '--headless=new', '--no-first-run', '--no-default-browser-check', '--use-mock-keychain',
             '--password-store=basic', '--disable-background-networking', '--disable-component-update', '--disable-sync',
+            '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
             f'--user-data-dir={profile}', url]
 
 

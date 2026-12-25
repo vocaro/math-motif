@@ -4,6 +4,10 @@ import Foundation
 @main struct Compare {
     @MainActor static func main() throws {
         let args = CommandLine.arguments
+        if args.count > 1, args[1] == "layouts" {
+            _ = NSApplication.shared
+            return try timeLayouts(Array(args.dropFirst(2)))
+        }
         guard args.count == 6, let iterations = Int(args[5]), iterations > 0,
               ["motif", "swiftmath"].contains(args[4]) else { throw Failure.usage }
         _ = NSApplication.shared

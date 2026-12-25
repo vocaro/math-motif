@@ -9,6 +9,9 @@ guard CommandLine.arguments.count == 2, let url = URL(string: CommandLine.argume
 NSApplication.shared.setActivationPolicy(.prohibited)
 let configuration = WKWebViewConfiguration()
 configuration.websiteDataStore = .nonPersistent()
+// WebKit slows or suspends a page that no window shows, which would spoil a timing.
+configuration.preferences.inactiveSchedulingPolicy = .none
+let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical], reason: "running a page")
 let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 1024, height: 768), configuration: configuration)
 view.load(URLRequest(url: url))
-NSApplication.shared.run()
+withExtendedLifetime(activity) { NSApplication.shared.run() }
