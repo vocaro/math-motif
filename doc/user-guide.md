@@ -6,6 +6,7 @@ Math Motif takes presentation MathML or LaTeX math and produces an immutable lay
 | --- | --- |
 | Install a package and draw a formula | [Apple](#apple) · [Android](#android) · [Windows](#windows) |
 | Check an input document | [LaTeX input](#latex-input) · [Supported markup](#supported-markup) · [Bounds and limitations](#bounds-and-limitations) |
+| Share, reuse and dispose of layouts, and handle errors | [Contracts](#contracts) |
 | Fit a formula into a paragraph | [Line breaking](#line-breaking) · [Indentation targets](#indentation-targets) |
 | Follow a link or outline a part of a formula | [Element boxes](#element-boxes) |
 | Lay out a table | [Table sizing and spans](#table-sizing-and-spans) · [Alignment groups](#table-alignment-groups) |
@@ -35,14 +36,38 @@ The presentation-tree API `MathMLNode` and native `mml_*` functions support both
 
 The drawing origin is the left end of the first row's baseline. Reserve `width` horizontally and `ascent + descent` vertically. The ascent is the distance above the baseline. The descent includes any additional rows. To draw a box starting at (0, 0), choose the baseline according to the direction of the y-axis.
 
-| Binding | Units | Positive y | Baseline y |
-| --- | --- | --- | --- |
-| [Swift](#apple) | Points | Up | `layout.descent` |
-| [Kotlin](#android) | Canvas units, usually pixels | Down | `layout.ascent` |
-| [C++](#drawing-with-c) | Direct2D device-independent pixels | Down | `layout.ascent()` |
-| [C#](#drawing-with-net) | Direct2D device-independent pixels | Down | `layout.Ascent` |
+| Binding | Baseline y |
+| --- | --- |
+| [Swift](#apple) | `layout.descent` |
+| [Kotlin](#android) | `layout.ascent` |
+| [C++](#drawing-with-c) | `layout.ascent()` |
+| [C#](#drawing-with-net) | `layout.Ascent` |
 
 The shared sections use Swift names. The [Windows examples](#windows) show how to draw with Direct2D or render to a pixel buffer.
+
+## Contracts
+
+What each binding promises, and what it asks of the host:
+
+| | Swift | Kotlin | C++ | C# |
+| --- | --- | --- | --- | --- |
+| Units | Points | Those of the style's font size, usually pixels | Direct2D device-independent pixels | Direct2D device-independent pixels |
+| Positive y | Up | Down | Down | Down |
+| Token text offset counts | UTF-16 code units | UTF-16 code units | Bytes of UTF-8 | UTF-16 code units |
+| Nodes and styles | Mutable values; copies are independent | Immutable; a node copies its attributes and children | Mutable values; copies are independent | Immutable; a node copies its attributes and children |
+| Images | Immutable | Copies the bitmap | Copies the pixels | Copies the pixels |
+| Freeing a layout | Automatic | Automatic | With the last copy of the `Layout` | `Dispose`, or else the finalizer |
+| Drawing one row | The row draws itself, also without its layout | The row draws itself, also without its layout | `draw_row` on a layout | The row draws itself until its layout is disposed |
+| Errors of parsing and layout | `MathLayoutError` | `MathLayoutException` | `LayoutError` | `MathLayoutException` |
+| Errors of drawing | None | None of its own | `std::system_error` when Direct2D fails, `std::out_of_range` for a row that does not exist | An exception for the `HRESULT` when Direct2D fails, `ObjectDisposedException`, `PlatformNotSupportedException` outside Windows |
+
+In every binding:
+
+- **Text offsets.** `tokenTextOffset` places a `malignmark` in the text of its parent. An offset past the end means the end, and one inside a surrogate pair or a UTF-8 sequence means the start of that character.
+- **Threads.** A layout does not change after it is made. Any thread may make one, and several may draw the same one at once, each into its own context, canvas or render target. Do not change a C++ node or style on one thread while another reads it.
+- **Callbacks.** An image provider is called on the thread that lays out, at most once for each distinct `src`, before layout begins. A [vocabulary](#custom-vocabularies) may be called on any thread. Both may be called by several threads at once when the host lays out or reads on several.
+- **Errors.** There are three. *Unsupported* names an element or a LaTeX command that the core does not know, or a parser that the build leaves out: show the formula's `alttext`. *Limit exceeded* is a formula past the [bounds](#bounds). *Invalid markup* is input that does not parse, or an element with the wrong number of children; its detail is `font` when no font can be read and `internal error` for a defect in the library. A reading reports no errors and leaves out content past the bounds.
+- **Limits.** The [bounds](#bounds) are the same. A style's font size is kept within 1 through 1,000.
 
 ## Apple
 
@@ -119,11 +144,11 @@ layout.draw(canvas, 0f, layout.ascent)
 val reading = formula.accessibilityDescription(Locale.getDefault())
 ```
 
-- Lengths are in the units the host draws in, usually pixels: convert a size in `sp` before it goes into a `MathStyle`. Everything a layout reports is in the same units.
-- y grows downward, as on a canvas: a row's `originY` is positive below the first row's baseline. The Swift package's y grows upward, as CoreGraphics's does.
-- `MathMLNode` snapshots its attribute map and child list. `copy(tokenTextOffset = null)` explicitly clears the offset.
-- `MathLayout` and its rows retain the fonts and images they draw. They are immutable and thread-safe, including independent draws to separate canvases on different threads. A row remains drawable after its layout is no longer referenced. Use each canvas on one thread at a time.
-- Parsing and layout throw a `MathLayoutException`: `Unsupported` (show the formula's `alttext`), `LimitExceeded` or `InvalidMarkup`.
+[Contracts](#contracts) has the units, y direction, thread use, lifetimes and errors.
+
+- Convert a size in `sp` to the canvas's units before it goes into a `MathStyle`. Everything a layout reports is in the units of the font size.
+- A row's `originY` is positive below the first row's baseline.
+- `copy(tokenTextOffset = null)` explicitly clears a node's offset.
 - Line breaking, rows, element boxes, images and the bounds on untrusted input are those of the Swift package: see [line breaking](#line-breaking), [element boxes](#element-boxes), [images](#images) and [limits](#bounds-and-limitations).
 
 The [native Android gallery](examples/native/README.md#android) is a runnable Activity that draws into a hardware-accelerated Canvas, adapts to its view width, and provides a selectable spoken description.
@@ -236,10 +261,10 @@ layout.draw(render_target, 0, layout.ascent());
 mm::Reading reading = mm::read(formula, "en-GB");
 ```
 
-- Text is UTF-8 in `std::string`, and so a `Node`'s `token_text_offset` counts bytes of UTF-8, the core's own unit, where Swift, Kotlin and C# count UTF-16.
-- Parsing and layout throw a `LayoutError`: `Unsupported`, `LimitExceeded` or `InvalidMarkup`. A drawing call that Direct2D fails throws `std::system_error`.
-- `Node` owns its attributes and children. Copies are independent, and `token_text_offset.reset()` clears an offset. A `Style` is a mutable C++ value. Do not modify a node or style while a layout or reading is using it.
-- A `Layout` is immutable and cheap to copy; several threads may use one. It retains its fonts and image snapshots. A reference from `rows()` is valid for the lifetime of that layout; a copied row keeps its metrics, and drawing it by index needs a live layout. Use each render target on one thread at a time.
+[Contracts](#contracts) has the units, y direction, thread use, lifetimes and errors.
+
+- Text is UTF-8 in `std::string`. `token_text_offset.reset()` clears a node's offset.
+- A `Layout` is cheap to copy. A reference from `rows()` is valid for the lifetime of that layout; a copied row keeps its metrics.
 - `and`, `or`, `not` and `union` are words of C++, so those of a vocabulary are `Word::logical_and`, `logical_or`, `logical_not` and `set_union`.
 
 The SDK archive contains all required headers. From a checkout, add `src/capi/include` and `src/bindings/windows/native/include` to the include path and link `math_motif_windows.dll.lib`.
@@ -266,9 +291,10 @@ byte[] pixels = layout.Render(width, height, 0, layout.Ascent, scale, MathColor.
 MathReading reading = formula.GetAccessibilityDescription(CultureInfo.CurrentUICulture);
 ```
 
-- `MathMLNode` snapshots attributes and children. `Copy()` keeps fields whose replacements are `null`; `WithTokenTextOffset(null)` explicitly clears an offset.
-- A `MathLayout` holds the native layout, fonts and image snapshots and is disposable. Several threads can draw it into independent targets. Dispose it after use. Its rows and metrics remain readable after disposal; layout and row drawing or rendering throw `ObjectDisposedException`. A draw already using the native layout holds it until the draw returns.
-- Parsing and layout throw a `MathLayoutException`: `Unsupported`, `LimitExceeded` or `InvalidMarkup`.
+[Contracts](#contracts) has the units, y direction, thread use, lifetimes and errors.
+
+- A node's `Copy()` keeps fields whose replacements are `null`; `WithTokenTextOffset(null)` explicitly clears an offset.
+- Dispose a `MathLayout` after use. Its rows and metrics remain readable; drawing or rendering then throws `ObjectDisposedException`. A draw in progress on another thread completes.
 - `Render` gives rows from the top of four bytes a pixel: blue, green, red and alpha, with the colors multiplied by the alpha.
 
 The [native Windows galleries](examples/native/README.md#windows) are runnable C++ and C# desktop apps with the same formulas, selectable spoken readings and per-monitor DPI scaling.

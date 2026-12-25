@@ -34,6 +34,7 @@ internal sealed unsafe class LayoutHandle : SafeHandle
 /// device pixels around it.
 ///
 /// Lengths are in the units of the style's font size, and y grows downward, as in Direct2D.
+/// doc/user-guide.md#contracts compares this with the other bindings, and has lifetimes and errors.
 ///
 /// The layout keeps the core's layout and its fonts, because drawing is done there: dispose it when it
 /// is no longer drawn. Nothing else needs disposing.

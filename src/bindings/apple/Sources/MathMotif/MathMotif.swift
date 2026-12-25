@@ -227,6 +227,7 @@ public enum MathLayoutError: Error, Equatable, Sendable {
 }
 
 /// A laid-out formula. Immutable and thread-safe: lay out off the main thread, draw anywhere.
+/// doc/user-guide.md#contracts has the package's units, y direction, lifetimes and errors.
 ///
 /// It is one row unless the markup forces a line break or a host width or `math maxwidth` requires one. Its box
 /// covers everything it draws, and each row's box everything that row draws, as laid out. A

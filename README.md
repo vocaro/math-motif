@@ -96,7 +96,7 @@ using var layout = new MathLayout(formula, new MathStyle(28) { IsDisplay = true 
 layout.Draw(renderTarget, 0, layout.Ascent);
 ```
 
-See [Placing a formula](doc/user-guide.md#placing-a-formula) for a comparison of baseline coordinates across platforms.
+See [Placing a formula](doc/user-guide.md#placing-a-formula) for the baseline on each platform and [Contracts](doc/user-guide.md#contracts) for units, thread use, lifetimes and errors.
 
 ### Choosing an input format
 
