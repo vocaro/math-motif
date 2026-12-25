@@ -128,6 +128,7 @@ impl Engine<'_> {
             dictionary_spacing: (entry.lspace, entry.rspace),
             own_spacing: (own_lspace.is_some(), own_rspace.is_some()),
             break_point: Some(Arc::new(BreakPoint::operator(&text, entry, form, flags, &context.lines))),
+            accent_gap: None,
         }
     }
 
@@ -376,6 +377,10 @@ impl Engine<'_> {
         if properties.flags.contains(Flags::LARGEOP) {
             result.width -= result.italic_correction;
         }
+        let accent_gap = match embellishment.stretch {
+            Some(Stretch::Over { .. }) => self.accent_gap(character, &result, context),
+            _ => None,
+        };
         if properties.flags.contains(Flags::STRETCHY) {
             let stretched = match embellishment.stretch {
                 Some(Stretch::Vertical { ascent, descent }) if !properties.horizontal => {
@@ -402,7 +407,7 @@ impl Engine<'_> {
             let dy = axis - (result.ascent - result.descent) / 2.0;
             result = result.shifted(dy);
         }
-        result.op = Some(properties);
+        result.op = Some(OperatorProperties { accent_gap, ..properties });
         self.token_alignment(&mut result, node, &text, mark, None, context);
         Ok(result)
     }

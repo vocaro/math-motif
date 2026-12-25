@@ -135,6 +135,26 @@ impl Engine<'_> {
         self.drawn_horizontal(character?, target, natural, context)
     }
 
+    /// The gap the font leaves between an accent and what it goes with: a glyph made to go over letters
+    /// starts that far above the height the font makes accents for, and one made to go under them ends
+    /// that far below the baseline. `None` where the glyph is not made as an accent, or would touch.
+    pub(crate) fn accent_gap(&self, character: Option<char>, natural: &MathBox, context: &Context) -> Option<f64> {
+        // A font can draw an overline far higher than the macron, for a base of any height.
+        let over = character.and_then(|character| match character {
+            '¯' | '‾' | '\u{305}' => Some('\u{304}'),
+            '_' | '\u{332}' => None,
+            _ => lookup(&COMBINING_EQUIVALENTS, character).or_else(|| lookup(&ACCENT_ARROWS, character)),
+        });
+        let scale = context.font_size / self.units_per_em;
+        let made = over.and_then(|over| self.primary.glyph(over)).and_then(|glyph| self.primary.ink(glyph));
+        let (bottom, top) = match made {
+            Some(ink) => (ink.y * scale, (ink.y + ink.height) * scale),
+            None => natural.ink().map(|ink| (ink.y, ink.max_y()))?,
+        };
+        let gap = (bottom - self.constant(|c| c.accent_base_height, context)).max(-top);
+        (gap >= self.constant(|c| c.fraction_rule_thickness, context) / 2.0).then_some(gap)
+    }
+
     /// The combining accent for a hat, tilde or arrow, at the natural glyph's height.
     pub(crate) fn small_accent(&mut self, character: Option<char>, natural: &MathBox, context: &Context) -> Option<MathBox> {
         let character = character.filter(|character| !BARS.contains(character))?;
