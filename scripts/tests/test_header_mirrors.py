@@ -50,6 +50,18 @@ NOT_IN_CSHARP = {
     "mml_fonts_new_with_system_fallback",
     # `mmlw_layout_draw_row` and `mmlw_layout_render` draw, so C# reads no commands.
     "mml_layout_commands", "mml_layout_face_count", "mml_layout_face",
+    # C# asks a library for the number of its interface, and for nothing else about it.
+    "mml_version", "mml_features",
+}
+
+# Each number that a header defines, and where a binding states it again: the file, and the text that
+# the number follows there. C and C++ read the header, and state nothing.
+NUMBER_COPIES = {
+    "MML_ABI_VERSION": (
+        (f"{SWIFT}/RustCore/RustCore.swift", "static let interfaceVersion: UInt32 = "),
+        (f"{KOTLIN}/Native.kt", "const val INTERFACE_VERSION = "),
+        (f"{DOTNET}/Native.cs", "private const uint InterfaceVersion = "),
+    ),
 }
 
 # The enumerators that a binding with bare numbers leaves to its `else`, or `_`, on purpose.
@@ -281,12 +293,13 @@ def c_variable(reader):
 
 HEADER_DIRECTIVE = re.compile(
     r"#(ifndef|define) MATH_MOTIF\w*_H|#include [<\"][\w.]+[>\"]|#ifdef __cplusplus|#if defined\(_WIN32\)|#endif( *(//|/\*).*)?")
+HEADER_NUMBER = re.compile(r"#define (MML_\w+) (\d+)")
 
 
 class Headers:
     def __init__(self, *sources):
         """`sources` are pairs of a file's name and its text."""
-        self.enums, self.structs, self.unions, self.functions = {}, {}, {}, {}
+        self.enums, self.structs, self.unions, self.functions, self.numbers = {}, {}, {}, {}, {}
         for file, text in sources:
             self.read(Reader(file, text))
 
@@ -295,7 +308,11 @@ class Headers:
         while not reader.done:
             line = reader.line
             if reader.token.text.startswith("#"):
-                if not HEADER_DIRECTIVE.fullmatch(reader.token.text.strip()):
+                directive = reader.token.text.strip()
+                number = HEADER_NUMBER.fullmatch(directive)
+                if number:
+                    self.numbers[number[1]] = Declaration(number[1], reader.file, line, result=int(number[2]))
+                elif not HEADER_DIRECTIVE.fullmatch(directive):
                     reader.fail("a directive that this test knows")
                 reader.next()
             elif reader.accept("extern"):
@@ -814,6 +831,28 @@ def compare_imports(headers, native, file, not_imported):
     return problems
 
 
+def compare_stated_numbers(headers, copies, text_of):
+    """`copies` is as NUMBER_COPIES, and `text_of` gives the text of a file."""
+    here = "scripts/tests/test_header_mirrors.py"
+    problems = [f"{source.file}:{source.line}: defines `{name}`, and {here} does not say where the bindings state it again. "
+                f"Add it to NUMBER_COPIES with each place, or with none."
+                for name, source in headers.numbers.items() if name not in copies]
+    problems += [f"{here}: NUMBER_COPIES has `{name}`, which neither header defines. Remove it."
+                 for name in sorted(set(copies) - set(headers.numbers))]
+    for name, places in copies.items():
+        source = headers.numbers.get(name)
+        for file, before in places if source else ():
+            text = text_of(file)
+            found = [(text.count("\n", 0, match.start()) + 1, int(match[1])) for match in re.finditer(re.escape(before) + r"(\d+)\b", text)]
+            if len(found) != 1:
+                problems.append(f"{file}: has `{before.strip()}` with a number {len(found)} times, and not once. It states `{name}`, defined at "
+                                f"{source.file}:{source.line}: state it there, or correct NUMBER_COPIES in {here}.")
+            elif found[0][1] != source.result:
+                problems.append(f"{file}:{found[0][0]}: states {found[0][1]}, but `{name}` is {source.result} at {source.file}:{source.line}. "
+                                f"{advice(file, source.file)}")
+    return problems
+
+
 def compare_jni(externals, definitions, kotlin_file, jni_file):
     problems = []
     for name, source in externals.items():
@@ -946,7 +985,8 @@ class CSharpComparisonTests(MirrorCase):
         for header, native, message in (
             (HEADER.replace("size_t byte_length", "wchar_t byte_length"), NATIVE, r"a.h:17: `wchar_t` is not in CSHARP_TYPES"),
             (HEADER.replace("double first_width", "unsigned int first_width"), NATIVE, r"a.h:24: expected"),
-            (HEADER.replace("#include <stdint.h>", "#define MML_LIMIT 3"), NATIVE, r"a.h:4: expected a directive"),
+            (HEADER.replace("#include <stdint.h>", "#define MML_LIMIT 3u"), NATIVE, r"a.h:4: expected a directive"),
+            (HEADER.replace("#include <stdint.h>", "#define LIMIT 3"), NATIVE, r"a.h:4: expected a directive"),
             (HEADER.replace("size_t byte_length", "size_t byte_length : 3"), NATIVE, r"a.h:17: expected `;`"),
             (HEADER, NATIVE.replace("LayoutKind.Sequential", "LayoutKind.Explicit"), r"Native.cs:5: expected"),
             (HEADER, NATIVE.replace("public nuint", "[FieldOffset(8)] public nuint"), r"Native.cs:8: expected `public`"),
@@ -1034,6 +1074,34 @@ class KotlinComparisonTests(MirrorCase):
                          [("LEFT_TOP", 1), ("DOWN", 2)])
 
 
+class StatedNumberTests(MirrorCase):
+    HEADERS = (("a.h", HEADER.replace("#include <stdint.h>", "#define MML_ABI_VERSION 3")),)
+    COPIES = {"MML_ABI_VERSION": (("Native.kt", "const val INTERFACE_VERSION = "), ("Native.cs", "const uint InterfaceVersion = "))}
+    FILES = {"Native.kt": "internal object Native {\n    const val INTERFACE_VERSION = 3\n}\n",
+             "Native.cs": "class Native\n{\n\n    private const uint InterfaceVersion = 3;\n}\n"}
+
+    def compare(self, headers=HEADERS, copies=None, **files):
+        return compare_stated_numbers(Headers(*headers), self.COPIES if copies is None else copies, {**self.FILES, **files}.__getitem__)
+
+    def test_the_same_number_everywhere_passes(self):
+        self.none(self.compare())
+
+    def test_another_number_in_a_binding(self):
+        self.one(self.compare(**{"Native.cs": self.FILES["Native.cs"].replace("= 3", "= 2")}),
+                 "Native.cs:4: states 2", "`MML_ABI_VERSION` is 3 at a.h:4", "Edit Native.cs")
+        self.one(self.compare(headers=(("a.h", self.HEADERS[0][1].replace("VERSION 3", "VERSION 30")),), copies={"MML_ABI_VERSION": self.COPIES["MML_ABI_VERSION"][:1]}),
+                 "Native.kt:2: states 3", "is 30 at a.h:4")
+
+    def test_a_binding_that_does_not_state_it_once(self):
+        self.one(self.compare(**{"Native.kt": "internal object Native\n"}), "Native.kt: has `const val INTERFACE_VERSION =` with a number 0 times")
+        self.one(self.compare(**{"Native.kt": self.FILES["Native.kt"] * 2}), "2 times")
+
+    def test_a_number_that_is_not_listed_or_not_defined(self):
+        self.one(self.compare(copies={}), "a.h:4: defines `MML_ABI_VERSION`", "NUMBER_COPIES")
+        self.none(self.compare(copies={"MML_ABI_VERSION": ()}))
+        self.one(self.compare(headers=(("a.h", HEADER),)), "NUMBER_COPIES has `MML_ABI_VERSION`, which neither header defines")
+
+
 SWIFT_SPEECH = """
 let accents = accents(words.accents)
 let names = accents.map { accent in }
@@ -1110,6 +1178,10 @@ class RepositoryTests(MirrorCase):
     def test_csharp_imports(self):
         self.assertTrue(self.native.functions)
         self.none(compare_imports(self.headers, self.native, f"{DOTNET}/Native.cs", NOT_IN_CSHARP))
+
+    def test_numbers_that_bindings_state_again(self):
+        self.assertIn("MML_ABI_VERSION", self.headers.numbers)
+        self.none(compare_stated_numbers(self.headers, NUMBER_COPIES, lambda file: self.source(file)[1]))
 
     def test_kotlin_enums(self):
         problems = []
