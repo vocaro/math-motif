@@ -39,7 +39,7 @@ use crate::geometry::{Point, Rect};
 use crate::limits;
 use crate::mathml::Node;
 use crate::operator::{Flags, Form};
-use crate::semantics::{separators, shown_index};
+use crate::semantics::shown_index;
 
 pub use align::{AlignmentEvent, AlignmentKind};
 pub use context::Context;
@@ -396,7 +396,7 @@ pub(crate) struct Engine<'a> {
     faces: Vec<Arc<Face>>,
     nodes: usize,
     /// What the rows of the formula are.
-    rows: row::Rows,
+    rows: row::Rows<'a>,
     /// UTF-16 units of token text, as the Swift engine counts them.
     text_length: usize,
     /// Whether script levels shape with `ssty`.
@@ -422,7 +422,7 @@ pub(crate) struct Engine<'a> {
 const EMPTY: [&str; 4] = ["none", "mprescripts", "annotation", "annotation-xml"];
 
 impl<'a> Engine<'a> {
-    fn new(fonts: &'a FontStack, style: &Style<'a>, root: &Node) -> Self {
+    fn new(fonts: &'a FontStack, style: &Style<'a>, root: &'a Node) -> Self {
         let primary = fonts.primary().clone();
         let table = primary.shared_math_table(style.device_scale);
         let constants = table.as_ref().map_or(MathConstants::FALLBACK, |table| *table.constants());
@@ -475,7 +475,7 @@ impl<'a> Engine<'a> {
         // The wrapping parts this node lays out, which a stretched fence lays out again.
         let wrap_start = self.wrap.parts.len();
         let mut result = match node.name.as_str() {
-            "math" | "mrow" | "mstyle" | "mtd" => self.row(&node.children, &context, embellishment, depth)?,
+            "math" | "mrow" | "mstyle" | "mtd" | "mfenced" => self.row(&node.children, &context, embellishment, depth)?,
             "mphantom" => {
                 let mut row = self.row(&node.children, &context, embellishment, depth)?;
                 row.phantom = true;
@@ -483,7 +483,6 @@ impl<'a> Engine<'a> {
                 row.frames.clear();
                 row
             }
-            "mfenced" => self.row(&fenced(node), &context, embellishment, depth)?,
             "semantics" | "maction" => {
                 if node.name == "semantics" {
                     // The annotations before the child, or all of them when there is none.
@@ -502,9 +501,9 @@ impl<'a> Engine<'a> {
             "mpadded" => self.padded(node, &context, embellishment, depth)?,
             "menclose" => self.enclose(node, &context, embellishment.scripted, depth)?,
             "merror" => self.error_box(node, &context, depth)?,
-            "mtable" => self.table(node, node, &context, depth)?,
+            "mtable" => self.table(node, &context, depth)?,
             // A row outside a table is a table of one row.
-            "mtr" | "mlabeledtr" => self.table(&Node::new("mtable").with_children(vec![node.clone()]), node, outer, depth)?,
+            "mtr" | "mlabeledtr" => self.table(node, outer, depth)?,
             "mstack" | "mlongdiv" | "msgroup" | "msrow" | "mscarries" | "mscarry" | "msline" => self.elementary_math(node, &context, depth)?,
             "mi" | "mn" | "mtext" | "ms" => self.token(node, &context, true)?,
             // One outside a token is the `mtext` it would now be in (MathML 2 had it among the tokens).
@@ -607,41 +606,4 @@ pub(crate) fn background(node: &Node) -> Option<Color> {
     let takes_deprecated = node.is_token() || node.name == "mspace";
     let value = node.attributes.get("mathbackground").or_else(|| node.attributes.get("background").filter(|_| takes_deprecated));
     value.and_then(|value| Color::parse(value))
-}
-
-/// `mfenced` as the row it abbreviates (MathML 3, 3.3.8).
-fn fenced(node: &Node) -> Vec<Node> {
-    let open = node.attributes.get("open").map_or("(", String::as_str);
-    let close = node.attributes.get("close").map_or(")", String::as_str);
-    let separators = separators(node.attributes.get("separators").map_or(",", String::as_str));
-    // The defaults an enclosing `mstyle` sets for operators, under the generated ones' own.
-    let operator = |mut operator: Node| {
-        for (name, value) in &node.attributes {
-            if let Some(name) = name.strip_prefix(defaults::FOR_FENCES) {
-                operator.attributes.entry(name.to_string()).or_insert_with(|| value.clone());
-            }
-        }
-        operator
-    };
-    let mut inner = Vec::new();
-    for (index, child) in node.children.iter().enumerate() {
-        if index > 0 && !separators.is_empty() {
-            let separator = separators[(index - 1).min(separators.len() - 1)];
-            inner.push(operator(Node::new("mo").with_attribute("separator", "true").with_text(separator.to_string())));
-        }
-        inner.push(child.clone());
-    }
-    let mut row = Vec::new();
-    if !open.is_empty() {
-        row.push(operator(Node::new("mo").with_attribute("fence", "true").with_attribute("form", "prefix").with_text(open)));
-    }
-    if inner.len() == 1 {
-        row.extend(inner);
-    } else {
-        row.push(Node::new("mrow").with_children(inner));
-    }
-    if !close.is_empty() {
-        row.push(operator(Node::new("mo").with_attribute("fence", "true").with_attribute("form", "postfix").with_text(close)));
-    }
-    row
 }

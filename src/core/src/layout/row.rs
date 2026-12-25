@@ -1,6 +1,7 @@
 //! Rows: operator forms from their place, TeX's rule for unary operators, and operator spacing.
 
 use std::collections::HashMap;
+use std::marker::PhantomData;
 
 use super::align::{alignment_mark, mark_neighbor, takes_right_edge};
 use super::token::{explicit_form, has_glyph, operator_flags, operator_text};
@@ -29,26 +30,39 @@ struct RowFacts {
 /// What each row of a formula is, read once. Every row asks what its children are, and for a child
 /// that is a row too the answer may be at the bottom of it: read anew each time, rows of spaces in
 /// one another cost the cube of their depth.
+///
+/// The formula is borrowed for `'n`: until then, nothing else has the addresses of its nodes. An
+/// element that layout makes itself, a copy of one of the formula's included, is not here: a row is
+/// read when it is asked about, and a table has no identity.
 #[derive(Default)]
-pub(crate) struct Rows {
+pub(crate) struct Rows<'n> {
     /// By the row's address.
     known: HashMap<usize, RowFacts>,
+    /// The formula's tables, and the rows that can be one outside a table, by their addresses.
+    tables: HashMap<usize, TableId>,
+    root: PhantomData<&'n Node>,
 }
 
-impl Rows {
-    /// The rows in `root`, which must outlive this: while it does, nothing else has their addresses.
-    /// An element that layout makes itself is not here, and is read when it is asked about.
-    pub(crate) fn new(root: &Node) -> Rows {
+/// Which of the formula's own tables one is. A copy of a table has none.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub(crate) struct TableId(usize);
+
+impl<'n> Rows<'n> {
+    /// The rows and the tables in `root`.
+    pub(crate) fn new(root: &'n Node) -> Rows<'n> {
         let mut rows = Vec::new();
+        let mut result = Rows::default();
         let mut pending = vec![root];
         while let Some(node) = pending.pop() {
             if is_row(node) {
                 rows.push(node);
+            } else if matches!(node.name.as_str(), "mtable" | "mtr" | "mlabeledtr") {
+                let id = TableId(result.tables.len());
+                result.tables.insert(Self::address(node), id);
             }
             pending.extend(&node.children);
         }
         // Each row is found before those in it, so from the last on, what is in a row is known.
-        let mut result = Rows::default();
         for &row in rows.iter().rev() {
             let facts = RowFacts { space_like: result.space_like(row), core: result.core_index(row) };
             result.known.insert(Self::address(row), facts);
@@ -58,6 +72,11 @@ impl Rows {
 
     fn address(node: &Node) -> usize {
         std::ptr::from_ref(node) as usize
+    }
+
+    /// The identity of `node`, when it is a table of the formula's own or a row that can be one.
+    pub(crate) fn table_id(&self, node: &Node) -> Option<TableId> {
+        self.tables.get(&Self::address(node)).copied()
     }
 
     /// `None` when `node` is not space-like (MathML Core 3.2.5), else whether it says something: an
@@ -97,7 +116,7 @@ impl Rows {
     }
 
     /// The core `mo` of an embellished operator (MathML Core 3.2.4).
-    pub(crate) fn embellished_core<'n>(&self, node: &'n Node) -> Option<&'n Node> {
+    pub(crate) fn embellished_core<'c>(&self, node: &'c Node) -> Option<&'c Node> {
         let mut node = node;
         for _ in 0..limits::DEPTH {
             if node.name == "mo" {
@@ -399,5 +418,26 @@ mod tests {
                 pending.extend(&node.children);
             }
         }
+    }
+
+    /// Each table of the formula has an identity of its own, and a copy of one has none, wherever the
+    /// copy is.
+    #[test]
+    fn only_the_tables_of_the_formula_have_an_identity() {
+        let root = parse(b"<math><mtable><mtr><mtd><mtable/></mtd></mtr><mlabeledtr/></mtable><mtr/><mi>x</mi></math>").unwrap();
+        let copy = root.clone();
+        let rows = Rows::new(&root);
+        let tables = |root: &Node| {
+            let (mut own, mut count) = (std::collections::HashSet::new(), 0);
+            let mut pending = vec![root];
+            while let Some(node) = pending.pop() {
+                count += usize::from(matches!(node.name.as_str(), "mtable" | "mtr" | "mlabeledtr"));
+                own.extend(rows.table_id(node));
+                pending.extend(&node.children);
+            }
+            (own.len(), count)
+        };
+        assert_eq!(tables(&root), (5, 5));
+        assert_eq!(tables(&copy), (0, 5));
     }
 }
