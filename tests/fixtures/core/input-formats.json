@@ -119,5 +119,17 @@
     "display": true,
     "latex": "\\boldsymbol{\\alpha}\\bm{\\nabla 1}",
     "mathml": "<math><mi mathvariant=\"bold-italic\">α</mi><mrow><mo mathvariant=\"bold\">∇</mo><mn mathvariant=\"bold\">1</mn></mrow></math>"
+  },
+  {
+    "name": "decimal",
+    "display": false,
+    "latex": "x=3.14.",
+    "mathml": "<math><mi>x</mi><mo>=</mo><mn>3.14</mn><mo>.</mo></math>"
+  },
+  {
+    "name": "matrix-row-space",
+    "display": true,
+    "latex": "\\begin{matrix}a\\\\[1ex][b]\\\\\\end{matrix}",
+    "mathml": "<math><mtable rowspacing=\"2ex\"><mtr><mtd><mi>a</mi></mtd></mtr><mtr><mtd><mo>[</mo><mi>b</mi><mo>]</mo></mtd></mtr></mtable></math>"
   }
 ]
