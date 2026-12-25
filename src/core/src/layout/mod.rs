@@ -477,7 +477,8 @@ impl<'a> Engine<'a> {
                 }));
             }
         }
-        if !matches!(node.name.as_str(), "maligngroup" | "malignmark") {
+        // A table draws the backgrounds of its rows.
+        if !matches!(node.name.as_str(), "maligngroup" | "malignmark" | "mtr" | "mlabeledtr") {
             if let Some(color) = node.attributes.get("mathbackground").and_then(|value| Color::parse(value)) {
                 // A token's words are exposed before the background makes it one unit.
                 if node.name == "mtext" && result.row.is_none() {

@@ -15,7 +15,7 @@ use super::lines::IndentAlign;
 use super::paragraph::{Paragraph, SLOP};
 use super::wrap::WrapPart;
 use super::{AlignmentKind, Context, Embellishment, Engine, MathBox, Stretch};
-use crate::display::Item;
+use crate::display::{Color, Item};
 use crate::error::Error;
 use crate::geometry::{Path, Point, Rect};
 use crate::length::{Length, Unit, flag};
@@ -990,6 +990,17 @@ impl Engine<'_> {
                 _ => top - baselines[row],
             }
         };
+        // A row's background is behind its cells and the gaps between them, and reaches over its
+        // label where that is beside the table. The gaps between rows are not a row's
+        // (`rowspacing`, MathML 3, 3.5.1.2). All are behind the cells, which may span rows.
+        for (index, row) in node.children.iter().enumerate().filter(|(_, row)| matches!(row.name.as_str(), "mtr" | "mlabeledtr")) {
+            let Some(color) = row.attributes.get("mathbackground").and_then(|value| Color::parse(value)) else { continue };
+            let (mut left, mut right) = (grid_x + frame_x, grid_x + frame_x + grid_width);
+            if labels[index].is_some() && !overlaps {
+                if labels_left { left = 0.0 } else { right += frame_x + label_width }
+            }
+            result.items.push(Item::Rect(Rect::new(left, top - baselines[index] - descents[index], right - left, ascents[index] + descents[index]), color));
+        }
         for (index, row) in grid.rows.iter().enumerate() {
             for cell in row {
                 let width = span_width(cell, &widths, &column_gaps);
