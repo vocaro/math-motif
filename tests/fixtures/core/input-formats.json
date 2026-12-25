@@ -263,5 +263,83 @@
     "display": false,
     "latex": "x\\text{ если }y\\text{ 或者 }z\\text{ אם }w",
     "mathml": "<math><mi>x</mi><mtext> если </mtext><mi>y</mi><mtext> 或者 </mtext><mi>z</mi><mtext> אם </mtext><mi>w</mi></math>"
+  },
+  {
+    "name": "fixed-accents",
+    "display": false,
+    "latex": "\\hat x\\check x\\tilde x\\acute x\\grave x\\dot x\\ddot x\\breve x\\bar x\\vec x\\mathring x",
+    "mathml": "<math><mover accent=\"true\"><mi>x</mi><mo stretchy=\"false\">^</mo></mover><mover accent=\"true\"><mi>x</mi><mo stretchy=\"false\">ˇ</mo></mover><mover accent=\"true\"><mi>x</mi><mo stretchy=\"false\">~</mo></mover><mover accent=\"true\"><mi>x</mi><mo stretchy=\"false\">´</mo></mover><mover accent=\"true\"><mi>x</mi><mo stretchy=\"false\">`</mo></mover><mover accent=\"true\"><mi>x</mi><mo stretchy=\"false\">˙</mo></mover><mover accent=\"true\"><mi>x</mi><mo stretchy=\"false\">¨</mo></mover><mover accent=\"true\"><mi>x</mi><mo stretchy=\"false\">˘</mo></mover><mover accent=\"true\"><mi>x</mi><mo stretchy=\"false\">¯</mo></mover><mover accent=\"true\"><mi>x</mi><mo stretchy=\"false\">→</mo></mover><mover accent=\"true\"><mi>x</mi><mo stretchy=\"false\">˚</mo></mover></math>"
+  },
+  {
+    "name": "accent-with-scripts",
+    "display": false,
+    "latex": "\\hat{x}^2+\\vec{v}_i",
+    "mathml": "<math><msup><mover accent=\"true\"><mi>x</mi><mo stretchy=\"false\">^</mo></mover><mn>2</mn></msup><mo>+</mo><msub><mover accent=\"true\"><mi>v</mi><mo stretchy=\"false\">→</mo></mover><mi>i</mi></msub></math>"
+  },
+  {
+    "name": "accents-on-dotless-letters",
+    "display": false,
+    "latex": "\\hat\\imath\\vec{\\jmath}",
+    "mathml": "<math><mover accent=\"true\"><mi>ı</mi><mo stretchy=\"false\">^</mo></mover><mover accent=\"true\"><mi>ȷ</mi><mo stretchy=\"false\">→</mo></mover></math>"
+  },
+  {
+    "name": "fixed-accent-on-row",
+    "display": false,
+    "latex": "\\hat{AB}",
+    "mathml": "<math><mover accent=\"true\"><mrow><mi>A</mi><mi>B</mi></mrow><mo stretchy=\"false\">^</mo></mover></math>"
+  },
+  {
+    "name": "wide-accents",
+    "display": false,
+    "latex": "\\widehat{AB}\\widetilde{AB}\\overline{AB}\\underline{AB}",
+    "mathml": "<math><mover accent=\"true\"><mrow><mi>A</mi><mi>B</mi></mrow><mo>^</mo></mover><mover accent=\"true\"><mrow><mi>A</mi><mi>B</mi></mrow><mo>~</mo></mover><mover accent=\"true\"><mrow><mi>A</mi><mi>B</mi></mrow><mo>¯</mo></mover><munder accentunder=\"true\"><mrow><mi>A</mi><mi>B</mi></mrow><mo>_</mo></munder></math>"
+  },
+  {
+    "name": "arrows-over-row",
+    "display": false,
+    "latex": "\\overrightarrow{AB}\\overleftarrow{AB}\\overleftrightarrow{AB}",
+    "mathml": "<math><mover accent=\"true\"><mrow><mi>A</mi><mi>B</mi></mrow><mo>→</mo></mover><mover accent=\"true\"><mrow><mi>A</mi><mi>B</mi></mrow><mo>←</mo></mover><mover accent=\"true\"><mrow><mi>A</mi><mi>B</mi></mrow><mo>↔</mo></mover></math>"
+  },
+  {
+    "name": "labeled-braces-inline",
+    "display": false,
+    "latex": "\\overbrace{a+b}^n+\\underbrace{a+b}_{n}+\\underbrace{a+b}^m_n+\\overbrace{a+b}",
+    "mathml": "<math><mover><mover><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mo>⏞</mo></mover><mi>n</mi></mover><mo>+</mo><munder><munder><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mo>⏟</mo></munder><mi>n</mi></munder><mo>+</mo><munderover><munder><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mo>⏟</mo></munder><mi>n</mi><mi>m</mi></munderover><mo>+</mo><mover><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mo>⏞</mo></mover></math>"
+  },
+  {
+    "name": "labeled-braces-display",
+    "display": true,
+    "latex": "\\overbrace{a+b}^n+\\underbrace{a+b}_{n}+\\underbrace{a+b}^m_n+\\overbrace{a+b}",
+    "mathml": "<math><mover><mover><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mo>⏞</mo></mover><mi>n</mi></mover><mo>+</mo><munder><munder><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mo>⏟</mo></munder><mi>n</mi></munder><mo>+</mo><munderover><munder><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mo>⏟</mo></munder><mi>n</mi><mi>m</mi></munderover><mo>+</mo><mover><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mo>⏞</mo></mover></math>"
+  },
+  {
+    "name": "stacked-symbols-inline",
+    "display": false,
+    "latex": "x\\overset{!}{=}y\\stackrel{a}{\\to}z\\underset{x}{\\max}",
+    "mathml": "<math><mi>x</mi><mover><mo>=</mo><mo>!</mo></mover><mi>y</mi><mover><mo stretchy=\"false\">→</mo><mi>a</mi></mover><mi>z</mi><munder><mo movablelimits=\"false\">max</mo><mi>x</mi></munder></math>"
+  },
+  {
+    "name": "stacked-symbols-display",
+    "display": true,
+    "latex": "x\\overset{!}{=}y\\stackrel{a}{\\to}z\\underset{x}{\\max}",
+    "mathml": "<math><mi>x</mi><mover><mo>=</mo><mo>!</mo></mover><mi>y</mi><mover><mo stretchy=\"false\">→</mo><mi>a</mi></mover><mi>z</mi><munder><mo movablelimits=\"false\">max</mo><mi>x</mi></munder></math>"
+  },
+  {
+    "name": "bars-over-limits-inline",
+    "display": false,
+    "latex": "\\overline{\\lim}_n\\overline{\\sum_n}",
+    "mathml": "<math><msub><mover accent=\"true\"><mo movablelimits=\"false\">lim</mo><mo>¯</mo></mover><mi>n</mi></msub><mover accent=\"true\"><mrow><munder><mo movablelimits=\"true\">∑</mo><mi>n</mi></munder><mi></mi></mrow><mo>¯</mo></mover></math>"
+  },
+  {
+    "name": "bars-over-limits-display",
+    "display": true,
+    "latex": "\\overline{\\lim}_n\\overline{\\sum_n}",
+    "mathml": "<math><msub><mover accent=\"true\"><mo movablelimits=\"false\">lim</mo><mo>¯</mo></mover><mi>n</mi></msub><mover accent=\"true\"><mrow><munder><mo movablelimits=\"true\">∑</mo><mi>n</mi></munder><mi></mi></mrow><mo>¯</mo></mover></math>"
+  },
+  {
+    "name": "labeled-arrows",
+    "display": false,
+    "latex": "A\\xrightarrow{f}B\\xleftarrow[n]{abc}C\\xrightarrow[k]{}D\\xrightarrow{}E",
+    "mathml": "<math><mi>A</mi><mover><mo stretchy=\"true\">→</mo><mi>f</mi></mover><mi>B</mi><munderover><mo stretchy=\"true\">←</mo><mi>n</mi><mrow><mi>a</mi><mi>b</mi><mi>c</mi></mrow></munderover><mi>C</mi><munder><mo stretchy=\"true\">→</mo><mi>k</mi></munder><mi>D</mi><mo stretchy=\"true\">→</mo><mi>E</mi></math>"
   }
 ]

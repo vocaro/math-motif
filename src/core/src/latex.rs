@@ -3,6 +3,7 @@
 use crate::{Error, limits, mathml::Node};
 
 mod environments;
+mod accents;
 mod symbols;
 mod text;
 
@@ -282,6 +283,13 @@ impl<'a> Parser<'a> {
                 self.text(name, depth)
             }
             "operatorname" => self.operator_name(),
+            "hat" | "check" | "tilde" | "acute" | "grave" | "dot" | "ddot" | "breve" | "bar"
+            | "vec" | "mathring" | "widehat" | "widetilde" | "overline" | "underline"
+            | "overrightarrow" | "overleftarrow" | "overleftrightarrow" | "overbrace"
+            | "underbrace" => self.accent(name, depth),
+            "overset" | "underset" | "stackrel" => self.stack(name, depth),
+            "xrightarrow" => self.labeled_arrow("→", depth),
+            "xleftarrow" => self.labeled_arrow("←", depth),
             "left" => self.fenced(depth),
             "{" | "}" | "$" | "&" | "#" | "%" | "_" => Ok(Node::new("mo").with_text(name)),
             "\\" => Ok(Node::new("mo").with_text("\\")),
