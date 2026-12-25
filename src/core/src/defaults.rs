@@ -7,13 +7,17 @@
 //! `mathvariant`, `dir`, `rowalign`, `groupalign`, `decimalpoint`, `scriptsizemultiplier`,
 //! `scriptminsize`, the line-breaking and indentation attributes, and their deprecated spellings)
 //! are not listed here.
+//!
+//! The same pass puts a presentation annotation in the place of Content MathML
+//! ([`presentation_annotation`]).
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
+use crate::layout::shown_index;
 use crate::limits;
-use crate::mathml::Node;
+use crate::mathml::{Node, PRESENTATION};
 
 /// Each attribute passed down, with the elements that take it: what reads an attribute by one of
 /// these names on one of these elements gets the default.
@@ -111,14 +115,30 @@ fn sets_defaults(node: &Node) -> bool {
     matches!(node.name.as_str(), "math" | "mstyle") && node.attributes.keys().any(|name| PASSED_DOWN.iter().any(|(passed, _)| passed == name))
 }
 
-/// `root` with the defaults of its `math` and `mstyle` elements on the elements that take them: a
-/// copy when there are any, made without recursion, however deep a host nests its nodes.
+/// The annotation that is drawn and read for a `semantics` whose child is no Presentation MathML: its
+/// first `annotation-xml` that says it is, and holds some (MathML 3, 5.1.3).
+fn presentation_annotation(node: &Node) -> Option<usize> {
+    if node.name != "semantics" || PRESENTATION.contains(&node.children[shown_index(node)?].name.as_str()) {
+        return None;
+    }
+    node.children.iter().position(|child| {
+        child.name == "annotation-xml"
+            && !child.children.is_empty()
+            && child.attributes.get("encoding").is_some_and(|encoding| {
+                ["MathML-Presentation", "application/mathml-presentation+xml"].iter().any(|name| encoding.trim().eq_ignore_ascii_case(name))
+            })
+    })
+}
+
+/// `root` with the defaults of its `math` and `mstyle` elements on the elements that take them, and
+/// each [`presentation_annotation`] as the `mrow` that its `semantics` shows: a copy when there are
+/// any, made without recursion, however deep a host nests its nodes.
 pub(crate) fn resolve(root: &Node) -> Resolved<'_> {
     let mut pending = vec![root];
     loop {
         match pending.pop() {
             None => return Resolved { root: Cow::Borrowed(root), truncated: false },
-            Some(node) if sets_defaults(node) => break,
+            Some(node) if sets_defaults(node) || presentation_annotation(node).is_some() => break,
             Some(node) => pending.extend(&node.children),
         }
     }
@@ -176,7 +196,12 @@ pub(crate) fn resolve(root: &Node) -> Resolved<'_> {
             let entry = (copy(child, scope), child.children.iter(), within(child, scope));
             open.push(entry);
         } else {
-            let (done, ..) = open.pop().expect("an element is open");
+            let (mut done, ..) = open.pop().expect("an element is open");
+            if let Some(index) = presentation_annotation(&done) {
+                let mut shown = done.children.swap_remove(index);
+                shown.name = "mrow".to_string();
+                done.children = vec![shown];
+            }
             match open.last_mut() {
                 Some((parent, ..)) => parent.children.push(done),
                 None => break done,

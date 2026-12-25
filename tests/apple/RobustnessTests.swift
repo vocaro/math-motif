@@ -373,9 +373,11 @@ import Testing
         #expect(survive(math(semantics(most + 1, mi("x"))), size: 1, "one annotation more") == .threw(.limitExceeded))
         #expect(survive(math(semantics(most + 1)), size: 1, "annotations and no child") == .laidOut)
         #expect(survive(math(semantics(most + 2)), size: 1, "one more, and no child") == .threw(.limitExceeded))
-        // Those after the child are never reached, and cost nothing.
+        // Those after the child are no nodes of it. Only a presentation annotation is looked for among them.
         #expect(survive(math(MathMLNode(name: "semantics", children: [mi("x")] + Array(repeating: annotation, count: 5 * MathLimits.nodes))), size: 1,
                                "annotations after the child") == .laidOut)
+        let annotated = MathMLNode(name: "semantics", children: [mi("x")] + Array(repeating: MathMLNode(name: "annotation-xml"), count: MathLimits.nodes))
+        #expect(survive(math(MathMLNode(name: "mrow", children: Array(repeating: annotated, count: 9_000))), size: 1, "one list of annotations after many children") == .laidOut)
         // One list under many parents, in the shapes that ask what the semantics is before laying it out.
         let shapes: [(String, (MathMLNode, Int) -> MathMLNode, Int)] = [
             ("siblings", { shared, count in MathMLNode(name: "math", children: Array(repeating: shared, count: count)) }, 9_990),

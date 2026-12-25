@@ -319,6 +319,8 @@ A `math` without `display` takes the deprecated `mode="display"` as `display="bl
 
 `maction` draws and reads the child that `selection` names, or its first. With `actiontype` `tooltip` or `statusline` that is always the first child: the other is the message, which Math Motif neither draws nor reads ([MathML 3 §3.7.1](https://www.w3.org/TR/MathML3/chapter3.html#presm.maction)).
 
+`semantics` draws and reads its first child that is no annotation. Where that is Content MathML, its first `annotation-xml` with the `encoding` `MathML-Presentation` or `application/mathml-presentation+xml` stands in for it, as [MathML 3 §5.1.3](https://www.w3.org/TR/MathML3/chapter5.html#mixing.semantic.annotations) allows. Without one, Content MathML is an unsupported element.
+
 The parser ignores attributes of other namespaces, such as `my:color`, as [MathML 3 §2.1.6](https://www.w3.org/TR/MathML3/chapter2.html#fund.globatt) says. It keeps those of the `xml`, MathML and XLink namespaces under their local names: `xml:id` is read as `id` and `xlink:href` as `href`.
 
 White space in a token collapses to single spaces. `mi`, `mn` and `mo` drop it at the edges; `mtext` and `ms` keep one space there, as browsers do, so that `<mtext>if </mtext>` stays apart from what follows.

@@ -48,10 +48,20 @@ internal sealed unsafe class Tree : IDisposable
 
     private static readonly HashSet<string> Annotations = new() { "annotation", "annotation-xml" };
 
+    /// <summary>An annotation that the core draws and reads where a <c>semantics</c> has Content MathML.</summary>
+    private static bool IsPresentation(MathMLNode node) =>
+        node.Name == "annotation-xml" && node.Children.Count > 0 && node.Attributes.TryGetValue("encoding", out string? encoding)
+        && encoding.Trim().ToLowerInvariant() is "mathml-presentation" or "application/mathml-presentation+xml";
+
+    private static bool IsSilent(MathMLNode node) => Silent.Contains(node.Name) && !IsPresentation(node);
+
     private struct Frame
     {
         public MathMLNode Source;
         public int Next;
+
+        /// <summary>Whether a child that is no annotation was handed over.</summary>
+        public bool HasShown;
     }
 
     /// <summary>
@@ -71,6 +81,7 @@ internal sealed unsafe class Tree : IDisposable
         var frames = new List<Frame>();
         int count = 1;
         long size = 0;
+        int passed = 0;
 
         // `text` is the token's that the element is in.
         void Open(MathMLNode element, string text)
@@ -79,7 +90,7 @@ internal sealed unsafe class Tree : IDisposable
             MMLNode* node = Native.mml_node_new(names.Encode(element.Name));
             if (node == null) throw new MathLayoutException.InvalidMarkup("internal error");
             open.Add((IntPtr)node);
-            if (Silent.Contains(element.Name)) return;
+            if (IsSilent(element)) return;
             foreach (KeyValuePair<string, string> attribute in element.Attributes)
             {
                 MMLString name = names.Encode(attribute.Key);
@@ -101,10 +112,11 @@ internal sealed unsafe class Tree : IDisposable
             {
                 Frame last = frames[^1];
                 bool isWhole = count <= 4 * MathLimits.Nodes && size <= 4 << 20;
-                MathMLNode? child = isWhole && frames.Count < Depth ? ChildOf(last.Next, last.Source) : null;
-                if (child != null)
+                int index = isWhole && frames.Count < Depth ? NextChild(last, ref passed) : -1;
+                if (index >= 0)
                 {
-                    frames[^1] = new Frame { Source = last.Source, Next = last.Next + 1 };
+                    MathMLNode child = last.Source.Children[index];
+                    frames[^1] = new Frame { Source = last.Source, Next = index + 1, HasShown = last.HasShown || !Annotations.Contains(child.Name) };
                     count++;
                     Open(child, last.Source.Text);
                     frames.Add(new Frame { Source = child });
@@ -125,14 +137,23 @@ internal sealed unsafe class Tree : IDisposable
     }
 
     /// <summary>
-    /// The child at <paramref name="index"/> that the core has a use for. It looks at none after the
-    /// one that a <c>semantics</c> shows.
+    /// Where the next child is that the core has a use for, or -1. After the one that stands for a
+    /// <c>semantics</c> that is the first annotation of Presentation MathML alone.
+    /// <paramref name="passed"/> bounds the search for it: one list of annotations may be under many
+    /// parents.
     /// </summary>
-    private static MathMLNode? ChildOf(int index, MathMLNode node)
+    private static int NextChild(Frame frame, ref int passed)
     {
-        if (index >= node.Children.Count || Silent.Contains(node.Name)) return null;
-        if (node.Name == "semantics" && index > 0 && !Annotations.Contains(node.Children[index - 1].Name)) return null;
-        return node.Children[index];
+        IReadOnlyList<MathMLNode> children = frame.Source.Children;
+        if (frame.Next >= children.Count || IsSilent(frame.Source)) return -1;
+        if (frame.Source.Name != "semantics" || !frame.HasShown) return frame.Next;
+        if (Annotations.Contains(children[frame.Next - 1].Name)) return -1;
+        for (int index = frame.Next; index < children.Count && passed <= 4 * MathLimits.Nodes; index++)
+        {
+            passed++;
+            if (IsPresentation(children[index])) return index;
+        }
+        return -1;
     }
 
     /// <summary>A place in <paramref name="text"/> that is given in UTF-16 units, in bytes of UTF-8. Inside a surrogate pair, before it.</summary>

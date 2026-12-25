@@ -403,7 +403,14 @@ import Testing
         }
         let none = try innerBox("<semantics>\(annotations)</semantics>")
         #expect([none.width, none.ascent, none.descent] == [0, 0, 0], "only annotations: nothing to show")
-        // An annotation's content is never laid out, whatever it holds.
+        // Content MathML is drawn and read as its presentation annotation, past any other.
+        for encoding in ["MathML-Presentation", " application/MathML-Presentation+xml "] {
+            let content = "<semantics><apply><divide/><cn>1</cn><cn>2</cn></apply>\(annotations)<annotation-xml encoding=\"\(encoding)\">\(fraction)</annotation-xml></semantics>"
+            try assertSameBox(content, fraction, encoding)
+            #expect(try mathML(content).accessibilityDescription == mathML(fraction).accessibilityDescription)
+        }
+        #expect(throws: MathLayoutError.unsupported("ci")) { try typeset("<semantics><ci>x</ci>\(annotations)</semantics>") }
+        // No other annotation's content is laid out, whatever it holds.
         #expect(throws: Never.self) { try typeset("<semantics><mi>x</mi><annotation-xml><no-such-element><mfrac/></no-such-element></annotation-xml></semantics>") }
     }
 
