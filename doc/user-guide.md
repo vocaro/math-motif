@@ -81,7 +81,9 @@ The Swift package requires Swift 6.2 or later. It supports iOS and iPadOS 17 or 
 .product(name: "MathMotif", package: "math-motif")
 ```
 
-SwiftPM downloads the compiled core. For a local checkout, follow the [Apple build instructions](developer-guide.md#apple-builds).
+SwiftPM downloads the compiled core. It has arm64 slices only: for macOS, for iOS and iPadOS devices, and for the iOS simulator. The package links for Apple silicon Macs, for devices, and for the simulator on an Apple silicon Mac. It does not link for Intel Macs or for any x86_64 build, so an app that builds for both Mac architectures must leave x86_64 out (`ARCHS=arm64`).
+
+For a local checkout, follow the [Apple build instructions](developer-guide.md#apple-builds).
 
 ```swift
 import CoreGraphics
