@@ -14,15 +14,18 @@ Math Motif typesets, draws and reads **LaTeX math and presentation MathML** in n
 | Platform | Language and graphics API | Requirements | Distribution |
 | --- | --- | --- | --- |
 | Apple | Swift, CoreGraphics/CoreText | iOS/iPadOS 17+ or macOS 14+, Swift 6.2+ | Swift Package Manager |
-| Android | Kotlin, Android Canvas | Android 12 (API level 31)+ | Android library archive (AAR) |
+| Android | Kotlin, Android Canvas | Android 12 (API level 31)+ | Maven Central or Android library archive (AAR) |
 | Windows | C++, Direct2D/DirectWrite | Windows 10, C++17 | Architecture-specific SDK archive |
 | Windows | C#, Direct2D or pixel buffer | Windows 10, .NET 10 | NuGet package with x64 and ARM64 native libraries |
 
-Choose a package from [GitHub Releases](https://github.com/vocaro/math-motif/releases). The platform guides cover installation and drawing.
+The platform guides cover installation and drawing.
 
-- [Apple with Swift](doc/user-guide.md#apple) uses the `MathMotif` product in Swift Package Manager.
-- [Android with Kotlin](doc/user-guide.md#android) uses the AAR in the Android release archive.
-- [Windows with C++ or C#](doc/user-guide.md#windows) uses the SDK archive or NuGet package.
+- [Apple with Swift](doc/user-guide.md#apple): add `https://github.com/vocaro/math-motif.git` as a Swift Package Manager dependency and use its `MathMotif` product.
+- [Android with Kotlin](doc/user-guide.md#android): add `com.vocaro:math-motif` from [Maven Central](https://central.sonatype.com/artifact/com.vocaro/math-motif).
+- [Windows with C#](doc/user-guide.md#c-with-nuget): add `MathMotif` from [NuGet.org](https://www.nuget.org/packages/MathMotif).
+- [Windows with C++](doc/user-guide.md#c-with-cmake): download the SDK archive for x64 or ARM64 from [GitHub Releases](https://github.com/vocaro/math-motif/releases).
+
+GitHub Releases also have the Android library and the NuGet package as files.
 
 Try the [interactive native galleries](doc/examples/native/README.md) for iOS, iPadOS, macOS, Android and Windows.
 
