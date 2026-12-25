@@ -117,6 +117,22 @@ Style style(bool is_display = false, ImageProvider images = nullptr) {
 
 Node token(const std::string &name, const std::string &text) { return Node(name, {}, {}, text); }
 
+// MARK: Interface
+
+TEST(the_library_has_the_interface_of_the_header) {
+  CHECK_EQ(mml_abi_version(), std::uint32_t{MML_ABI_VERSION});
+  detail::check_library();
+}
+
+TEST(a_library_with_another_interface_is_refused_by_both_numbers) {
+  const std::uint32_t other = MML_ABI_VERSION + 41;
+  const auto refusal = refused<LayoutError>([&] { detail::check_interface(other); }, __FILE__, __LINE__, "check_interface(other)");
+  if (!refusal) return;
+  const std::string message = refusal->what();
+  CHECK(message.find("has version " + std::to_string(other) + " of") != std::string::npos);
+  CHECK(message.find("for version " + std::to_string(MML_ABI_VERSION) + ";") != std::string::npos);
+}
+
 // MARK: Parser
 
 TEST(latex_matches_mathml) {
