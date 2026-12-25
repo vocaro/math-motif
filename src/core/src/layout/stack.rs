@@ -15,7 +15,6 @@ use std::collections::BTreeMap;
 use crate::grapheme::graphemes;
 
 use super::image::paired_text;
-use super::token::{normalized, unmarked};
 use super::{Context, Embellishment, Engine, MathBox, background};
 use crate::defaults;
 use crate::display::{self, Color, Item};
@@ -24,92 +23,12 @@ use crate::font::MathConstants;
 use crate::geometry::{Path, Point, Rect};
 use crate::limits;
 use crate::mathml::{GLYPH_MARKER, Node};
+use crate::semantics::{CarryLocation, Crossout, LongDivision, StackAlignment, columns, decimal_point, is_decimal_point, keyword, normalized, unmarked};
 use crate::text::BaseDirection;
 
 /// How far down a stack's children count. The Swift engine reaches them through several frames,
 /// and bounds its stack use by depth: the same formulas are refused here.
 const STACK_DEPTH: usize = 2;
-
-fn keyword(node: &Node, name: &str) -> Option<String> {
-    node.attributes.get(name).map(|value| value.trim().to_lowercase())
-}
-
-/// An attribute that counts columns (`position`, `shift`, `length`), bounded so that sums of them
-/// cannot overflow. [`Engine::arrange`] bounds what a stack may span.
-pub(crate) fn columns(node: &Node, name: &str) -> i64 {
-    node.attributes.get(name).and_then(|value| value.trim().parse::<i64>().ok()).unwrap_or(0).clamp(-(1 << 31), 1 << 31)
-}
-
-/// An element's `decimalpoint` (3.3.4.2), when it names a character.
-pub(crate) fn decimal_point(node: &Node) -> Option<&str> {
-    node.attributes.get("decimalpoint").map(|value| value.trim()).filter(|value| !value.is_empty())
-}
-
-/// Whether a cell's text is the decimal point: the `decimalpoint` in effect, else "." (the
-/// default) or U+066B, which is nothing but a decimal separator.
-pub(crate) fn is_decimal_point(text: &str, point: Option<&str>) -> bool {
-    point.map_or(text == "." || text == "\u{66B}", |point| text == point)
-}
-
-/// Where a carry goes around the character it annotates (3.6.5.2): a compass point.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum CarryLocation {
-    W,
-    NW,
-    N,
-    NE,
-    E,
-    SE,
-    S,
-    SW,
-}
-
-impl CarryLocation {
-    pub(crate) fn of(node: &Node) -> Option<CarryLocation> {
-        Some(match keyword(node, "location")?.as_str() {
-            "w" => CarryLocation::W,
-            "nw" => CarryLocation::NW,
-            "n" => CarryLocation::N,
-            "ne" => CarryLocation::NE,
-            "e" => CarryLocation::E,
-            "se" => CarryLocation::SE,
-            "s" => CarryLocation::S,
-            "sw" => CarryLocation::SW,
-            _ => return None,
-        })
-    }
-}
-
-/// How the character under a carry is struck out (3.6.5.2). Several may be drawn at once.
-#[derive(Clone, Copy, PartialEq, Default)]
-pub(crate) struct Crossout {
-    pub(crate) up: bool,
-    pub(crate) down: bool,
-    pub(crate) vertical: bool,
-    pub(crate) horizontal: bool,
-}
-
-impl Crossout {
-    /// `None` without the attribute, so an `mscarry` takes its `mscarries`' value. `none` and
-    /// unknown values add nothing.
-    pub(crate) fn of(node: &Node) -> Option<Crossout> {
-        let mut result = Crossout::default();
-        for value in node.attributes.get("crossout")?.split_whitespace() {
-            match value.to_lowercase().as_str() {
-                "updiagonalstrike" => result.up = true,
-                "downdiagonalstrike" => result.down = true,
-                "verticalstrike" => result.vertical = true,
-                "horizontalstrike" => result.horizontal = true,
-                _ => {}
-            }
-        }
-        Some(result)
-    }
-
-    fn is_empty(&self) -> bool {
-        *self == Crossout::default()
-    }
-}
 
 #[derive(Clone)]
 struct Carry {
@@ -200,42 +119,6 @@ impl StackLine {
     }
 }
 
-/// `stackalign` (3.6.1.2): what each line of a stack lines up by, its physical sides whatever the
-/// direction. Column zero is the alignment column, and columns count up to the right.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum StackAlignment {
-    Left,
-    Center,
-    Right,
-    DecimalPoint,
-}
-
-impl StackAlignment {
-    pub(crate) fn of(node: &Node) -> Self {
-        match keyword(node, "stackalign").as_deref() {
-            Some("left") => Self::Left,
-            Some("center") => Self::Center,
-            Some("right") => Self::Right,
-            _ => Self::DecimalPoint,
-        }
-    }
-
-    /// The column a line of `count` cells starts in (`stackalign`): flush left or right of the
-    /// alignment column, with its middle cell (the one right of the middle of an even count)
-    /// there, or with its decimal point there. `position` then moves it that many columns towards
-    /// the tens (3.6.3.2). `point` is the cell holding the point, or the one after the first number
-    /// when the point is implied; a line with neither ends at the point.
-    pub(crate) fn first_column(self, count: i64, point: Option<usize>, position: i64) -> i64 {
-        let anchor = match self {
-            Self::Left => 0,
-            Self::Center => count / 2,
-            Self::Right => count,
-            Self::DecimalPoint => point.map_or(count, |point| point as i64),
-        };
-        -anchor - position
-    }
-}
-
 /// What an `mstack` or `mlongdiv` settles for all its lines (3.6.1.2).
 struct StackStyle {
     align: StackAlignment,
@@ -310,45 +193,6 @@ fn holds(content: &MathBox) -> bool {
 fn paint(content: &mut MathBox, color: Color) {
     if content.width > 0.0 {
         super::lines::background(content, color);
-    }
-}
-
-/// `longdivstyle` (3.6.2.2): where the divisor and the result go around the dividend.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum LongDivision {
-    LeftTop,
-    StackedRightRight,
-    MediumStackedRightRight,
-    ShortStackedRightRight,
-    RightTop,
-    LeftSlashRight,
-    LeftParenRight,
-    ColonRightEqualsRight,
-    StackedLeftLeft,
-    StackedLeftLineTop,
-}
-
-impl LongDivision {
-    /// An unknown value is ignored, as the specification allows. Its list of notations also calls
-    /// the medium one "mediumrightright".
-    pub(crate) fn of(node: &Node) -> Self {
-        match keyword(node, "longdivstyle").as_deref() {
-            Some("stackedrightright") => Self::StackedRightRight,
-            Some("mediumstackedrightright" | "mediumrightright") => Self::MediumStackedRightRight,
-            Some("shortstackedrightright") => Self::ShortStackedRightRight,
-            Some("righttop") => Self::RightTop,
-            Some("left/\\right") => Self::LeftSlashRight,
-            Some("left)(right") => Self::LeftParenRight,
-            Some(":right=right") => Self::ColonRightEqualsRight,
-            Some("stackedleftleft") => Self::StackedLeftLeft,
-            Some("stackedleftlinetop") => Self::StackedLeftLineTop,
-            _ => Self::LeftTop,
-        }
-    }
-
-    /// The result is a row of the dividend's stack, above it, so their digits share columns.
-    pub(crate) fn has_result_on_top(self) -> bool {
-        matches!(self, Self::LeftTop | Self::RightTop | Self::StackedLeftLineTop)
     }
 }
 

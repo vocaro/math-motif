@@ -104,6 +104,8 @@ mod own_stack {
 }
 /// Elements in one formula, those inside tokens included.
 pub const NODES: usize = 20_000;
+/// UTF-16 units of token text in one formula.
+pub const TEXT_LENGTH: usize = 50_000;
 /// Grid positions and cell comparisons a formula's tables may take, spans included.
 pub const TABLE_WORK: usize = 200_000;
 /// UTF-16 units of text and parts of rows that breaking text into lines may shape and assemble in

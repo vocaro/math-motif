@@ -14,6 +14,7 @@ pub mod length;
 pub mod limits;
 pub mod mathml;
 pub mod operator;
+mod semantics;
 pub mod speech;
 pub mod text;
 pub mod variant;

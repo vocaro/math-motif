@@ -16,9 +16,9 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use crate::layout::shown_index;
 use crate::limits;
 use crate::mathml::{Node, PRESENTATION};
+use crate::semantics::shown_index;
 
 /// Each attribute passed down, with the elements that take it: what reads an attribute by one of
 /// these names on one of these elements gets the default.

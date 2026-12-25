@@ -23,14 +23,11 @@ pub use spanish::Spanish;
 pub use vocabulary::{Accent, Accents, ScriptPosition, SpatialWords, Symbols, Vocabulary, Word};
 
 use crate::defaults;
-use crate::layout::image::keep_markers;
-use crate::layout::stack::{Crossout, columns, decimal_point, is_decimal_point};
-use crate::layout::token::{has_glyph, normalized, unmarked};
-use crate::layout::{CarryLocation, LongDivision, StackAlignment, TEXT_LENGTH, separators, shown_index};
 use crate::length::flag;
-use crate::limits;
+use crate::limits::{self, TEXT_LENGTH};
 use crate::mathml::{GLYPH_MARKER, Node};
 use crate::operator::{self, Flags, Form};
+use crate::semantics::{CarryLocation, Crossout, LongDivision, StackAlignment, columns, decimal_point, has_glyph, is_decimal_point, keep_markers, normalized, separators, shown_index, unmarked};
 
 use crate::grapheme::graphemes;
 
