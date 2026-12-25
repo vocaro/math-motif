@@ -230,7 +230,8 @@ impl Engine<'_> {
         let mut boxes = vec![MathBox::default(); children.len()];
         let mut deferred = Vec::new();
         for (index, child) in children.iter().enumerate() {
-            let place = if Some(index) == core { embellishment } else { Embellishment::form(forms[index]) };
+            let scripted = embellishment.scripted && in_flow == [index];
+            let place = if Some(index) == core { embellishment } else { Embellishment { scripted, ..Embellishment::form(forms[index]) } };
             if self.is_stretchy(child, place.form, false) {
                 deferred.push(index);
             } else {
@@ -256,7 +257,7 @@ impl Engine<'_> {
             };
             for &index in &deferred {
                 let form = if Some(index) == core { embellishment.form } else { Some(forms[index]) };
-                boxes[index] = self.layout(&children[index], context, Embellishment { form, stretch: Some(stretch) }, depth + 1)?;
+                boxes[index] = self.layout(&children[index], context, Embellishment { form, stretch: Some(stretch), scripted: false }, depth + 1)?;
             }
         }
         self.assemble_row(children, context, embellishment, &spaces, core, boxes, depth)

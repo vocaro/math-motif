@@ -97,8 +97,9 @@ impl Engine<'_> {
     /// character it extends only up and down, which makes it steeper than the letter's own diagonal.
     /// On wider content it keeps the slope of the corners, which keeps it clear of a fraction bar.
     /// The box makes room for it above and below but not at the sides, so that striking a factor
-    /// does not move its neighbors. In a frame, or along an arrow, it ends at the corners.
-    pub(crate) fn enclose(&mut self, node: &Node, context: &Context, depth: usize) -> Result<MathBox, Error> {
+    /// does not move its neighbors. In a frame, or along an arrow, it ends at the corners, and so
+    /// does the strike of wider content with scripts, which would otherwise run into them.
+    pub(crate) fn enclose(&mut self, node: &Node, context: &Context, scripted: bool, depth: usize) -> Result<MathBox, Error> {
         let mut content = self.row(&node.children, context, Embellishment::NONE, depth)?;
         // A set, so that an arrow given under both of its names is drawn once.
         let notations: BTreeSet<&str> = node
@@ -126,8 +127,8 @@ impl Engine<'_> {
         // Content too wide for the line stacks in rows inside the one enclosure. A circle is √2 times
         // as wide as its padded content, so it leaves that share of the line.
         let diagonal = notations.contains("updiagonalstrike") || notations.contains("downdiagonalstrike");
-        let reaching = diagonal && pad == 0.0 && !notations.contains("updiagonalarrow");
-        let steep = reaching && is_character(&node.children);
+        let steep = is_character(&node.children);
+        let reaching = diagonal && pad == 0.0 && !notations.contains("updiagonalarrow") && (steep || !scripted);
         let overhang = if reaching && !steep { 2.0 * em * STRIKE_REACH } else { 0.0 };
         let budget = self.next_wrap_width();
         let bulge = if notations.contains("circle") && budget.is_finite() { (budget - left - right + 2.0 * pad) * (1.0 - 0.5f64.sqrt()) } else { 0.0 };

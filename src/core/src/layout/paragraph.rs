@@ -1509,7 +1509,7 @@ impl Engine<'_> {
     /// A stretched fence laid out again at another size, or `None` when it fails. The engine's
     /// element and text counts are left as they were.
     pub(crate) fn fence(&mut self, layout: &super::lines::FenceLayout, ascent: f64, descent: f64) -> Option<MathBox> {
-        let embellishment = Embellishment { form: layout.form, stretch: Some(Stretch::Vertical { ascent, descent }) };
+        let embellishment = Embellishment { form: layout.form, stretch: Some(Stretch::Vertical { ascent, descent }), scripted: false };
         let parts = (&layout.wrap_parts, &layout.wrap_overrides, layout.line_width, layout.wrap_width);
         self.apart(Some(parts), |engine| engine.layout(&layout.node, &layout.context, embellishment, 0).ok())
     }

@@ -296,12 +296,14 @@ pub fn layout<'a>(root: &Node, fonts: &'a FontStack, style: &Style<'a>) -> Resul
     Ok(Formula { root, fonts: engine.faces })
 }
 
-/// What an embellished operator learns from where it sits: its form from its place in a row,
-/// and the size to stretch to.
+/// What an element learns from where it sits: an embellished operator its form, from its place in
+/// a row, and the size to stretch to, and an enclosure whether it has scripts.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) struct Embellishment {
     pub form: Option<Form>,
     pub stretch: Option<Stretch>,
+    /// Whether scripts are attached to it.
+    pub scripted: bool,
 }
 
 /// The size a stretchy operator covers.
@@ -316,16 +318,16 @@ pub(crate) enum Stretch {
 }
 
 impl Embellishment {
-    pub const NONE: Embellishment = Embellishment { form: None, stretch: None };
+    pub const NONE: Embellishment = Embellishment { form: None, stretch: None, scripted: false };
 
     pub fn form(form: Form) -> Self {
-        Embellishment { form: Some(form), stretch: None }
+        Embellishment { form: Some(form), ..Self::NONE }
     }
 
     /// For the core of scripts, limits, a fraction or a sized `mpadded`: its space goes around the whole of them (MathML 3,
     /// 3.2.5.7.5), so a row that is the core leaves the space to the row the whole is in.
     pub fn within(self) -> Self {
-        Embellishment { form: Some(self.form.unwrap_or(Form::Infix)), ..self }
+        Embellishment { form: Some(self.form.unwrap_or(Form::Infix)), scripted: false, ..self }
     }
 }
 
@@ -443,7 +445,7 @@ impl<'a> Engine<'a> {
             "msub" | "msup" | "msubsup" | "mmultiscripts" => self.scripts(node, &context, embellishment, depth)?,
             "munder" | "mover" | "munderover" => self.under_over(node, &context, embellishment, depth)?,
             "mpadded" => self.padded(node, &context, embellishment, depth)?,
-            "menclose" => self.enclose(node, &context, depth)?,
+            "menclose" => self.enclose(node, &context, embellishment.scripted, depth)?,
             "merror" => self.error_box(node, &context, depth)?,
             "mtable" => self.table(node, node, &context, depth)?,
             // A row outside a table is a table of one row.

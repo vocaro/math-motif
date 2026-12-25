@@ -708,6 +708,30 @@ fn strikes_leave_room_above_and_below_and_do_not_move_their_neighbors() {
 }
 
 #[test]
+fn a_strike_on_the_base_of_scripts_stays_out_of_them() {
+    let Some(fonts) = stix() else { return };
+    let group = "<mrow><mo>(</mo><mi>x</mi><mo>−</mo><mn>1</mn><mo>)</mo></mrow>";
+    let space = "<mspace width='1em' height='0.5em' mathbackground='red'/>";
+    for content in ["<mi>x</mi>", "<mn>25</mn>", group] {
+        let base = format!("<menclose notation='updiagonalstrike downdiagonalstrike'>{content}</menclose>");
+        let width = struck(&fonts, content).root.width;
+        for base in [base.clone(), format!("<mrow><mstyle>{base}</mstyle></mrow>")] {
+            for formula in [format!("<msup>{base}{space}</msup>"), format!("<msub>{base}{space}</msub>"), format!("<msubsup>{base}{space}{space}</msubsup>"),
+                            format!("<mmultiscripts>{base}{space}{space}</mmultiscripts>")] {
+                let found = struck(&fonts, &formula);
+                let ends = &found.lines[0].0;
+                assert!(ends.len() == 4 && ends.iter().all(|end| end.x > 0.0 && end.x < width), "{formula} {ends:?}");
+            }
+        }
+        // Scripts inside the strike are struck with the rest, past their far side.
+        let whole = format!("<msup>{content}{space}</msup>");
+        let plain = struck(&fonts, &whole).root.width;
+        let ends = struck(&fonts, &format!("<menclose notation='updiagonalstrike'>{whole}</menclose>")).lines[0].0.clone();
+        assert!(ends[1].x - ends[0].x > plain + 10.0, "{content}");
+    }
+}
+
+#[test]
 fn all_strikes_are_thin() {
     // Latin Modern Math's own lines are thinner still.
     for (file, thickness) in [("Supplemental/STIXTwoMath.otf", 4.6), ("latinmodern-math.otf", 4.0)] {
