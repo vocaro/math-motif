@@ -120,16 +120,6 @@ rm -rf "$work/staging"
 headers="$work/staging/headers/CMathMotif"
 mkdir -p "$headers" "$(dirname "$output")"
 cp "$root/src/capi/include/math_motif.h" "$headers/"
-if [[ $mathml_encoding_backend == rust ]]; then
-    printf '\n#define MML_BUILD_RUST_ENCODINGS 1\n' >> "$headers/math_motif.h"
-else
-    printf '\n#define MML_BUILD_RUST_ENCODINGS 0\n' >> "$headers/math_motif.h"
-fi
-if [[ $mathml_ink_backend == native ]]; then
-    printf '\n#define MML_BUILD_NATIVE_INK 1\n' >> "$headers/math_motif.h"
-else
-    printf '\n#define MML_BUILD_NATIVE_INK 0\n' >> "$headers/math_motif.h"
-fi
 {
     printf 'module CMathMotif {\n    header "math_motif.h"\n    export *\n'
     if [[ $mathml_xml_backend == native ]]; then printf '    link "xml2"\n'; fi

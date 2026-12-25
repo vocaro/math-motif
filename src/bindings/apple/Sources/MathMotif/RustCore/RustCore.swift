@@ -7,11 +7,34 @@ enum RustCore {
     /// How deep a tree is handed over. The core refuses to lay out, and leaves out of a reading, what is
     /// deeper than this, so a host's deeper tree costs no more.
     private static let depth = MathLimits.depth + 2
-    // Generated with the XCFramework's linked Rust build.
-    private static var coreDecodesLegacyEncodings: Bool { MML_BUILD_RUST_ENCODINGS != 0 }
+
+    /// The version of the C interface that these sources are written for. It is a number of their own,
+    /// and not the header's `MML_ABI_VERSION`: the header comes with the library.
+    static let interfaceVersion: UInt32 = 1
+
+    /// Why these sources cannot use a library with `version` of the interface, or nil when they can.
+    static func mismatch(_ version: UInt32) -> String? {
+        version == interfaceVersion ? nil : """
+            The linked Math Motif core has version \(version) of its C interface, and this package needs version \(interfaceVersion). \
+            Use the package and the core of one release, or build the core with scripts/build-rust-core.sh.
+            """
+    }
+
+    /// The `MMLFeature`s of the linked library, once its interface is known to be the one of these sources.
+    /// The library is linked into the app, so another interface is an error of the build, and ends the process.
+    private static let features: UInt32 = {
+        if let mismatch = mismatch(mml_abi_version()) { fatalError(mismatch) }
+        return mml_features()
+    }()
+
+    /// Every way into the core begins with this.
+    static func checkInterface() { _ = features }
+
+    static func has(_ feature: MMLFeature) -> Bool { features & feature.rawValue != 0 }
 
     static func parse(_ data: Data, latex: Bool = false) throws -> MathMLNode {
-        let data = latex || coreDecodesLegacyEncodings ? data : try unicode(data)
+        checkInterface()
+        let data = latex || has(MML_FEATURE_ENCODINGS) ? data : try unicode(data)
         var node: OpaquePointer?, detail: OpaquePointer?
         let status = data.withUnsafeBytes {
             latex ? mml_node_parse_latex($0.baseAddress?.assumingMemoryBound(to: UInt8.self), $0.count, &node, &detail)

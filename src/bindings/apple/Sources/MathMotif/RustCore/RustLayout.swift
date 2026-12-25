@@ -8,6 +8,7 @@ extension RustCore {
     /// for them (OpenType's `ssty`).
     static func lines(_ root: MathMLNode, _ style: MathStyle, _ maximumWidth: CGFloat, _ firstRowMaximumWidth: CGFloat?,
                       scriptForms: Bool = true) throws -> MathLines {
+        checkInterface()
         guard let fonts = RustFonts.with(MathFont.named(style.fontName, variations: style.fontVariations)) else {
             throw MathLayoutError.invalidMarkup("font")
         }

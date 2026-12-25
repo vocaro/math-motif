@@ -8,6 +8,24 @@ import Testing
 
 /// What the package's bridge asks of the Rust core.
 struct RustCoreTests {
+    @Test func theLinkedCoreHasTheInterfaceOfThesePackageSources() {
+        #expect(mml_abi_version() == RustCore.interfaceVersion)
+        #expect(RustCore.mismatch(mml_abi_version()) == nil)
+        RustCore.checkInterface()
+    }
+
+    @Test func aCoreWithAnotherInterfaceIsRefusedByBothNumbers() throws {
+        let library = RustCore.interfaceVersion + 41
+        let message = try #require(RustCore.mismatch(library))
+        #expect(message.contains("version \(library) of its C interface") && message.contains("needs version \(RustCore.interfaceVersion)."))
+    }
+
+    @Test func theFeaturesAreThoseOfTheLinkedCore() {
+        for feature in [MML_FEATURE_MATHML, MML_FEATURE_LATEX, MML_FEATURE_ENCODINGS, MML_FEATURE_SYSTEM_FONTS, MML_FEATURE_NATIVE_INK] {
+            #expect(RustCore.has(feature) == (mml_features() & feature.rawValue != 0))
+        }
+    }
+
     /// A named-font lookup runs inside layout, so its stack address tells where the core is working.
     @Test(arguments: [512, 128]) func layoutStack(kilobytes: Int) throws {
         let face = try #require(RustFace(CTFontCreateWithName("TimesNewRomanPSMT" as CFString, 1, nil)))
