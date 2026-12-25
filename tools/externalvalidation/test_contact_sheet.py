@@ -36,6 +36,22 @@ class ContactSheetTests(unittest.TestCase):
         self.assertEqual(contact_sheet.unsupported('Safari', beveled), 'no bevelled')
         self.assertIsNone(contact_sheet.unsupported('Math Motif', beveled))
 
+    def test_mathjax_draws_what_has_no_latex(self):
+        rtl = formula('x', 'X', '<mi>x</mi>', no_tex='none', dir='rtl')
+        self.assertEqual([contact_sheet.unsupported(r, rtl) for r in ('MathJax', 'KaTeX', 'SwiftMath')],
+                         [None, 'no right-to-left math', 'no right-to-left math'])
+        self.assertTrue(contact_sheet.experimental(rtl))
+        self.assertTrue(contact_sheet.experimental(formula('y', 'Y', '<mstack><mn>1</mn></mstack>', no_tex='none')))
+        self.assertFalse(contact_sheet.experimental(formula('z', 'Z', '<mi>x</mi>', 'x')))
+
+    def test_an_unknown_command_is_unsupported_and_other_failures_are_errors(self):
+        self.assertIn('unsupported', contact_sheet.failure(r'Undefined control sequence \foo'))
+        self.assertIn('unsupported', contact_sheet.failure(r'Invalid command \foo'))
+        self.assertIn('error', contact_sheet.failure('Missing close brace'))
+
+    def test_markup_cannot_end_the_script_that_holds_it(self):
+        self.assertNotIn('</script>', contact_sheet.embedded(['</script>']))
+
     def test_an_unreleased_build_is_not_labeled_as_a_release(self):
         self.assertEqual(contact_sheet.revision('v2.0.1-0-g458f7fc'), '2.0.1')
         self.assertEqual(contact_sheet.revision('v2.0.1-21-g458f7fc'), '2.0.1 + 21 commits (458f7fc)')
@@ -44,6 +60,8 @@ class ContactSheetTests(unittest.TestCase):
         with mock.patch.object(contact_sheet.shutil, 'which', return_value=None):
             self.assertEqual(contact_sheet.missing('LuaTeX'), 'lualatex and pdftoppm not found')
         self.assertIsNone(contact_sheet.missing('Math Motif'))
+        with mock.patch.object(contact_sheet, 'swiftmath_revision', return_value=None):
+            self.assertIn('not fetched', contact_sheet.missing('SwiftMath'))
 
     def test_drawings_share_a_baseline_and_keep_their_pixels(self):
         case = formula('x', 'X', '<menclose><mi>x</mi></menclose>', 'x')

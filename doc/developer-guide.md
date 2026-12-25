@@ -713,8 +713,11 @@ python3 tools/externalvalidation/test_compare.py
 
 ```sh
 scripts/build-rust-core.sh macos
+python3 tools/externalvalidation/peers.py
 python3 tools/externalvalidation/contact_sheet.py
 ```
+
+`peers.py` fetches MathJax and KaTeX from the npm registry, checks them against the hashes in [`peer-pins.json`](../tools/externalvalidation/peer-pins.json) and keeps them in `~/Library/Caches/MathMotif/peers`. SwiftPM fetches SwiftMath at the commit pinned in [its comparison package](../tools/layoutperformance/swiftmath/macos/Package.swift). Run it once in each checkout.
 
 This draws the formulas marked `readme`, and replaces [`contact-sheet.png`](renderings/contact-sheet.png) and [`contact-sheet.json`](renderings/contact-sheet.json), the README's picture and its record of each renderer's version, the font and the markup. Read the README's caption again after a run, since it names versions and faults.
 
@@ -724,23 +727,32 @@ To review the renderings by eye, draw every formula, with XeTeX as well. The REA
 python3 tools/externalvalidation/contact_sheet.py --all --output .build/contact-sheet-all
 ```
 
-Both write `sheet.png`, `report.json` and each renderer's drawings to the output directory, `.build/contact-sheet` by default. The tool needs macOS, the built core, Xcode and Python with Pillow, and it installs nothing:
+Both write `sheet.png` (`sheet-1.png` and so on for more than 15 formulas), `report.json` and each renderer's drawings to the output directory, `.build/contact-sheet` by default. The tool needs macOS, the built core, Xcode and Python with Pillow, and it installs nothing:
 
 | Column | Needs |
 | --- | --- |
 | LuaTeX, XeTeX | `lualatex` or `xelatex` with `unicode-math`, `amsmath` and `cancel`, and Poppler's `pdftoppm` |
+| MathJax, KaTeX | `peers.py`, and Firefox to run them and draw what they make |
+| SwiftMath | `peers.py`; the tool builds a small program that draws with it |
 | Safari | nothing more; `webkit_snapshot.swift` draws with the system's WebKit |
 | Firefox, Chrome | the browser in `/Applications`, run headless with a new temporary profile |
 
-- **Missing renderers.** The tool names a renderer that it cannot run, leaves its column out, fails, and does not replace the README's picture. It has no adapter for MathJax, KaTeX or SwiftMath, and says so.
-- **Same input.** Every column has the system's STIX Two Math at 20 points and four pixels to the point, with Geeza Pro for the Arabic letters it lacks. TeX draws the LaTeX beside each formula's MathML at its design size of 10 points, with the font's script sizes of 70% and 55%, and its pages are rasterized to match.
+- **Missing renderers.** The tool names a renderer that it cannot run, leaves its column out, fails, and does not replace the README's picture.
+- **Input.** The browsers get the MathML that Math Motif gets. TeX, KaTeX and SwiftMath get the LaTeX beside it, and so does MathJax, or the MathML where a formula has no LaTeX.
+- **Font and size.** Every column is at 20 points and four pixels to the point. All have the system's STIX Two Math, with Geeza Pro for the Arabic letters it lacks, except these, which the sheet names:
+  - MathJax has its own build of STIX Two, which can differ from the system's version.
+  - KaTeX has its own fonts, the only ones for which its layout has measurements. The tool undoes its enlargement of 1.21, so its em is that of the other columns.
+  - SwiftMath has Latin Modern Math, its default. Its converter for other fonts fails on STIX Two Math, and with XITS Math, its nearest relative, SwiftMath draws a missing-glyph box for `\overrightarrow`.
+- **TeX.** It draws at its design size of 10 points, with the font's script sizes of 70% and 55%, and its pages are rasterized to match.
+- **MathJax extension.** MathJax draws right-to-left and elementary math with `mml3`, an extension that its documentation calls experimental. It needs a browser with XSLT, which Firefox has and Chrome does not.
 - **Pixels.** Each drawing is cropped to its ink and pasted on the row's baseline. Nothing is scaled, thresholded or retouched.
-- **Unsupported formulas.** A cell says "not supported" where a browser does not implement an element or attribute, as listed in `UNSUPPORTED`, or where a formula has no LaTeX. A cell with "error" makes the run fail.
+- **Unsupported formulas.** A cell says "not supported" where a browser does not implement an element or attribute, as listed in `UNSUPPORTED`, where TeX, KaTeX or SwiftMath has no LaTeX for the formula, or where a renderer says that it does not know a command. A cell with "error" makes the run fail.
 
 The tests of the formulas and the sheet need no renderer:
 
 ```sh
 python3 tools/externalvalidation/test_contact_sheet.py
+python3 tools/externalvalidation/test_peers.py
 ```
 
 ### Comparison with TeX

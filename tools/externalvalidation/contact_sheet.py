@@ -5,6 +5,7 @@ Without `--all` it draws the README's formulas and replaces the README's picture
 draws every formula, for review by eye, and leaves the README alone. See doc/developer-guide.md.
 """
 import argparse
+import base64
 import json
 import re
 import shutil
@@ -14,7 +15,9 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
+import browser_page
 import compare
+import peers
 from contact_sheet_formulas import FORMULAS
 
 ROOT = compare.ROOT
@@ -25,13 +28,31 @@ README_SHEET = ROOT / 'doc/renderings/contact-sheet.png'
 TEX_SIZE, TEX_WIDTH, TEX_HEIGHT, TEX_LEFT, TEX_BASELINE = 10, 150, 100, 5, 45
 TEX_SCALE = SIZE * compare.SCALE // TEX_SIZE   # pixels to one of TeX's points, of which an inch has 72.27
 PAD, GAP, TITLE = 28, 16, 44   # pixels
+ROWS = 15                      # formulas in one picture; many viewers refuse a side of more than 8000 pixels
 LABEL_FONT = '/System/Library/Fonts/Helvetica.ttc'
 SAFARI = Path('/Applications/Safari.app')
-RENDERERS = ['Math Motif', 'LuaTeX', 'XeTeX', 'Safari', 'Firefox', 'Chrome']
-README_RENDERERS = ['Math Motif', 'LuaTeX', 'Safari', 'Firefox', 'Chrome']
+RENDERERS = ['Math Motif', 'LuaTeX', 'XeTeX', 'MathJax', 'KaTeX', 'SwiftMath', 'Safari', 'Firefox', 'Chrome']
+README_RENDERERS = ['Math Motif', 'LuaTeX', 'MathJax', 'KaTeX', 'SwiftMath', 'Safari', 'Firefox', 'Chrome']
 TEX = {'LuaTeX': 'lualatex', 'XeTeX': 'xelatex'}
-# Popular renderers that the tool does not draw, named in each run and report.
-NOT_COMPARED = {name: 'the tool has no adapter for it' for name in ('MathJax', 'KaTeX', 'SwiftMath')}
+# Libraries that make HTML or SVG, with the packages of peer-pins.json that each needs. Firefox runs them and
+# draws what they make: MathJax's mml3 extension needs a browser with XSLT, which Chrome does not have.
+WEB = {'MathJax': ['mathjax', '@mathjax/mathjax-stix2-font'], 'KaTeX': ['katex']}
+WEB_BROWSER = 'firefox'
+MATHJAX = {
+    # The TeX component loads the extension for \\cancel when a formula needs it.
+    'loader': {'load': ['input/tex', 'input/mml', '[mml]/mml3', 'output/svg'], 'paths': {'mathjax': '/mathjax'}},
+    'tex': {'packages': {'[-]': ['noundefined', 'noerrors']}},
+    'output': {'font': 'mathjax-stix2', 'fontPath': '/%%FONT%%-font'},
+    'svg': {'fontCache': 'none'}, 'startup': {'typeset': False}}
+SWIFTMATH = peers.SWIFTMATH
+# The fonts of the columns that cannot have the system's STIX Two Math, with the reason for the caption.
+OTHER_FONTS = {
+    'MathJax': ('MathJax STIX2', "MathJax's own build of STIX Two"),
+    'KaTeX': ('KaTeX fonts', 'the only ones its layout has measurements for'),
+    # Its converter rejects STIX Two Math, and with its XITS Math it draws a missing-glyph box for \\overrightarrow.
+    'SwiftMath': ('Latin Modern Math', "its default font, since it cannot use STIX Two Math")}
+# What a renderer says of a command that it does not have.
+UNKNOWN_COMMAND = re.compile(r'Undefined control sequence|Invalid command')
 # Elements and attributes of the formulas that a browser does not implement.
 ELEMENTARY = ('mstack', 'mlongdiv')
 UNSUPPORTED = {'Safari': (*ELEMENTARY, 'bevelled'), 'Firefox': (*ELEMENTARY, 'bevelled'),
@@ -47,6 +68,12 @@ def missing(renderer):
     if renderer in TEX:
         absent = [tool for tool in (TEX[renderer], 'pdftoppm') if shutil.which(tool) is None]
         return f'{" and ".join(absent)} not found' if absent else None
+    if renderer in WEB:
+        return missing('Firefox') or peers.missing(WEB[renderer])
+    if renderer == 'SwiftMath':
+        if shutil.which('swift') is None:
+            return 'swift not found'
+        return None if swiftmath_revision() else 'SwiftMath not fetched; run peers.py'
     if renderer == 'Safari':
         return None if shutil.which('swiftc') else 'swiftc not found'
     if renderer in ('Firefox', 'Chrome'):
@@ -59,10 +86,17 @@ def unsupported(renderer, case):
     """What of a formula a renderer does not support, or None."""
     if renderer in TEX:
         return case['noTeX']
+    if renderer in ('KaTeX', 'SwiftMath') and case['noTeX']:
+        return case['noLaTeX']
     for name in UNSUPPORTED.get(renderer, ()):
         if re.search(rf'<{name}\b|\s{name}=', case['markup']):
             return f'no {name}'
     return None
+
+
+def experimental(case):
+    """Whether MathJax needs its mml3 extension for a formula."""
+    return case['dir'] == 'rtl' or any(f'<{name}' in case['markup'] for name in ELEMENTARY)
 
 
 # Drawing
@@ -118,6 +152,76 @@ def draw_webkit(cases, output):
     return compare.draw_reference('webkit', cases, SIZE, output, capture), versions[-1]
 
 
+def web_page(engine):
+    """A page of what a library made, in the layout of compare.page, with the library's own style sheet."""
+    if engine == 'KaTeX':
+        dist = peers.folder('katex') / 'dist'
+        embed = lambda match: f'url(data:font/woff2;base64,{base64.b64encode((dist / match[1]).read_bytes()).decode()})'
+        # KaTeX enlarges its text to 1.21 em, to go with a text face; the other columns do not.
+        style = re.sub(r'url\((fonts/[^)]*\.woff2)\)', embed, (dist / 'katex.min.css').read_text()) + '.katex{font-size:1em}'
+    else:
+        style = 'mjx-container>svg{overflow:visible}'
+
+    def build(cases, size):
+        cells = []
+        for index, case in enumerate(cases):
+            left, top = index % compare.COLUMNS * compare.CELL_WIDTH, index // compare.COLUMNS * compare.CELL_HEIGHT
+            cells.append(f'<div class="cell" style="left:{left + compare.CELL_LEFT}px;top:{top + compare.CELL_TOP}px"><div>{case["html"]}'
+                         '<span class="marker"></span></div></div>')
+        return (f'<!doctype html><meta charset="utf-8"><style>{style}'
+                'html,body{margin:0;background:#fff;color:#000}.cell{position:absolute;white-space:nowrap}'
+                f'.cell>div{{zoom:{compare.SCALE};font-size:{size}px}}'
+                '.marker{display:inline-block;width:2px;height:2px;margin-left:20px;background:#0f0}</style>' + ''.join(cells))
+    return build
+
+
+def draw_web(renderer, cases, output):
+    """The library makes its markup in a page of Firefox, which then draws a page of all of it."""
+    engine = renderer.lower()
+    # KaTeX reads only LaTeX. MathJax gets it too, its authors' usual input, and MathML where there is no LaTeX.
+    formulas = [{'id': c['id'], 'display': c['display'], 'tex': c['tex'], 'markup': c['native']} for c in cases]
+    folders = {'tools': compare.HERE} | {name.rpartition('/')[2]: peers.folder(name) for name in WEB[renderer]}
+    load = '<script src="/tools/peer_markup.js"></script>'
+    if renderer == 'KaTeX':
+        head, ready = '<script src="/katex/dist/katex.js"></script>', 'Promise.resolve()'
+    else:
+        head, ready = f'<script>MathJax={json.dumps(MATHJAX)}</script><script src="/mathjax/startup.js"></script>', 'MathJax.startup.promise'
+    body = f'<script>{ready}.then(() => markup("{renderer}", {embedded(formulas)}, {SIZE})).then(report, fail)</script>'
+    made = browser_page.run(WEB_BROWSER, head + load, body, folders)
+    pictures = {name: failure(result['error']) for name, result in made.items() if 'error' in result}
+    drawable = [{**c, 'html': made[c['id']]['html']} for c in cases if 'html' in made[c['id']]]
+    capture = lambda _, *arguments: compare.screenshot(WEB_BROWSER, *arguments)
+    return pictures | compare.draw_reference(engine, drawable, SIZE, output, capture, web_page(renderer))
+
+
+def embedded(value):
+    """JSON for a script inside a page."""
+    return json.dumps(value).replace('<', '\\u003c')
+
+
+def failure(message):
+    """A command that the renderer does not have is a formula it does not support. Anything else is an error."""
+    return {'unsupported' if UNKNOWN_COMMAND.search(message) else 'error': message}
+
+
+def swiftmath_revision():
+    """The commit of SwiftMath that SwiftPM has fetched, or None."""
+    checkout = SWIFTMATH / '.build/checkouts/SwiftMath'
+    if not checkout.is_dir():
+        return None
+    return subprocess.run(['git', '-C', str(checkout), 'rev-parse', 'HEAD'], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def draw_swiftmath(cases, output):
+    directory, manifest = output / 'swiftmath', output / 'swiftmath.json'
+    manifest.write_text(json.dumps([{'id': c['id'], 'tex': c['tex'], 'display': c['display']} for c in cases]))
+    subprocess.run(['swift', 'run', '--jobs', '2', '-c', 'release', '--package-path', str(SWIFTMATH), 'Draw', str(manifest),
+                    str(directory), 'latinmodern-math', str(SIZE), str(compare.SCALE)], check=True, timeout=1800)
+    return {d['id']: failure(d['error']) if 'error' in d else
+            {'image': Image.open(directory / f'{d["id"]}.png').convert('RGB'), 'baseline': round(d['baseline'])}
+            for d in json.loads((directory / 'drawings.json').read_text())}
+
+
 def revision(description):
     """The release that `git describe --long` names, with the commit unless it is the release's own."""
     release, distance, commit = description.rsplit('-', 2)
@@ -139,6 +243,13 @@ def draw(renderer, cases, output, native):
         return draw_tex(renderer, cases, output), {
             'version': re.search(r'Version (\S+)' if renderer == 'LuaTeX' else r'-(0\.\d+)', banner)[1],
             'banner': banner, 'rasterizer': line(['pdftoppm', '-v'], 'stderr')}
+    if renderer in WEB:
+        return draw_web(renderer, cases, output), {
+            'version': peers.PINS[WEB[renderer][0]]['version'], 'packages': {name: peers.PINS[name] for name in WEB[renderer]},
+            'drawnBy': f'Firefox {compare.version(WEB_BROWSER)}'}
+    if renderer == 'SwiftMath':
+        commit = swiftmath_revision()
+        return draw_swiftmath(cases, output), {'version': commit[:7], 'commit': commit}
     if renderer == 'Safari':
         pictures, engine = draw_webkit(cases, output)
         compare.APPLICATIONS.setdefault('safari', SAFARI)
@@ -164,35 +275,37 @@ def sheet(cases, renderers, drawn, versions, footer):
                 boxes[case['id'], renderer] = ink(picture['image'])
                 if boxes[case['id'], renderer] is None:
                     raise RendererError(f'{renderer} drew nothing for {case["id"]}')
-    column = max([230, *(right - left for left, _, right, _ in boxes.values())]) + 2 * PAD
+    columns = [max([230, *(box[2] - box[0] for (_, r), box in boxes.items() if r == renderer)]) + 2 * PAD for renderer in renderers]
+    lefts = [sum(columns[:index]) + PAD for index in range(len(columns))]
     heights = []
     for case in cases:
         extents = [(drawn[r][case['id']]['baseline'], boxes[case['id'], r]) for r in renderers if (case['id'], r) in boxes]
         heights.append((max(baseline - box[1] for baseline, box in extents), max(box[3] - baseline for baseline, box in extents)))
-    width, head = column * len(renderers), 96
+    width, head = sum(columns), 124
     result = Image.new('RGB', (width, head + sum(TITLE + a + b + 2 * GAP for a, b in heights) + 24 + 32 * len(footer)), 'white')
     pen = ImageDraw.Draw(result)
     for index, renderer in enumerate(renderers):
-        pen.text((index * column + PAD, 16), renderer, fill='black', font=label)
-        pen.text((index * column + PAD, 54), versions[renderer]['version'], fill='#666666', font=small)
+        pen.text((lefts[index], 16), renderer, fill='black', font=label)
+        pen.text((lefts[index], 54), versions[renderer]['version'], fill='#666666', font=small)
+        pen.text((lefts[index], 82), OTHER_FONTS.get(renderer, ('STIX Two Math',))[0], fill='#666666', font=small)
     top = head
     for case, (above, below) in zip(cases, heights):
         pen.rectangle((0, top, width, top + TITLE - 8), fill='#f0f0f0')
         pen.text((PAD, top + 6), case['title'], fill='#444444', font=small)
         baseline = top + TITLE + GAP + above
         for index, renderer in enumerate(renderers):
-            left = index * column + PAD
+            left = lefts[index]
             picture, box = drawn[renderer].get(case['id'], {}), boxes.get((case['id'], renderer))
             if box:
                 result.paste(picture['image'].crop(box), (left, baseline - picture['baseline'] + box[1]))
             else:
-                reason = unsupported(renderer, case)
+                reason = unsupported(renderer, case) or picture.get('unsupported')
                 pen.text((left, baseline - 34), 'not supported' if reason else 'error', fill='#888888' if reason else 'red', font=small)
                 # Wrapped by words, so that a long reason stays in its column.
                 lines, words = [''], (reason or picture.get('error', 'no drawing')).split()
                 for word in words:
                     joined = f'{lines[-1]} {word}'.strip()
-                    if pen.textlength(joined, font=small) > column - 2 * PAD and lines[-1]:
+                    if pen.textlength(joined, font=small) > columns[index] - 2 * PAD and lines[-1]:
                         lines.append(word)
                     else:
                         lines[-1] = joined
@@ -229,25 +342,37 @@ def main(argv=None):
         print(f'{renderer}: {json.dumps(versions[renderer])}')
 
     font = compare.font_record()
-    footer = [f'STIX Two Math at {SIZE} points in every column, {compare.SCALE} pixels to the point. {font.get("version", "")}']
+    others = [r for r in renderers if r in OTHER_FONTS]
+    footer = [f'STIX Two Math {font.get("version", "").lower()} at {SIZE} points in every column{" but these" if others else ""}, '
+              f'{compare.SCALE} pixels to the point.']
+    footer += [f'{r}, also at {SIZE} points: {OTHER_FONTS[r][0]}, {OTHER_FONTS[r][1]}.' for r in others]
+    if 'MathJax' in renderers and any(experimental(c) for c in cases):
+        footer.append('MathJax draws right-to-left and elementary math with an extension that it calls experimental.')
     if any(c['dir'] == 'rtl' for c in cases):
-        footer.append(f'The font has no Arabic letters; those are from {compare.FALLBACK}.')
+        footer.append(f'STIX Two Math has no Arabic letters; those are from {compare.FALLBACK}, or in MathJax from the browser.')
     footer += [f'Left out: {name} ({reason}).' for name, reason in absent.items()]
-    picture = sheet(cases, renderers, drawn, versions, footer)
-    picture.save(args.output / 'sheet.png', optimize=True)
+    pictures = {}
+    for part in range(0, len(cases), ROWS):
+        name = 'sheet.png' if len(cases) <= ROWS else f'sheet-{part // ROWS + 1}.png'
+        pictures[name] = sheet(cases[part:part + ROWS], renderers, drawn, versions, footer)
+        pictures[name].save(args.output / name, optimize=True)
     errors = {f'{case["id"]}/{r}': drawn[r][case['id']]['error'] for case in cases for r in renderers
               if 'error' in drawn[r].get(case['id'], {})}
-    report = {'renderers': versions, 'leftOut': absent, 'notCompared': NOT_COMPARED,
+    report = {'renderers': versions, 'leftOut': absent,
+              'otherFonts': {r: OTHER_FONTS[r][0] for r in renderers if r in OTHER_FONTS},
               'font': font, 'fallbackFont': compare.FALLBACK, 'fontSize': SIZE, 'pixelsPerPoint': compare.SCALE,
               'formulas': [{'id': c['id'], 'title': c['title'], 'markup': c['native'], 'tex': c['tex'],
-                            'notSupported': {r: unsupported(r, c) for r in renderers if unsupported(r, c)}} for c in cases],
+                            'notSupported': {r: reason for r in renderers
+                                             if (reason := unsupported(r, c) or drawn[r].get(c['id'], {}).get('unsupported'))}}
+                           for c in cases],
               'errors': errors}
     (args.output / 'report.json').write_text(json.dumps(report, indent=1, ensure_ascii=False) + '\n')
-    for name, reason in {**absent, **NOT_COMPARED}.items():
+    for name, reason in absent.items():
         print(f'LEFT OUT {name}: {reason}')
     for name, reason in errors.items():
         print(f'ERROR {name}: {reason}')
-    print(f'Sheet: {args.output / "sheet.png"} {picture.width} × {picture.height}')
+    for name, picture in pictures.items():
+        print(f'Sheet: {args.output / name} {picture.width} × {picture.height}')
     if errors or absent:
         if not args.all:
             print("The README's picture is unchanged, because a renderer is missing or failed.")

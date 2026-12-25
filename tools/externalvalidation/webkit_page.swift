@@ -1,0 +1,14 @@
+// Loads a page in the system's WebKit and stays until it is stopped. Usage: webkit_page url
+import AppKit
+import WebKit
+
+guard CommandLine.arguments.count == 2, let url = URL(string: CommandLine.arguments[1]) else {
+    FileHandle.standardError.write(Data("usage: webkit_page url\n".utf8))
+    exit(1)
+}
+NSApplication.shared.setActivationPolicy(.prohibited)
+let configuration = WKWebViewConfiguration()
+configuration.websiteDataStore = .nonPersistent()
+let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 1024, height: 768), configuration: configuration)
+view.load(URLRequest(url: url))
+NSApplication.shared.run()
