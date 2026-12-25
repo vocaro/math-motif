@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Threading;
 
@@ -72,13 +73,27 @@ public sealed unsafe class MathLayout : IDisposable
     /// </summary>
     public IReadOnlyList<Row> Rows { get; }
 
-    /// <summary>One line of a formula. Metrics remain valid after disposal of the owner; drawing requires it to be open.</summary>
+    /// <summary>Where a row draws a marked element: one with an <c>id</c> or an <c>href</c>.</summary>
+    /// <param name="Id">The element's <c>id</c>; <c>null</c> when it has none, or an empty one.</param>
+    /// <param name="Href">
+    /// The element's <c>href</c>, as the markup has it (<c>xlink:href</c> is read as <c>href</c>);
+    /// <c>null</c> when it has none, or an empty one.
+    /// </param>
+    /// <param name="Frame">
+    /// The element's box from the left end of its row's baseline, y downward, as a row is from the
+    /// layout's: the box it was laid out in, made larger to cover what it draws.
+    /// </param>
+    public readonly record struct Element(string? Id, string? Href, RectangleF Frame);
+
+    /// <summary>
+    /// One line of a formula. Metrics and elements remain valid after disposal of the owner; drawing requires it to be open.
+    /// </summary>
     public sealed class Row
     {
         private readonly MathLayout owner;
         private readonly int index;
 
-        internal Row(MathLayout owner, int index, float originX, float originY, float width, float ascent, float descent)
+        internal Row(MathLayout owner, int index, float originX, float originY, float width, float ascent, float descent, IReadOnlyList<Element> elements)
         {
             this.owner = owner;
             this.index = index;
@@ -87,6 +102,7 @@ public sealed unsafe class MathLayout : IDisposable
             Width = width;
             Ascent = ascent;
             Descent = descent;
+            Elements = elements;
         }
 
         /// <summary>The left end of this row's baseline, from the layout's baseline origin.</summary>
@@ -101,6 +117,20 @@ public sealed unsafe class MathLayout : IDisposable
         public float Ascent { get; }
 
         public float Descent { get; }
+
+        /// <summary>
+        /// Where the row draws the marked elements, those with an <c>id</c> or an <c>href</c>, in
+        /// document order: what a host needs to follow a click on a link (MathML 3, 6.4.4), or to put
+        /// an assistive technology's cursor round a part of the formula.
+        /// </summary>
+        /// <remarks>
+        /// An element has a place on each line it is on: on each row it breaks over, and on each line of
+        /// a part that wraps, as a numerator or a table cell may. An operator that is repeated where a
+        /// line breaks (<c>linebreakstyle="duplicate"</c>) has both of its places. An element that the
+        /// row does not draw has none: one on another row, in an <c>mphantom</c>, not the selected child
+        /// of its <c>maction</c>, or a space without a background.
+        /// </remarks>
+        public IReadOnlyList<Element> Elements { get; }
 
         /// <summary>
         /// Draws this row alone, into an <c>ID2D1RenderTarget</c>, between its <c>BeginDraw</c> and
@@ -196,8 +226,20 @@ public sealed unsafe class MathLayout : IDisposable
         for (int index = 0; index < count; index++)
         {
             MMLRow row = Native.mml_layout_row(made, (nuint)index);
+            nuint marked = 0;
+            MMLElement* placed = Native.mml_layout_elements(made, (nuint)index, &marked);
+            var elements = new Element[checked((int)marked)];
+            for (int element = 0; element < elements.Length; element++)
+            {
+                // The core has an empty text for an attribute the element does not have.
+                string id = Native.Read(placed[element].Id), href = Native.Read(placed[element].Href);
+                MMLRect frame = placed[element].Frame;
+                elements[element] = new Element(id.Length == 0 ? null : id, href.Length == 0 ? null : href,
+                    new RectangleF((float)frame.X, (float)(0.0 - (frame.Y + frame.Height)), (float)frame.Width, (float)frame.Height));
+            }
             // The core's y is up; this one's is down.
-            rows[index] = new Row(this, index, (float)row.Origin.X, (float)(0.0 - row.Origin.Y), (float)row.Width, (float)row.Ascent, (float)row.Descent);
+            rows[index] = new Row(this, index, (float)row.Origin.X, (float)(0.0 - row.Origin.Y), (float)row.Width, (float)row.Ascent, (float)row.Descent,
+                Array.AsReadOnly(elements));
         }
         Rows = Array.AsReadOnly(rows);
     }

@@ -116,6 +116,14 @@ internal struct MMLRow
 }
 
 [StructLayout(LayoutKind.Sequential)]
+internal struct MMLElement
+{
+    public MMLString Id;
+    public MMLString Href;
+    public MMLRect Frame;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 internal struct MMLOrdinal
 {
     public MMLString Index;
@@ -234,6 +242,9 @@ internal static unsafe class Native
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern MMLRow mml_layout_row(MMLLayout* layout, nuint index);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern MMLElement* mml_layout_elements(MMLLayout* layout, nuint index, nuint* count);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern MMLCatalog* mml_catalog_new(MMLVocabulary* vocabularies, nuint count);

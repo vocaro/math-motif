@@ -89,12 +89,17 @@ extension RustCore {
             faces = (0..<mml_layout_face_count(layout)).map { mml_layout_face(layout, $0) }
         }
 
-        mutating func row(_ index: Int) -> (box: MathBox, origin: CGPoint) {
+        mutating func row(_ index: Int) -> (box: MathBox, origin: CGPoint, elements: [MathLayout.Element]) {
             let row = mml_layout_row(layout, index)
             var count = 0
             let commands = UnsafeBufferPointer(start: mml_layout_commands(layout, index, &count), count: count)
             let box = MathBox(width: row.width, ascent: row.ascent, descent: row.descent, items: commands.compactMap { item($0) })
-            return (box, CGPoint(x: row.origin.x, y: row.origin.y))
+            let elements = UnsafeBufferPointer(start: mml_layout_elements(layout, index, &count), count: count).map { element in
+                // The core has an empty text for an attribute the element does not have.
+                MathLayout.Element(id: element.id.length > 0 ? string(element.id) : nil, href: element.href.length > 0 ? string(element.href) : nil,
+                                   frame: rect(element.frame))
+            }
+            return (box, CGPoint(x: row.origin.x, y: row.origin.y), elements)
         }
 
         private mutating func item(_ command: MMLCommand) -> MathItem? {

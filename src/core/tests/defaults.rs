@@ -21,7 +21,7 @@ fn stix() -> Option<FontStack> {
 fn flattened(items: &[Item], x: f64, y: f64, result: &mut Vec<String>) {
     for item in items {
         match item {
-            Item::Group { items, at } => flattened(items, x + at.x, y + at.y, result),
+            Item::Group { items, at, .. } => flattened(items, x + at.x, y + at.y, result),
             item => result.push(format!("{item:?} at {x:.6} {y:.6}")),
         }
     }

@@ -36,7 +36,7 @@ fn edges(content: &MathBox, color: &str) -> Vec<(f64, f64)> {
         for item in items {
             match item {
                 Item::Rect(rect, painted) if *painted == color => found.push((x + rect.x, x + rect.x + rect.width)),
-                Item::Group { items, at } => walk(items, x + at.x, color, found),
+                Item::Group { items, at, .. } => walk(items, x + at.x, color, found),
                 _ => {}
             }
         }

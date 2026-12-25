@@ -1,6 +1,7 @@
 package com.vocaro.mathmotif
 
 import android.graphics.Canvas
+import android.graphics.RectF
 import java.lang.ref.Reference
 import java.util.Collections
 import java.nio.ByteBuffer
@@ -67,6 +68,13 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
      * @property originX The left end of this row's baseline, from the layout's baseline origin.
      * @property originY The same, downward: positive for a row below the first.
      * @property width The row's own box: `width` wide, `ascent` above and `descent` below its baseline.
+     * @property elements Where the row draws the marked elements, those with an `id` or an `href`, in
+     * document order: what a host needs to follow a click on a link (MathML 3, 6.4.4), or to put an
+     * assistive technology's cursor round a part of the formula. An element has a place on each line
+     * it is on: on each row it breaks over, and on each line of a part that wraps, as a numerator or a
+     * table cell may. An operator that is repeated where a line breaks (`linebreakstyle="duplicate"`)
+     * has both of its places. An element that the row does not draw has none: one on another row, in
+     * an `mphantom`, not the selected child of its `maction`, or a space without a background.
      */
     class Row internal constructor(
         val originX: Float,
@@ -75,6 +83,7 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
         val ascent: Float,
         val descent: Float,
         private val items: List<Drawing.Item>,
+        val elements: List<Element>,
     ) {
         /**
          * Draws this row alone: what a host does to put an inline formula's rows on consecutive text
@@ -89,6 +98,22 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
                 canvas.restoreToCount(saved)
             }
         }
+    }
+
+    /**
+     * Where a row draws a marked element: one with an `id` or an `href`.
+     *
+     * @property id The element's `id`; `null` when it has none, or an empty one.
+     * @property href The element's `href`, as the markup has it (`xlink:href` is read as `href`);
+     * `null` when it has none, or an empty one.
+     */
+    class Element internal constructor(val id: String?, val href: String?, private val box: RectF) {
+        /**
+         * The element's box from the left end of its row's baseline, y downward, as a row is from the
+         * layout's: the box it was laid out in, made larger to cover what it draws. A copy, which the
+         * host may change.
+         */
+        val frame: RectF get() = RectF(box)
     }
 
     init {

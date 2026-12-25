@@ -202,6 +202,7 @@ fn layouts_are_the_cores() {
             "<math><mtable frame='dashed' rowlines='dashed'><mtr><mtd><mi>a</mi></mtd></mtr><mtr><mtd><mi>b</mi></mtd></mtr></mtable></math>",
             "<math dir='rtl'><msqrt><mi>x</mi></msqrt><menclose notation='circle roundedbox'><mi>y</mi></menclose></math>",
             "<math><mi mathcolor='#12345678'>a</mi><mo>=</mo><mi mathbackground='red'>b</mi><mo linebreak='newline'>+</mo><mi>c</mi></math>",
+            "<math id='all'><mi id='a' href='#a'>a</mi><mo href='plus' linebreak='newline' linebreakstyle='duplicate'>+</mo><mrow id='row'><mi>b</mi><mi id=''>c</mi></mrow><mphantom><mi id='hidden'>d</mi></mphantom></math>",
         ]
         .map(|markup| parse(markup.as_bytes()).unwrap()),
     );
@@ -211,7 +212,7 @@ fn layouts_are_the_cores() {
     let own_images = Images::from([("one".to_string(), Image::new(20.0, 10.0)), ("two".to_string(), own_two)]);
     let style = MMLStyle { display: true, images: images.as_ptr(), image_count: images.len(), ..mml_style(17.0) };
     let own_style = Style { display: true, images: Some(&own_images), ..Style::new(17.0) };
-    let (mut kinds, mut broken, mut failed) = ([0; 4], 0, 0);
+    let (mut kinds, mut broken, mut failed, mut placed) = ([0; 4], 0, 0, Vec::new());
     for formula in &formulas {
         for (width, first) in [(f64::INFINITY, None), (120.0, Some(60.0))] {
             let node = built(formula);
@@ -254,6 +255,14 @@ fn layouts_are_the_cores() {
                     assert_same(command, theirs.item, theirs.origin);
                     kinds[command.kind as usize] += 1;
                 }
+                let elements = array(unsafe { mml_layout_elements(layout, index, &mut count) }, count);
+                assert_eq!(count, line.elements.len());
+                for (element, theirs) in elements.iter().zip(&line.elements) {
+                    // An element without an `id` or without a link has an empty one.
+                    assert_eq!((text(element.id), text(element.href)), (theirs.id.clone().unwrap_or_default(), theirs.href.clone().unwrap_or_default()));
+                    assert_eq!(element.frame, MMLRect { x: theirs.frame.x, y: theirs.frame.y, width: theirs.frame.width, height: theirs.frame.height });
+                    placed.push((index, text(element.id), text(element.href)));
+                }
             }
             assert_eq!(unsafe { mml_layout_face_count(layout) }, theirs.fonts.len());
             for (index, theirs) in theirs.fonts.iter().enumerate() {
@@ -264,6 +273,10 @@ fn layouts_are_the_cores() {
         }
     }
     assert!(kinds.iter().all(|&count| count > 0) && broken > 0 && failed > 0, "{kinds:?} {broken} {failed}");
+    // The marked formula, whose operator is on both of its rows, once for each of the two widths.
+    let place = |row: usize, id: &str, href: &str| (row, id.to_string(), href.to_string());
+    let once = [place(0, "all", ""), place(0, "a", "#a"), place(0, "", "plus"), place(1, "all", ""), place(1, "", "plus"), place(1, "row", "")];
+    assert_eq!(placed, [once.clone(), once].concat());
     unsafe { mml_fonts_free(fonts) };
 }
 
@@ -581,6 +594,9 @@ fn null_is_nothing() {
         assert_eq!((mml_layout_row_count(null()), mml_layout_face_count(null()), mml_layout_metrics(null()).width, mml_layout_row(null(), 0).width), (0, 0, 0.0, 0.0));
         count = 1;
         assert!(mml_layout_commands(null(), 0, &mut count).is_null() && count == 0);
+        count = 1;
+        assert!(mml_layout_elements(null(), 0, &mut count).is_null() && count == 0);
+        assert!(mml_layout_elements(null(), 0, null_mut()).is_null());
         assert!(mml_layout_face(null(), 0).is_null());
         assert!(mml_node_read(null(), string("en"), null(), null_mut()).is_null());
         assert_eq!(text(mml_string(c"abc".as_ptr())), "abc");

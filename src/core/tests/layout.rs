@@ -105,7 +105,7 @@ fn backgrounds(root: &MathBox, origin: Point, images: &HashMap<String, Color>) -
                     let (x, y, half) = (origin.x + bounds.x, origin.y + bounds.y, line_width / 2.0);
                     found.push((*color, [x - half, x + bounds.width + half, -(y + bounds.height) - half, -y + half]));
                 }
-                Item::Group { items, at } => walk(items, Point::new(origin.x + at.x, origin.y + at.y), images, found),
+                Item::Group { items, at, .. } => walk(items, Point::new(origin.x + at.x, origin.y + at.y), images, found),
                 _ => {}
             }
         }
@@ -876,7 +876,7 @@ fn text_keeps_its_order_in_a_right_to_left_formula() {
         for item in items {
             match item {
                 Item::Glyphs(run) => found.push((x + run.positions[0].x, run.glyphs.len())),
-                Item::Group { items, at } => runs(items, x + at.x, found),
+                Item::Group { items, at, .. } => runs(items, x + at.x, found),
                 _ => {}
             }
         }
@@ -1058,7 +1058,7 @@ fn bidi_rows(text: &str, width: f64, direction: &str) -> Vec<String> {
         for item in items {
             match item {
                 Item::Glyphs(run) => found.extend(run.positions.iter().zip(&run.glyphs).map(|(position, &glyph)| (x + position.x, glyph))),
-                Item::Group { items, at } => walk(items, x + at.x, found),
+                Item::Group { items, at, .. } => walk(items, x + at.x, found),
                 _ => {}
             }
         }

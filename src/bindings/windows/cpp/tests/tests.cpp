@@ -276,6 +276,35 @@ TEST(the_first_row_has_its_own_width) {
   CHECK(layout.rows()[1].width > 30);
 }
 
+TEST(a_row_has_the_boxes_of_its_marked_elements) {
+  const Layout layout(math("<math><mn id=\"a\">1</mn><mo href=\"#plus\" linebreak=\"newline\" linebreakstyle=\"duplicate\">+</mo>"
+                           "<mrow id=\"row\"><mn>2</mn><mo>+</mo><mfrac id=\"half\" href=\"half\"><mn>3</mn><mn>4</mn></mfrac></mrow>"
+                           "<mphantom><mn id=\"hidden\">5</mn></mphantom></math>"),
+                      style());
+  using Text = std::optional<std::string>;
+  // The id, the link and the box of the element at `index` of `row`, from its left and top edges.
+  const auto check = [&](std::size_t row, std::size_t index, Text id, Text href, double x, double y, double width, double height) {
+    const Layout::Element &element = layout.rows()[row].elements[index];
+    CHECK(element.id == id);
+    CHECK(element.href == href);
+    CHECK_NEAR(element.frame.x, x, 0.01);
+    CHECK_NEAR(element.frame.y, y, 0.01);
+    CHECK_NEAR(element.frame.width, width, 0.01);
+    CHECK_NEAR(element.frame.height, height, 0.01);
+  };
+  CHECK_EQ(layout.rows().size(), 2u);
+  // The operator that breaks the line ends the first row and starts the second.
+  CHECK_EQ(layout.rows()[0].elements.size(), 2u);
+  check(0, 0, "a", std::nullopt, 0, -16, 20, 20);
+  check(0, 1, std::nullopt, "#plus", 24.44, -16, 20, 20);
+  // What is not drawn, as in an `mphantom`, has no box.
+  CHECK_EQ(layout.rows()[1].elements.size(), 3u);
+  check(1, 0, std::nullopt, "#plus", 0, -16, 20, 20);
+  check(1, 1, "row", std::nullopt, 24.44, -20.20, 66.09, 30.40);
+  check(1, 2, "half", "half", 73.33, -20.20, 17.20, 30.40);
+  CHECK(Layout(math(sum), style()).rows()[0].elements.empty());
+}
+
 TEST(display_style_is_the_styles) {
   const Node fraction = math("<math><mfrac><mn>2</mn><mn>3</mn></mfrac></math>");
   const Layout inline_layout(fraction, style());

@@ -477,6 +477,16 @@ typedef struct MMLCommand {
     union MMLContent content;
 } MMLCommand;
 
+// Where a row draws a marked element: one with an `id` or an `href`.
+typedef struct MMLElement {
+    // The element's `id`; empty without one.
+    struct MMLString id;
+    // Its `href`, as the markup has it; empty without one.
+    struct MMLString href;
+    // Its box, made larger to cover what it draws, from the left end of the row's baseline.
+    struct MMLRect frame;
+} MMLElement;
+
 // An ordinal for the root of an index: "4" and "fourth".
 typedef struct MMLOrdinal {
     struct MMLString index;
@@ -652,6 +662,15 @@ struct MMLRow mml_layout_row(const struct MMLLayout *layout, size_t index);
 
 // What to draw for the row at `index`, in order, and in `*count` how many there are.
 const struct MMLCommand *mml_layout_commands(const struct MMLLayout *layout,
+                                             size_t index,
+                                             size_t *count);
+
+// Where the row at `index` draws the marked elements, those with an `id` or an `href`, in document
+// order, and in `*count` how many places there are. An element has a place on each line it is on:
+// each row it breaks over, and each line it is on of a part that wraps, as a numerator may. One
+// that is drawn twice, as an operator repeated where a line breaks is, has both places, and one
+// that the row does not draw has none.
+const struct MMLElement *mml_layout_elements(const struct MMLLayout *layout,
                                              size_t index,
                                              size_t *count);
 

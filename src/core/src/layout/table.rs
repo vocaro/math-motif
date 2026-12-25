@@ -15,7 +15,7 @@ use super::lines::IndentAlign;
 use super::paragraph::{Paragraph, SLOP};
 use super::wrap::WrapPart;
 use super::{AlignmentKind, Context, Embellishment, Engine, MathBox, Stretch};
-use crate::display::{Color, Item};
+use crate::display::{Color, Frame, Item};
 use crate::error::Error;
 use crate::geometry::{Path, Point, Rect};
 use crate::length::{Length, Unit, flag};
@@ -993,15 +993,31 @@ impl Engine<'_> {
         // A row's background is behind its cells and the gaps between them, and reaches over its
         // label where that is beside the table. The gaps between rows are not a row's
         // (`rowspacing`, MathML 3, 3.5.1.2). All are behind the cells, which may span rows.
-        for (index, row) in node.children.iter().enumerate().filter(|(_, row)| matches!(row.name.as_str(), "mtr" | "mlabeledtr")) {
-            let Some(color) = row.attributes.get("mathbackground").and_then(|value| Color::parse(value)) else { continue };
+        let band = |index: usize| {
             let (mut left, mut right) = (grid_x + frame_x, grid_x + frame_x + grid_width);
             if labels[index].is_some() && !overlaps {
                 if labels_left { left = 0.0 } else { right += frame_x + label_width }
             }
-            result.items.push(Item::Rect(Rect::new(left, top - baselines[index] - descents[index], right - left, ascents[index] + descents[index]), color));
+            Rect::new(left, top - baselines[index] - descents[index], right - left, ascents[index] + descents[index])
+        };
+        let is_row = |row: &&Node| matches!(row.name.as_str(), "mtr" | "mlabeledtr");
+        let mut filled = vec![false; row_count];
+        for (index, row) in node.children.iter().enumerate().filter(|(_, row)| is_row(row)) {
+            let Some(color) = row.attributes.get("mathbackground").and_then(|value| Color::parse(value)) else { continue };
+            result.items.push(Item::Rect(band(index), color));
+            filled[index] = true;
         }
         for (index, row) in grid.rows.iter().enumerate() {
+            // A marked row's box is its band, made larger to cover what its cells draw. A row that
+            // draws nothing has none.
+            let element = node.children.get(index).filter(is_row).and_then(|row| self.element(row));
+            let mut frame = element.filter(|_| filled[index]).map(|_| band(index));
+            let mut cover = |contents: &MathBox, at: Point| {
+                if let Some(ink) = element.and_then(|_| contents.ink()) {
+                    let ink = Rect::new(ink.x + at.x, ink.y + at.y, ink.width, ink.height);
+                    frame = Some(frame.unwrap_or_else(|| band(index)).union(&ink));
+                }
+            };
             for cell in row {
                 let width = span_width(cell, &widths, &column_gaps);
                 let offset = match cell.align.as_deref().or_else(|| pick(&table_align, cell.column)).unwrap_or("center") {
@@ -1010,7 +1026,9 @@ impl Engine<'_> {
                     _ => (width - cell.contents.width) / 2.0,
                 };
                 let start = column_starts[if rtl { cell.column + cell.column_span - 1 } else { cell.column }];
-                result.add(&cell.contents, Point::new(start + offset, cell_baseline(cell, index)));
+                let at = Point::new(start + offset, cell_baseline(cell, index));
+                cover(&cell.contents, at);
+                result.add(&cell.contents, at);
             }
             if let Some(label) = &labels[index] {
                 let label_x = match (overlaps, labels_left) {
@@ -1027,7 +1045,11 @@ impl Engine<'_> {
                     let last = index + label.row_span - 1;
                     top - baselines[last] - descents[last] - label_gap - label.contents.ascent
                 };
+                cover(&label.contents, Point::new(label_x, label_y));
                 result.add(&label.contents, Point::new(label_x, label_y));
+            }
+            if let (Some(element), Some(rect)) = (element, frame) {
+                result.frames.push(Frame { element, rect });
             }
         }
 

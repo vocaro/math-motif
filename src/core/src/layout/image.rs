@@ -14,7 +14,7 @@ use super::align::AlignmentKind;
 use super::lines::Linebreak;
 use super::token::{normalized, operator_text, unmarked};
 use super::{Context, Embellishment, Engine, MathBox, OperatorProperties, Stretch, TEXT_LENGTH};
-use crate::display::{Color, GlyphRun, Item};
+use crate::display::{Color, Frame, GlyphRun, Item};
 use crate::error::Error;
 use crate::font::Face;
 use crate::geometry::{Affine, Point, Rect};
@@ -596,6 +596,8 @@ fn scaled(source: &MathBox, x: f64, y: f64) -> MathBox {
         }
     }
     result.items = scaled_items(&source.items, x, y).into();
+    let scale = |frame: &Frame| Frame { rect: Rect::new(frame.rect.x * x, frame.rect.y * y, frame.rect.width * x, frame.rect.height * y), ..*frame };
+    result.frames = source.frames.iter().map(scale).collect();
     result
 }
 
@@ -612,7 +614,10 @@ fn scaled_items(items: &[Item], x: f64, y: f64) -> Vec<Item> {
         }
         Item::Rect(rect, color) => Item::Rect(area(*rect), *color),
         Item::Image { source, rect, color } => Item::Image { source: source.clone(), rect: area(*rect), color: *color },
-        Item::Group { items, at } => Item::Group { items: Arc::new(scaled_items(items, x, y)), at: point(*at) },
+        Item::Group { items, at, frames } => {
+            let frames = frames.iter().map(|frame| Frame { rect: area(frame.rect), ..*frame }).collect();
+            Item::Group { items: Arc::new(scaled_items(items, x, y)), at: point(*at), frames }
+        }
         // A token draws no paths.
         Item::Path { .. } | Item::Dashes { .. } => item.clone(),
     };

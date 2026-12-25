@@ -57,6 +57,43 @@ class LayoutTests {
     }
 
     @Test
+    fun aRowHasTheBoxesOfItsMarkedElements() {
+        val layout = MathLayout(
+            math(
+                """<math><mn id="a">1</mn><mo href="#plus" linebreak="newline" linebreakstyle="duplicate">+</mo>""" +
+                    """<mrow id="row"><mn>2</mn><mo>+</mo><mfrac id="half" href="half"><mn>3</mn><mn>4</mn></mfrac></mrow>""" +
+                    """<mphantom><mn id="hidden">5</mn></mphantom></math>""",
+            ),
+            style(),
+        )
+        // The id, the link and the box of an element, from its left and top edges.
+        fun placed(element: MathLayout.Element, id: String?, href: String?, x: Float, y: Float, width: Float, height: Float) {
+            assertEquals(id, element.id)
+            assertEquals(href, element.href)
+            assertEquals(x, element.frame.left, 0.01f)
+            assertEquals(y, element.frame.top, 0.01f)
+            assertEquals(width, element.frame.width(), 0.01f)
+            assertEquals(height, element.frame.height(), 0.01f)
+        }
+        assertEquals(2, layout.rows.size)
+        // The operator that breaks the line ends the first row and starts the second.
+        val first = layout.rows[0].elements
+        assertEquals(2, first.size)
+        placed(first[0], "a", null, 0f, -16f, 20f, 20f)
+        placed(first[1], null, "#plus", 24.44f, -16f, 20f, 20f)
+        // What is not drawn, as in an `mphantom`, has no box.
+        val second = layout.rows[1].elements
+        assertEquals(3, second.size)
+        placed(second[0], null, "#plus", 0f, -16f, 20f, 20f)
+        placed(second[1], "row", null, 24.44f, -20.20f, 66.09f, 30.40f)
+        placed(second[2], "half", "half", 73.33f, -20.20f, 17.20f, 30.40f)
+        assertTrue(MathLayout(sum, style()).rows.single().elements.isEmpty())
+        // A frame is the host's to change.
+        first[0].frame.offset(5f, 5f)
+        assertEquals(0f, first[0].frame.left, 0f)
+    }
+
+    @Test
     fun displayStyleIsTheStyles() {
         val fraction = math("<math><mfrac><mn>2</mn><mn>3</mn></mfrac></math>")
         val inline = MathLayout(fraction, style())

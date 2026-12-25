@@ -520,7 +520,10 @@ impl Engine<'_> {
                     if let Some(point) = &item.point {
                         if let (true, Some(text)) = (point.invisible_times, &point.style.multiplication) {
                             let shown = Node::new("mo").with_text(text.clone());
-                            visible.insert(index, self.layout(&shown, context, Embellishment::form(Form::Infix), depth + 1)?);
+                            // What is drawn for the operator is the operator.
+                            let mut form = self.layout(&shown, context, Embellishment::form(Form::Infix), depth + 1)?;
+                            self.mark(&mut form, child);
+                            visible.insert(index, form);
                         }
                     }
                 }

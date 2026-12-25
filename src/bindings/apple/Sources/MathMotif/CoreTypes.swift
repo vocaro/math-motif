@@ -10,7 +10,7 @@ enum MathLimits {
 }
 
 struct MathLines {
-    var rows: [(box: MathBox, origin: CGPoint)]
+    var rows: [(box: MathBox, origin: CGPoint, elements: [MathLayout.Element])]
     var width: CGFloat = 0
     var ascent: CGFloat = 0
     var descent: CGFloat = 0

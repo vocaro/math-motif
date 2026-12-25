@@ -259,6 +259,16 @@ public final class MathLayout: @unchecked Sendable {
         public let width: CGFloat
         public let ascent: CGFloat
         public let descent: CGFloat
+        /// Where the row draws the marked elements, those with an `id` or an `href`, in document
+        /// order: what a host needs to follow a click on a link (MathML 3, 6.4.4), or to put an
+        /// assistive technology's cursor round a part of the formula.
+        ///
+        /// An element has a place on each line it is on: on each row it breaks over, and on each
+        /// line of a part that wraps, as a numerator or a table cell may. An operator that is
+        /// repeated where a line breaks (`linebreakstyle="duplicate"`) has both of its places. An
+        /// element that the row does not draw has none: one on another row, in an `mphantom`, not
+        /// the selected child of its `maction`, or a space without a background.
+        public let elements: [Element]
         let box: MathBox
 
         /// Draws this row alone: what a host does to put an inline formula's rows on consecutive
@@ -273,6 +283,18 @@ public final class MathLayout: @unchecked Sendable {
             context.textMatrix = .identity
             box.draw(in: context, at: baselineOrigin)
         }
+    }
+
+    /// Where a row draws a marked element: one with an `id` or an `href`.
+    public struct Element: Equatable, Sendable {
+        /// The element's `id`; nil when it has none, or an empty one.
+        public let id: String?
+        /// The element's `href`, as the markup has it (`xlink:href` is read as `href`); nil when
+        /// it has none, or an empty one.
+        public let href: String?
+        /// The element's box from the left end of its row's baseline, y up, as `Row.origin` is
+        /// from the layout's: the box it was laid out in, made larger to cover what it draws.
+        public let frame: CGRect
     }
 
     /// Lays out `root`, usually a `math` element (whose `display="block"` also selects display
@@ -290,7 +312,7 @@ public final class MathLayout: @unchecked Sendable {
                 firstRowMaximumWidth: CGFloat? = nil) throws {
         let lines = try RustCore.lines(root, style, maximumWidth, firstRowMaximumWidth)
         rows = lines.rows.map {
-            Row(origin: $0.origin, width: $0.box.width, ascent: $0.box.ascent, descent: $0.box.descent, box: $0.box)
+            Row(origin: $0.origin, width: $0.box.width, ascent: $0.box.ascent, descent: $0.box.descent, elements: $0.elements, box: $0.box)
         }
         width = lines.width; ascent = lines.ascent; descent = lines.descent
         axisHeight = lines.axisHeight; widestUnbreakableWidth = lines.widestUnbreakable

@@ -146,7 +146,7 @@ fn mirrored(mut symbol: MathBox, mirroring: Mirroring, overhangs: bool) -> MathB
             symbol.italic_correction = -lean;
             if overhangs {
                 // The room for what leans out is on the left.
-                symbol.items = vec![Item::Group { items: symbol.items.shared(), at: Point::new(lean, 0.0) }].into();
+                symbol.items = vec![Item::Group { items: symbol.items.shared(), at: Point::new(lean, 0.0), frames: Vec::new() }].into();
                 symbol.top_accent_attachment = symbol.top_accent_attachment.map(|x| x + lean);
             }
             symbol
