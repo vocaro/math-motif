@@ -399,16 +399,52 @@ using NodeHandle = std::unique_ptr<MMLNode, NodeDeleter>;
 constexpr std::size_t kHandedDepth = 64 + 2;
 constexpr std::size_t kNodes = 20000;
 
-inline bool is_silent(const std::string &name) { return name == "none" || name == "mprescripts" || name == "annotation" || name == "annotation-xml"; }
-
 inline bool is_annotation(const std::string &name) { return name == "annotation" || name == "annotation-xml"; }
 
-/// The child at `index` that the core has a use for. It looks at none after the one that a `semantics`
-/// shows.
-inline const Node *child_at(std::size_t index, const Node &node) {
-  if (index >= node.children.size() || is_silent(node.name)) return nullptr;
-  if (node.name == "semantics" && index > 0 && !is_annotation(node.children[index - 1].name)) return nullptr;
-  return &node.children[index];
+/// An annotation that the core draws and reads where a `semantics` has Content MathML.
+inline bool is_presentation(const Node &node) {
+  if (node.name != "annotation-xml" || node.children.empty()) return false;
+  const auto found = node.attributes.find("encoding");
+  if (found == node.attributes.end()) return false;
+  std::string encoding = found->second;
+  const auto last = encoding.find_last_not_of(" \t\r\n");
+  encoding.erase(last == std::string::npos ? 0 : last + 1);
+  encoding.erase(0, encoding.find_first_not_of(" \t\r\n"));
+  for (char &c : encoding) {
+    if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+  }
+  return encoding == "mathml-presentation" || encoding == "application/mathml-presentation+xml";
+}
+
+/// Elements that draw nothing and say nothing, whatever they hold.
+inline bool is_silent(const Node &node) {
+  return node.name == "none" || node.name == "mprescripts" || (is_annotation(node.name) && !is_presentation(node));
+}
+
+/// An element that is being handed over.
+struct Frame {
+  const Node *source;
+  std::size_t next;
+  /// Whether a child that is no annotation was handed over.
+  bool has_shown;
+  NodeHandle node;
+};
+
+/// The next child that the core has a use for, with `frame` moved past it. After the one that stands for
+/// a `semantics` that is the first annotation of Presentation MathML alone. `passed` bounds the search
+/// for it over the whole tree.
+inline const Node *next_child(Frame &frame, std::size_t &passed) {
+  const std::vector<Node> &children = frame.source->children;
+  if (frame.next >= children.size() || is_silent(*frame.source)) return nullptr;
+  if (frame.source->name == "semantics" && frame.has_shown) {
+    if (is_annotation(children[frame.next - 1].name)) return nullptr;
+    while (!is_presentation(children[frame.next])) {
+      if (++frame.next == children.size() || ++passed > 4 * kNodes) return nullptr;
+    }
+  }
+  const Node *child = &children[frame.next++];
+  if (!is_annotation(child->name)) frame.has_shown = true;
+  return child;
 }
 
 /// A place in `text`, in bytes: clamped to it, and inside a character, before it.
@@ -431,15 +467,11 @@ struct Encoded {
 /// the elements that the core lays out or reads, and past as much text as the parser accepts. It walks
 /// without recursing, for a tree deeper than the calling thread has stack for.
 inline Encoded encode(const Node &root) {
-  struct Frame {
-    const Node *source;
-    std::size_t next;
-    NodeHandle node;
-  };
   Encoded result;
   std::set<std::string> seen;
   std::size_t count = 1;
   std::uint64_t size = 0;
+  std::size_t passed = 0;
 
   // `parent_text` is the token's that the element is in.
   const auto open = [&](const Node &source, const std::string &parent_text) {
@@ -449,7 +481,7 @@ inline Encoded encode(const Node &root) {
     }
     NodeHandle node(mml_node_new(view(source.name)));
     if (!node) throw InvalidMarkup("internal error");
-    if (is_silent(source.name)) return node;
+    if (is_silent(source)) return node;
     for (const auto &[name, value] : source.attributes) {
       mml_node_set_attribute(node.get(), view(name), view(value));
       size += name.size() + value.size();
@@ -461,16 +493,15 @@ inline Encoded encode(const Node &root) {
   };
 
   std::vector<Frame> frames;
-  frames.push_back({&root, 0, open(root, std::string())});
+  frames.push_back({&root, 0, false, open(root, std::string())});
   while (true) {
     const bool is_whole = count <= 4 * kNodes && size <= (std::uint64_t{4} << 20);
     const Node *parent = frames.back().source;
-    const Node *child = is_whole && frames.size() < kHandedDepth ? child_at(frames.back().next, *parent) : nullptr;
+    const Node *child = is_whole && frames.size() < kHandedDepth ? next_child(frames.back(), passed) : nullptr;
     if (child) {
-      frames.back().next++;
       count++;
       NodeHandle node = open(*child, parent->text);
-      frames.push_back({child, 0, std::move(node)});
+      frames.push_back({child, 0, false, std::move(node)});
       continue;
     }
     Frame done = std::move(frames.back());

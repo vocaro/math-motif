@@ -24,3 +24,4 @@ image-attachment	Ahem.ttf	-	100	-	<math><mtext>ab <mglyph src="shared-icon" widt
 image-stretch	Ahem.ttf	-	-	-	<math><mover><mn>1234</mn><mo stretchy="true"><mglyph src="shared-icon"/></mo></mover></math>	80.0000,24.1400,4.0000,5.0000,80.0000;0.0000,-0.0000,80.0000,24.1400,4.0000
 foreign-attribute	Ahem.ttf	-	-	-	<math xmlns:d="urn:x"><mn d:mathsize="40px">1</mn></math>	20.0000,16.0000,4.0000,5.0000,20.0000;0.0000,-0.0000,20.0000,16.0000,4.0000
 tooltip-message	Ahem.ttf	-	-	-	<math><maction actiontype="tooltip" selection="2"><mn>1</mn><mn>22</mn></maction></math>	20.0000,16.0000,4.0000,5.0000,20.0000;0.0000,-0.0000,20.0000,16.0000,4.0000
+presentation-annotation	Ahem.ttf	-	-	-	<math><semantics><cn>1</cn><annotation encoding="application/x-tex">1</annotation><annotation-xml encoding="MathML-Presentation"><mn>1</mn></annotation-xml></semantics></math>	20.0000,16.0000,4.0000,5.0000,20.0000;0.0000,-0.0000,20.0000,16.0000,4.0000

@@ -117,31 +117,37 @@ enum RustCore {
 
     /// Elements that draw nothing and say nothing, whatever they hold.
     private static let silent: Set<String> = ["none", "mprescripts", "annotation", "annotation-xml"]
+    private static let annotations: Set<String> = ["annotation", "annotation-xml"]
+
+    /// An annotation that the core draws and reads where a `semantics` has Content MathML.
+    private static func isPresentation(_ node: MathMLNode) -> Bool {
+        guard node.name == "annotation-xml", !node.children.isEmpty, let encoding = node.attributes["encoding"] else { return false }
+        return ["mathml-presentation", "application/mathml-presentation+xml"].contains(encoding.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+    }
+
+    private static func isSilent(_ node: MathMLNode) -> Bool { silent.contains(node.name) && !isPresentation(node) }
 
     /// Hands `root` over. In a tree that a host builds, one list of children may be under many parents: it
     /// is in memory once, but the core has each element apart. So this stops, in document order, past
     /// several times the elements that the core lays out or reads, and past as much text as the parser
     /// accepts. It is walked without recursing, for a tree deeper than the calling thread has stack for.
     static func tree(_ root: MathMLNode) -> Tree {
-        struct Frame {
-            let source: MathMLNode
-            let node: OpaquePointer?
-            var next = 0
-        }
         var sources: [String] = [], known: Set<String> = []
-        var count = 1, bytes = 0
+        var count = 1, bytes = 0, passed = 0
         func frame(_ source: MathMLNode, in text: String) -> Frame {
             if source.name == "mglyph", let name = source.attributes["src"], !name.isEmpty, known.insert(name).inserted { sources.append(name) }
             // The core copies these.
-            bytes += silent.contains(source.name) ? 0 : source.text.utf8.count + source.attributes.reduce(0) { $0 + $1.key.utf8.count + $1.value.utf8.count }
+            bytes += isSilent(source) ? 0 : source.text.utf8.count + source.attributes.reduce(0) { $0 + $1.key.utf8.count + $1.value.utf8.count }
             return Frame(source: source, node: element(source, in: text))
         }
         var frames = [frame(root, in: "")]
         while true {
-            let last = frames.count - 1, next = frames[last].next
+            let last = frames.count - 1
             let isWhole = count <= 4 * MathLimits.nodes && bytes <= 4 << 20
-            if isWhole, frames.count < depth, let child = child(next, of: frames[last].source) {
-                frames[last].next += 1
+            if isWhole, frames.count < depth, let index = nextChild(of: frames[last], passing: &passed) {
+                let child = frames[last].source.children[index]
+                frames[last].next = index + 1
+                if !annotations.contains(child.name) { frames[last].hasShown = true }
                 count += 1
                 frames.append(frame(child, in: frames[last].source.text))
                 continue
@@ -152,18 +158,35 @@ enum RustCore {
         }
     }
 
-    /// The child at `index` that the core has a use for. It looks at none after the one that a
-    /// `semantics` shows.
-    private static func child(_ index: Int, of node: MathMLNode) -> MathMLNode? {
-        guard index < node.children.count, !silent.contains(node.name) else { return nil }
-        if node.name == "semantics", index > 0, !["annotation", "annotation-xml"].contains(node.children[index - 1].name) { return nil }
-        return node.children[index]
+    /// An element that is being handed over.
+    private struct Frame {
+        let source: MathMLNode
+        let node: OpaquePointer?
+        var next = 0
+        /// Whether a child that is no annotation was handed over.
+        var hasShown = false
+    }
+
+    /// Where the next child is that the core has a use for. After the one that stands for a `semantics`
+    /// that is the first annotation of Presentation MathML alone. `passed` bounds the search for it: one
+    /// list of annotations may be under many parents.
+    private static func nextChild(of frame: Frame, passing passed: inout Int) -> Int? {
+        let children = frame.source.children
+        guard frame.next < children.count, !isSilent(frame.source) else { return nil }
+        guard frame.source.name == "semantics", frame.hasShown else { return frame.next }
+        guard !annotations.contains(children[frame.next - 1].name) else { return nil }
+        for index in frame.next..<children.count {
+            guard passed <= 4 * MathLimits.nodes else { return nil }
+            passed += 1
+            if isPresentation(children[index]) { return index }
+        }
+        return nil
     }
 
     /// `source` without its children. `text` is its parent's.
     private static func element(_ source: MathMLNode, in text: String) -> OpaquePointer? {
         let node = with(source.name) { mml_node_new($0) }
-        guard !silent.contains(source.name) else { return node }
+        guard !isSilent(source) else { return node }
         for (name, value) in source.attributes {
             with(name) { name in with(value) { mml_node_set_attribute(node, name, $0) } }
         }

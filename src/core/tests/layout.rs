@@ -240,6 +240,16 @@ fn layout_matches_the_swift_engine() {
     assert!(failures.is_empty(), "{} differences:\n{}", failures.len(), failures.join("\n"));
 }
 
+/// Without an annotation to draw in its place, Content MathML is refused.
+#[test]
+fn content_markup_needs_a_presentation_annotation() {
+    let Some(fonts) = stix() else { return };
+    for annotation in ["", "<annotation-xml encoding='MathML-Content'><mi>a</mi></annotation-xml>", "<annotation-xml encoding='MathML-Presentation'/>"] {
+        let refused = lay_out(&fonts, &format!("<math><semantics><ci>y</ci>{annotation}</semantics></math>"));
+        assert!(matches!(refused, Err(Error::Unsupported(name)) if name == "ci"), "{annotation}");
+    }
+}
+
 #[test]
 fn unsupported_elements_and_limits() {
     let Some(fonts) = stix() else { return };

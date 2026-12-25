@@ -2,6 +2,7 @@ package com.vocaro.mathmotif
 
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.Locale
 
 /**
  * A tree as it crosses to the core and back, in one array: each element opens with its name, its
@@ -61,6 +62,21 @@ internal class Tree private constructor(val bytes: ByteArray, val sources: List<
         /** Elements that draw nothing and say nothing, whatever they hold. */
         private val silent = setOf("none", "mprescripts", "annotation", "annotation-xml")
         private val annotations = setOf("annotation", "annotation-xml")
+        private val presentation = setOf("mathml-presentation", "application/mathml-presentation+xml")
+
+        /** An annotation that the core draws and reads where a `semantics` has Content MathML. */
+        private fun isPresentation(node: MathMLNode): Boolean =
+            node.name == "annotation-xml" && node.children.isNotEmpty() && node.attributes["encoding"]?.trim()?.lowercase(Locale.ROOT) in presentation
+
+        private fun isSilent(node: MathMLNode): Boolean = node.name in silent && !isPresentation(node)
+
+        /** An element that is being handed over. */
+        private class Frame(val source: MathMLNode) {
+            var next = 0
+
+            /** Whether a child that is no annotation was handed over. */
+            var hasShown = false
+        }
 
         /**
          * Hands `root` over. In a tree that a host builds, one list of children may be under many
@@ -70,21 +86,38 @@ internal class Tree private constructor(val bytes: ByteArray, val sources: List<
          * thread has stack for.
          */
         fun encode(root: MathMLNode): Tree {
-            class Frame(val source: MathMLNode) {
-                var next = 0
-            }
-
             val output = Output()
             val sources = LinkedHashSet<String>()
             var count = 1
             var size = 0L
+            // The annotations looked at past the child that stands for their `semantics`, which one list
+            // under many parents could make endless.
+            var passed = 0
+
+            /**
+             * Where the next child is that the core has a use for, or -1. After the one that stands for a
+             * `semantics` that is the first annotation of Presentation MathML alone.
+             */
+            fun nextChild(frame: Frame): Int {
+                val children = frame.source.children
+                if (frame.next >= children.size || isSilent(frame.source)) return -1
+                if (frame.source.name != "semantics" || !frame.hasShown) return frame.next
+                if (children[frame.next - 1].name in annotations) return -1
+                var index = frame.next
+                while (index < children.size && passed <= 4 * MathLimits.NODES) {
+                    passed++
+                    if (isPresentation(children[index])) return index
+                    index++
+                }
+                return -1
+            }
 
             // `text` is the token's that the element is in.
             fun open(source: MathMLNode, text: String) {
                 if (source.name == "mglyph") source.attributes["src"]?.takeIf { it.isNotEmpty() }?.let(sources::add)
                 output.byte(OPEN)
                 output.string(source.name)
-                if (source.name in silent) {
+                if (isSilent(source)) {
                     output.int(0)
                     output.string("")
                     output.long(-1)
@@ -103,9 +136,11 @@ internal class Tree private constructor(val bytes: ByteArray, val sources: List<
             while (true) {
                 val last = frames[frames.lastIndex]
                 val isWhole = count <= 4 * MathLimits.NODES && size <= 4 shl 20
-                val child = if (isWhole && frames.size < DEPTH) child(last.next, last.source) else null
-                if (child != null) {
-                    last.next++
+                val index = if (isWhole && frames.size < DEPTH) nextChild(last) else -1
+                if (index >= 0) {
+                    val child = last.source.children[index]
+                    last.next = index + 1
+                    if (child.name !in annotations) last.hasShown = true
                     count++
                     open(child, last.source.text)
                     frames.add(Frame(child))
@@ -115,16 +150,6 @@ internal class Tree private constructor(val bytes: ByteArray, val sources: List<
                 frames.removeAt(frames.lastIndex)
                 if (frames.isEmpty()) return Tree(output.bytes.copyOf(output.length), sources.toList(), isWhole)
             }
-        }
-
-        /**
-         * The child at `index` that the core has a use for. It looks at none after the one that a
-         * `semantics` shows.
-         */
-        private fun child(index: Int, node: MathMLNode): MathMLNode? {
-            if (index >= node.children.size || node.name in silent) return null
-            if (node.name == "semantics" && index > 0 && node.children[index - 1].name !in annotations) return null
-            return node.children[index]
         }
 
         /** A place in `text` that is given in UTF-16 units, in bytes of UTF-8. Inside a surrogate pair, before it. */

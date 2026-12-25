@@ -180,11 +180,7 @@ As the specification expects: the element, `selection`, `actiontype`, `mathcolor
 
 ## `semantics`
 
-As the specification expects: `mathcolor`, `mathbackground`.
-
-Not drawn as the specification expects:
-
-- the element: Where the first child is content markup, the presentation annotation is drawn.
+As the specification expects: the element, `mathcolor`, `mathbackground`.
 
 ## Not in the table
 

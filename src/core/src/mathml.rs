@@ -52,6 +52,15 @@ const ATTRIBUTE_NAMESPACES: [&str; 3] = [
 /// The elements whose text is drawn.
 pub const TOKENS: [&str; 5] = ["mi", "mn", "mo", "mtext", "ms"];
 
+/// The elements of Presentation MathML (MathML 3, chapter 3), apart from annotations. `semantics` is
+/// Content MathML too.
+pub(crate) const PRESENTATION: [&str; 42] = [
+    "math", "mi", "mn", "mo", "mtext", "mspace", "ms", "mglyph", "mrow", "mfrac", "msqrt", "mroot", "mstyle", "merror", "mpadded", "mphantom",
+    "mfenced", "menclose", "msub", "msup", "msubsup", "munder", "mover", "munderover", "mmultiscripts", "mprescripts", "none", "mtable",
+    "mlabeledtr", "mtr", "mtd", "maligngroup", "malignmark", "mstack", "mlongdiv", "msgroup", "msrow", "mscarries", "mscarry", "msline", "maction",
+    "semantics",
+];
+
 /// One MathML element.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Node {
