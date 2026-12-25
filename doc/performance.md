@@ -5,6 +5,7 @@ In paired builds, the [application defaults](developer-guide.md#native-backends)
 Use the [platform baselines](#platform-baselines) to compare a build against a fixed reference. For a backend decision, compare paired builds on the same host with the same fonts and workload. The [measurement tools](../tools/layoutperformance) run from the repository root.
 
 - [Pipeline profile](#pipeline-profile) · [Rank the hotspots](#rank-the-hotspots)
+- [Comparison with peers](#comparison-with-peers) · [Measure the peers](#measure-the-peers)
 - [Combined builds](#combined-application-size-and-performance) · [Encoding](#encoding-measurements) · [Graphemes](#grapheme-measurements) · [Bidirectional text](#bidirectional-analysis-measurements) · [XML](#xml-parser-measurements) · [Glyph ink](#glyph-ink-measurements)
 - [Concurrent layout](#concurrent-layout-performance) · [Reproduce the measurements](#concurrent-layout-measurements) · [Apple package probe](#layouts-through-the-package) · [Android and Windows probes](#android-and-windows-package-baselines)
 
@@ -151,6 +152,46 @@ The outline cache matters only to formulas with radicals: nested radicals take 5
 | macOS static core (bytes) | 3,595,432 | 3,609,528 |
 
 The first layout varies too much between processes to show a difference.
+
+## Comparison with peers
+
+`peer_chart.py` times Math Motif, SwiftMath, KaTeX, MathJax, Safari, Firefox and Chrome on one Mac and draws a chart from the record. A [separate harness](../tools/layoutperformance/swiftmath/README.md) compares Math Motif with SwiftMath stage by stage, including the first render and drawing, with [recorded results](../tools/layoutperformance/swiftmath/measurements-macos.md).
+
+### Markup to a finished layout
+
+What is timed is the same for every renderer: it gets the text of a formula and must have a finished layout, with the formula's width known. Nothing is drawn.
+
+| Renderer | Input | Timed work |
+| --- | --- | --- |
+| Math Motif | LaTeX, and MathML in a row of its own | `MathMLNode.parse` and `MathLayout` |
+| SwiftMath | LaTeX | Setting `MTMathUILabel.latex` and laying out the label |
+| Safari, Firefox, Chrome | MathML | Setting `innerHTML` and reading the element's width, which makes the browser lay it out |
+| KaTeX | LaTeX | `katex.render` into the page without its hidden MathML, and reading the width |
+| MathJax | LaTeX | `tex2svg` or `tex2chtml`, putting the result in the page, and reading the width |
+
+- **Formulas.** The [workload](../tools/layoutperformance/data/peers.tsv) has six formulas that all the renderers support and draw alike, though not with the same spacing. A formula that a renderer draws at another size, such as SwiftMath's nested fractions, is left out.
+- **Fonts.** All are at 20 units. Math Motif, SwiftMath and the browsers' MathML have the same Latin Modern Math file, SwiftMath's default. KaTeX has its own fonts and MathJax its STIX Two.
+- **Warm calls.** Fonts are loaded and each formula is laid out 300 times before it is timed, so nothing here shows the first use. Each call repeats the same formula, so what a renderer keeps between calls counts for it: a browser can keep shaped words, and Math Motif keeps font tables.
+- **Samples.** One sample is the mean of a batch of calls of at least 5 ms, because a browser's clock is too coarse for single calls. A batch includes the memory management that the calls cause. Each renderer has 30 batches in each of four processes, and every second pass over the renderers is reversed.
+- **Browsers.** Firefox and Chrome are the installed applications, without a window. Safari is the system's WebKit in a small program of its own. The libraries run in all three, and the chart has each in the browser, and MathJax in the output, where it is fastest.
+- **What differs.** A web page's layout goes through a document and its style rules, which a native app does not have, and the libraries run as JavaScript. The figures compare what an app or a page waits for, not the quality of the layout algorithms.
+- **What is left out.** First use and drawing are not compared with the web renderers: a browser's start includes far more than math, and it paints in other processes that a page cannot time. Memory is left out for the same reason. AndroidMath has [measurements on a phone](../tools/layoutperformance/androidmath/measurements-redmi13.md) of its own.
+
+### Measure the peers
+
+Fetch the peers and build the native program, then measure under exclusive admission and draw the chart from the record:
+
+```sh
+scripts/build-rust-core.sh macos
+python3 tools/externalvalidation/peers.py
+qk admit --here -- python3 tools/layoutperformance/peer_chart.py build
+qk admit --exclusive --here -- python3 tools/layoutperformance/peer_chart.py measure \
+  --output .build/layoutperformance/measurements/peers.json
+python3 tools/layoutperformance/peer_chart.py draw .build/layoutperformance/measurements/peers.json
+python3 tools/layoutperformance/peer_chart.py table .build/layoutperformance/measurements/peers.json
+```
+
+This needs macOS, Firefox and Chrome, and Python with Pillow. `draw` writes `doc/renderings/peer-layout-times.svg` unless `--output` names another file. The chart's axis starts at zero, and a peer that is faster than Math Motif stands above it. The record has the hardware, the operating system, the version of each renderer, the workload, the load averages, and the median, 5th and 95th percentiles, extremes and process medians for each formula.
 
 ## Backend comparisons
 
