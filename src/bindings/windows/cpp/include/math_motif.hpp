@@ -382,6 +382,20 @@ inline MMLString view(std::string_view text) { return MMLString{text.empty() ? n
 
 inline std::string to_string(MMLString text) { return text.data && text.length ? std::string(text.data, text.length) : std::string(); }
 
+/// Refuses a library whose C interface has another `version` than the header this was compiled with.
+inline void check_interface(std::uint32_t version) {
+  if (version == MML_ABI_VERSION) return;
+  throw LayoutError("the Math Motif library has version " + std::to_string(version) + " of its C interface, and this program was compiled for version " +
+                    std::to_string(MML_ABI_VERSION) + "; use the headers and the library of one release");
+}
+
+/// Asks the loaded library for its interface, once. Every way into the library begins with this.
+inline void check_library() {
+  // After an exception the next call asks again, and throws again.
+  static const bool is_checked = (check_interface(mml_abi_version()), true);
+  static_cast<void>(is_checked);
+}
+
 struct NodeDeleter {
   void operator()(MMLNode *node) const noexcept { mml_node_free(node); }
 };
@@ -658,6 +672,7 @@ class Fonts {
 inline Node Node::parse(std::string_view xml) { return parse_input(xml, false); }
 inline Node Node::parse_latex(std::string_view latex) { return parse_input(latex, true); }
 inline Node Node::parse_input(std::string_view xml, bool latex) {
+  detail::check_library();
   static const std::uint8_t none = 0;
   const std::uint8_t *data = xml.empty() ? &none : reinterpret_cast<const std::uint8_t *>(xml.data());
   MMLNode *parsed = nullptr;
@@ -738,6 +753,7 @@ class Layout {
   /// `maximum_width` as reference; absolute and font-relative lengths also work with an unbounded host.
   Layout(const Node &root, const Style &style, float maximum_width = std::numeric_limits<float>::infinity(),
          std::optional<float> first_row_maximum_width = std::nullopt) {
+    detail::check_library();
     // A font that the core cannot read is as one that is not there.
     std::shared_ptr<detail::Fonts> fonts = detail::Fonts::with(style);
     detail::Encoded tree = detail::encode(root);
@@ -1155,6 +1171,7 @@ class RegionalVocabulary : public Vocabulary {
 class BuiltInVocabulary final : public Vocabulary {
  public:
   explicit BuiltInVocabulary(std::string language) : language_(std::move(language)) {
+    detail::check_library();
     MMLString words[MML_WORD_COUNT];
     std::uint32_t before = 0;
     if (!mml_builtin_words(detail::view(language_), words, &before)) throw std::invalid_argument("Unknown built-in vocabulary: " + language_);
@@ -1235,6 +1252,7 @@ class VocabularyCatalog {
  public:
   /// A catalog of `vocabularies` ahead of the built-in ones. A null one is left out.
   explicit VocabularyCatalog(const std::vector<std::shared_ptr<const Vocabulary>> &vocabularies = {}) {
+    detail::check_library();
     if (!vocabularies.empty()) {
       const std::size_t first_accent = static_cast<std::size_t>(Word::accent_hat);
       const std::size_t last_accent = static_cast<std::size_t>(Word::accent_underbrace);
@@ -1328,6 +1346,7 @@ inline std::vector<std::string> supported_locales() { return VocabularyCatalog::
 /// and missing terminology never inserts another language into the reading. Bounded like layout:
 /// content past the bounds is left out.
 inline Reading read(const Node &node, std::string_view locale = "en", const VocabularyCatalog &catalog = VocabularyCatalog::standard()) {
+  detail::check_library();
   const detail::Encoded tree = detail::encode(node);
   MMLText *language = nullptr;
   MMLText *text = mml_node_read(tree.root.get(), detail::view(locale), catalog.native(), &language);
