@@ -4,6 +4,7 @@ use crate::{Error, limits, mathml::Node};
 
 mod environments;
 mod accents;
+mod constructs;
 mod symbols;
 mod text;
 
@@ -18,6 +19,9 @@ pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
             work: 0,
             roman: false,
             restyled: false,
+            item: false,
+            argument: true,
+            in_index: false,
         };
         let children = parser.row(0, false)?;
         if parser.peek().is_some() {
@@ -68,6 +72,12 @@ struct Parser<'a> {
     roman: bool,
     /// Inside an alphabet command that does not reach math in text; only `\boldsymbol` does.
     restyled: bool,
+    /// The next atom is an item of a row, which a declaration can be.
+    item: bool,
+    /// The atom being read is an argument, not an item of a row.
+    argument: bool,
+    /// The row being read is a `\sqrt[...]` index, which `]` ends.
+    in_index: bool,
 }
 
 impl<'a> Parser<'a> {
@@ -104,6 +114,7 @@ impl<'a> Parser<'a> {
         if depth >= limits::DEPTH {
             return Err(Error::LimitExceeded);
         }
+        let outer_index = std::mem::replace(&mut self.in_index, stop_at_bracket);
         let mut nodes: Vec<Node> = Vec::new();
         // Whether the last node is a run of letters that the next one can join.
         let mut letters = false;
@@ -112,27 +123,16 @@ impl<'a> Parser<'a> {
             && !self.rest.starts_with("\\\\")
             && !self.at_command("end")
             && !self.at_command("right")
+            && !self.at_command("middle")
         {
             let letter = self.peek().is_some_and(char::is_alphabetic);
+            self.item = true;
             let mut base = self.atom(depth)?;
             // A styled number is a whole argument: `\mathbf12` has one bold digit.
             if base.name == "mn" && !base.attributes.contains_key("mathvariant") {
                 self.number(&mut base.text)?;
             }
-            let movable_limits = base
-                .attributes
-                .get("movablelimits")
-                .is_some_and(|value| value == "true");
-            let mut sub = None;
-            let mut sup = None;
-            while let Some(c @ ('_' | '^')) = self.peek() {
-                self.take();
-                let slot = if c == '_' { &mut sub } else { &mut sup };
-                if slot.is_some() {
-                    return Err(invalid("duplicate script"));
-                }
-                *slot = Some(self.atom(depth + 1)?);
-            }
+            let (sub, sup, stacked) = self.scripts(&mut base, depth)?;
             let joins = self.roman && letter && sub.is_none() && sup.is_none();
             if joins && letters {
                 if let Some(run) = nodes.last_mut() {
@@ -142,19 +142,20 @@ impl<'a> Parser<'a> {
             }
             letters = joins;
             nodes.push(match (sub, sup) {
-                (Some(sub), Some(sup)) => Node::new(if movable_limits {
+                (Some(sub), Some(sup)) => Node::new(if stacked {
                     "munderover"
                 } else {
                     "msubsup"
                 })
                 .with_children(vec![base, sub, sup]),
-                (Some(sub), None) => Node::new(if movable_limits { "munder" } else { "msub" })
+                (Some(sub), None) => Node::new(if stacked { "munder" } else { "msub" })
                     .with_children(vec![base, sub]),
-                (None, Some(sup)) => Node::new(if movable_limits { "mover" } else { "msup" })
+                (None, Some(sup)) => Node::new(if stacked { "mover" } else { "msup" })
                     .with_children(vec![base, sup]),
                 _ => base,
             });
         }
+        self.in_index = outer_index;
         Ok(nodes)
     }
 
@@ -194,6 +195,7 @@ impl<'a> Parser<'a> {
         if depth >= limits::DEPTH || self.work > limits::NODES {
             return Err(Error::LimitExceeded);
         }
+        self.argument = !std::mem::take(&mut self.item);
         match self.take().ok_or_else(|| invalid("missing operand"))? {
             '{' => {
                 let nodes = limits::with_stack(|| self.row(depth + 1, false))?;
@@ -201,6 +203,7 @@ impl<'a> Parser<'a> {
                 Ok(Self::group(nodes))
             }
             '\\' => limits::with_stack(|| self.command(depth + 1)),
+            '~' => Ok(Self::tie()),
             c if c.is_alphabetic() => Ok(Node::new("mi").with_text(c.to_string())),
             c if c.is_ascii_digit() => Ok(Node::new("mn").with_text(c.to_string())),
             c @ ('+' | '-' | '=' | '(' | ')' | '[' | ']' | ',' | '.' | '/' | '*' | '<' | '>'
@@ -291,6 +294,17 @@ impl<'a> Parser<'a> {
             "xrightarrow" => self.labeled_arrow("→", depth),
             "xleftarrow" => self.labeled_arrow("←", depth),
             "left" => self.fenced(depth),
+            "right" | "middle" => Err(invalid("unexpected delimiter")),
+            "binom" | "dbinom" | "tbinom" => self.binomial(name, depth),
+            "cfrac" => self.continued_fraction(depth),
+            "displaystyle" | "textstyle" | "scriptstyle" | "scriptscriptstyle" => {
+                self.style(name, depth)
+            }
+            "limits" | "nolimits" => Err(invalid("limits without an operator")),
+            "big" | "Big" | "bigg" | "Bigg" | "bigl" | "Bigl" | "biggl" | "Biggl" | "bigr"
+            | "Bigr" | "biggr" | "Biggr" | "bigm" | "Bigm" | "biggm" | "Biggm" => {
+                self.sized_delimiter(name)
+            }
             "{" | "}" | "$" | "&" | "#" | "%" | "_" => Ok(Node::new("mo").with_text(name)),
             "\\" => Ok(Node::new("mo").with_text("\\")),
             "quad" | "qquad" | "," | ":" | ";" | "!" | " " => {
@@ -318,45 +332,5 @@ impl<'a> Parser<'a> {
         self.restyled = restyled;
         set_variant(&mut argument, variant);
         Ok(argument)
-    }
-
-    fn delimiter(&mut self) -> Result<Option<Node>, Error> {
-        let token = self.take().ok_or_else(|| invalid("missing delimiter"))?;
-        let delimiter = match token {
-            '.' => return Ok(None),
-            '(' | ')' | '[' | ']' | '|' => token.to_string(),
-            '<' => "⟨".into(),
-            '>' => "⟩".into(),
-            '\\' => match self.command_name()? {
-                "{" | "lbrace" => "{".into(),
-                "}" | "rbrace" => "}".into(),
-                "langle" => "⟨".into(),
-                "rangle" => "⟩".into(),
-                "lceil" => "⌈".into(),
-                "rceil" => "⌉".into(),
-                "lfloor" => "⌊".into(),
-                "rfloor" => "⌋".into(),
-                "vert" => "|".into(),
-                "|" | "Vert" => "‖".into(),
-                _ => return Err(invalid("invalid delimiter")),
-            },
-            _ => return Err(invalid("invalid delimiter")),
-        };
-        Ok(Some(
-            Node::new("mo")
-                .with_text(delimiter)
-                .with_attribute("stretchy", "true"),
-        ))
-    }
-
-    fn fenced(&mut self, depth: usize) -> Result<Node, Error> {
-        let mut children: Vec<_> = self.delimiter()?.into_iter().collect();
-        children.extend(self.row(depth, false)?);
-        if !self.at_command("right") {
-            return Err(invalid("missing right delimiter"));
-        }
-        self.require("\\right")?;
-        children.extend(self.delimiter()?);
-        Ok(Node::new("mrow").with_children(children))
     }
 }
