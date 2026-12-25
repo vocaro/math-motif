@@ -455,6 +455,15 @@ impl<'a> Reader<'a> {
     }
 
     fn table(&mut self, node: &'a Node, depth: usize) -> String {
+        if let [row] = &node.children[..] {
+            if let ("mlabeledtr", [label, equation]) = (row.name.as_str(), &row.children[..]) {
+                // An equation with a number, which is read after it.
+                self.count += 1;
+                let equation = self.element(equation, depth + 2);
+                let label = self.element(label, depth + 2);
+                return self.phrase(&[equation, ",".to_string(), label]);
+            }
+        }
         let mut parts = vec![self.words.table(node.children.len())];
         for (index, row) in node.children.iter().enumerate() {
             if self.count >= limits::NODES {

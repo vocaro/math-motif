@@ -1,6 +1,6 @@
 //! Environments: rows of cells separated by `&` and `\\`.
 
-use super::{Parser, invalid};
+use super::{Parser, Tag, invalid};
 use crate::{
     Error, limits,
     mathml::Node,
@@ -16,6 +16,26 @@ const SCRIPT_ROW_GAP: f64 = 0.4;
 /// Points in an x-height of Computer Modern at 10 points, which lengths in LaTeX documents suit.
 const EX: f64 = 4.30554;
 
+/// The width of a table with labels. It takes them to the end of the line, where the line has one.
+const LINE: &str = "100%";
+
+/// Makes `row` one with a label, which ends where the others do.
+fn label(row: &mut Node, tag: Node) {
+    row.name = "mlabeledtr".into();
+    row.children.insert(0, Node::new("mtd").with_attribute("columnalign", "right").with_children(vec![tag]));
+}
+
+/// A whole formula with its `\tag`, on the formula's baseline. An equation with one is displayed.
+pub(super) fn tagged(formula: Vec<Node>, tag: Node) -> Node {
+    let mut row = Node::new("mtr").with_children(vec![Node::new("mtd").with_children(formula)]);
+    label(&mut row, tag);
+    Node::new("mtable")
+        .with_attribute("displaystyle", "true")
+        .with_attribute("align", "baseline 1")
+        .with_attribute("width", LINE)
+        .with_children(vec![row])
+}
+
 /// The rows of a table as they are read.
 #[derive(Default)]
 struct Grid {
@@ -26,11 +46,13 @@ struct Grid {
     lines: Vec<bool>,
     /// The cells of the longest row.
     columns: usize,
+    /// The `\tag` of each row.
+    tags: Vec<Option<Node>>,
 }
 
 impl Grid {
     /// The table, with `gap` x-heights between rows and the inner lines.
-    fn table(self, gap: f64) -> Node {
+    fn table(mut self, gap: f64) -> Node {
         let count = self.rows.len().saturating_sub(1);
         let mut table = Node::new("mtable");
         let gaps = &self.extra[..count];
@@ -40,6 +62,14 @@ impl Grid {
         }
         if let Some(lines) = rules(self.lines.get(1..=count).unwrap_or_default()) {
             table = table.with_attribute("rowlines", lines);
+        }
+        if self.tags.iter().any(Option::is_some) {
+            table = table.with_attribute("width", LINE);
+            for (row, tag) in self.rows.iter_mut().zip(self.tags) {
+                if let Some(tag) = tag {
+                    label(row, tag);
+                }
+            }
         }
         table.with_children(self.rows)
     }
@@ -177,6 +207,14 @@ impl Parser<'_> {
             }
             grid.columns = grid.columns.max(cells.len());
             grid.rows.push(Node::new("mtr").with_children(cells));
+            grid.tags.push(match std::mem::replace(&mut self.tag, Tag::Allowed) {
+                Tag::Read(tag) => Some(tag),
+                Tag::Allowed => None,
+                Tag::Forbidden => {
+                    self.tag = Tag::Forbidden;
+                    None
+                }
+            });
             if !self.accept("\\\\") {
                 grid.lines.push(false);
                 return Ok(grid);
@@ -187,6 +225,7 @@ impl Parser<'_> {
 
     /// `\substack`: centered lines in script size, as the limits of an operator are.
     pub(super) fn substack(&mut self, depth: usize) -> Result<Node, Error> {
+        let outer = std::mem::replace(&mut self.tag, Tag::Forbidden);
         let grid = if self.accept("{") {
             let grid = self.grid(1, depth)?;
             self.require("}")?;
@@ -198,6 +237,7 @@ impl Parser<'_> {
             let cell = Node::new("mtd").with_children(vec![self.atom(depth)?]);
             Grid { rows: vec![Node::new("mtr").with_children(vec![cell])], ..Grid::default() }
         };
+        self.tag = outer;
         Ok(grid.table(SCRIPT_ROW_GAP).with_attribute("scriptlevel", "1"))
     }
 
@@ -311,6 +351,9 @@ impl Parser<'_> {
             "cases" => ["{", ""],
             _ => ["", ""],
         };
+        // Each line of these is an equation, which can have a tag. Other environments are parts of one.
+        let lines = matches!(name, "align*" | "gather*") && !matches!(self.tag, Tag::Forbidden);
+        let outer = std::mem::replace(&mut self.tag, if lines { Tag::Allowed } else { Tag::Forbidden });
         let any = usize::MAX;
         let table = match name {
             "matrix" | "pmatrix" | "bmatrix" | "Bmatrix" | "vmatrix" | "Vmatrix" => plain(self.grid(any, depth)?, ROW_GAP)?,
@@ -330,6 +373,7 @@ impl Parser<'_> {
             "array" => self.array(depth)?,
             _ => return Err(Error::Unsupported(name.into())),
         };
+        self.tag = outer;
         if !self.at_command("end") {
             return Err(invalid("missing environment end"));
         }

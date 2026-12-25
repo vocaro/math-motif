@@ -159,6 +159,20 @@ fn labels_overlap_rows_only_without_room_beside_them() {
 }
 
 #[test]
+fn labels_beside_a_table_are_aligned_with_each_other() {
+    let Some(fonts) = stix() else { return };
+    // Labels 1em and 3em wide: where the first one starts, from the start of the second.
+    for (alignment, row_alignment, start) in [("", "", 0.0), ("left", "right", 0.0), ("center", "", 20.0), ("right", "", 40.0), ("RIGHT", "", 40.0), ("", "right", 40.0)] {
+        let row = |width: f64, color: &str| format!("<mlabeledtr columnalign='{row_alignment}'><mtd{}><mspace width='{width}em' height='1em' mathbackground='{color}'/></mtd><mtd><mi>x</mi></mtd></mlabeledtr>",
+            if alignment.is_empty() { String::new() } else { format!(" columnalign='{alignment}'") });
+        for side in ["left", "right"] {
+            let formula = lay_out(&fonts, &format!("<math><mtable side='{side}'>{}{}</mtable></math>", row(1.0, "red"), row(3.0, "blue")), f64::INFINITY);
+            near(rectangles(&formula, "red")[0].x - rectangles(&formula, "blue")[0].x, start, &format!("{alignment} {row_alignment} {side}"));
+        }
+    }
+}
+
+#[test]
 fn the_background_of_a_row_is_behind_its_cells() {
     let Some(fonts) = stix() else { return };
     let cell = |width: f64, color: &str| format!("<mtd><mspace width='{width}em' height='1em' mathbackground='{color}'/></mtd>");

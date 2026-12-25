@@ -28,10 +28,14 @@ pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
             argument: true,
             in_index: false,
             script: false,
+            tag: Tag::Allowed,
         };
-        let children = parser.row(0, false)?;
+        let mut children = parser.row(0, false)?;
         if parser.peek().is_some() {
             return Err(invalid("unexpected delimiter"));
+        }
+        if let Tag::Read(tag) = parser.tag {
+            children = vec![environments::tagged(children, tag)];
         }
         let root = Node::new("math").with_children(children);
         let mut pending = vec![(&root, 1)];
@@ -104,6 +108,15 @@ fn set_variant(root: &mut Node, variant: &str) {
     }
 }
 
+/// The `\tag` of the equation being read.
+enum Tag {
+    /// What is being read is not a whole equation, or not one of its own.
+    Forbidden,
+    Allowed,
+    /// The label's content.
+    Read(Node),
+}
+
 struct Parser<'a> {
     rest: &'a str,
     work: usize,
@@ -119,6 +132,7 @@ struct Parser<'a> {
     in_index: bool,
     /// Inside a subscript or superscript.
     script: bool,
+    tag: Tag,
 }
 
 impl<'a> Parser<'a> {
@@ -166,6 +180,10 @@ impl<'a> Parser<'a> {
             && !self.at_command("right")
             && !self.at_command("middle")
         {
+            if self.at_command("tag") {
+                self.tag(depth)?;
+                continue;
+            }
             let letter = self.peek().is_some_and(char::is_alphabetic);
             self.item = true;
             let mut base = self.atom(depth)?;
@@ -353,6 +371,7 @@ impl<'a> Parser<'a> {
             "xrightarrow" => self.labeled_arrow("→", depth),
             "xleftarrow" => self.labeled_arrow("←", depth),
             "left" => self.fenced(depth),
+            "tag" => Err(invalid("tag as an argument")),
             "right" | "middle" => Err(invalid("unexpected delimiter")),
             "binom" | "dbinom" | "tbinom" => self.binomial(name, depth),
             "cfrac" => self.continued_fraction(depth),

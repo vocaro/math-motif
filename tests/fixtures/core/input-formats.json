@@ -557,5 +557,17 @@
     "display": false,
     "latex": "\\phantom{x}\\hphantom{y}\\vphantom z",
     "mathml": "<math><mphantom><mi>x</mi></mphantom><mpadded height=\"0em\" depth=\"0em\"><mphantom><mi>y</mi></mphantom></mpadded><mpadded width=\"0em\"><mphantom><mi>z</mi></mphantom></mpadded></math>"
+  },
+  {
+    "name": "tagged equation",
+    "display": true,
+    "latex": "E=mc^2\\tag{1}",
+    "mathml": "<math><mtable displaystyle=\"true\" align=\"baseline 1\" width=\"100%\"><mlabeledtr><mtd columnalign=\"right\"><mtext>(1)</mtext></mtd><mtd><mi>E</mi><mo>=</mo><mi>m</mi><msup><mi>c</mi><mn>2</mn></msup></mtd></mlabeledtr></mtable></math>"
+  },
+  {
+    "name": "tagged lines",
+    "display": true,
+    "latex": "\\begin{align*}a&=b\\tag{9}\\\\c&=d\\tag{10}\\end{align*}",
+    "mathml": "<math><mtable displaystyle=\"true\" columnalign=\"right left\" columnspacing=\"0em\" rowspacing=\"1.7ex\" width=\"100%\"><mlabeledtr><mtd columnalign=\"right\"><mtext>(9)</mtext></mtd><mtd><mi>a</mi></mtd><mtd><mo>=</mo><mi>b</mi></mtd></mlabeledtr><mlabeledtr><mtd columnalign=\"right\"><mtext>(10)</mtext></mtd><mtd><mi>c</mi></mtd><mtd><mo>=</mo><mi>d</mi></mtd></mlabeledtr></mtable></math>"
   }
 ]
