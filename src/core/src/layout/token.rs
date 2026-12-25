@@ -125,7 +125,8 @@ impl Engine<'_> {
         let entry = operator::entry(&text, form);
         let flags = operator_flags(core, inferred);
         // TeX drops binary and relation spacing in scripts; large operators keep theirs.
-        let scale = if context.script_level > 0 && !flags.contains(Flags::LARGEOP) { 0.0 } else { context.font_size / 18.0 };
+        let scale = if context.script_level > 0 && !flags.contains(Flags::LARGEOP) { 0.0 } else { 1.0 };
+        let [lspace, rspace] = [entry.lspace, entry.rspace].map(|space| f64::from(space) * context.font_size / 18.0);
         let own_lspace = self.length(core.attributes.get("lspace"), context, Some(context.font_size));
         let own_rspace = self.length(core.attributes.get("rspace"), context, Some(context.font_size));
         // A sum, or a product, which Core gives less space. A percent sign and the like have a product's
@@ -139,8 +140,9 @@ impl Engine<'_> {
             && !core.attributes.contains_key("rspace");
         OperatorProperties {
             form,
-            lspace: own_lspace.unwrap_or(f64::from(entry.lspace) * scale),
-            rspace: own_rspace.unwrap_or(f64::from(entry.rspace) * scale),
+            lspace: own_lspace.unwrap_or(lspace * scale),
+            rspace: own_rspace.unwrap_or(rspace * scale),
+            full_spacing: (own_lspace.unwrap_or(lspace), own_rspace.unwrap_or(rspace)),
             flags,
             horizontal: self.is_horizontal(core),
             binary,

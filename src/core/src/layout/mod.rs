@@ -80,6 +80,8 @@ pub struct OperatorProperties {
     /// Points.
     pub lspace: f64,
     pub rspace: f64,
+    /// `lspace` and `rspace` as they are outside scripts.
+    pub full_spacing: (f64, f64),
     pub flags: Flags,
     /// Stretches along the inline axis.
     pub horizontal: bool,

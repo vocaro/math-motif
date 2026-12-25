@@ -214,7 +214,15 @@ impl Engine<'_> {
         let mut cramped = inner.clone();
         cramped.cramped = true;
         let denominator = self.layout(&node.children[1], &cramped, Embellishment::NONE, depth + 1)?;
-        Ok(self.assemble_fraction(node, context, numerator, denominator))
+        let mut op = numerator.op.clone();
+        // An operator in the numerator of an inline fraction is as small as a script, but the fraction it
+        // is the core of is in no script, and is spaced as any other operator is.
+        if let Some(op) = op.as_mut().filter(|_| context.script_level <= 0) {
+            (op.lspace, op.rspace) = op.full_spacing;
+        }
+        let mut result = self.assemble_fraction(node, context, numerator, denominator);
+        result.op = op;
+        Ok(result)
     }
 
     fn assemble_fraction(&mut self, node: &Node, context: &Context, numerator: MathBox, denominator: MathBox) -> MathBox {
@@ -288,7 +296,6 @@ impl Engine<'_> {
         result.add(&denominator, Point::new(pad + offset(&denominator, "denomalign"), -denominator_shift));
         result.ascent = (numerator_shift + numerator.ascent).max(if thickness > 0.0 { axis + thickness / 2.0 } else { 0.0 });
         result.descent = (denominator_shift + denominator.descent).max(if thickness > 0.0 { thickness / 2.0 - axis } else { 0.0 });
-        result.op = numerator.op.clone();
         result
     }
 
