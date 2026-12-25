@@ -307,13 +307,17 @@ class RustCoreTests(unittest.TestCase):
             return "".join(f"test result: {'FAILED' if failed else 'ok'}. {passed} passed; {failed} failed; {ignored} ignored; "
                            "0 measured; 0 filtered out; finished in 0.10s\n" for passed, failed, ignored in runs)
         result, calls = self.core(gate.rust_tests, (0, log((20, 0, 0), (0, 0, 0), (9, 0, 0))),
-                                  (0, log((2, 0, 0))))
-        self.assertEqual(result, "31 tests passed, none ignored")
-        self.assertEqual([command[-1] for command, _ in calls], ["--test", "--test-native-graphemes"])
+                                  (0, log((2, 0, 0))), (0, log((15, 0, 0))))
+        self.assertEqual(result, "46 tests passed, none ignored")
+        self.assertEqual([command[-1] for command, _ in calls], ["--test", "--test-native-graphemes", "--test-package"])
+        self.assertTrue(all(environment["CARGO_NET_OFFLINE"] == "true" for _, environment in calls))
         for status, output in ((101, log((20, 0, 0), (8, 1, 0))), (0, log((20, 0, 1))), (0, log((0, 0, 0))), (101, "")):
             self.assertIsInstance(self.core(gate.rust_tests, (status, output))[0], gate.Failed, output)
             self.assertIsInstance(self.core(gate.rust_tests, (0, log((29, 0, 0))), (status, output))[0], gate.Failed, output)
-
+            # A crate that does not package, or whose packaged tests miss a file, fails the suite as well.
+            result, calls = self.core(gate.rust_tests, (0, log((29, 0, 0))), (0, log((2, 0, 0))), (status, output))
+            self.assertIsInstance(result, gate.Failed, output)
+            self.assertEqual(calls[-1][0], [str(gate.RUST_CORE), "--test-package"])
 
     def test_ios_stack_tests_must_both_pass(self):
         step = lambda: gate.ios_rust_tests(mock.Mock(udid="UDID"))
