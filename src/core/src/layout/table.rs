@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 use super::align::{Columns, Scope, column_group_align, group_align, has_groups, scope};
-use super::row::Rows;
+use super::row::{Rows, TableId};
 use super::token::{has_glyph, operator_flags};
 use super::lines::IndentAlign;
 use super::paragraph::{Paragraph, SLOP};
@@ -356,9 +356,9 @@ struct Measured {
 /// beside them, and each level of nesting would multiply the work.
 #[derive(Default, Debug)]
 pub(crate) struct MeasuredTables {
-    /// By the address of the `mtable`, or of the `mtr` outside a table. The formula's own nodes
-    /// outlive the pass. Copies of nodes do not, and their tables are not kept.
-    tables: HashMap<usize, Vec<Arc<Measured>>>,
+    /// By the `mtable`, or the `mtr` outside a table. Only the formula's own nodes have an identity:
+    /// a table that layout copies is not kept.
+    tables: HashMap<TableId, Vec<Arc<Measured>>>,
     /// How many tables the cell being laid out is in.
     depth: usize,
     /// Whether a cell is being laid out again.
@@ -652,23 +652,24 @@ impl Engine<'_> {
     /// `mtable`: a grid of rows aligned on their baselines with `columnalign`, `rowspacing`,
     /// `columnspacing`, lines and frame, centered on the math axis by default. `mlabeledtr`
     /// labels form a column at the side. Spanning cells reserve rectangles in a bounded grid.
-    /// `source` is the formula's own node, where `node` is made for a row outside a table.
-    pub(crate) fn table(&mut self, node: &Node, source: &Node, context: &Context, depth: usize) -> Result<MathBox, Error> {
+    /// An `mtr` or `mlabeledtr` outside a table is one with that row and no attributes.
+    pub(crate) fn table(&mut self, node: &Node, context: &Context, depth: usize) -> Result<MathBox, Error> {
         if depth + 2 >= limits::DEPTH {
             return Err(Error::LimitExceeded);
         }
-        let attributes = &node.attributes;
+        let none = BTreeMap::new();
+        let (attributes, row_nodes) = if node.name == "mtable" { (&node.attributes, &node.children[..]) } else { (&none, std::slice::from_ref(node)) };
         // Cells are in text style whatever surrounds the table, unless the table itself says
         // otherwise (MathML Core 3.5.1).
         let mut cell_context = context.clone();
         cell_context.display = flag(attributes.get("displaystyle").map(String::as_str)).unwrap_or(false);
-        cell_context.track_alignment = context.track_alignment || has_groups(node);
+        cell_context.track_alignment = context.track_alignment || row_nodes.iter().any(has_groups);
         cell_context.alignment_baseline = true;
         let table_groups = column_group_align(attributes.get("groupalign").or(context.table_group_align.as_ref()));
         let table_row_align = list(attributes.get("rowalign").or(context.table_row_align.as_ref()));
-        let key = std::ptr::from_ref(source) as usize;
-        if self.measured_tables.again {
-            let known = self.measured_tables.tables.get(&key).and_then(|known| known.iter().find(|known| known.attributes == *attributes && known.context == *context)).cloned();
+        let id = self.rows.table_id(node);
+        if let Some(id) = id.filter(|_| self.measured_tables.again) {
+            let known = self.measured_tables.tables.get(&id).and_then(|known| known.iter().find(|known| known.attributes == *attributes && known.context == *context)).cloned();
             if let Some(known) = known {
                 self.count_nodes(known.nodes)?;
                 self.count_table_work(known.work)?;
@@ -676,7 +677,7 @@ impl Engine<'_> {
                 for cell in grid.rows.iter_mut().flatten() {
                     self.restamp_alignment(&mut cell.contents);
                 }
-                let sources: Vec<Vec<Source>> = node.children.iter().zip(&known.contexts).map(|(row, context)| {
+                let sources: Vec<Vec<Source>> = row_nodes.iter().zip(&known.contexts).map(|(row, context)| {
                     let cells = match row.name.as_str() {
                         "mtr" => &row.children[..],
                         "mlabeledtr" => row.children.get(1..).unwrap_or_default(),
@@ -684,17 +685,17 @@ impl Engine<'_> {
                     };
                     cells.iter().map(|node| Source { node, context: context.clone() }).collect()
                 }).collect();
-                return self.assemble_table(node, context, grid, known.labels.clone(), &sources, &known.row_axes, depth);
+                return self.assemble_table(attributes, row_nodes, context, grid, known.labels.clone(), &sources, &known.row_axes, depth);
             }
         }
         let (nodes, work) = (self.nodes, self.table_work);
         self.measured_tables.depth += 1;
         let mut contexts = Vec::new();
-        let mut grid = Grid::new(node.children.len())?;
+        let mut grid = Grid::new(row_nodes.len())?;
         let mut labels: Vec<Option<Cell>> = Vec::new();
         let mut sources: Vec<Vec<Source>> = Vec::new();
         let mut row_axes = Vec::new();
-        for (row_index, row_node) in node.children.iter().enumerate() {
+        for (row_index, row_node) in row_nodes.iter().enumerate() {
             let is_row = matches!(row_node.name.as_str(), "mtr" | "mlabeledtr");
             let (row_context, mut cell_nodes) = if is_row {
                 // A row is a node as its cells are, though only they are laid out.
@@ -775,7 +776,7 @@ impl Engine<'_> {
             });
         }
         self.measured_tables.depth -= 1;
-        if self.measured_tables.depth > 0 && !self.measured_tables.again {
+        if let Some(id) = id.filter(|_| self.measured_tables.depth > 0 && !self.measured_tables.again) {
             let measured = Measured {
                 attributes: attributes.clone(),
                 context: context.clone(),
@@ -786,12 +787,12 @@ impl Engine<'_> {
                 nodes: self.nodes - nodes,
                 work: self.table_work - work,
             };
-            self.measured_tables.tables.entry(key).or_default().push(Arc::new(measured));
+            self.measured_tables.tables.entry(id).or_default().push(Arc::new(measured));
         }
-        self.assemble_table(node, context, grid, labels, &sources, &row_axes, depth)
+        self.assemble_table(attributes, row_nodes, context, grid, labels, &sources, &row_axes, depth)
     }
 
-    fn sizing(&self, node: &Node, context: &Context, columns: usize, label_gutter: f64) -> Sizing {
+    fn sizing(&self, attributes: &BTreeMap<String, String>, context: &Context, columns: usize, label_gutter: f64) -> Sizing {
         let parse = |text: Option<&str>| -> Column {
             let Some(text) = text else { return Column::Auto };
             if text == "fit" {
@@ -806,10 +807,10 @@ impl Engine<'_> {
                 _ => Column::Auto,
             }
         };
-        let widths = list(node.attributes.get("columnwidth"));
+        let widths = list(attributes.get("columnwidth"));
         // A relative table width is relative to the line, when there is one.
         let line = self.wrap.line_width;
-        let requested = match parse(node.attributes.get("width").map(|value| value.trim().to_lowercase()).as_deref()) {
+        let requested = match parse(attributes.get("width").map(|value| value.trim().to_lowercase()).as_deref()) {
             Column::Fixed(width) => Some(width + label_gutter),
             Column::Fraction(fraction) if line.is_finite() => Some((fraction * line).min(1000.0 * context.font_size) + label_gutter),
             _ => None,
@@ -818,7 +819,7 @@ impl Engine<'_> {
         let has_width = requested.is_some() || self.next_wrap_width().is_finite();
         let column = |index: usize| Some(parse(pick(&widths, index))).filter(|&column| has_width || column != Column::Fit).unwrap_or(Column::Auto);
         Sizing {
-            equal: flag(node.attributes.get("equalcolumns").map(String::as_str)) == Some(true),
+            equal: flag(attributes.get("equalcolumns").map(String::as_str)) == Some(true),
             columns: (0..columns).map(column).collect(),
             requested,
             label_gutter,
@@ -826,8 +827,7 @@ impl Engine<'_> {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn assemble_table(&mut self, node: &Node, context: &Context, mut grid: Grid, labels: Vec<Option<Cell>>, sources: &[Vec<Source>], row_axes: &[f64], depth: usize) -> Result<MathBox, Error> {
-        let attributes = &node.attributes;
+    fn assemble_table(&mut self, attributes: &BTreeMap<String, String>, row_nodes: &[Node], context: &Context, mut grid: Grid, labels: Vec<Option<Cell>>, sources: &[Vec<Source>], row_axes: &[f64], depth: usize) -> Result<MathBox, Error> {
         let columns = grid.columns;
         let row_count = grid.rows.len();
         let (em, ex) = (context.font_size, self.x_height(context));
@@ -855,7 +855,7 @@ impl Engine<'_> {
         let side = attributes.get("side").map_or("right".to_string(), |value| value.trim().to_lowercase());
         let may_overlap = side == "leftoverlap" || side == "rightoverlap";
         let label_gutter = labels.iter().flatten().map(|label| label.contents.width).reduce(f64::max).map_or(0.0, |width| width + label_gap);
-        let mut sizing = self.sizing(node, context, columns, if may_overlap { 0.0 } else { label_gutter });
+        let mut sizing = self.sizing(attributes, context, columns, if may_overlap { 0.0 } else { label_gutter });
         let fixed = sum(&column_gaps) + 2.0 * frame_x + sizing.label_gutter;
         // Cells too wide for their columns wrap, as narrow as the line asks.
         let scopes = list(attributes.get("alignmentscope"));
@@ -1003,7 +1003,7 @@ impl Engine<'_> {
         };
         let is_row = |row: &&Node| matches!(row.name.as_str(), "mtr" | "mlabeledtr");
         let mut filled = vec![false; row_count];
-        for (index, row) in node.children.iter().enumerate().filter(|(_, row)| is_row(row)) {
+        for (index, row) in row_nodes.iter().enumerate().filter(|(_, row)| is_row(row)) {
             let Some(color) = row.attributes.get("mathbackground").and_then(|value| Color::parse(value)) else { continue };
             result.items.push(Item::Rect(band(index), color));
             filled[index] = true;
@@ -1011,7 +1011,7 @@ impl Engine<'_> {
         for (index, row) in grid.rows.iter().enumerate() {
             // A marked row's box is its band, made larger to cover what its cells draw. A row that
             // draws nothing has none.
-            let element = node.children.get(index).filter(is_row).and_then(|row| self.element(row));
+            let element = row_nodes.get(index).filter(is_row).and_then(|row| self.element(row));
             let mut frame = element.filter(|_| filled[index]).map(|_| band(index));
             let mut cover = |contents: &MathBox, at: Point| {
                 if let Some(ink) = element.and_then(|_| contents.ink()) {

@@ -9,8 +9,8 @@
 //! are not listed here.
 //!
 //! The same pass puts a presentation annotation in the place of Content MathML
-//! ([`presentation_annotation`]), and for layout numbers the elements whose boxes it reports
-//! ([`resolve_marking`]).
+//! ([`presentation_annotation`]), and for layout numbers the elements whose boxes it reports and
+//! expands each `mfenced` ([`resolve_marking`]).
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -18,7 +18,7 @@ use std::rc::Rc;
 
 use crate::limits;
 use crate::mathml::{Node, PRESENTATION};
-use crate::semantics::shown_index;
+use crate::semantics::{separators, shown_index};
 
 /// Each attribute passed down, with the elements that take it: what reads an attribute by one of
 /// these names on one of these elements gets the default.
@@ -165,7 +165,9 @@ pub(crate) fn resolve(root: &Node) -> Resolved<'_> {
     resolved(root, false)
 }
 
-/// As [`resolve`], with each marked element numbered: a copy when there are any.
+/// As [`resolve`], with each marked element numbered and the children of each `mfenced` those of the
+/// row it abbreviates: a copy when there are any. Layout then finds what is in an `mfenced` in the
+/// formula itself each time it lays it out, and can keep what it learns of it.
 pub(crate) fn resolve_marking(root: &Node) -> Resolved<'_> {
     resolved(root, true)
 }
@@ -175,7 +177,7 @@ fn resolved(root: &Node, marking: bool) -> Resolved<'_> {
     loop {
         match pending.pop() {
             None => return Resolved { root: Cow::Borrowed(root), truncated: false, marked: Vec::new() },
-            Some(node) if sets_defaults(node) || presentation_annotation(node).is_some() || marking && is_marked(node) => break,
+            Some(node) if sets_defaults(node) || presentation_annotation(node).is_some() || marking && (is_marked(node) || node.name == "mfenced") => break,
             Some(node) => pending.extend(&node.children),
         }
     }
@@ -245,6 +247,10 @@ fn resolved(root: &Node, marking: bool) -> Resolved<'_> {
                 shown.name = "mrow".to_string();
                 done.children = vec![shown];
             }
+            if marking && done.name == "mfenced" {
+                let children = std::mem::take(&mut done.children);
+                done.children = fenced(&done, children);
+            }
             match open.last_mut() {
                 Some((parent, ..)) => parent.children.push(done),
                 None => break done,
@@ -252,6 +258,43 @@ fn resolved(root: &Node, marking: bool) -> Resolved<'_> {
         }
     };
     Resolved { root: Cow::Owned(result), truncated, marked }
+}
+
+/// The row that `node`, an `mfenced`, abbreviates (MathML 3, 3.3.8), with `children` as its own.
+fn fenced(node: &Node, children: Vec<Node>) -> Vec<Node> {
+    let open = node.attributes.get("open").map_or("(", String::as_str);
+    let close = node.attributes.get("close").map_or(")", String::as_str);
+    let separators = separators(node.attributes.get("separators").map_or(",", String::as_str));
+    // The defaults an enclosing `mstyle` sets for operators, under the generated ones' own.
+    let operator = |mut operator: Node| {
+        for (name, value) in &node.attributes {
+            if let Some(name) = name.strip_prefix(FOR_FENCES) {
+                operator.attributes.entry(name.to_string()).or_insert_with(|| value.clone());
+            }
+        }
+        operator
+    };
+    let mut inner = Vec::new();
+    for (index, child) in children.into_iter().enumerate() {
+        if index > 0 && !separators.is_empty() {
+            let separator = separators[(index - 1).min(separators.len() - 1)];
+            inner.push(operator(Node::new("mo").with_attribute("separator", "true").with_text(separator.to_string())));
+        }
+        inner.push(child);
+    }
+    let mut row = Vec::new();
+    if !open.is_empty() {
+        row.push(operator(Node::new("mo").with_attribute("fence", "true").with_attribute("form", "prefix").with_text(open)));
+    }
+    if inner.len() == 1 {
+        row.extend(inner);
+    } else {
+        row.push(Node::new("mrow").with_children(inner));
+    }
+    if !close.is_empty() {
+        row.push(operator(Node::new("mo").with_attribute("fence", "true").with_attribute("form", "postfix").with_text(close)));
+    }
+    row
 }
 
 #[cfg(test)]
@@ -266,6 +309,22 @@ mod tests {
             let resolved = resolve_marking(&root);
             assert!(matches!(resolved.root, Cow::Borrowed(_)) && resolved.marked.is_empty(), "{markup}");
         }
+    }
+
+    /// Layout has the row an `mfenced` abbreviates, in one another too; speech reads the element as it is.
+    #[test]
+    fn layout_has_each_mfenced_as_its_row() {
+        let root = parse(b"<math><mfenced open='['><mi>x</mi><mfenced separators=''><mi>y</mi><mi>z</mi></mfenced></mfenced></math>").unwrap();
+        let written = |root: &Node| {
+            let (mut text, mut pending) = (String::new(), vec![root]);
+            while let Some(node) = pending.pop() {
+                text.push_str(&node.text);
+                pending.extend(node.children.iter().rev());
+            }
+            text
+        };
+        assert_eq!(written(&resolve_marking(&root).root), "[x,(yz))");
+        assert_eq!(written(&resolve(&root).root), "xyz");
     }
 
     #[test]

@@ -395,7 +395,7 @@ python3 tools/rust/bidi_mirrored.py
 `layout::layout(node, fonts, style)` lays a `mathml::Node` tree out into nested boxes of glyph runs and rectangles. The layout modules handle the following elements and attributes.
 
 - tokens (`mi`, `mn`, `mo`, `mtext`, `ms`) and `mspace`
-- rows (`math`, `mrow`, `mstyle`, `mphantom`, `mfenced`, `semantics`, `maction`)
+- rows (`math`, `mrow`, `mstyle`, `mphantom`, `mfenced`, `semantics`, `maction`). `defaults::resolve_marking` gives each `mfenced` the row it abbreviates as its children, so that layout meets the formula's own nodes there and not copies
 - inherited attributes: `displaystyle`, `scriptlevel`, `mathsize`, `mathcolor`, `mathvariant`, `dir`
 - operator forms and spacing, TeX's rule for unary operators, and the thin space after a function name
 - display-size large operators, `mathbackground`, and a result that covers its ink
@@ -404,9 +404,9 @@ python3 tools/rust/bidi_mirrored.py
 - ink kept apart (`layout/clearance.rs`): a beveled fraction's slash from a part it would cut through, and a base from the script on its left, compared by the glyphs' outlines
 - scripts (`layout/scripts.rs`): `msub`, `msup`, `msubsup` and `mmultiscripts` with the MATH table's cut-in kerns, and `munder`, `mover` and `munderover` with accents, movable limits and horizontal stretching to the widest child, again by variants, assemblies or a drawn bar, brace or arrow
 - `mpadded` with relative values and pseudo-units, `menclose` and `merror` (`layout/enclose.rs`)
-- tables (`layout/table.rs`): `mtable`, `mtr` and `mlabeledtr` with row and column spans, `rowalign`, `columnalign`, `align`, spacing, lines, frame, labels on either side, `columnwidth`, `width`, `equalrows` and `equalcolumns`, and cells that are stretchy operators stretched to cover their row or column
+- tables (`layout/table.rs`): `mtable`, `mtr` and `mlabeledtr` with row and column spans, `rowalign`, `columnalign`, `align`, spacing, lines, frame, labels on either side, `columnwidth`, `width`, `equalrows` and `equalcolumns`, and cells that are stretchy operators stretched to cover their row or column. A nested table is measured once in a pass, and kept by its `TableId`, which `Rows` gives only to the formula's own tables: never key what layout keeps by the address of a node that may be a copy
 - alignment groups in tables (`layout/align.rs`): `maligngroup`, `malignmark` in rows and tokens, `groupalign` on the table, its rows, cells and groups and on `mstyle`, `decimalpoint` and `alignmentscope`, with groups that break across rows aligned as broken
-- element boxes: `Formula.elements` and `Line.elements` say where each row draws the elements with an `id` or an `href`. `defaults::resolve_marking` numbers them in document order, each box that is built for one carries a frame (`MathBox::mark`), and the frames travel with their boxes in the display list's groups. The line breaker gives a row that it flattened a frame for each line from the places of its members (`paragraph.rs`), a table gives each `mtr` its band and a stack its rows, groups and carries. A formula without a marked element is not copied and builds no frames
+- element boxes: `Formula.elements` and `Line.elements` say where each row draws the elements with an `id` or an `href`. `defaults::resolve_marking` numbers them in document order, each box that is built for one carries a frame (`MathBox::mark`), and the frames travel with their boxes in the display list's groups. The line breaker gives a row that it flattened a frame for each line from the places of its members (`paragraph.rs`), a table gives each `mtr` its band and a stack its rows, groups and carries. A formula without a marked element builds no frames
 - elementary math (`layout/stack.rs`): `mstack` with `msgroup`, `msrow`, `mscarries`, `mscarry` and `msline`, their columns, positions, carries, crossouts and rules, and `mlongdiv` in its ten `longdivstyle`s. A number takes a column for each grapheme cluster, found with [unicode-segmentation](https://github.com/unicode-rs/unicode-segmentation)
 
 #### Line breaking in the core
