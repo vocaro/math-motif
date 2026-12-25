@@ -8,6 +8,7 @@
 #   --test    runs the core's own tests with the same Rust
 #   --test-ios-limits UDID   runs the core stack-limit tests on a booted iOS simulator
 #   --test-native-graphemes    audits the platform grapheme backend with the same Rust
+#   --test-package   packages the math-motif crate, verifies that it builds, and runs its tests from the package
 #   --setup   installs that Rust and its Apple targets if they are missing, and fetches the crates;
 #             nothing else here downloads when CARGO_NET_OFFLINE=true is set
 #   MATH_MOTIF_ENCODINGS=auto|native|rust selects the legacy XML encoding decoder.
@@ -40,7 +41,7 @@ is_built_for() {
 }
 
 mode=build
-case ${1:-} in --check | --test | --test-native-graphemes | --test-ios-limits | --setup) mode=${1#--}; shift ;; esac
+case ${1:-} in --check | --test | --test-native-graphemes | --test-package | --test-ios-limits | --setup) mode=${1#--}; shift ;; esac
 if [[ $mode == test-ios-limits ]]; then
     [[ $# -eq 1 && -n $1 ]] || { echo "usage: $0 --test-ios-limits UDID" >&2; exit 2; }
     simulator=$1
@@ -93,6 +94,13 @@ case $mode in
             -p math-motif --target aarch64-apple-ios-sim --lib limits:: -- --test-threads=1 ;;
     test-native-graphemes) exec "$cargo" test --manifest-path "$root/src/Cargo.toml" --locked \
         -p math-motif --no-default-features --features native-graphemes,rust-bidi,rust-xml --lib grapheme -- --nocapture ;;
+    test-package)
+        # Outside src: below the workspace's folder, Cargo refuses a package that is not a member. The files
+        # are those of the checkout, committed or not, as for every other test here.
+        packaged="$root/.build/crate"
+        rm -rf "$packaged/package"
+        "$cargo" package --manifest-path "$root/src/core/Cargo.toml" --locked --allow-dirty --target-dir "$packaged"
+        exec "$cargo" test --manifest-path "$packaged"/package/math-motif-*/Cargo.toml --locked --target-dir "$packaged" ;;
 esac
 installed=$(ls "$("$RUSTC" --print sysroot)/lib/rustlib")
 # The Mac's is left to the link below: in the environment it would also apply to Cargo's own build

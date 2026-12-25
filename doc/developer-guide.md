@@ -111,7 +111,7 @@ qk run rust
 qk run gate-rust-core
 ```
 
-The second is the gate's lane for the same tests, with the one Rust version that `scripts/build-rust-core.sh` names; the gate's other lanes test the whole package on the core they build. Both need [rustup](https://rustup.rs).
+The second is the gate's lane for the same tests, and for the `math-motif` crate's own tests in the package that crates.io receives, with the one Rust version that `scripts/build-rust-core.sh` names; the gate's other lanes test the whole package on the core they build. Both need [rustup](https://rustup.rs).
 
 To run them on an Android device or emulator that `adb` reaches, name the NDK and build through `scripts/android-cargo.sh`, which copies each test and the files it reads to the device:
 
@@ -1012,7 +1012,7 @@ The `math-motif` crate in `src/core` publishes the Rust engine used by the platf
 
 The registry archive includes the Rust source, its [crate README](../src/core/README.md), and copies of the project and third-party licenses. After updating `LICENSE` or `doc/licenses/`, synchronize the corresponding files under `src/core/` and run the license-copy regression check.
 
-Configure [trusted publishing](https://crates.io/docs/trusted-publishing) for the `math-motif` crate in crates.io. Register repository owner `vocaro`, repository `math-motif`, workflow file `crates-publish.yml`, and GitHub environment `crates-release`. Restrict this environment to the `main` branch. The [registry publication workflow](../.github/workflows/publish-registries.yml) dispatches [Publish Math Motif to crates.io](../.github/workflows/crates-publish.yml) using the stable release version. The publisher checks out the released tag, verifies the crate version and license copies, performs a Cargo dry run, and publishes using a short-lived credential. It then runs a fresh consumer of the exact version from crates.io. The registry archive excludes the repository's integration tests, which depend on shared source-tree fixtures. If necessary, retry the publishing workflow on `main` with the exact release version after checking whether the version is already in the registry.
+Configure [trusted publishing](https://crates.io/docs/trusted-publishing) for the `math-motif` crate in crates.io. Register repository owner `vocaro`, repository `math-motif`, workflow file `crates-publish.yml`, and GitHub environment `crates-release`. Restrict this environment to the `main` branch. The [registry publication workflow](../.github/workflows/publish-registries.yml) dispatches [Publish Math Motif to crates.io](../.github/workflows/crates-publish.yml) using the stable release version. The publisher checks out the released tag, verifies the crate version and license copies, performs a Cargo dry run, and publishes using a short-lived credential. It then runs a fresh consumer of the exact version from crates.io. The registry archive excludes the repository's integration tests, which depend on shared source-tree fixtures. A unit test in `src/core/src` is in the archive, so it must not read a file outside `src/core/src`. Run `scripts/build-rust-core.sh --test-package` to package the crate, verify that it builds, and run its tests from the package, as the gate does. If necessary, retry the publishing workflow on `main` with the exact release version after checking whether the version is already in the registry.
 
 ### Publishing to NuGet.org
 

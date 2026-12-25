@@ -258,8 +258,9 @@ def counted_rust_tests(status, output, minimum=1):
 
 
 def rust_tests():
-    """The core's own tests: every test binary's summary, with at least one test, none failed or ignored."""
-    total = sum(counted_rust_tests(*rust_core(mode)) for mode in ("--test", "--test-native-graphemes"))
+    """The core's own tests, also from its crate as packaged for crates.io: every test binary's summary, with at
+    least one test, none failed or ignored."""
+    total = sum(counted_rust_tests(*rust_core(mode)) for mode in ("--test", "--test-native-graphemes", "--test-package"))
     return f"{total} tests passed, none ignored"
 
 
