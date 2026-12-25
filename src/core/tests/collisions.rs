@@ -399,14 +399,13 @@ const LATIN_MODERN: [(&str, &str); 7] = [
     ("row(j,box) rtl block", BEARING),
 ];
 
-const RECORDED: [(&str, &str); 8] = [
-    ("attribute mtable side='leftoverlap': leftoverlap places the labels accordingly.", OVERLAP),
-    ("attribute mtable side='rightoverlap': rightoverlap places the labels accordingly.", OVERLAP),
+const RECORDED: [(&str, &str); 7] = [
+    ("attribute mtable side='leftoverlap': leftoverlap lets the labels overlap the rows where the width has no room for them.", OVERLAP),
+    ("attribute mtable side='rightoverlap': rightoverlap lets the labels overlap the rows where the width has no room for them.", OVERLAP),
     ("layout break-negative-space", NEGATIVE),
     ("layout enclose-radical-box", FRAME),
     ("layout enclose-rtl-actuarial", FRAME),
     ("layout padded-negative", NEGATIVE),
-    ("layout table-labels-overlap", OVERLAP),
     ("layout table-lines", FRAME),
 ];
 
