@@ -15,23 +15,22 @@ mod clearance;
 mod context;
 mod enclose;
 mod fraction;
-pub(crate) mod image;
+mod image;
 mod lines;
 mod logical;
 mod paragraph;
 mod row;
 mod scripts;
-pub(crate) mod stack;
+mod stack;
 mod stretch;
 mod table;
-pub(crate) mod token;
+mod token;
 mod wrap;
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
 use crate::defaults;
-use crate::grapheme::graphemes;
 
 use crate::display::{Color, Frame, Item, Items};
 use crate::error::Error;
@@ -40,13 +39,15 @@ use crate::geometry::{Point, Rect};
 use crate::limits;
 use crate::mathml::Node;
 use crate::operator::{Flags, Form};
+use crate::semantics::{separators, shown_index};
 
 pub use align::{AlignmentEvent, AlignmentKind};
 pub use context::Context;
 pub use image::{Image, Images, StretchDirection};
 pub use lines::{BreakPoint, BreakableRow, FenceLayout, FragmentKind, RowFragment, UnderOverParts, FlushSide, IndentAlign, LineLength, LineStyle, Linebreak, LinebreakStyle, RowChild, Word, Words};
 pub use paragraph::{Line, Lines, lines};
-pub use stack::{CarryLocation, LongDivision, StackAlignment};
+pub use crate::limits::TEXT_LENGTH;
+pub use crate::semantics::{CarryLocation, LongDivision, StackAlignment};
 
 /// What the host asks of a formula.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -420,9 +421,6 @@ pub(crate) struct Engine<'a> {
 /// Elements that draw nothing.
 const EMPTY: [&str; 4] = ["none", "mprescripts", "annotation", "annotation-xml"];
 
-/// UTF-16 units of token text in one formula.
-pub const TEXT_LENGTH: usize = 50_000;
-
 impl<'a> Engine<'a> {
     fn new(fonts: &'a FontStack, style: &Style<'a>, root: &Node) -> Self {
         let primary = fonts.primary().clone();
@@ -609,37 +607,6 @@ pub(crate) fn background(node: &Node) -> Option<Color> {
     let takes_deprecated = node.is_token() || node.name == "mspace";
     let value = node.attributes.get("mathbackground").or_else(|| node.attributes.get("background").filter(|_| takes_deprecated));
     value.and_then(|value| Color::parse(value))
-}
-
-/// Where among its children the child that stands for a `semantics` or an `maction` is: the first
-/// child of `semantics` that is no annotation, and the child of `maction` that `selection` names,
-/// counted from 1, or its first. A tooltip's or a status line's other child is a message, which is never
-/// drawn (MathML 3, 3.7.1).
-pub(crate) fn shown_index(node: &Node) -> Option<usize> {
-    let children = &node.children;
-    match node.name.as_str() {
-        "semantics" => children.iter().position(|child| child.name != "annotation" && child.name != "annotation-xml"),
-        "maction" => {
-            let action = node.attributes.get("actiontype").map(|value| value.trim().to_ascii_lowercase());
-            if matches!(action.as_deref(), Some("tooltip" | "statusline")) {
-                return if children.is_empty() { None } else { Some(0) };
-            }
-            let selection = node.attributes.get("selection").and_then(|value| value.trim().parse::<i64>().ok()).unwrap_or(1);
-            if selection >= 1 && selection <= children.len() as i64 {
-                Some(selection as usize - 1)
-            } else if children.is_empty() {
-                None
-            } else {
-                Some(0)
-            }
-        }
-        _ => None,
-    }
-}
-
-/// An `mfenced`'s separators: each is what reads as one character, with any accents.
-pub(crate) fn separators(text: &str) -> Vec<&str> {
-    graphemes(text).filter(|character| !character.starts_with(char::is_whitespace)).collect()
 }
 
 /// `mfenced` as the row it abbreviates (MathML 3, 3.3.8).

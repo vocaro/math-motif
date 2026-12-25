@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use super::align::AlignmentKind;
 use super::lines::Linebreak;
-use super::token::{normalized, operator_text, unmarked};
+use super::token::operator_text;
 use super::{Context, Embellishment, Engine, MathBox, OperatorProperties, Stretch, TEXT_LENGTH};
 use crate::display::{Color, Frame, GlyphRun, Item};
 use crate::error::Error;
@@ -22,6 +22,7 @@ use crate::length::flag;
 use crate::limits::EXTENT;
 use crate::mathml::{GLYPH_MARKER, Node};
 use crate::operator::{self, Flags};
+use crate::semantics::{keep_markers, normalized, unmarked};
 use crate::text::{self, Inline, ShapedLine};
 use crate::variant::Variant;
 
@@ -100,19 +101,6 @@ pub(crate) fn paired_text(token: &Node, trimming: bool) -> (String, Vec<&Node>) 
     let markers = text.chars().filter(|&c| c == GLYPH_MARKER).count();
     text.extend(std::iter::repeat_n(GLYPH_MARKER, glyphs.len() - markers));
     (normalized(&text, trimming), glyphs)
-}
-
-/// `text` with only its first `count` markers.
-pub(crate) fn keep_markers(text: &str, count: usize) -> String {
-    let mut markers = 0;
-    let keep = |&character: &char| {
-        if character != GLYPH_MARKER {
-            return true;
-        }
-        markers += 1;
-        markers <= count
-    };
-    text.chars().filter(keep).collect()
 }
 
 /// How many characters of a token's paired text are before its first `malignmark`: normalizing the

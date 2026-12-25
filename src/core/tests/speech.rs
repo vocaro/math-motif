@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use math_motif::layout::TEXT_LENGTH;
+use math_motif::layout::{CarryLocation, LongDivision, StackAlignment, TEXT_LENGTH};
 use math_motif::limits::{DEPTH, NODES};
 use math_motif::mathml::{Node, parse};
 use math_motif::speech::{Accents, Catalog, English, French, ScriptPosition, SpatialWords, Symbols, Vocabulary, read};
@@ -265,5 +265,33 @@ fn deep_trees_are_read_on_small_stacks() {
         assert!(expected.contains('x'), "{name}: {expected}");
         let small = std::thread::Builder::new().stack_size(64 << 10).spawn(move || (english(&deep), english(&deeper), english(&Node::new("msqrt").with_children(vec![deeper])))).unwrap();
         assert_eq!(small.join().unwrap().0, expected, "{name}");
+    }
+}
+
+#[test]
+fn each_place_in_elementary_math_has_its_own_word() {
+    use {CarryLocation::*, LongDivision::*};
+    let words = English::General;
+    let spatial = words.spatial();
+    for (index, alignment) in [StackAlignment::Left, StackAlignment::Center, StackAlignment::Right, StackAlignment::DecimalPoint].into_iter().enumerate() {
+        assert_eq!(words.alignment(alignment), format!("{} {}", spatial.alignment, spatial.alignments[index]));
+    }
+    for (index, location) in [W, NW, N, NE, E, SE, S, SW].into_iter().enumerate() {
+        assert_eq!(spatial.location(location), spatial.locations[index]);
+    }
+    let frames = [
+        LeftTop,
+        StackedRightRight,
+        MediumStackedRightRight,
+        ShortStackedRightRight,
+        RightTop,
+        LeftSlashRight,
+        LeftParenRight,
+        ColonRightEqualsRight,
+        StackedLeftLeft,
+        StackedLeftLineTop,
+    ];
+    for (index, frame) in frames.into_iter().enumerate() {
+        assert_eq!(spatial.frame(frame), spatial.frames[index]);
     }
 }

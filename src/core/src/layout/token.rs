@@ -13,8 +13,11 @@ use crate::geometry::{Point, Rect};
 use crate::length::flag;
 use crate::mathml::{GLYPH_MARKER, Node};
 use crate::operator::{self, BreakClass, Flags, Form};
+use crate::semantics::{normalized, unmarked};
 use crate::text::{BaseDirection, Inline, ShapedLine, ShapedRun};
 use crate::variant::Variant;
+
+pub(super) use crate::semantics::has_glyph;
 
 /// Operators that draw nothing.
 const INVISIBLE: [&str; 5] = ["\u{2061}", "\u{2062}", "\u{2063}", "\u{2064}", ""];
@@ -28,32 +31,6 @@ enum Mirroring {
     Font,
     /// As its left-to-right glyph, reflected.
     Reflected,
-}
-
-/// Token text with runs of XML white space collapsed to one space, and trimmed unless `trimming`
-/// is off: `mtext` keeps an edge space as browsers do, so "if " stays apart from what follows.
-pub(crate) fn normalized(text: &str, trimming: bool) -> String {
-    let space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r');
-    if !text.contains(space) {
-        return text.to_string();
-    }
-    let mut result = String::with_capacity(text.len());
-    let mut pending = false;
-    for character in text.chars() {
-        if space(character) {
-            pending = !trimming || !result.is_empty();
-            continue;
-        }
-        if pending {
-            result.push(' ');
-            pending = false;
-        }
-        result.push(character);
-    }
-    if pending && !trimming {
-        result.push(' ');
-    }
-    result
 }
 
 /// A string literal's text with a backslash before each of its quotes in it, so that none looks like the
@@ -74,15 +51,6 @@ fn escaped(text: &str, quotes: [&str; 2], mark: usize) -> (String, usize) {
         rest = left;
     }
     (result, moved)
-}
-
-/// Text without `mglyph` markers.
-pub(crate) fn unmarked(text: &str) -> String {
-    text.chars().filter(|&c| c != GLYPH_MARKER).collect()
-}
-
-pub(crate) fn has_glyph(node: &Node) -> bool {
-    node.children.iter().any(|child| child.name == "mglyph")
 }
 
 /// An `mo`'s text as drawn: hyphen-minus and apostrophe become the minus sign and prime, as
@@ -510,18 +478,6 @@ impl Engine<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::normalized;
-
-    #[test]
-    fn xml_white_space_collapses() {
-        for (text, expected) in
-            [("x", "x"), (" x", "x"), ("x ", "x"), ("\n\t x \r\n", "x"), ("a  \n b", "a b"), (" \t\n", ""), ("a\u{A0}\u{A0}b", "a\u{A0}\u{A0}b")]
-        {
-            assert_eq!(normalized(text, true), expected, "{text:?}");
-        }
-        assert_eq!(normalized("  a   b  ", false), " a b ");
-    }
-
     #[test]
     fn quotes_in_a_string_are_escaped() {
         let check = |text: &str, quotes: [&str; 2], mark: usize, expected: (&str, usize)| assert_eq!(super::escaped(text, quotes, mark), (expected.0.to_string(), expected.1), "{text}");

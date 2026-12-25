@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use crate::grapheme::graphemes;
 
 use super::numbers::digit;
-use crate::layout::{CarryLocation, LongDivision, StackAlignment};
+use crate::semantics::{CarryLocation, LongDivision, StackAlignment};
 
 /// A word or a phrase, built in or a host's.
 pub type Word = Cow<'static, str>;
@@ -74,7 +74,7 @@ pub trait Vocabulary: Send + Sync {
         self.phrase(&[&self.spatial().column, sign, &number.unsigned_abs().to_string()]) + ":"
     }
     fn alignment(&self, alignment: StackAlignment) -> String {
-        self.phrase(&[&self.spatial().alignment, &self.spatial().alignments[alignment as usize]])
+        self.phrase(&[&self.spatial().alignment, self.spatial().stack_alignment(alignment)])
     }
     fn ordinal_root(&self, radicand: &str, ordinal: &str) -> String;
 
@@ -228,13 +228,15 @@ pub struct SpatialWords {
     pub full_width: Word,
     /// Introduces a row of carries.
     pub carries_or_borrows: Word,
-    /// In the order of [`StackAlignment`].
+    /// Left, center, right and decimal point.
     pub alignments: [Word; 4],
-    /// In the order of [`CarryLocation`].
+    /// The compass points clockwise from west, a carry's place around its character: left, above left, above, above
+    /// right, right, below right, below and below left.
     pub locations: [Word; 8],
     /// Upward diagonal, downward diagonal, vertical and horizontal.
     pub strikes: [Word; 4],
-    /// In the order of [`LongDivision`].
+    /// The `longdivstyle`s: `lefttop`, `stackedrightright`, `mediumstackedrightright`, `shortstackedrightright`,
+    /// `righttop`, `left/\right`, `left)(right`, `:right=right`, `stackedleftleft` and `stackedleftlinetop`.
     pub frames: [Word; 10],
 }
 
@@ -244,12 +246,44 @@ impl SpatialWords {
         single.into_iter().chain(&self.digits).chain(&self.alignments).chain(&self.locations).chain(&self.strikes).chain(&self.frames).all(|name| !name.is_empty())
     }
 
+    fn stack_alignment(&self, alignment: StackAlignment) -> &str {
+        let [left, center, right, decimal_point] = &self.alignments;
+        match alignment {
+            StackAlignment::Left => left,
+            StackAlignment::Center => center,
+            StackAlignment::Right => right,
+            StackAlignment::DecimalPoint => decimal_point,
+        }
+    }
+
     pub fn location(&self, location: CarryLocation) -> &str {
-        &self.locations[location as usize]
+        let [w, nw, n, ne, e, se, s, sw] = &self.locations;
+        match location {
+            CarryLocation::W => w,
+            CarryLocation::NW => nw,
+            CarryLocation::N => n,
+            CarryLocation::NE => ne,
+            CarryLocation::E => e,
+            CarryLocation::SE => se,
+            CarryLocation::S => s,
+            CarryLocation::SW => sw,
+        }
     }
 
     pub fn frame(&self, frame: LongDivision) -> &str {
-        &self.frames[frame as usize]
+        let [left_top, stacked_right, medium_stacked_right, short_stacked_right, right_top, slash, paren, colon, stacked_left, stacked_left_line_top] = &self.frames;
+        match frame {
+            LongDivision::LeftTop => left_top,
+            LongDivision::StackedRightRight => stacked_right,
+            LongDivision::MediumStackedRightRight => medium_stacked_right,
+            LongDivision::ShortStackedRightRight => short_stacked_right,
+            LongDivision::RightTop => right_top,
+            LongDivision::LeftSlashRight => slash,
+            LongDivision::LeftParenRight => paren,
+            LongDivision::ColonRightEqualsRight => colon,
+            LongDivision::StackedLeftLeft => stacked_left,
+            LongDivision::StackedLeftLineTop => stacked_left_line_top,
+        }
     }
 
     /// The name of one grapheme cluster of a number: a digit of any script, or punctuation.

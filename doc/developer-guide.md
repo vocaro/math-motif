@@ -261,7 +261,7 @@ Windows native tests run on the GitHub Actions x64 and ARM64 runners. The [Windo
 
 ## Rust core
 
-The [Rust crate](../src/core) parses markup into a tree. Layout turns the tree into boxes and a display list. Speech walks the same tree independently, so it needs neither fonts nor a drawing context. All three platform bindings call the core through the [C interface](#c-interface).
+The [Rust crate](../src/core) parses markup into a tree. Layout turns the tree into boxes and a display list. Speech walks the same tree independently, so it needs neither fonts nor a drawing context. What both need to know of the tree alone, such as the child a `maction` shows or the columns of a stack, is in [`semantics.rs`](../src/core/src/semantics.rs), which imports neither. All three platform bindings call the core through the [C interface](#c-interface).
 
 The descriptions below assume the standalone Cargo defaults. See [native backends](#native-backends) for the services each application build delegates to the platform.
 
