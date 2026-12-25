@@ -36,11 +36,7 @@ As the specification expects: the element, `width`, `height`, `depth`, `mathback
 
 ## `ms`
 
-As the specification expects: `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `dir`.
-
-Not drawn as the specification expects:
-
-- the element: A quote character in the content is visibly escaped.
+As the specification expects: the element, `lquote`, `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `dir`.
 
 ## `mglyph`
 

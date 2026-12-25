@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use super::image::{Attachment, TokenContent};
 use super::lines::{BreakPoint, Linebreak, Word, Words};
-use super::{Context, Embellishment, Engine, MathBox, OperatorProperties, Stretch};
+use super::{Context, Embellishment, Engine, MathBox, OperatorProperties, Stretch, TEXT_LENGTH};
 use crate::display::{GlyphRun, Item};
 use crate::error::Error;
 use crate::geometry::{Point, Rect};
@@ -41,6 +41,26 @@ pub(crate) fn normalized(text: &str, trimming: bool) -> String {
         result.push(' ');
     }
     result
+}
+
+/// A string literal's text with a backslash before each of its quotes in it, so that none looks like the
+/// end of the string (MathML 3, 3.2.8), and where the character at `mark` is then. A quote of nothing but
+/// space marks no end.
+fn escaped(text: &str, quotes: [&str; 2], mark: usize) -> (String, usize) {
+    let (mut result, mut moved) = (String::with_capacity(text.len()), mark);
+    let (mut rest, mut index) = (text, 0);
+    while let Some(character) = rest.chars().next() {
+        let quote = quotes.into_iter().filter(|quote| !quote.trim().is_empty() && rest.starts_with(quote)).max_by_key(|quote| quote.len());
+        if quote.is_some() {
+            result.push('\\');
+            moved += usize::from(index < mark);
+        }
+        let (taken, left) = rest.split_at(quote.map_or(character.len_utf8(), str::len));
+        result.push_str(taken);
+        index += taken.chars().count();
+        rest = left;
+    }
+    (result, moved)
 }
 
 /// Text without `mglyph` markers.
@@ -151,8 +171,14 @@ impl Engine<'_> {
         let TokenContent { mut text, attachments, mut mark } = self.token_content(node, trimming, counting_glyphs, &context)?;
         if node.name == "ms" {
             let quote = |name: &str| unmarked(node.attributes.get(name).map_or("\"", String::as_str));
-            mark += quote("lquote").chars().count();
-            text = format!("{}{text}{}", quote("lquote"), quote("rquote"));
+            let (left, right) = (quote("lquote"), quote("rquote"));
+            // Past the bound on text at up to three bytes a unit, it is refused before it is searched.
+            if left.len() + text.len() + right.len() > 3 * TEXT_LENGTH {
+                return Err(Error::LimitExceeded);
+            }
+            (text, mark) = escaped(&text, [&left, &right], mark);
+            mark += left.chars().count();
+            text = format!("{left}{text}{right}");
         }
         self.count_text(&text)?;
         let mut variant = context.variant;
@@ -425,5 +451,17 @@ mod tests {
             assert_eq!(normalized(text, true), expected, "{text:?}");
         }
         assert_eq!(normalized("  a   b  ", false), " a b ");
+    }
+
+    #[test]
+    fn quotes_in_a_string_are_escaped() {
+        let check = |text: &str, quotes: [&str; 2], mark: usize, expected: (&str, usize)| assert_eq!(super::escaped(text, quotes, mark), (expected.0.to_string(), expected.1), "{text}");
+        // The mark is before the quote it is at, and before its backslash.
+        check("a\"b\"", ["\"", "\""], 1, ("a\\\"b\\\"", 1));
+        check("a\"b\"", ["\"", "\""], 4, ("a\\\"b\\\"", 6));
+        // A quote of several characters is one, and the longer of two that both fit is it.
+        check("é<<<", ["<<", "<"], 1, ("é\\<<\\<", 1));
+        // No quotes, and quotes that are only space.
+        check("a b", ["", " "], 3, ("a b", 3));
     }
 }
