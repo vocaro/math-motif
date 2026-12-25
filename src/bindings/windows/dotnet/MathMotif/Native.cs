@@ -158,6 +158,27 @@ internal static unsafe class Native
 {
     private const string Library = "math_motif_windows";
 
+    /// <summary>The version of the C interface that these declarations are written for: the header's MML_ABI_VERSION.</summary>
+    private const uint InterfaceVersion = 1;
+
+    /// <summary>
+    /// Runs once, before the first of these functions is called. With a library of another interface that
+    /// call, and every later one, throws a <see cref="TypeInitializationException"/> with the reason in it,
+    /// so no structure of the wrong layout is read.
+    /// </summary>
+    static Native() => CheckInterface(mml_abi_version());
+
+    private static void CheckInterface(uint version)
+    {
+        if (version == InterfaceVersion) return;
+        throw new InvalidOperationException(
+            $"The loaded {Library} library has version {version} of its C interface, and this MathMotif assembly needs version {InterfaceVersion}. "
+            + "Use the assembly and the library of one release.");
+    }
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern uint mml_abi_version();
+
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern MMLString mml_text_string(MMLText* text);
 
