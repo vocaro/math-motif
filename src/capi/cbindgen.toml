@@ -31,7 +31,7 @@ header = """
 
 [export]
 # Enums that the interface takes as numbers.
-include = ["MMLScriptPosition", "MMLStretch", "MMLWord"]
+include = ["MMLFeature", "MMLScriptPosition", "MMLStretch", "MMLWord"]
 
 [enum]
 rename_variants = "QualifiedScreamingSnakeCase"

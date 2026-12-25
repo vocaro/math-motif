@@ -508,10 +508,16 @@ Build with Rust's default `panic = "unwind"`: the interface catches a panic and 
 [cbindgen](https://github.com/mozilla/cbindgen) writes the header from the sources, and a test fails when it is out of date. After changing the interface, run this from `src/`.
 
 ```sh
-UPDATE_HEADER=1 cargo test --package math-motif-c --test header
+UPDATE_HEADER=1 cargo test --package math-motif-c --package math-motif-windows --test header
 ```
 
-Use the version of the header that matches the library you link.
+### Interface version and build features
+
+`MML_ABI_VERSION`, in [`version.rs`](../src/capi/src/version.rs), numbers the interface that `math_motif.h` and `math_motif_windows.h` declare. `mml_abi_version` returns the number that the library was built with. A host compares the two before any other call, as `describe.c` does, because a structure of another version may have another layout.
+
+Raise the number with every change of what either header declares, then regenerate the headers. A `header.abi` file beside each header's test records the number and a hash of the declarations, and the test fails, and says what to do, when the declarations change and the number does not. `UPDATE_HEADER=1` writes no record for a changed header under a number that is already recorded. Comments and spacing are not part of the hash, so a corrected comment needs no new number.
+
+`mml_version` returns the library's version, such as `2.0.1`. `mml_features` returns what the library was built with, as a sum of the `MMLFeature` bits: the parsers it has, the legacy encodings, the search of the system's fonts, and the [backends](#native-backends) it leaves to the platform. Every language can test a bit without parsing or freeing anything.
 
 ### C interface tests
 

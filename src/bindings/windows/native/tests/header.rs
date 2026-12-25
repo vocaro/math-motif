@@ -1,10 +1,14 @@
-//! `include/math_motif_windows.h` is what cbindgen makes of the sources. To write it again:
+//! `include/math_motif_windows.h` is what cbindgen makes of the sources, and `header.abi` records which
+//! version of the interface it declares. To write both again, after raising the version if a declaration changed:
 //!
 //!     UPDATE_HEADER=1 cargo test --package math-motif-windows --test header
 //!
 //! It checks the sources, which are the same wherever they are read, so it runs on any system but
 //! Android.
 #![cfg(not(target_os = "android"))]
+
+#[path = "../../../../capi/tests/abi/mod.rs"]
+mod abi;
 
 #[test]
 fn the_header_is_current() {
@@ -21,4 +25,5 @@ fn the_header_is_current() {
     }
     let current = std::fs::read(&path).unwrap_or_default();
     assert!(current == header, "run UPDATE_HEADER=1 cargo test --package math-motif-windows --test header");
+    abi::check(&header, &root.join("tests/header.abi"));
 }

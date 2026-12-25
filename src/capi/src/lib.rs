@@ -12,3 +12,4 @@ pub mod font;
 pub mod layout;
 pub mod node;
 pub mod speech;
+pub mod version;
