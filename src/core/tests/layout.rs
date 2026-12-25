@@ -136,6 +136,9 @@ const GROUPS_BROKEN_FURTHER: [&str; 2] = ["align-wrap-nested", "align-wrap-rtl"]
 /// The Swift engine did not count an `msline` as a row in `align`, so its row 2 is row 3.
 const ROW_AFTER_A_LINE: [&str; 3] = ["stack-baseline-axis2", "stack-baseline-center2", "stack-baseline-top2"];
 
+/// The Swift engine let these labels overlap their rows at any width. Here they need a line that has no
+/// room beside the table.
+const OVERLAPPING_LABELS: [&str; 2] = ["table-labels-overlap", "table-labels-rightoverlap"];
 
 #[test]
 fn layout_matches_the_swift_engine() {
@@ -156,7 +159,7 @@ fn layout_matches_the_swift_engine() {
         let markup = &if ROW_AFTER_A_LINE.contains(&id) { markup.replace(" 2'>", " 3'>") } else { markup.to_string() };
         // The Swift engine left a root's index where the font's constants put it, on the tail of the
         // sign, so only the vertical metrics compare. `roots.rs` tests where the index goes.
-        let maximum_width = entry["maximumWidth"].as_f64().unwrap_or(f64::INFINITY);
+        let maximum_width = entry["maximumWidth"].as_f64().unwrap_or(if OVERLAPPING_LABELS.contains(&id) { 80.0 } else { f64::INFINITY });
         let compares_only_heights = markup.contains("<mroot") || GROUPS.contains(&id);
         // The one other font a case names.
         let fonts = if entry["font"].is_string() { &bidi } else { &fonts };
