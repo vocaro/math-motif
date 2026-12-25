@@ -252,6 +252,12 @@ struct Sizing {
 }
 
 impl Sizing {
+    /// Makes room for labels beside the table.
+    fn reserve(&mut self, gutter: f64) {
+        self.label_gutter += gutter;
+        self.requested = self.requested.map(|width| width + gutter);
+    }
+
     fn is_active(&self) -> bool {
         self.equal || self.requested.is_some() || self.columns.iter().any(|column| *column != Column::Auto)
     }
@@ -427,10 +433,12 @@ impl Engine<'_> {
     /// linebreaking, and each entry in an mtable is linewrapped as needed" (MathML 3, 3.1.7.1).
     /// Columns narrower than an equal share keep their width and the rest share what is left,
     /// none below its widest unbreakable unit. A cell with a forced break is stacked whatever the
-    /// width. `fixed` is the width of everything but the columns. Returns the columns' widths and
-    /// the least the table can be.
+    /// width. `fixed` is the width of everything but the columns. Labels that may overlap the rows
+    /// go beside the table where the budget has room for it whole and for `overlap_gutter`, which
+    /// `sizing` then has. Returns the columns' widths and the least the table can be, which is its
+    /// width without that gutter.
     #[allow(clippy::too_many_arguments)]
-    fn wrap_cells(&mut self, grid: &mut Grid, sources: &[Vec<Source>], column_align: &[String], gaps: &[f64], fixed: f64, scopes: &[String], right_to_left: bool, sizing: &Sizing, depth: usize) -> Result<(Vec<f64>, f64), Error> {
+    fn wrap_cells(&mut self, grid: &mut Grid, sources: &[Vec<Source>], column_align: &[String], gaps: &[f64], mut fixed: f64, overlap_gutter: Option<f64>, scopes: &[String], right_to_left: bool, sizing: &mut Sizing, depth: usize) -> Result<(Vec<f64>, f64), Error> {
         let part = self.wrap.parts.len();
         let budget = self.next_wrap_width();
         self.wrap.parts.push(WrapPart { natural: 0.0, width: 0.0, minimum: 0.0 });
@@ -467,6 +475,14 @@ impl Engine<'_> {
         grid.align_columns(scopes, right_to_left)?;
         let mut natural = grid.widths(sizing.equal, gaps);
         let natural_rows = std::mem::replace(&mut grid.rows, unaligned_rows);
+        let without_gutter = fixed;
+        if let Some(gutter) = overlap_gutter {
+            let table = (sum(&sizing.minimum(&natural)) + fixed).max(sizing.requested.unwrap_or(0.0));
+            if table + gutter <= budget + SLOP {
+                fixed += gutter;
+                sizing.reserve(gutter);
+            }
+        }
         let mut width = sum(&natural) + fixed;
         self.wrap.parts[part] = WrapPart { natural: width, width, minimum: width };
         for row in 0..grid.rows.len() {
@@ -489,7 +505,7 @@ impl Engine<'_> {
             }
         }
         let mut least = grid.widths_by(sizing.equal, gaps, |row, index, _| cell_minima[row][index]);
-        let mut minimum = sum(&least) + fixed;
+        let mut minimum = sum(&least) + without_gutter;
         // The least an aligned column can be is the shared room of its broken groups, not its widest
         // unit: lay the cells out as narrow as they go and align them.
         let mut minimum_rows = None;
@@ -516,11 +532,11 @@ impl Engine<'_> {
             let smallest_rows = std::mem::replace(&mut grid.rows, unaligned_rows);
             // Negative spacing, or ink that depends on height, may make breaking wider.
             if sum(&smallest) + fixed < width {
-                minimum = sum(&smallest) + fixed;
+                minimum = sum(&smallest) + without_gutter;
                 least = smallest;
                 minimum_rows = Some(smallest_rows);
             } else {
-                minimum = width;
+                minimum = sum(&natural) + without_gutter;
                 least = natural.clone();
                 minimum_rows = Some(natural_rows.clone());
             }
@@ -550,7 +566,7 @@ impl Engine<'_> {
         };
         if sizing.is_active() {
             least = sizing.minimum(&least);
-            minimum = sum(&least) + fixed;
+            minimum = sum(&least) + without_gutter;
             if least.is_empty() {
                 if let Some(desired) = sizing.requested {
                     width = fixed.max(desired.min(budget));
@@ -836,18 +852,16 @@ impl Engine<'_> {
         let table_align = list(attributes.get("columnalign"));
         let label_gap = self.length(attributes.get("minlabelspacing"), context, Some(em)).unwrap_or(0.8 * em).max(0.0);
         let side = attributes.get("side").map_or("right".to_string(), |value| value.trim().to_lowercase());
-        let overlaps = side == "leftoverlap" || side == "rightoverlap";
-        let label_width = if overlaps {
-            0.0
-        } else {
-            labels.iter().flatten().map(|label| label.contents.width).reduce(f64::max).map_or(0.0, |width| width + label_gap)
-        };
-        let sizing = self.sizing(node, context, columns, label_width);
-        let fixed = sum(&column_gaps) + 2.0 * frame_x + label_width;
+        let may_overlap = side == "leftoverlap" || side == "rightoverlap";
+        let label_gutter = labels.iter().flatten().map(|label| label.contents.width).reduce(f64::max).map_or(0.0, |width| width + label_gap);
+        let mut sizing = self.sizing(node, context, columns, if may_overlap { 0.0 } else { label_gutter });
+        let fixed = sum(&column_gaps) + 2.0 * frame_x + sizing.label_gutter;
         // Cells too wide for their columns wrap, as narrow as the line asks.
         let scopes = list(attributes.get("alignmentscope"));
         let rtl = context.right_to_left;
-        let (mut widths, minimum) = self.wrap_cells(&mut grid, sources, &table_align, &column_gaps, fixed, &scopes, rtl, &sizing, depth)?;
+        let (mut widths, minimum) = self.wrap_cells(&mut grid, sources, &table_align, &column_gaps, fixed, may_overlap.then_some(label_gutter), &scopes, rtl, &mut sizing, depth)?;
+        let label_width = sizing.label_gutter;
+        let overlaps = label_width < label_gutter;
         let allocated = if sizing.is_active() { widths.clone() } else { Vec::new() };
         self.stretch_cells(&mut grid, sources, &row_gaps, &column_gaps, &widths, &allocated, depth)?;
         grid.align_columns(&scopes, rtl)?;
@@ -1125,7 +1139,7 @@ impl Engine<'_> {
             }
         }
         let widest_label = labels.iter().flatten().map(|label| label.contents.width).fold(0.0, f64::max);
-        result.table_minimum_width = Some(if overlaps { minimum.max(widest_label) } else { minimum });
+        result.table_minimum_width = Some(if may_overlap { minimum.max(widest_label) } else { minimum });
         Ok(result)
     }
 

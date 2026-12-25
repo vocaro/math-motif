@@ -123,3 +123,37 @@ fn a_row_number_counts_lines_but_not_carries() {
     let division = "<mn>7</mn><mn>58</mn><mn>406</mn><mn>35</mn><msline/><mn>56</mn>";
     near(ascent("mlongdiv", "baseline 5", division), ascent("mlongdiv", "baseline -1", division), "a division");
 }
+
+#[test]
+fn labels_overlap_rows_only_without_room_beside_them() {
+    let Some(fonts) = stix() else { return };
+    let table = |attributes: &str, width| {
+        let row = |label: &str| format!("<mlabeledtr><mtd><mtext>{label}</mtext></mtd><mtd><mspace width='5em' height='1em' mathbackground='red'/></mtd></mlabeledtr>");
+        lay_out(&fonts, &format!("<math><mtable {attributes}>{}{}</mtable></math>", row("(1)"), row("(12)")), width)
+    };
+    for side in ["left", "right"] {
+        for extra in ["", " width='6em'", " columnwidth='7em'", " frame='solid'", " width='100%'", " columnwidth='fit'"] {
+            let (overlap, beside) = (format!("side='{side}overlap'{extra}"), format!("side='{side}'{extra}"));
+            let full = table(&beside, f64::INFINITY);
+            let widths = match extra {
+                " width='100%'" => vec![f64::INFINITY],
+                _ => vec![f64::INFINITY, full.width + 50.0, full.width],
+            };
+            for width in widths {
+                let (overlapping, plain) = (table(&overlap, width), table(&beside, width));
+                near(overlapping.width, plain.width, &format!("{overlap} at {width}"));
+                assert_eq!(rectangles(&overlapping, "red"), rectangles(&plain, "red"), "{overlap} at {width}");
+                // As for a table whose cells could wrap, this is of the layout chosen, not of the narrowest one.
+                near(overlapping.widest_unbreakable, plain.widest_unbreakable, &format!("{overlap} at {width}"));
+            }
+            // The table fits; the labels beside it do not.
+            let narrow = table(&overlap, full.width - 1.0);
+            assert!(narrow.width <= full.width - 1.0 + 1e-6, "{overlap}");
+            assert!(narrow.descent > full.descent + 10.0, "{overlap}: the last label is below its row");
+        }
+    }
+    // What stands beside the table takes its room too.
+    let markup = "<math><mspace width='5em'/><mtable side='leftoverlap'><mlabeledtr><mtd><mspace width='2em' height='1em'/></mtd><mtd><mspace width='5em' height='1em'/></mtd></mlabeledtr></mtable></math>";
+    near(lay_out(&fonts, markup, 260.0).width, 256.0, "room for all");
+    near(lay_out(&fonts, markup, 250.0).width, 200.0, "room without the labels");
+}

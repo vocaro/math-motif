@@ -286,10 +286,12 @@ import Testing
             #expect(try abs(#require(left[.blue]).minX - (label + 0.8 * em)) <= pixel, Comment(rawValue: side))
             #expect(try #require(left[.red]).maxX < label + 1, Comment(rawValue: side))
         }
-        let overlap = try inks(labeled("side=\"leftoverlap\""))
-        #expect(try abs(#require(overlap[.blue]).minX - 0) <= pixel)
-        #expect(try abs(innerBox(labeled("side=\"leftoverlap\"")).width - (3 * em)) <= 0.01)
-        #expect(try #require(overlap[.red]).maxY < #require(overlap[.blue]).minY)
+        let narrow = try MathLayout(mathML(labeled("side=\"leftoverlap\"")), style: MathStyle(fontSize: em, color: black), maximumWidth: 3 * em)
+        let overlap = Rendering(narrow)
+        #expect(try abs(#require(overlap.bounds(.blue)).minX - 0) <= pixel)
+        #expect(abs(narrow.width - 3 * em) <= 0.01)
+        #expect(try #require(overlap.bounds(.red)).maxY < #require(overlap.bounds(.blue)).minY)
+        #expect(try abs(innerBox(labeled("side=\"leftoverlap\"")).width - box.width) <= 0.01, "beside the table where the line has room")
         #expect(try abs(innerBox(labeled("minlabelspacing=\"2em\"")).width - (5 * em + label)) <= 0.01)
         #expect(try abs(innerBox(labeled("side=\"right\" minlabelspacing=\"0\"")).width - (3 * em + label)) <= 0.01)
         // A labeled row with only its label, and one with no children at all.

@@ -83,13 +83,18 @@ import Testing
                 for alignment in ["top", "baseline"] {
                     let body = "<mtable dir=\"\(direction)\" side=\"\(side)\" minlabelspacing=\"3px\" rowalign=\"\(alignment)\" columnspacing=\"0\"><mlabeledtr>"
                         + cell(6, color: "blue", attributes: "columnspan=\"4\"") + cell(40) + "</mlabeledtr></mtable>"
-                    let box = try innerBox(body), found = try inks(body)
-                    let red = try #require(found[.red]), label = try #require(found[.blue])
-                    #expect(abs(box.width - 40) <= 0.01)
+                    let whole = try layout(body, 40), rendering = Rendering(whole)
+                    let red = try #require(rendering.bounds(.red)), label = try #require(rendering.bounds(.blue))
+                    #expect(abs(whole.width - 40) <= 0.01)
                     #expect(abs(label.minX - (side == "leftoverlap" ? 0 : 34)) <= 0.6)
                     if alignment == "top" { #expect(label.minY > red.maxY + 2) }
                     else { #expect(label.maxY < red.minY - 2) }
-                    assertBoxCoversInk(try layout(body, 40), body)
+                    assertBoxCoversInk(whole, body)
+                    // A line with room for the labels has them beside the table: 40, 3 and 6 wide.
+                    let beside = try layout(body, 49), room = Rendering(beside)
+                    #expect(abs(beside.width - 49) <= 0.01)
+                    #expect(try abs(#require(room.bounds(.blue)).minX - (side == "leftoverlap" ? 0 : 43)) <= 0.6)
+                    #expect(try abs(#require(room.bounds(.red)).minX - (side == "leftoverlap" ? 9 : 0)) <= 0.6)
                 }
             }
         }
