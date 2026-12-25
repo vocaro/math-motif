@@ -52,7 +52,7 @@ TEST(shared_layout_geometry_and_rendering) {
 #endif
     count++;
   }
-  CHECK_EQ(count, 27u);
+  CHECK_EQ(count, 28u);
   std::cout << "Shared layout fixture: " << count << " geometry cases" << std::endl;
 }
 

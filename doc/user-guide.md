@@ -325,6 +325,8 @@ The parser ignores attributes of other namespaces, such as `my:color`, as [MathM
 
 White space in a token collapses to single spaces. `mi`, `mn` and `mo` drop it at the edges; `mtext` and `ms` keep one space there, as browsers do, so that `<mtext>if </mtext>` stays apart from what follows.
 
+`ms` is drawn between its `lquote` and `rquote`, double quotes unless they are given, with a backslash before each of them in its content: `<ms>a"b</ms>` is drawn as `"a\"b"` ([MathML 3 §3.2.8](https://www.w3.org/TR/MathML3/chapter3.html#presm.ms)). Nothing else in it is escaped, a backslash included. Readings say the content alone.
+
 ### Script shifts
 
 `subscriptshift` and `superscriptshift` on `msub`, `msup`, `msubsup` or `mmultiscripts` set the least distance from the base's baseline down to the subscripts' baseline, and up to the superscripts' ([MathML 3 §3.4.1.2](https://www.w3.org/TR/MathML3/chapter3.html#presm.msub), [§3.4.2.2](https://www.w3.org/TR/MathML3/chapter3.html#presm.msup)). A length larger than the automatic shift replaces it; a smaller, negative or invalid one changes nothing. `em` and `ex` use the element's own font size, after its `mathsize` and `scriptlevel`. Percentages and unitless numbers are multiples of the automatic shift, so `150%` adds half of it.
