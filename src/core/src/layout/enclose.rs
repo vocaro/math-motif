@@ -27,10 +27,10 @@ impl Engine<'_> {
     /// or depth decremented past zero is zero (MathML 3, 3.3.6.2), so what follows the box is
     /// never placed before where it began. `lspace` and `voffset` may be negative.
     pub(crate) fn padded(&mut self, node: &Node, context: &Context, embellishment: Embellishment, depth: usize) -> Result<MathBox, Error> {
-        let content = self.row(&node.children, context, embellishment, depth)?;
         if !["width", "height", "depth", "lspace", "voffset"].iter().any(|name| node.attributes.contains_key(*name)) {
-            return Ok(content);
+            return self.row(&node.children, context, embellishment, depth);
         }
+        let content = self.row(&node.children, context, embellishment.within(), depth)?;
         let mut result = self.padded_fragment(&content, node, context);
         // `lspace`, relative or not, is from where the content would be without it.
         let dimensions = Content { width: content.width, height: content.ascent, depth: content.descent };

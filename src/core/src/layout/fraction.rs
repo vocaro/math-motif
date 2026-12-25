@@ -210,7 +210,7 @@ impl Engine<'_> {
     pub(crate) fn fraction(&mut self, node: &Node, context: &Context, embellishment: Embellishment, depth: usize) -> Result<MathBox, Error> {
         arity(node, 2)?;
         let inner = self.script_context(context, if context.display { 0 } else { 1 }, None);
-        let numerator = self.layout(&node.children[0], &inner, embellishment, depth + 1)?;
+        let numerator = self.layout(&node.children[0], &inner, embellishment.within(), depth + 1)?;
         let mut cramped = inner.clone();
         cramped.cramped = true;
         let denominator = self.layout(&node.children[1], &cramped, Embellishment::NONE, depth + 1)?;
