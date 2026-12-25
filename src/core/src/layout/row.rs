@@ -352,10 +352,10 @@ impl Engine<'_> {
             // Spacing applied here is spent; the rest is for whoever lays this row out.
             if let Some(op) = result.op.as_mut() {
                 if spaces_core.0 {
-                    op.lspace = 0.0;
+                    (op.lspace, op.full_spacing.0) = (0.0, 0.0);
                 }
                 if spaces_core.1 {
-                    op.rspace = 0.0;
+                    (op.rspace, op.full_spacing.1) = (0.0, 0.0);
                 }
             }
         }
