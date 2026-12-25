@@ -62,7 +62,11 @@ TEST_ALLOWANCE = ["-test-timeouts-enabled", "YES", "-default-test-execution-time
 GROUP = "gate-suites"
 # The group's hang bound, the gate lane's own timeout in queuekeeper.json.
 GROUP_TIMEOUT = 14400
+# A Rust test whose font is missing returns early unless MATHML_REQUIRE_FONTS names the font: then it
+# fails. SETUP fetches the ones that macOS lacks. The hosted workflows require the same fonts.
 TEST_ENVIRONMENT = {"MATHML_MEASURE_WORKER_DEPTH": "1", "MATHML_REQUIRE_FONT_ORACLE": "1",
+                    "MATHML_REQUIRE_FONTS": "STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf "
+                                            "NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf latinmodern-math.otf",
                     "MATHML_STRICT_EXTERNAL": "1"}
 DEVICE = "iPhone 17 Pro"
 # The pool queuekeeper.json names: its members are `MathMotif iPhone 17 Pro N`.
@@ -78,8 +82,9 @@ RESULTS = BUILD / "results"
 LANES = ROOT / ".build/queuekeeper" / GROUP / "lanes"
 SETUP = "python3 scripts/gate.py --setup"
 RUST_CORE = ROOT / "scripts/build-rust-core.sh"
-# Cargo takes the crates that SETUP fetched and downloads nothing.
-CARGO_ENVIRONMENT = {"CARGO_BUILD_JOBS": JOBS, "CARGO_NET_OFFLINE": "true"}
+# Cargo takes the crates that SETUP fetched and downloads nothing. A warning fails the build, as in the
+# hosted workflows.
+CARGO_ENVIRONMENT = {"CARGO_BUILD_JOBS": JOBS, "CARGO_NET_OFFLINE": "true", "RUSTFLAGS": "-D warnings"}
 
 
 class Failed(Exception):
@@ -258,9 +263,10 @@ def counted_rust_tests(status, output, minimum=1):
 
 
 def rust_tests():
-    """The core's own tests, also from its crate as packaged for crates.io: every test binary's summary, with at
-    least one test, none failed or ignored."""
-    total = sum(counted_rust_tests(*rust_core(mode)) for mode in ("--test", "--test-native-graphemes", "--test-package"))
+    """The core's own tests, also from its crate as packaged for crates.io, and the C interface's format tests
+    with each input format alone: every test binary's summary, with at least one test, none failed or ignored."""
+    modes = ("--test", "--test-native-graphemes", "--test-package", "--test-mathml-only", "--test-latex-only")
+    total = sum(counted_rust_tests(*rust_core(mode)) for mode in modes)
     return f"{total} tests passed, none ignored"
 
 
@@ -380,7 +386,7 @@ def tool_tests():
         raise Failed("the native renderer did not build")
     binaries = subprocess.run(["swift", "build", "--show-bin-path", "--scratch-path", BUILD / "debug"],
                               cwd=ROOT, capture_output=True, text=True, timeout=300, check=True).stdout.strip()
-    return unittest_result(*run([python, "-m", "unittest", "discover", "-s", VALIDATION, "-p", "test_tools.py", "-v"],
+    return unittest_result(*run([python, "-m", "unittest", "discover", "-s", VALIDATION, "-p", "test_*.py", "-v"],
                                 timeout=1800, env={"MATHML_NATIVE_RENDERER": f"{binaries}/MathMLExternalRender",
                                                    "MATHML_BROWSER_NODE": node}))
 
