@@ -76,7 +76,12 @@ import Testing
         #expect(try height(["display": "bogus"]) == text)
         // Attributes that say nothing about layout are ignored.
         #expect(try height(["alttext": "a over b", "id": "eq1", "class": "c", "style": "color: red", "dir": "ltr", "href": "#", "xmlns": "x",
-                                   "overflow": "scroll", "altimg": "a.png", "mode": "display"]) == text)
+                                   "overflow": "scroll", "altimg": "a.png"]) == text)
+        // The deprecated spelling, which `display` overrides, whatever it says.
+        #expect(try height(["mode": "display"]) == display)
+        #expect(try height(["mode": "inline"]) == text)
+        #expect(try height(["mode": "display", "display": "inline"]) == text)
+        #expect(try height(["mode": "display", "display": "bogus"]) == text)
     }
 
     /// MathML Core 2.1.2 and 3.1: `display` and the other enumerated attributes match ASCII

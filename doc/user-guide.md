@@ -315,6 +315,8 @@ Both parsers are included by default. When building your own library, set `MATH_
 
 `mo` follows an operator dictionary for form, spacing, stretchiness, large operators and fences. Stretchy operators use the font's MATH variants and assemblies. Attributes include `displaystyle`, `scriptlevel`, `mathvariant`, `mathsize`, `mathcolor`, `columnalign` and table spacing. Inherited `dir` controls token shaping and structural progression, with local overrides; see [the RTL policy for each schema](#directionality).
 
+A `math` without `display` takes the deprecated `mode="display"` as `display="block"` ([MathML 3 §2.2.2](https://www.w3.org/TR/MathML3/chapter2.html#interf.toplevel)).
+
 White space in a token collapses to single spaces. `mi`, `mn` and `mo` drop it at the edges; `mtext` and `ms` keep one space there, as browsers do, so that `<mtext>if </mtext>` stays apart from what follows.
 
 ### Script shifts
