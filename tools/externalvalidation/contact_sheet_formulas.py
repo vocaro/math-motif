@@ -1,14 +1,16 @@
 """The formulas of contact_sheet.py. The README shows those with `readme`; `--all` draws every one.
 
 `markup` is what goes inside `math`, for Math Motif and the browsers. `tex` is the same formula in
-LaTeX, or `no_tex` the reason that it has none.
+LaTeX, or `no_tex` the reason that TeX has none, and `no_latex` the reason for KaTeX and SwiftMath, if the usual one does not do.
 """
 
 
-def formula(identifier, title, markup, tex=None, *, no_tex=None, display=False, dir=None, readme=False):
+def formula(identifier, title, markup, tex=None, *, no_tex=None, no_latex=None, display=False, dir=None, readme=False):
     if (tex is None) == (no_tex is None):
         raise ValueError(f'{identifier}: give either tex or no_tex')
-    return {'id': identifier, 'title': title, 'markup': markup, 'tex': tex, 'noTeX': no_tex,
+    if no_tex and not no_latex:
+        no_latex = 'no right-to-left math' if dir == 'rtl' else 'no such layout in its LaTeX'
+    return {'id': identifier, 'title': title, 'markup': markup, 'tex': tex, 'noTeX': no_tex, 'noLaTeX': no_latex,
             'display': display, 'dir': dir, 'readme': readme}
 
 
@@ -141,7 +143,8 @@ FORMULAS = [
     formula('rtl-root', 'Right-to-left root', '<mroot><mi>س</mi><mn>٣</mn></mroot>', no_tex=ARABIC, dir='rtl', readme=True),
     formula('rtl-quadratic', 'Right-to-left quadratic formula',
             '<mi>س</mi><mo>=</mo>' + frac(row(MINUS, '<mi>ب</mi>', '<mo>±</mo>',
-                                              '<msqrt><msup><mi>ب</mi><mn>٢</mn></msup><mo>−</mo><mn>٤</mn><mi>ا</mi><mi>ج</mi></msqrt>'),
+                                              # MathJax drops all but the first child of a right-to-left root, so the row is explicit.
+                                              '<msqrt><mrow><msup><mi>ب</mi><mn>٢</mn></msup><mo>−</mo><mn>٤</mn><mi>ا</mi><mi>ج</mi></mrow></msqrt>'),
                                           row('<mn>٢</mn>', '<mi>ا</mi>')), no_tex=ARABIC, display=True, dir='rtl'),
     formula('rtl-scripts', 'Right-to-left scripts and fences',
             f'<msubsup>{fenced("(", frac("<mi>س</mi>", "<mi>ص</mi>"), ")")}<mi>ك</mi><mn>٢</mn></msubsup>', no_tex=ARABIC, display=True, dir='rtl'),

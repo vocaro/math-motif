@@ -22,7 +22,7 @@ targets:
     type: application
     platform: iOS
     sources:
-      - path: Sources/Compare/Benchmark.swift
+      - path: macos/Sources/Compare/Benchmark.swift
       - path: ios/ComparisonApp.swift
       - path: .build/ios-inputs
         buildPhase: resources
