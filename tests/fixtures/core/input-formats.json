@@ -70,13 +70,13 @@
     "name": "named-operators",
     "display": false,
     "latex": "\\sin\\theta\\leq\\cos\\theta",
-    "mathml": "<math><mi>sin</mi><mi>θ</mi><mo>≤</mo><mi>cos</mi><mi>θ</mi></math>"
+    "mathml": "<math><mi>sin</mi><mo>&#x2061;</mo><mi>θ</mi><mo>≤</mo><mi>cos</mi><mo>&#x2061;</mo><mi>θ</mi></math>"
   },
   {
     "name": "double-integral",
     "display": true,
     "latex": "\\iint_D f(x,y)\\,dx\\,dy",
-    "mathml": "<math><msub><mo>∬</mo><mi>D</mi></msub><mi>f</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo><mspace width=\"0.167em\"/><mi>d</mi><mi>x</mi><mspace width=\"0.167em\"/><mi>d</mi><mi>y</mi></math>"
+    "mathml": "<math><msub><mo>∬</mo><mi>D</mi></msub><mi>f</mi><mo stretchy=\"false\">(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo stretchy=\"false\">)</mo><mspace width=\"0.167em\"/><mi>d</mi><mi>x</mi><mspace width=\"0.167em\"/><mi>d</mi><mi>y</mi></math>"
   },
   {
     "name": "contour-integral-bold",
@@ -130,13 +130,13 @@
     "name": "matrix-row-space",
     "display": true,
     "latex": "\\begin{matrix}a\\\\[1ex][b]\\\\\\end{matrix}",
-    "mathml": "<math><mtable rowspacing=\"2ex\"><mtr><mtd><mi>a</mi></mtd></mtr><mtr><mtd><mo>[</mo><mi>b</mi><mo>]</mo></mtd></mtr></mtable></math>"
+    "mathml": "<math><mtable rowspacing=\"2ex\"><mtr><mtd><mi>a</mi></mtd></mtr><mtr><mtd><mo stretchy=\"false\">[</mo><mi>b</mi><mo stretchy=\"false\">]</mo></mtd></mtr></mtable></math>"
   },
   {
     "name": "cases",
     "display": true,
     "latex": "|x|=\\begin{cases}x&x\\ge0\\\\-x&x<0\\end{cases}",
-    "mathml": "<math><mo>|</mo><mi>x</mi><mo>|</mo><mo>=</mo><mrow><mo>{</mo><mtable columnalign=\"left\" columnspacing=\"1em\"><mtr><mtd><mi>x</mi></mtd><mtd><mi>x</mi><mo>≥</mo><mn>0</mn></mtd></mtr><mtr><mtd><mo>−</mo><mi>x</mi></mtd><mtd><mi>x</mi><mo>&lt;</mo><mn>0</mn></mtd></mtr></mtable></mrow></math>"
+    "mathml": "<math><mo stretchy=\"false\">|</mo><mi>x</mi><mo stretchy=\"false\">|</mo><mo>=</mo><mrow><mo>{</mo><mtable columnalign=\"left\" columnspacing=\"1em\"><mtr><mtd><mi>x</mi></mtd><mtd><mi>x</mi><mo>≥</mo><mn>0</mn></mtd></mtr><mtr><mtd><mo>−</mo><mi>x</mi></mtd><mtd><mi>x</mi><mo>&lt;</mo><mn>0</mn></mtd></mtr></mtable></mrow></math>"
   },
   {
     "name": "determinants",
@@ -208,13 +208,13 @@
     "name": "starred-operator-name-display",
     "display": true,
     "latex": "\\operatorname*{argmax}_{x} f(x) \\text{ if } x > 0",
-    "mathml": "<math><munder><mo form=\"prefix\" lspace=\"0\" rspace=\"0.167em\" movablelimits=\"true\">argmax</mo><mi>x</mi></munder><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mtext> if </mtext><mi>x</mi><mo>&gt;</mo><mn>0</mn></math>"
+    "mathml": "<math><munder><mo form=\"prefix\" lspace=\"0\" movablelimits=\"true\" rspace=\"0.167em\">argmax</mo><mi>x</mi></munder><mi>f</mi><mo stretchy=\"false\">(</mo><mi>x</mi><mo stretchy=\"false\">)</mo><mtext> if </mtext><mi>x</mi><mo>&gt;</mo><mn>0</mn></math>"
   },
   {
     "name": "starred-operator-name-inline",
     "display": false,
     "latex": "\\operatorname*{argmax}_{x} f(x) \\text{ if } x > 0",
-    "mathml": "<math><munder><mo form=\"prefix\" lspace=\"0\" rspace=\"0.167em\" movablelimits=\"true\">argmax</mo><mi>x</mi></munder><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mtext> if </mtext><mi>x</mi><mo>&gt;</mo><mn>0</mn></math>"
+    "mathml": "<math><munder><mo form=\"prefix\" lspace=\"0\" movablelimits=\"true\" rspace=\"0.167em\">argmax</mo><mi>x</mi></munder><mi>f</mi><mo stretchy=\"false\">(</mo><mi>x</mi><mo stretchy=\"false\">)</mo><mtext> if </mtext><mi>x</mi><mo>&gt;</mo><mn>0</mn></math>"
   },
   {
     "name": "starred-operator-name-space",
@@ -225,14 +225,14 @@
   {
     "name": "operator-name",
     "display": false,
-    "latex": "\\operatorname{rank}(A)+\\operatorname{d}x",
-    "mathml": "<math><mi>rank</mi><mo>(</mo><mi>A</mi><mo>)</mo><mo>+</mo><mi mathvariant=\"normal\">d</mi><mi>x</mi></math>"
+    "latex": "\\operatorname{rank}A+\\operatorname{d}x",
+    "mathml": "<math><mi>rank</mi><mo>&#x2061;</mo><mi>A</mi><mo>+</mo><mi mathvariant=\"normal\">d</mi><mi>x</mi></math>"
   },
   {
     "name": "operator-name-script",
     "display": true,
     "latex": "\\operatorname{ad}_x y",
-    "mathml": "<math><msub><mi>ad</mi><mi>x</mi></msub><mi>y</mi></math>"
+    "mathml": "<math><msub><mi>ad</mi><mi>x</mi></msub><mo>&#x2061;</mo><mi>y</mi></math>"
   },
   {
     "name": "text-spaces",
@@ -346,7 +346,7 @@
     "name": "primes",
     "display": false,
     "latex": "f'(x)+f''+f'''+f''''",
-    "mathml": "<math><msup><mi>f</mi><mo>′</mo></msup><mo>(</mo><mi>x</mi><mo>)</mo><mo>+</mo><msup><mi>f</mi><mo>″</mo></msup><mo>+</mo><msup><mi>f</mi><mo>‴</mo></msup><mo>+</mo><msup><mi>f</mi><mo>⁗</mo></msup></math>"
+    "mathml": "<math><msup><mi>f</mi><mo>′</mo></msup><mo stretchy=\"false\">(</mo><mi>x</mi><mo stretchy=\"false\">)</mo><mo>+</mo><msup><mi>f</mi><mo>″</mo></msup><mo>+</mo><msup><mi>f</mi><mo>‴</mo></msup><mo>+</mo><msup><mi>f</mi><mo>⁗</mo></msup></math>"
   },
   {
     "name": "primes-with-scripts",
@@ -478,13 +478,13 @@
     "name": "one-sided-bars",
     "display": false,
     "latex": "\\lvert -x\\rvert\\lVert v\\rVert\\|w\\|",
-    "mathml": "<math><mo form=\"prefix\">|</mo><mo>−</mo><mi>x</mi><mo form=\"postfix\">|</mo><mo form=\"prefix\">‖</mo><mi>v</mi><mo form=\"postfix\">‖</mo><mo>‖</mo><mi>w</mi><mo>‖</mo></math>"
+    "mathml": "<math><mo form=\"prefix\" stretchy=\"false\">|</mo><mo>−</mo><mi>x</mi><mo form=\"postfix\" stretchy=\"false\">|</mo><mo form=\"prefix\" stretchy=\"false\">‖</mo><mi>v</mi><mo form=\"postfix\" stretchy=\"false\">‖</mo><mo stretchy=\"false\">‖</mo><mi>w</mi><mo stretchy=\"false\">‖</mo></math>"
   },
   {
     "name": "braces",
     "display": false,
     "latex": "\\lbrace x\\rbrace",
-    "mathml": "<math><mo>{</mo><mi>x</mi><mo>}</mo></math>"
+    "mathml": "<math><mo stretchy=\"false\">{</mo><mi>x</mi><mo stretchy=\"false\">}</mo></math>"
   },
   {
     "name": "modulus",

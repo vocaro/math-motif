@@ -106,7 +106,8 @@ impl Parser<'_> {
         self.rest = start;
         let node = self.atom(depth)?;
         // An operator with a form or spacing of its own is no plain relation.
-        let character = if node.name == "mo" && node.attributes.is_empty() {
+        let plain = node.attributes.keys().all(|name| name == "stretchy");
+        let character = if node.name == "mo" && plain {
             negated(&node.text)
         } else {
             None
