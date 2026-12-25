@@ -941,7 +941,7 @@
   "Topics/WhiteSpace/white9": {"judged": "looked", "observed": {"ascent": 9.58, "descent": 0.28, "picture": "d19fc6d482d6f6b4", "width": 23.4}, "outcome": "correct"},
   "TortureTests/Complexity/complex1": {"judged": "looked", "observed": {"ascent": 566.17, "descent": 555.85, "picture": "9ad62fcaf7dcc2f8", "width": 894.94}, "outcome": "correct"},
   "TortureTests/Complexity/complex2": {"judged": "looked", "observed": {"ascent": 356.12, "descent": 345.8, "picture": "b11b5f2be73e52c1", "width": 456.6}, "outcome": "correct"},
-  "TortureTests/Complexity/complex3": {"judged": "looked", "observed": {"ascent": 6792.94, "descent": 6782.62, "picture": "663a6a535b39dea2", "width": 900.31}, "outcome": "correct"},
+  "TortureTests/Complexity/complex3": {"judged": "looked", "observed": {"ascent": 6792.94, "descent": 6782.62, "picture": "56742a2bc474790a", "width": 900.31}, "outcome": "correct"},
   "TortureTests/Complexity/complex4": {"judged": "looked", "note": "Content MathML, which the package does not read", "observed": {"error": "unsupported(\"apply\")"}, "outcome": "out-of-scope"},
   "TortureTests/Complexity/simplePres": {"judged": "looked", "observed": {"ascent": 31.84, "descent": 21.71, "picture": "adcea34f54f56bdd", "width": 554.29}, "outcome": "correct"},
   "TortureTests/Size/m10": {"judged": "looked", "observed": {"ascent": 152.47, "descent": 142.15, "picture": "7c57ef55a2e9b60c", "width": 287.78}, "outcome": "correct"},

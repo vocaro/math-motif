@@ -609,19 +609,36 @@ fn an_embellished_operators_space_is_around_the_whole() {
     }
 }
 
-/// Known fault, issue #57: an `mfrac` whose numerator is an operator is an embellished operator (3.2.5.7.3),
-/// spaced in the `mrow` it is in by its core's dictionary entry (3.2.5.7.5). In an inline formula,
-/// where the numerator is a script level smaller, it takes no space, though the fraction is not in a
-/// script. When this fails, compare the inline fraction as the display one and remove this test.
+/// An operator in a numerator is the core of the fraction (3.2.5.7.3), which is spaced in its row by the
+/// core's dictionary entry (3.2.5.7.5), at the core's size, though an inline fraction's numerator is a script level
+/// smaller. A fraction in a script takes no space, as no operator there does.
 #[test]
-fn known_fault_an_inline_embellished_fraction_takes_no_operator_space() {
+fn a_fraction_with_an_operator_for_numerator_is_spaced_as_an_operator() {
     let Some(fonts) = stix() else { return };
     let (a, b) = (space(10.0, 10.0, 0xff0000), space(7.0, 7.0, 0x00ff00));
-    let body = |core: &str| format!("{a}<mfrac><mo {core}>+</mo><mn>2</mn></mfrac>{b}");
-    // By the specification, `b` stands farther along than with no space, as in display style.
-    let after = |markup: &str| the_box(&lay_out(&fonts, markup).root, 0x00ff00).x;
-    assert!(after(&block(&body(""))) > after(&block(&body("lspace='0' rspace='0'"))));
-    near(after(&math(&body(""))), after(&math(&body("lspace='0' rspace='0'"))), "inline");
+    let after = |formula: &str, attributes: &str| the_box(&lay_out(&fonts, &formula.replace('@', attributes)).root, 0x00ff00).x;
+    let added = |formula: &str| after(formula, "") - after(formula, "lspace='0' rspace='0'");
+    let full = 2.0 * 4.0 / 18.0 * 20.0;
+    // STIX Two Math's script size, and the smallest that layout makes a script at 20 points.
+    let (small, smallest) = (0.7 * full, 0.6 * full);
+    for (core, inline) in [
+        ("<mfrac><mo @>+</mo><mn>2</mn></mfrac>", small),
+        ("<mfrac bevelled='true'><mo @>+</mo><mn>2</mn></mfrac>", small),
+        ("<mfrac><msup><mstyle><mo @>+</mo></mstyle><mn>2</mn></msup><mn>2</mn></mfrac>", small),
+        ("<msub><mfrac><mo @>+</mo><mn>2</mn></mfrac><mn>2</mn></msub>", small),
+        ("<mfrac><mfrac><mo @>+</mo><mn>2</mn></mfrac><mn>2</mn></mfrac>", smallest),
+        ("<mstyle displaystyle='true'><mfrac><mo @>+</mo><mn>2</mn></mfrac></mstyle>", full),
+    ] {
+        for (a, b) in [(a.clone(), b.clone()), (format!("<mi>x</mi>{a}"), format!("{b}<mi>x</mi>"))] {
+            near(added(&math(&format!("{a}{core}{b}"))), inline, core);
+            near(added(&math(&format!("<msup><mn>2</mn><mrow>{a}{core}{b}</mrow></msup>"))), 0.0, core);
+        }
+    }
+    let core = "<mfrac><mo @>+</mo><mn>2</mn></mfrac>";
+    near(added(&block(&format!("{a}{core}{b}"))), full, "display");
+    // A sign before an operand has no space, nor has one after another operator.
+    near(added(&math(&format!("{core}{b}<mi>x</mi>"))), 0.0, "prefix");
+    near(added(&math(&format!("<mi>x</mi><mo>=</mo>{core}{b}<mi>x</mi>"))), 0.0, "after a relation");
 }
 
 /// Text is an operand to the operator beside it: a word equation has its spaces within, wherever it is.
