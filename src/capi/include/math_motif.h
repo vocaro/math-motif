@@ -24,6 +24,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
+// The number of the interface that this header declares. It differs between any two versions of the
+// interface whose declarations differ, in this header or in math_motif_windows.h.
+#define MML_ABI_VERSION 1
+
 // What came of parsing or laying out.
 typedef enum MMLStatus {
     MML_STATUS_OK,
@@ -114,6 +118,28 @@ typedef enum MMLPhrase {
     MML_PHRASE_DIVIDEND,
     MML_PHRASE_RESULT,
 } MMLPhrase;
+
+// One bit each of what `mml_features` returns.
+typedef enum MMLFeature {
+    // `mml_node_parse` reads MathML.
+    MML_FEATURE_MATHML = 1,
+    // `mml_node_parse_latex` reads LaTeX math.
+    MML_FEATURE_LATEX = 2,
+    // The library decodes the legacy encodings that an XML declaration names. Without it, the host
+    // decodes them, and gives `mml_node_parse` UTF-8 or UTF-16.
+    MML_FEATURE_ENCODINGS = 4,
+    // `mml_fonts_new_with_system_fallback` finds the system's fonts.
+    MML_FEATURE_SYSTEM_FONTS = 8,
+    // The platform's XML parser reads MathML. On Android the host calls it, and `mml_node_parse`
+    // reads MathML only with `MML_FEATURE_MATHML`.
+    MML_FEATURE_NATIVE_XML = 16,
+    // The platform segments text into grapheme clusters.
+    MML_FEATURE_NATIVE_GRAPHEMES = 32,
+    // The platform resolves the levels of bidirectional text.
+    MML_FEATURE_NATIVE_BIDI = 64,
+    // The host measures every glyph: `mml_face_new` needs `MMLFontData.ink`.
+    MML_FEATURE_NATIVE_INK = 128,
+} MMLFeature;
 
 // The corner of an `mmultiscripts` base that a script is at.
 typedef enum MMLScriptPosition {
@@ -530,6 +556,17 @@ typedef struct MMLVocabulary {
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
+
+// The number of the interface that the library has. Compare it with the `MML_ABI_VERSION` that the
+// host was compiled with before any other call, and do not use a library that has another: its
+// structures and functions may differ from the header's.
+uint32_t mml_abi_version(void);
+
+// The library's version, such as "2.0.1". It lasts as long as the library is loaded.
+struct MMLString mml_version(void);
+
+// What the library was built with: the sum of its `MMLFeature`s.
+uint32_t mml_features(void);
 
 // The string at `text`, which ends in a zero byte.
 struct MMLString mml_string(const char *text);

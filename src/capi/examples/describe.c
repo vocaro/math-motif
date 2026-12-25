@@ -86,6 +86,11 @@ static int fail(MMLStatus status, MMLText *detail) {
 }
 
 int main(int argc, char **argv) {
+    // Before anything else: with another interface, this program and the library read structures differently.
+    if (mml_abi_version() != MML_ABI_VERSION) {
+        fprintf(stderr, "the library has interface version %u, and this program is for %u\n", (unsigned)mml_abi_version(), (unsigned)MML_ABI_VERSION);
+        return 1;
+    }
     if (argc < 2) {
         fprintf(stderr, "usage: %s FONT [FORMULA [WIDTH]]\n", argv[0]);
         return 2;
