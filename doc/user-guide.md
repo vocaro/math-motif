@@ -315,7 +315,7 @@ Both parsers are included by default. When building your own library, set `MATH_
 
 `mo` follows an operator dictionary for form, spacing, stretchiness, large operators and fences. Stretchy operators use the font's MATH variants and assemblies. Attributes include `displaystyle`, `scriptlevel`, `mathvariant`, `mathsize`, `mathcolor`, `columnalign` and table spacing. Inherited `dir` controls token shaping and structural progression, with local overrides; see [the RTL policy for each schema](#directionality).
 
-A `math` without `display` takes the deprecated `mode="display"` as `display="block"` ([MathML 3 §2.2.2](https://www.w3.org/TR/MathML3/chapter2.html#interf.toplevel)).
+A `math` without `display` takes the deprecated `mode="display"` as `display="block"` ([MathML 3 §2.2.2](https://www.w3.org/TR/MathML3/chapter2.html#interf.toplevel)). A token without `mathbackground` takes its deprecated `background` instead ([§3.2.2.1](https://www.w3.org/TR/MathML3/chapter3.html#presm.deprecatt)).
 
 The parser ignores attributes of other namespaces, such as `my:color`, as [MathML 3 §2.1.6](https://www.w3.org/TR/MathML3/chapter2.html#fund.globatt) says. It keeps those of the `xml`, MathML and XLink namespaces under their local names: `xml:id` is read as `id` and `xlink:href` as `href`.
 
