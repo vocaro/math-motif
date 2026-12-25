@@ -8,15 +8,11 @@ As the specification expects: `scriptsizemultiplier`, `scriptminsize`, `infixlin
 
 ## `mi`
 
-As the specification expects: the element, `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `dir`, `fontsize`, `color`, `fontstyle`.
-
-Not drawn as the specification expects:
-
-- `background`: A deprecated spelling of mathbackground.
+As the specification expects: the element, `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `dir`, `fontsize`, `color`, `background`, `fontstyle`.
 
 ## `mn`
 
-As the specification expects: the element, `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `fontweight`, `fontstyle`.
+As the specification expects: the element, `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `background`, `fontweight`, `fontstyle`.
 
 Not drawn as the specification expects:
 
@@ -36,7 +32,7 @@ Not drawn as the specification expects:
 
 ## `mspace`
 
-As the specification expects: the element, `width`, `height`, `depth`, `mathbackground`, `linebreak`, `indentalign`, `indentshift`, `indentalignfirst`, `indentshiftfirst`, `indentalignlast`, `indentshiftlast`, `mathcolor`.
+As the specification expects: the element, `width`, `height`, `depth`, `mathbackground`, `background`, `linebreak`, `indentalign`, `indentshift`, `indentalignfirst`, `indentshiftfirst`, `indentalignlast`, `indentshiftlast`, `mathcolor`.
 
 ## `ms`
 
