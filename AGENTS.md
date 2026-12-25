@@ -16,7 +16,9 @@ The core is also packaged for Android (`src/bindings/android/`, Kotlin, with a J
 
 ## Layout decisions
 
-Decide how a formula is laid out by what is best and what looks correct, not by what other renderers do. Agreement with another renderer is not a reason for a layout, and a difference from one is not a fault. The one exception is an official reference implementation.
+Start from the specifications: MathML Core, then MathML 3 for what Core leaves out, and the font's MATH table. Follow them for what markup means and which attributes do what. For spacing, size and position, depart from them where drawings show a better result, and record the departure and its reason in the user guide.
+
+Other renderers are not authorities. A difference from one is a reason to look, not a fault, and agreement with one does not justify a layout. Show the owner before and after drawings of a visible change.
 
 Judge a change by drawing it in several formulas, not only in the one that prompted it: a spacing that suits one pair of letters can look wrong with another.
 
