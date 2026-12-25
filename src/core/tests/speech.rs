@@ -78,6 +78,16 @@ fn a_presentation_annotation_stands_for_content_markup() {
     }
 }
 
+/// An equation with a number is no table, and its number follows it.
+#[test]
+fn the_label_of_a_single_equation_is_read_after_it() {
+    let labeled = |rows: &str| speak(&format!("<mtable>{rows}</mtable>"), "en");
+    let row = "<mlabeledtr><mtd><mtext>(1)</mtext></mtd><mtd><mi>a</mi><mo>=</mo><mi>b</mi></mtd></mlabeledtr>";
+    assert_eq!(labeled(row), format!("{} , (1)", speak("<mi>a</mi><mo>=</mo><mi>b</mi>", "en")));
+    let table = labeled(&row.repeat(2));
+    assert!(table.contains("2 rows") && table.contains("row 2"), "{table}");
+}
+
 #[test]
 fn locales_select_the_variant_then_the_language_then_english() {
     let node = token("mi", "x");

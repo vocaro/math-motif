@@ -762,7 +762,8 @@ impl Engine<'_> {
                         contents,
                         unaligned: None,
                         group_align: Vec::new(),
-                        align: None,
+                        // A row's attributes apply to its label too (MathML 3, 3.5.3.2).
+                        align: label.attributes.get("columnalign").or(row_node.attributes.get("columnalign")).and_then(|value| value.split_whitespace().next()).map(str::to_lowercase),
                         row_align: vertical(label.attributes.get("rowalign").map(String::as_str)).unwrap_or(row_vertical),
                         column: 0,
                         row_span,
@@ -1031,11 +1032,18 @@ impl Engine<'_> {
                 result.add(&cell.contents, at);
             }
             if let Some(label) = &labels[index] {
+                // Beside the table, labels are aligned with each other.
+                let slack = label_width - label_gap - label.contents.width;
+                let indent = match label.align.as_deref() {
+                    Some("right") => slack,
+                    Some("center") => slack / 2.0,
+                    _ => 0.0,
+                };
                 let label_x = match (overlaps, labels_left) {
                     (true, true) => grid_x,
                     (true, false) => grid_x + grid_width + 2.0 * frame_x - label.contents.width,
-                    (false, true) => 0.0,
-                    (false, false) => grid_x + grid_width + 2.0 * frame_x + label_gap,
+                    (false, true) => indent,
+                    (false, false) => grid_x + grid_width + 2.0 * frame_x + label_gap + indent,
                 };
                 let label_y = if !overlaps {
                     cell_baseline(label, index)

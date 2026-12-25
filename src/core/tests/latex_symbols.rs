@@ -144,7 +144,6 @@ fn colors() {
         (r"\textcolor{Red}x", r"\textcolor{Red}"),
         (r"\color{red!50}x", r"\color{red!50}"),
         (r"\color[cmyk]{0,0,0,1}x", r"\color[cmyk]"),
-        (r"\tag{1}", r"\tag"),
         (r"\cancelto{0}{x}", r"\cancelto"),
     ] {
         assert_eq!(parse(input.as_bytes()), unsupported(name), "{input}");

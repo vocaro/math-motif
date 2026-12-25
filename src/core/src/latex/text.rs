@@ -1,6 +1,6 @@
 //! Words in a formula: `\text` and its relatives, and the names that `\operatorname` makes.
 
-use super::{Parser, invalid, symbols};
+use super::{Parser, Tag, invalid, symbols};
 use crate::{Error, limits, mathml::{GLYPH_MARKER, Node}};
 
 const NO_BREAK_SPACE: char = '\u{A0}';
@@ -133,6 +133,32 @@ impl Parser<'_> {
         Ok(if content.nodes.is_empty() { Node::new("mtext") } else { Self::group(content.nodes) })
     }
 
+    /// `\tag`, whose text is the equation's label in parentheses, and `\tag*`, which adds none.
+    /// It can be anywhere in its equation.
+    pub(super) fn tag(&mut self, depth: usize) -> Result<(), Error> {
+        self.require("\\tag")?;
+        match self.tag {
+            Tag::Allowed => {}
+            Tag::Forbidden => return Err(invalid("tag inside an equation")),
+            Tag::Read(_) => return Err(invalid("two tags for one equation")),
+        }
+        let [open, close] = if self.accept("*") { ["", ""] } else { ["(", ")"] };
+        let style = Style::default();
+        let mut content = Content::default();
+        content.run.push_str(open);
+        self.text_argument(style, depth, &mut content)?;
+        // The parenthesis joins the text before it where that has the same font.
+        match content.nodes.last_mut() {
+            Some(last) if last.name == "mtext" && last.attributes.is_empty() => last.text.push_str(close),
+            _ => {
+                content.run.push_str(close);
+                content.end_run(style)?;
+            }
+        }
+        self.tag = Tag::Read(if content.nodes.is_empty() { Node::new("mtext") } else { Self::group(content.nodes) });
+        Ok(())
+    }
+
     fn text_argument(&mut self, style: Style, depth: usize, content: &mut Content) -> Result<(), Error> {
         let first = self.take().ok_or_else(|| invalid("missing operand"))?;
         if first == '$' {
@@ -204,7 +230,9 @@ impl Parser<'_> {
         content.end_run(style)?;
         let roman = std::mem::replace(&mut self.roman, false);
         let restyled = std::mem::replace(&mut self.restyled, false);
+        let tag = std::mem::replace(&mut self.tag, Tag::Forbidden);
         let mut nodes = self.row(depth + 1, false)?;
+        self.tag = tag;
         self.roman = roman;
         self.restyled = restyled;
         if !self.accept_raw("$") {

@@ -260,7 +260,6 @@ fn malformed_and_unsupported_environments() {
         (r"\begin{matrix}\hline a\end{matrix}", r"\hline at an edge"),
         (r"\begin{matrix}a \hline b\end{matrix}", r"\hline"),
         (r"\begin{matrix}a\\\cline{1-2}b\end{matrix}", r"\cline"),
-        (r"\begin{aligned}a\tag{1}\end{aligned}", r"\tag"),
     ]);
 }
 
