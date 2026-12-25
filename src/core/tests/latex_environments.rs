@@ -116,3 +116,167 @@ fn row_breaks_take_space() {
     let long = format!(r"\begin{{matrix}} a \\[{}pt] b \end{{matrix}}", "9".repeat(1000));
     assert_eq!(parse(long.as_bytes()), Err(Error::LimitExceeded));
 }
+
+#[test]
+fn matrices_have_their_fences() {
+    for (name, fences) in [("matrix", None), ("pmatrix", Some("()")), ("bmatrix", Some("[]")), ("Bmatrix", Some("{}")), ("vmatrix", Some("||")), ("Vmatrix", Some("‖‖"))] {
+        let formula = formula(&format!(r"\begin{{{name}}}a&b\\c&d\end{{{name}}}"));
+        let cells = "(a)(b)/(c)(d)";
+        let expected = match fences {
+            Some(fences) => {
+                let mut fences = fences.chars();
+                format!("{} {cells} {}", fences.next().unwrap(), fences.next().unwrap())
+            }
+            None => cells.into(),
+        };
+        assert_eq!(outline(&formula), expected, "{name}");
+        assert!(table(&formula).attributes.is_empty(), "{name}");
+    }
+    let small = formula(r"\begin{smallmatrix}a&b\\c&d\end{smallmatrix}");
+    assert_eq!(attribute(table(&small), "scriptlevel"), Some("1"));
+}
+
+#[test]
+fn cases_have_an_opening_brace_and_text_style() {
+    let formula = formula(r"|x| = \begin{cases} x & x \ge 0 \\ -x & x < 0 \end{cases}");
+    assert_eq!(outline(&formula), "| x | = { (x)(x ≥ 0)/(− x)(x < 0)");
+    let table = table(&formula);
+    assert_eq!((attribute(table, "columnalign"), attribute(table, "displaystyle")), (Some("left"), None));
+}
+
+#[test]
+fn equations_align_in_display_style() {
+    let aligned = formula(r"\begin{aligned} a &= b & c &= d \\ e & & f \end{aligned}");
+    let node = table(&aligned);
+    assert_eq!(attribute(node, "displaystyle"), Some("true"));
+    assert_eq!(attribute(node, "columnalign"), Some("right left right left"));
+    assert_eq!(attribute(node, "columnspacing"), Some("0em 1em 0em"));
+    assert_eq!(attribute(node, "rowspacing"), Some("1.7ex"));
+    let same = |one: &str, other: &str, body: &str| {
+        assert_eq!(formula(&format!(r"\begin{{{one}}}{body}\end{{{one}}}")), formula(&format!(r"\begin{{{other}}}{body}\end{{{other}}}")), "{other}");
+    };
+    same("aligned", "align*", r"a&=b\\&=c");
+    same("aligned", "split", r"a&=b\\&=c");
+    same("gathered", "gather*", r"a=b\\c");
+    let position = |input: &str| attribute(table(&formula(input)), "align").map(str::to_string);
+    assert_eq!(position(r"\begin{aligned}[t]a\end{aligned}").as_deref(), Some("baseline 1"));
+    assert_eq!(position(r"\begin{gathered}[b]a\end{gathered}").as_deref(), Some("baseline -1"));
+    assert_eq!(position(r"\begin{array}[c]{l}a\end{array}"), None);
+    // With a space before it, a bracket is the first cell's.
+    assert_eq!(outline(&formula(r"\begin{aligned} [t] &= a\end{aligned}")), "([ t ])(= a)");
+}
+
+#[test]
+fn an_operator_after_an_alignment_is_not_a_sign() {
+    let forms = |cell: &str| -> Vec<Option<String>> {
+        let formula = formula(&format!(r"\begin{{aligned}} -a & {cell} \end{{aligned}}"));
+        let cells = &table(&formula).children[0].children;
+        assert_eq!(attribute(&cells[0].children[0], "form"), None);
+        let mut pending = vec![&cells[1]];
+        let mut found = Vec::new();
+        while let Some(node) = pending.pop() {
+            if node.name == "mo" {
+                found.push(attribute(node, "form").map(str::to_string));
+            }
+            pending.extend(node.children.iter().rev());
+        }
+        found
+    };
+    let infix = || Some("infix".to_string());
+    assert_eq!(forms("+ b - c"), [infix(), None]);
+    assert_eq!(forms(r"\quad - b"), [infix()]);
+    assert_eq!(forms(r"\times b"), [infix()]);
+    assert_eq!(forms("+_x b"), [infix()]);
+    // A relation has its space in every form, and a bracket or a sum none to keep.
+    assert_eq!(forms("= -b"), [None, None]);
+    assert_eq!(forms("(-b)"), [None, None, None]);
+    assert_eq!(forms(r"\sum b"), [None]);
+    assert_eq!(forms("{-b}"), [None]);
+    let alone = formula(r"\begin{aligned} a &= \\ &\quad b \end{aligned}");
+    assert_eq!(attribute(&table(&alone).children[0].children[1].children[0], "lspace"), Some("0.278em"));
+}
+
+#[test]
+fn arrays_have_columns_and_lines() {
+    let array = |input: &str| formula(input).children[0].clone();
+    let plain = array(r"\begin{array}{ccc}a&b\\c\end{array}");
+    assert!(plain.attributes.is_empty());
+    let augmented = array(r"\begin{array} {l r | c} 1&2&3 \\ \hline 4&5&6 \\ 7 \end{array}");
+    assert_eq!(attribute(&augmented, "columnalign"), Some("left right center"));
+    assert_eq!(attribute(&augmented, "columnlines"), Some("none solid"));
+    assert_eq!(attribute(&augmented, "rowlines"), Some("solid none"));
+    assert_eq!(attribute(&augmented, "frame"), None);
+    let boxed = array(r"\begin{array}{|c|c|}\hline a \\ \hline\end{array}");
+    assert_eq!(outline(&boxed), "(a)()");
+    assert_eq!((attribute(&boxed, "frame"), attribute(&boxed, "rowlines")), (Some("solid"), None));
+}
+
+#[test]
+fn substack_sets_lines_in_script_size() {
+    let sum = formula(r"\sum_{\substack{0<i<m \\ {j} \\}} x");
+    assert_eq!(sum.children[0].name, "munder");
+    let lines = &sum.children[0].children[1];
+    assert_eq!((lines.name.as_str(), outline(lines).as_str()), ("mtable", "(0 < i < m)/(j)"));
+    assert_eq!(attribute(lines, "scriptlevel"), Some("1"));
+    assert_eq!(outline(&formula(r"\substack ab")), "(a) b");
+    // Its row breaks are its own.
+    assert_eq!(outline(&formula(r"\begin{matrix}\substack{a\\b}\\c\end{matrix}")), "((a)/(b))/(c)");
+}
+
+#[test]
+fn malformed_and_unsupported_environments() {
+    assert_invalid(&[
+        r"\begin{cases}a",
+        r"\begin{cases}a\\",
+        r"\begin{cases",
+        r"\begin cases",
+        r"\begin{vmatrix}a\end{Vmatrix}",
+        r"\begin{align*}a\end{align}",
+        r"\begin{aligned}a\end{aligned",
+        r"\begin{matrix}\begin{cases}a\end{matrix}\end{cases}",
+        r"\begin{matrix}a \\ }\end{matrix}",
+        r"\begin{cases}a&b&c\end{cases}",
+        r"\begin{split}a&b&c\end{split}",
+        r"\begin{gathered}a&b\end{gathered}",
+        r"\begin{array}{c}a&b\end{array}",
+        r"\begin{array}{}a\end{array}",
+        r"\begin{array}{c",
+        r"\begin{array}a\end{array}",
+        r"\begin{array}[x]{c}a\end{array}",
+        r"\begin{aligned}[a]b\end{aligned}",
+        r"\substack{a&b}",
+        r"\substack{a\\b",
+        r"\substack{a\end{matrix}}",
+        r"\substack",
+        r"\end{matrix}",
+    ]);
+    assert_unsupported(&[
+        (r"\begin{align}a\end{align}", "align"),
+        (r"\begin{array}{c||c}a&b\end{array}", "array column ||"),
+        (r"\begin{array}{@{}c}a\end{array}", "array column @"),
+        (r"\begin{array}{|c}a\end{array}", "array with lines on some sides"),
+        (r"\begin{array}{c}a\\\hline\end{array}", "array with lines on some sides"),
+        (r"\begin{array}{c}a\\\hline\hline b\end{array}", r"\hline\hline"),
+        (r"\begin{matrix}\hline a\end{matrix}", r"\hline at an edge"),
+        (r"\begin{matrix}a \hline b\end{matrix}", r"\hline"),
+        (r"\begin{matrix}a\\\cline{1-2}b\end{matrix}", r"\cline"),
+        (r"\begin{aligned}a\tag{1}\end{aligned}", r"\tag"),
+    ]);
+}
+
+#[test]
+fn hostile_environments_are_bounded() {
+    for (open, close) in [(r"\begin{matrix}", r"\end{matrix}"), (r"\begin{cases}", r"\end{cases}"), (r"\begin{array}{c}", r"\end{array}"), (r"\substack{", "}"), ("{", "}")] {
+        for (count, input) in [(limits::DEPTH, format!("{}x{}", open.repeat(limits::DEPTH), close.repeat(limits::DEPTH))), (100_000, open.repeat(100_000))] {
+            let run = move || parse(input.as_bytes());
+            let result = std::thread::Builder::new().stack_size(512 << 10).spawn(run).unwrap().join().unwrap();
+            assert_eq!(result, Err(Error::LimitExceeded), "{count} of {open}");
+        }
+    }
+    for body in ["&", r"\\", r"\\[1pt]"] {
+        let input = format!(r"\begin{{aligned}}{}\end{{aligned}}", body.repeat(limits::NODES + 1));
+        assert_eq!(parse(input.as_bytes()), Err(Error::LimitExceeded), "{body}");
+    }
+    let columns = format!(r"\begin{{array}}{{{}}}a\end{{array}}", "c|".repeat(limits::NODES));
+    assert_eq!(parse(columns.as_bytes()), Err(Error::LimitExceeded));
+}

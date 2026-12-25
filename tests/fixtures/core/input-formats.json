@@ -131,5 +131,77 @@
     "display": true,
     "latex": "\\begin{matrix}a\\\\[1ex][b]\\\\\\end{matrix}",
     "mathml": "<math><mtable rowspacing=\"2ex\"><mtr><mtd><mi>a</mi></mtd></mtr><mtr><mtd><mo>[</mo><mi>b</mi><mo>]</mo></mtd></mtr></mtable></math>"
+  },
+  {
+    "name": "cases",
+    "display": true,
+    "latex": "|x|=\\begin{cases}x&x\\ge0\\\\-x&x<0\\end{cases}",
+    "mathml": "<math><mo>|</mo><mi>x</mi><mo>|</mo><mo>=</mo><mrow><mo>{</mo><mtable columnalign=\"left\" columnspacing=\"1em\"><mtr><mtd><mi>x</mi></mtd><mtd><mi>x</mi><mo>≥</mo><mn>0</mn></mtd></mtr><mtr><mtd><mo>−</mo><mi>x</mi></mtd><mtd><mi>x</mi><mo>&lt;</mo><mn>0</mn></mtd></mtr></mtable></mrow></math>"
+  },
+  {
+    "name": "determinants",
+    "display": true,
+    "latex": "\\begin{vmatrix}a&b\\\\c&d\\end{vmatrix}\\begin{Vmatrix}a&b\\\\c&d\\end{Vmatrix}",
+    "mathml": "<math><mrow><mo>|</mo><mtable><mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr><mtr><mtd><mi>c</mi></mtd><mtd><mi>d</mi></mtd></mtr></mtable><mo>|</mo></mrow><mrow><mo>‖</mo><mtable><mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr><mtr><mtd><mi>c</mi></mtd><mtd><mi>d</mi></mtd></mtr></mtable><mo>‖</mo></mrow></math>"
+  },
+  {
+    "name": "brace-matrix",
+    "display": false,
+    "latex": "\\begin{Bmatrix}a&b\\\\c&d\\end{Bmatrix}",
+    "mathml": "<math><mrow><mo>{</mo><mtable><mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr><mtr><mtd><mi>c</mi></mtd><mtd><mi>d</mi></mtd></mtr></mtable><mo>}</mo></mrow></math>"
+  },
+  {
+    "name": "smallmatrix",
+    "display": false,
+    "latex": "\\begin{smallmatrix}a&b\\\\c&d\\end{smallmatrix}",
+    "mathml": "<math><mtable scriptlevel=\"1\" rowspacing=\"0.4ex\" columnspacing=\"0.4em\"><mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr><mtr><mtd><mi>c</mi></mtd><mtd><mi>d</mi></mtd></mtr></mtable></math>"
+  },
+  {
+    "name": "aligned-display",
+    "display": true,
+    "latex": "\\begin{aligned}a&=\\sum_ib\\\\&+c\\end{aligned}",
+    "mathml": "<math><mtable displaystyle=\"true\" columnalign=\"right left\" columnspacing=\"0em\" rowspacing=\"1.7ex\"><mtr><mtd><mi>a</mi></mtd><mtd><mo>=</mo><munder><mo movablelimits=\"true\">∑</mo><mi>i</mi></munder><mi>b</mi></mtd></mtr><mtr><mtd></mtd><mtd><mo form=\"infix\">+</mo><mi>c</mi></mtd></mtr></mtable></math>"
+  },
+  {
+    "name": "substack-display",
+    "display": true,
+    "latex": "\\sum_{\\substack{i<m\\\\j<n}}x",
+    "mathml": "<math><munder><mo movablelimits=\"true\">∑</mo><mtable scriptlevel=\"1\" rowspacing=\"0.4ex\"><mtr><mtd><mi>i</mi><mo>&lt;</mo><mi>m</mi></mtd></mtr><mtr><mtd><mi>j</mi><mo>&lt;</mo><mi>n</mi></mtd></mtr></mtable></munder><mi>x</mi></math>"
+  },
+  {
+    "name": "aligned-inline",
+    "display": false,
+    "latex": "\\begin{aligned}a&=\\sum_ib\\\\&+c\\end{aligned}",
+    "mathml": "<math><mtable displaystyle=\"true\" columnalign=\"right left\" columnspacing=\"0em\" rowspacing=\"1.7ex\"><mtr><mtd><mi>a</mi></mtd><mtd><mo>=</mo><munder><mo movablelimits=\"true\">∑</mo><mi>i</mi></munder><mi>b</mi></mtd></mtr><mtr><mtd></mtd><mtd><mo form=\"infix\">+</mo><mi>c</mi></mtd></mtr></mtable></math>"
+  },
+  {
+    "name": "substack-inline",
+    "display": false,
+    "latex": "\\sum_{\\substack{i<m\\\\j<n}}x",
+    "mathml": "<math><munder><mo movablelimits=\"true\">∑</mo><mtable scriptlevel=\"1\" rowspacing=\"0.4ex\"><mtr><mtd><mi>i</mi><mo>&lt;</mo><mi>m</mi></mtd></mtr><mtr><mtd><mi>j</mi><mo>&lt;</mo><mi>n</mi></mtd></mtr></mtable></munder><mi>x</mi></math>"
+  },
+  {
+    "name": "split",
+    "display": true,
+    "latex": "\\begin{split}a&=b\\end{split}",
+    "mathml": "<math><mtable displaystyle=\"true\" columnalign=\"right left\" columnspacing=\"0em\"><mtr><mtd><mi>a</mi></mtd><mtd><mo>=</mo><mi>b</mi></mtd></mtr></mtable></math>"
+  },
+  {
+    "name": "gathered",
+    "display": false,
+    "latex": "\\begin{gathered}[t]a=b\\\\\\frac cd\\end{gathered}",
+    "mathml": "<math><mtable displaystyle=\"true\" rowspacing=\"1.7ex\" align=\"baseline 1\"><mtr><mtd><mi>a</mi><mo>=</mo><mi>b</mi></mtd></mtr><mtr><mtd><mfrac><mi>c</mi><mi>d</mi></mfrac></mtd></mtr></mtable></math>"
+  },
+  {
+    "name": "augmented-array",
+    "display": true,
+    "latex": "\\begin{array}{rc|l}1&2&3\\\\\\hline4&5&6\\end{array}",
+    "mathml": "<math><mtable columnalign=\"right center left\" columnlines=\"none solid\" rowlines=\"solid\"><mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd><mtd><mn>3</mn></mtd></mtr><mtr><mtd><mn>4</mn></mtd><mtd><mn>5</mn></mtd><mtd><mn>6</mn></mtd></mtr></mtable></math>"
+  },
+  {
+    "name": "framed-array",
+    "display": false,
+    "latex": "\\begin{array}{|c|}\\hline a\\\\\\hline\\end{array}",
+    "mathml": "<math><mtable frame=\"solid\"><mtr><mtd><mi>a</mi></mtd></mtr></mtable></math>"
   }
 ]
