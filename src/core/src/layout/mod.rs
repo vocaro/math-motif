@@ -319,6 +319,12 @@ impl Embellishment {
     pub fn form(form: Form) -> Self {
         Embellishment { form: Some(form), stretch: None }
     }
+
+    /// For the core of scripts, limits, a fraction or a sized `mpadded`: its space goes around the whole of them (MathML 3,
+    /// 3.2.5.7.5), so a row that is the core leaves the space to the row the whole is in.
+    pub fn within(self) -> Self {
+        Embellishment { form: Some(self.form.unwrap_or(Form::Infix)), ..self }
+    }
 }
 
 pub(crate) struct Engine<'a> {

@@ -279,15 +279,16 @@ impl Engine<'_> {
                 unary[index] = true;
             }
         }
-        // The sides of the core operator this row spaces itself: those with something beside it,
-        // or a space of the operator's own.
+        // The sides of the core operator this row spaces itself: those with text, which is an operand,
+        // and where no row around this one spaces it, those with anything beside it, or a space of the
+        // operator's own.
         let mut spaces_core = (false, false);
-        if let (Some(core), false) = (core, spaced_by_parent) {
+        if let Some(core) = core {
             let own = boxes[core].op.as_ref().map_or((false, false), |op| op.own_spacing);
-            spaces_core = (
-                own.0 || boxes[..core].iter().any(|child| child.width > 0.0),
-                own.1 || boxes[core + 1..].iter().any(|child| child.width > 0.0),
-            );
+            let beside = |side: std::ops::Range<usize>, own: bool| {
+                spaces[side.clone()].contains(&Some(true)) || !spaced_by_parent && (own || boxes[side].iter().any(|child| child.width > 0.0))
+            };
+            spaces_core = (beside(0..core, own.0), beside(core + 1..boxes.len(), own.1));
         }
         let mut result = MathBox::default();
         let mut x = 0.0;

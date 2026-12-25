@@ -574,6 +574,13 @@ const EMBELLISHED: &[&str] = &[
     "<mphantom><mo @>+</mo></mphantom>",
     "<msup><msub><mo @>+</mo>#</msub>#</msup>",
     "<mrow><mspace/><msub><mo @>+</mo>#</msub></mrow>",
+    "<msup><mstyle><mo @>+</mo></mstyle>#</msup>",
+    "<msub><mrow><mo @>+</mo><mspace/></mrow>#</msub>",
+    "<mmultiscripts><mpadded><mo @>+</mo></mpadded>##<mprescripts/>##</mmultiscripts>",
+    "<mover><mrow><mo @>+</mo></mrow>#</mover>",
+    "<mfrac><mstyle><mo @>+</mo></mstyle>#</mfrac>",
+    "<mpadded width='60px' lspace='5px'><mo @>+</mo></mpadded>",
+    "<msup><mpadded width='60px'><msub><mstyle><mo @>+</mo></mstyle>#</msub></mpadded>#</msup>",
 ];
 
 /// The space of an embellished infix operator is around the whole of it (3.2.5.7.3, 3.2.5.7.5):
@@ -617,25 +624,19 @@ fn known_fault_an_inline_embellished_fraction_takes_no_operator_space() {
     near(after(&math(&body(""))), after(&math(&body("lspace='0' rspace='0'"))), "inline");
 }
 
-/// Known fault, issue #58: the space of an embellished operator is around the whole of it (3.2.5.7.5), and an
-/// `mstyle` or `mrow` in it is as the `mo` (3.2.5.7.3, 3.2.5.7.4). Where such a row is the base of a
-/// script, an `rspace` that the core sets is put between the base and the script instead. When this
-/// fails, add `<msup><mstyle><mo @>+</mo></mstyle>#</msup>` to `EMBELLISHED` and remove this test.
+/// Text is an operand to the operator beside it: a word equation has its spaces within, wherever it is.
 #[test]
-fn known_fault_a_row_in_a_scripted_operator_keeps_the_operators_own_space() {
+fn a_word_equation_keeps_its_spaces_within() {
     let Some(fonts) = stix() else { return };
-    let script = space(4.0, 4.0, 0x0000ff);
-    let at = |base: &str| {
-        let formula = lay_out(&fonts, &math(&format!("{}<msup>{base}{script}</msup>{}", space(10.0, 10.0, 0xff0000), space(7.0, 7.0, 0x00ff00))));
-        (the_box(&formula.root, 0x0000ff).x, formula.root.width)
-    };
-    let core = "<mo rspace='10px'>+</mo>";
-    let (bare_script, bare_width) = at(core);
-    for wrapper in ["<mstyle>@</mstyle>", "<mrow>@<mspace/></mrow>", "<mpadded>@</mpadded>"] {
-        let (script, width) = at(&wrapper.replace('@', core));
-        near(width, bare_width, wrapper);
-        // By the specification, where the script of the bare operator is.
-        near(script, bare_script + 10.0, wrapper);
+    let (before, after) = (space(10.0, 10.0, 0xff0000), space(7.0, 7.0, 0x00ff00));
+    let equation = |attributes: &str| format!("<mrow>{before}<mtext>a</mtext><mo {attributes}>=</mo><mtext>b</mtext>{after}</mrow>");
+    for place in ["@", "<mi>x</mi>@", "<msup>@<mn>2</mn></msup>", "<mi>x</mi><msub>@<mn>2</mn></msub>", "<mfrac>@<mn>2</mn></mfrac>", "<munder>@<mn>2</mn></munder>", "<mpadded lspace='1px'>@</mpadded>"] {
+        let across = |attributes: &str| {
+            let root = lay_out(&fonts, &block(&place.replace('@', &equation(attributes)))).root;
+            the_box(&root, 0x00ff00).x - the_box(&root, 0xff0000).x
+        };
+        // `thickmathspace` on each side, 5/18 em.
+        near(across("") - across("lspace='0' rspace='0'"), 100.0 / 9.0, place);
     }
 }
 
