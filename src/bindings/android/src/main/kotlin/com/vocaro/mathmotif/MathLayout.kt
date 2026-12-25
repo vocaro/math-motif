@@ -16,6 +16,7 @@ import java.nio.ByteOrder
  * around it.
  *
  * Lengths are in the units of the style's font size, and y grows downward, as on a canvas.
+ * doc/user-guide.md#contracts compares this with the other bindings, and has lifetimes and errors.
  *
  * Lays out `root`, usually a `math` element (whose `display="block"` also selects display style).
  * Throws [MathLayoutException.Unsupported] for elements outside presentation MathML's common subset.
