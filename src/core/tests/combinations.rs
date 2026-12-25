@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use math_motif::display::{Color, Item};
+use math_motif::display::{Color, GlyphRun, Item};
 use math_motif::font::{Face, FontStack};
 use math_motif::geometry::{PathElement, Point, Rect};
 use math_motif::layout::{Formula, MathBox, Style, layout, lines};
@@ -236,6 +236,131 @@ fn glyphs(content: &MathBox) -> Vec<String> {
     }
     glyphs.sort();
     glyphs
+}
+
+/// The runs of glyphs `content` draws, each with its place.
+fn runs(content: &MathBox) -> Vec<(Point, GlyphRun)> {
+    let mut found = Vec::new();
+    flattened(&content.items, Point::new(0.0, 0.0), &mut found);
+    found.into_iter().filter_map(|(at, item)| if let Item::Glyphs(run) = item { Some((at, run.clone())) } else { None }).collect()
+}
+
+/// A symbol with scripts or limits in every place: `@` is the symbol's element.
+fn around(symbol: &str) -> Vec<String> {
+    let [a, b, c, d] = [space(8.0, 6.0, 0x00ff00), space(14.0, 7.0, 0x0000ff), space(5.0, 5.0, 0xffff00), space(11.0, 4.0, 0x00ffff)];
+    [
+        format!("@{a}"),
+        format!("<msub>@{a}</msub>{b}"),
+        format!("<msubsup>@{a}{b}</msubsup>{c}"),
+        format!("<munderover>@{a}{b}</munderover>{c}"),
+        format!("<mover accent='true'>@{a}</mover>{c}"),
+        format!("<mmultiscripts>@{a}{b}<mprescripts/>{c}{d}</mmultiscripts>"),
+        format!("<msub><mrow>@</mrow>{a}</msub>{b}"),
+    ]
+    .iter()
+    .map(|body| body.replace('@', symbol))
+    .collect()
+}
+
+/// Symbols that Unicode has mirrored without a counterpart are drawn mirrored in right-to-left
+/// text (3.1.5.2), and what is around them is where the mirror image of the left-to-right formula has it.
+#[test]
+fn right_to_left_mirrors_symbols_without_a_counterpart() {
+    let Some(fonts) = stix() else { return };
+    let symbols = [
+        "<mo>∑</mo>",
+        "<mo>∫</mo>",
+        "<mo>∭</mo>",
+        "<mo largeop='false'>∫</mo>",
+        "<mo stretchy='true' minsize='5em'>∫</mo>",
+        "<mo movablelimits='true'>∫</mo>",
+        "<mo>≠</mo>",
+        "<mi>∂</mi>",
+    ];
+    for symbol in symbols {
+        for body in around(symbol) {
+            for (left, right) in [("<math>", "<math dir='rtl'>"), ("<math display='block'>", "<math dir='rtl' display='block'>")] {
+                let left = lay_out(&fonts, &format!("{left}{body}</math>")).root;
+                let right = lay_out(&fonts, &format!("{right}{body}</math>")).root;
+                assert_mirrored(&left, &right, &body);
+                let (left_run, right_run) = (&runs(&left)[0], &runs(&right)[0]);
+                assert_eq!(left_run.1.glyphs, right_run.1.glyphs, "{body}");
+                assert!(right_run.1.reflection_width.is_some(), "{body}");
+                near(right_run.0.x + right_run.1.ink.x, left.width - left_run.0.x - left_run.1.ink.max_x(), &body);
+            }
+        }
+    }
+}
+
+/// What has a counterpart is that character, and what is not mirrored, or is in left-to-right text of its
+/// own, is as it is in a left-to-right formula.
+#[test]
+fn right_to_left_reflects_nothing_else() {
+    let Some(fonts) = stix() else { return };
+    let the_run = |markup: &str| runs(&lay_out(&fonts, markup).root).remove(0).1;
+    for body in ["<mo>(</mo>", "<mo>∈</mo>", "<mo>∕</mo>", "<mo>∏</mo>", "<mo>/</mo>", "<mi>x</mi>", "<mn>2</mn>", "<mo dir='ltr'>∑</mo>", "<mo dir='ltr'>∫</mo>"] {
+        let (left, right) = (the_run(&math(body)), the_run(&format!("<math dir='rtl'>{body}</math>")));
+        assert_eq!(right.reflection_width, None, "{body}");
+        let has_counterpart = ["(", "∈", "∕"].iter().any(|symbol| body.contains(symbol));
+        assert_eq!(left.glyphs != right.glyphs, has_counterpart, "{body}");
+    }
+    let counterpart = |left: &str, right: &str| assert_eq!(the_run(&format!("<math dir='rtl'>{left}</math>")).glyphs, the_run(&math(right)).glyphs);
+    counterpart("<mo>∈</mo>", "<mo>∋</mo>");
+    // A symbol with its own direction in a right-to-left formula keeps its slant, and so its limits' places.
+    let limits = |attributes: &str| {
+        let (a, b) = (space(8.0, 6.0, 0x00ff00), space(8.0, 7.0, 0x0000ff));
+        let root = lay_out(&fonts, &format!("<math display='block' dir='rtl'><munderover><mo {attributes}>∫</mo>{a}{b}</munderover></math>")).root;
+        the_box(&root, 0x0000ff).x - the_box(&root, 0x00ff00).x
+    };
+    assert!(limits("dir='ltr'") > 1.0);
+    near(limits(""), -limits("dir='ltr'"), "the limits lean the other way");
+}
+
+/// STIX Two Math with an `rtlm` feature that has 𝑉 in place of ∫: slanted, and with no ink at the foot of
+/// its left side for a subscript there to keep clear of, as in a real mirrored integral.
+fn stix_with_a_mirrored_integral() -> Option<FontStack> {
+    let mut data = common::read_system_font("Supplemental/STIXTwoMath.otf")?;
+    let face = Face::new(Arc::from(data.clone()), 0, &[])?;
+    let (from, to) = (face.glyph('∫')?, face.glyph('𝑉')?);
+    let mut table: Vec<u8> = Vec::new();
+    let mut add = |values: &[u16]| table.extend(values.iter().flat_map(|value| value.to_be_bytes()));
+    // The header, and the script DFLT with one feature.
+    add(&[1, 0, 10, 30, 44, 1, 0x4446, 0x4C54, 8, 4, 0, 0, 0xFFFF, 1, 0]);
+    // The feature, `rtlm`, with one lookup.
+    add(&[1, 0x7274, 0x6C6D, 8, 0, 1, 0]);
+    // The lookup: a single substitution, and its coverage.
+    add(&[1, 4, 1, 0, 1, 8, 2, 8, 1, to, 1, 1, from]);
+    let count = u16::from_be_bytes([data[4], data[5]]) as usize;
+    let record = (0..count).map(|index| 12 + 16 * index).find(|&record| &data[record..record + 4] == b"GSUB")?;
+    while data.len() % 4 != 0 {
+        data.push(0);
+    }
+    let place = [data.len() as u32, table.len() as u32];
+    data[record + 8..record + 12].copy_from_slice(&place[0].to_be_bytes());
+    data[record + 12..record + 16].copy_from_slice(&place[1].to_be_bytes());
+    data.extend(table);
+    Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[])?)))
+}
+
+/// A font's own glyph for right-to-left text is drawn rather than a reflection (Core 5.3.2). It leans the
+/// other way, as what is around it shows: it stands as around the mirror image of the glyph.
+#[test]
+fn a_fonts_own_mirrored_glyph_leans_the_other_way() {
+    let Some(fonts) = stix_with_a_mirrored_integral() else { return };
+    let symbols = ["true", "false"].map(|large| format!("<mo largeop='{large}' stretchy='false' lspace='0' rspace='0'>∫</mo>"));
+    // The font says where an accent goes on its own glyph, which here is no mirror image. Room on both
+    // sides keeps its ink in the formula.
+    let bodies = symbols.iter().flat_map(|symbol| around(symbol)).filter(|body| !body.contains("accent"));
+    for body in bodies.map(|body| format!("<mspace width='1em'/>{body}<mspace width='1em'/>")) {
+        for display in ["inline", "block"] {
+            let left = lay_out(&fonts, &format!("<math display='{display}'>{}</math>", body.replace('∫', "𝑉"))).root;
+            let right = lay_out(&fonts, &format!("<math display='{display}' dir='rtl'>{body}</math>")).root;
+            assert_mirrored(&left, &right, &body);
+            let (left_run, right_run) = (&runs(&left)[0].1, &runs(&right)[0].1);
+            assert_eq!(left_run.glyphs, right_run.glyphs, "{body}");
+            assert_eq!(right_run.reflection_width, None, "{body}");
+        }
+    }
 }
 
 /// The fences of `mfenced` are mirrored in a right-to-left formula (3.3.8.2), so that around

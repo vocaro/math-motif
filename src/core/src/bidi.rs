@@ -2,6 +2,14 @@
 
 use std::ops::Range;
 
+mod mirrored;
+
+/// Whether Unicode has `character` mirrored in right-to-left text (Bidi_Mirrored, UAX #9).
+pub(crate) fn is_mirrored(character: char) -> bool {
+    let after = mirrored::RANGES.partition_point(|&(first, _)| first <= character);
+    after > 0 && character <= mirrored::RANGES[after - 1].1
+}
+
 #[cfg(all(
     feature = "native-bidi",
     any(target_os = "android", target_os = "windows")
