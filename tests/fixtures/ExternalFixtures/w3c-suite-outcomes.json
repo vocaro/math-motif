@@ -700,7 +700,7 @@
   "Topics/BiDi/ByElement/dir_mtable": {"judged": "looked", "observed": {"ascent": 43.05, "descent": 32.73, "picture": "e7fe329bd8e8d3a3", "width": 310.66}, "outcome": "correct"},
   "Topics/BiDi/ByElement/dir_munder": {"judged": "looked", "observed": {"ascent": 31.5, "descent": 21.18, "picture": "427d41ce114c2280", "width": 775.8}, "outcome": "correct"},
   "Topics/BiDi/ByElement/dir_munderover": {"judged": "looked", "observed": {"ascent": 32.32, "descent": 22, "picture": "1ece7881db6bf04a", "width": 812.28}, "outcome": "correct"},
-  "Topics/BiDi/Complex/Maghreb1": {"issue": "#59", "judged": "looked", "note": "the sum and integral signs are not mirrored", "observed": {"ascent": 57.39, "descent": 47.07, "picture": "249cb47dcee397b6", "width": 355.02}, "outcome": "gap"},
+  "Topics/BiDi/Complex/Maghreb1": {"judged": "looked", "observed": {"ascent": 57.39, "descent": 47.07, "picture": "f3cbbff56c362be7", "width": 355.02}, "outcome": "correct"},
   "Topics/BiDi/Complex/Moroccan1": {"judged": "looked", "observed": {"ascent": 60.51, "descent": 50.19, "picture": "33f7fd05ecaa625b", "width": 330.22}, "outcome": "correct"},
   "Topics/BiDi/LTR/mathvariant1": {"judged": "looked", "note": "no font on the test system has the Arabic mathematical alphabet; the plain letters are drawn, as documented", "observed": {"ascent": 9.96, "descent": 3.78, "picture": "d75ba35201294ce2", "width": 70.09}, "outcome": "out-of-scope"},
   "Topics/BiDi/LTR/menclose1": {"judged": "looked", "observed": {"ascent": 16.96, "descent": 4.08, "picture": "17f2b3a185d44370", "width": 27.96}, "outcome": "correct"},

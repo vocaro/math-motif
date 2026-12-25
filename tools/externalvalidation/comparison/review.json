@@ -1387,12 +1387,6 @@
     "reason": "FAULT: half the surd's excess height is added above the radicand (TeX rule 11), so the overbar is higher and the surd lower than MathML Core 3.3.3 places them: gap above the ink, surd hung from the overbar. The index follows the mirrored surd.",
     "issue": "Radical placement"
    },
-   "rtl-sum/op:shape": {
-    "observed": "drawn with another shape",
-    "verdict": "fault",
-    "reason": "FAULT, issue #59: the summation sign is not mirrored in a right-to-left formula, though U+2211 is Bidi_Mirrored (MathML 3 3.1.5.3). The bounds agree; the shape check reports it, and Firefox draws the mirror image.",
-    "issue": "Right-to-left large operators"
-   },
    "rtl-table/(all)": {
     "observed": [
      0.0,

@@ -145,11 +145,12 @@ impl Engine<'_> {
         for (index, (sub, sup)) in post.iter().enumerate() {
             let (sub, sup) = (sub.as_ref(), sup.as_ref());
             let before = context.right_to_left;
-            let sub_kern = if index == 0 { sub.map_or(0.0, |sub| self.script_gap(&base, sub, -sub_shift, false, before, 0.0, context)) } else { 0.0 };
+            // Italic correction is how far the glyph leans out on its physical right, or where it is
+            // negative on its left: a subscript tucks in only on that side.
+            let tuck = if index > 0 { 0.0 } else if before { (-base.italic_correction).max(0.0) } else { base.italic_correction.max(0.0) };
+            let sub_kern = if index == 0 { sub.map_or(0.0, |sub| self.script_gap(&base, sub, -sub_shift, false, before, -tuck, context)) } else { 0.0 };
             let sup_kern = if index == 0 { sup.map_or(0.0, |sup| self.script_gap(&base, sup, super_shift, true, before, 0.0, context)) } else { 0.0 };
-            // Italic correction is the glyph's physical right overhang, so it is no left
-            // overhang when a right-to-left row puts the postscripts on the left.
-            let sub_x = x - if index == 0 && !context.right_to_left { base.italic_correction } else { 0.0 } + sub_kern;
+            let sub_x = x - tuck + sub_kern;
             let sup_x = x + sup_kern;
             place_pair(&mut placements, (&mut ascent, &mut descent), shifts, (sub, sup), (sub_x, sup_x));
             x = x.max(sub_x + width_of(sub)).max(sup_x + width_of(sup)) + space;
@@ -177,10 +178,10 @@ impl Engine<'_> {
         result
     }
 
-    /// The glyph a box is, when it is one unreflected glyph of the math font at the origin.
-    fn single_glyph(&self, part: &MathBox) -> Option<(u16, f64, crate::geometry::Rect)> {
+    /// The glyph a box is, when it is one glyph of the math font at the origin, and whether it is reflected.
+    fn single_glyph(&self, part: &MathBox) -> Option<(u16, f64, crate::geometry::Rect, bool)> {
         let [Item::Glyphs(run)] = part.items.as_slice() else { return None };
-        if run.glyphs.len() != 1 || run.reflection_width.is_some() || run.positions.first() != Some(&Point::new(0.0, 0.0)) {
+        if run.glyphs.len() != 1 || run.positions.first() != Some(&Point::new(0.0, 0.0)) {
             return None;
         }
         if run.ink.width == 0.0 && run.ink.height == 0.0 {
@@ -189,7 +190,7 @@ impl Engine<'_> {
         if !std::sync::Arc::ptr_eq(&self.faces[run.font], &self.primary) {
             return None;
         }
-        Some((run.glyphs[0], run.size, run.ink))
+        Some((run.glyphs[0], run.size, run.ink, run.reflection_width.is_some()))
     }
 
     /// The space between a base and the script beside it: the font's corner kerning, and, left of the
@@ -208,20 +209,21 @@ impl Engine<'_> {
     /// corners, sampled at the script's touching ink edge and at the base's ink edge.
     fn script_kern(&self, base: &MathBox, script: &MathBox, shift: f64, upper: bool, before: bool) -> f64 {
         let Some(table) = self.table.as_ref() else { return 0.0 };
-        let (Some((base_glyph, base_size, base_ink)), Some((script_glyph, script_size, script_ink))) = (self.single_glyph(base), self.single_glyph(script)) else {
+        let (Some((base_glyph, base_size, base_ink, base_reflected)), Some((script_glyph, script_size, script_ink, script_reflected))) = (self.single_glyph(base), self.single_glyph(script)) else {
             return 0.0;
         };
         if base_size <= 0.0 || script_size <= 0.0 {
             return 0.0;
         }
         use MathKernCorner::*;
-        let base_corner = match (upper, before) {
+        // A reflected glyph has on its left the corners the font gives for its right.
+        let base_corner = match (upper, before != base_reflected) {
             (true, true) => TopLeft,
             (true, false) => TopRight,
             (false, true) => BottomLeft,
             (false, false) => BottomRight,
         };
-        let script_corner = match (upper, before) {
+        let script_corner = match (upper, before != script_reflected) {
             (true, true) => BottomRight,
             (true, false) => BottomLeft,
             (false, true) => TopRight,

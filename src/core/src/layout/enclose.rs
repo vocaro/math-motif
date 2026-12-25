@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 use std::f64::consts::{PI, SQRT_2};
 
-use super::fraction::{reflected_decoration, schema_x};
+use super::fraction::{reflected, schema_x};
 use super::lines::{FragmentKind, IndentAlign, error_fragment};
 use super::{Context, Embellishment, Engine, MathBox};
 use crate::display::Item;
@@ -192,7 +192,7 @@ impl Engine<'_> {
                 "radical" => {
                     if let Some(mut sign) = self.drawn_delimiter('√', inner.height, context) {
                         if rtl {
-                            sign = reflected_decoration(sign);
+                            sign = reflected(sign);
                         }
                         let sign_x = if rtl { max_x - sign.width } else { min_x };
                         let (bar_left, bar_right) = if rtl { (min_x, sign_x) } else { (min_x + sign.width, max_x) };

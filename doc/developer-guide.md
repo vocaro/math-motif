@@ -369,6 +369,7 @@ To regenerate, from the repository root, with a checkout of [w3c/mathml-core](ht
 ```sh
 python3 tools/rust/operator_dictionary.py generate PATH/TO/mathml-core
 python3 tools/rust/math_variants.py PATH/TO/mathml-core
+python3 tools/rust/bidi_mirrored.py
 ```
 
 ### Layout
