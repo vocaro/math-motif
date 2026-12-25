@@ -3,6 +3,7 @@ import Foundation
 
 extension RustCore {
     static func reading(of root: MathMLNode, locale: String, vocabularies: MathVocabularyCatalog) -> MathReading {
+        checkInterface()
         let tree = tree(root)
         var language: OpaquePointer?
         let text = with(locale) { mml_node_read(tree.node, $0, vocabularies.rust.catalog, &language) }
@@ -21,6 +22,7 @@ final class RustCatalog: Sendable {
             catalog = nil
             return
         }
+        RustCore.checkInterface()
         let arena = Arena()
         let vocabularies = entries.map { Self.vocabulary($0.tag, $0.words, arena) }
         catalog = mml_catalog_new(vocabularies, vocabularies.count)
