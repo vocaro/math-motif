@@ -106,6 +106,14 @@ pub struct GlyphRun {
     pub glyph_transform: Option<Affine>,
 }
 
+/// The box of a marked element, one with an `id` or an `href`: its layout box, made larger to cover
+/// what it draws. `element` counts the marked elements of the formula in document order.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Frame {
+    pub element: usize,
+    pub rect: Rect,
+}
+
 /// One drawing operation. Paths and dashes are stroked with round caps and joins.
 #[derive(Clone, PartialEq, Debug)]
 pub enum Item {
@@ -121,8 +129,9 @@ pub enum Item {
     /// An `mglyph` image scaled to fill `rect`. `color` fills an image mask, which has no color
     /// of its own.
     Image { source: String, rect: Rect, color: Color },
-    /// Nested items, offset by `at`.
-    Group { items: Arc<Vec<Item>>, at: Point },
+    /// Nested items, offset by `at`: a box placed in another. `frames` are the marked elements the
+    /// box is, offset as its items are.
+    Group { items: Arc<Vec<Item>>, at: Point, frames: Vec<Frame> },
 }
 
 /// What a box draws: a list that the copies of the box, and the groups it is placed in, share until
@@ -232,10 +241,30 @@ pub fn flatten<'a>(items: &'a [Item], origin: Point, commands: &mut Vec<DrawComm
             None => {
                 stack.pop();
             }
-            Some(Item::Group { items, at }) => {
+            Some(Item::Group { items, at, .. }) => {
                 stack.push((items.iter(), Point::new(origin.x + at.x, origin.y + at.y)));
             }
             Some(item) => commands.push(DrawCommand { item, origin }),
+        }
+    }
+}
+
+/// Adds the frames of every group in `items` to `found`, each where it is for items placed at
+/// `origin`, in drawing order.
+pub fn frames(items: &[Item], origin: Point, found: &mut Vec<Frame>) {
+    let mut stack: Vec<(std::slice::Iter<'_, Item>, Point)> = vec![(items.iter(), origin)];
+    while let Some((iter, origin)) = stack.last_mut() {
+        let origin = *origin;
+        match iter.next() {
+            None => {
+                stack.pop();
+            }
+            Some(Item::Group { items, at, frames }) => {
+                let origin = Point::new(origin.x + at.x, origin.y + at.y);
+                found.extend(frames.iter().map(|frame| Frame { element: frame.element, rect: frame.rect.offset(origin.x, origin.y) }));
+                stack.push((items.iter(), origin));
+            }
+            Some(_) => {}
         }
     }
 }
@@ -256,5 +285,16 @@ mod tests {
         assert_eq!((items.len(), placed.len(), copy.len()), (1, 1, 2));
         copy.pop();
         assert_eq!(copy, items);
+    }
+
+    #[test]
+    fn frames_are_found_where_their_groups_are_placed() {
+        let frame = |element: usize, x: f64| Frame { element, rect: Rect::new(x, 0.0, 1.0, 1.0) };
+        let inner = Item::Group { items: Arc::new(Vec::new()), at: Point::new(5.0, 6.0), frames: vec![frame(2, 0.0)] };
+        let outer = Item::Group { items: Arc::new(vec![inner.clone(), inner]), at: Point::new(1.0, 1.0), frames: vec![frame(1, 0.0), frame(0, 3.0)] };
+        let mut found = Vec::new();
+        frames(&[outer], Point::new(10.0, 20.0), &mut found);
+        let at = |element: usize, x: f64, y: f64| Frame { element, rect: Rect::new(x, y, 1.0, 1.0) };
+        assert_eq!(found, [at(1, 11.0, 21.0), at(0, 14.0, 21.0), at(2, 16.0, 27.0), at(2, 16.0, 27.0)]);
     }
 }

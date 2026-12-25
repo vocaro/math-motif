@@ -9,7 +9,8 @@
 //! are not listed here.
 //!
 //! The same pass puts a presentation annotation in the place of Content MathML
-//! ([`presentation_annotation`]).
+//! ([`presentation_annotation`]), and for layout numbers the elements whose boxes it reports
+//! ([`resolve_marking`]).
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -100,6 +101,30 @@ const PASSED_DOWN: &[(&str, &[&str])] = &[
 /// until it is expanded: no XML attribute name has a space.
 pub(crate) const FOR_FENCES: &str = " mo ";
 
+/// The attribute that numbers a marked element, one with an `id` or an `href`, in document order.
+/// Layout copies elements as it goes, and a copy keeps its number. No XML attribute name has a space.
+pub(crate) const ELEMENT: &str = " element";
+
+/// What a marked element is known by.
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub(crate) struct Marked {
+    /// Its `id`, unless it has none or an empty one.
+    pub id: Option<String>,
+    /// Its `href`, likewise.
+    pub href: Option<String>,
+}
+
+impl Marked {
+    fn of(node: &Node) -> Option<Marked> {
+        let value = |name: &str| node.attributes.get(name).filter(|value| !value.is_empty()).cloned();
+        is_marked(node).then(|| Marked { id: value("id"), href: value("href") })
+    }
+}
+
+fn is_marked(node: &Node) -> bool {
+    ["id", "href"].iter().any(|name| node.attributes.get(*name).is_some_and(|value| !value.is_empty()))
+}
+
 /// What the elements around one set, by place in [`PASSED_DOWN`].
 type Scope<'a> = Rc<BTreeMap<usize, &'a str>>;
 
@@ -109,6 +134,9 @@ pub(crate) struct Resolved<'a> {
     /// The names and values passed down, counted at every element that takes them, came to more
     /// than [`limits::MARKUP_BYTES`]: the elements past that have none.
     pub truncated: bool,
+    /// The marked elements, in document order, when they were asked for: each has its place here as
+    /// its [`ELEMENT`].
+    pub marked: Vec<Marked>,
 }
 
 fn sets_defaults(node: &Node) -> bool {
@@ -134,20 +162,35 @@ fn presentation_annotation(node: &Node) -> Option<usize> {
 /// each [`presentation_annotation`] as the `mrow` that its `semantics` shows: a copy when there are
 /// any, made without recursion, however deep a host nests its nodes.
 pub(crate) fn resolve(root: &Node) -> Resolved<'_> {
+    resolved(root, false)
+}
+
+/// As [`resolve`], with each marked element numbered: a copy when there are any.
+pub(crate) fn resolve_marking(root: &Node) -> Resolved<'_> {
+    resolved(root, true)
+}
+
+fn resolved(root: &Node, marking: bool) -> Resolved<'_> {
     let mut pending = vec![root];
     loop {
         match pending.pop() {
-            None => return Resolved { root: Cow::Borrowed(root), truncated: false },
-            Some(node) if sets_defaults(node) || presentation_annotation(node).is_some() => break,
+            None => return Resolved { root: Cow::Borrowed(root), truncated: false, marked: Vec::new() },
+            Some(node) if sets_defaults(node) || presentation_annotation(node).is_some() || marking && is_marked(node) => break,
             Some(node) => pending.extend(&node.children),
         }
     }
     let mut budget = limits::MARKUP_BYTES;
     let mut truncated = false;
+    let mut marked = Vec::new();
     let mut copy = |node: &Node, scope: &Scope| {
         let mut result = Node::new(node.name.clone()).with_text(node.text.clone());
         result.attributes = node.attributes.clone();
         result.token_text_offset = node.token_text_offset;
+        // Elements are copied in document order.
+        if let Some(element) = Marked::of(node).filter(|_| marking) {
+            result.attributes.insert(ELEMENT.to_string(), marked.len().to_string());
+            marked.push(element);
+        }
         for (&place, &value) in scope.iter() {
             let (name, elements) = PASSED_DOWN[place];
             let name = if elements.contains(&node.name.as_str()) {
@@ -208,5 +251,38 @@ pub(crate) fn resolve(root: &Node) -> Resolved<'_> {
             }
         }
     };
-    Resolved { root: Cow::Owned(result), truncated }
+    Resolved { root: Cow::Owned(result), truncated, marked }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::mathml::parse;
+
+    #[test]
+    fn a_formula_with_no_marked_element_is_read_and_not_copied() {
+        for markup in ["<math><mi>x</mi><mo>+</mo><mn>1</mn></math>", "<math><mi id=''>x</mi><mo href=''>+</mo></math>"] {
+            let root = parse(markup.as_bytes()).unwrap();
+            let resolved = resolve_marking(&root);
+            assert!(matches!(resolved.root, Cow::Borrowed(_)) && resolved.marked.is_empty(), "{markup}");
+        }
+    }
+
+    #[test]
+    fn marked_elements_are_numbered_in_document_order() {
+        let root = parse(b"<math id='m'><mfrac href='#f'><mi id='x' href='#x'>x</mi><mn>2</mn></mfrac><mo id='plus'>+</mo></math>").unwrap();
+        let resolved = resolve_marking(&root);
+        let marked = |id: Option<&str>, href: Option<&str>| Marked { id: id.map(str::to_string), href: href.map(str::to_string) };
+        assert_eq!(resolved.marked, [marked(Some("m"), None), marked(None, Some("#f")), marked(Some("x"), Some("#x")), marked(Some("plus"), None)]);
+        let mut numbers = Vec::new();
+        let mut pending = vec![&*resolved.root];
+        while let Some(node) = pending.pop() {
+            numbers.push((node.name.clone(), node.attributes.get(ELEMENT).cloned()));
+            pending.extend(node.children.iter().rev());
+        }
+        let number = |name: &str, number: Option<&str>| (name.to_string(), number.map(str::to_string));
+        assert_eq!(numbers, [number("math", Some("0")), number("mfrac", Some("1")), number("mi", Some("2")), number("mn", None), number("mo", Some("3"))]);
+        // Without marking, the same formula is left as it is.
+        assert!(matches!(resolve(&root).root, Cow::Borrowed(_)));
+    }
 }

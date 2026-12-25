@@ -14,6 +14,7 @@ use super::align::AlignmentKind;
 use super::lines::{BreakPoint, BreakableRow, RowFragment, IndentAlign, LineLength, LineStyle, Linebreak, LinebreakStyle};
 use super::logical::{TextSlice, TextWork};
 use super::{Embellishment, Engine, MathBox, Stretch};
+use crate::display;
 use crate::geometry::{Point, Rect};
 use crate::limits;
 use crate::operator::{BreakClass, Flags};
@@ -64,6 +65,8 @@ struct Stop {
     /// ending `tail_advance` after it and overhanging that by `tail_right`. The other edge of each
     /// one's ink, from its own origin, is `head_ink` and `tail_ink`.
     insert: Option<usize>,
+    /// The unit a head repeats, or shows in another form.
+    head_unit: Option<usize>,
     head_advance: f64,
     head_left: f64,
     head_ink: f64,
@@ -81,6 +84,7 @@ impl Stop {
             forced: false,
             point,
             insert: None,
+            head_unit: None,
             head_advance: 0.0,
             head_left: 0.0,
             head_ink: f64::NEG_INFINITY,
@@ -246,6 +250,8 @@ struct Frame {
     fences: usize,
     /// The alignment marks that take an edge of it.
     targets: Vec<usize>,
+    /// The marked elements its box is.
+    marks: Vec<usize>,
 }
 
 /// The units a wrapper holds, which its recipe rebuilds around those on each row: collected
@@ -257,7 +263,25 @@ struct FragmentRange {
     phantom: bool,
     /// The wrapper's own `id`s.
     ids: Vec<String>,
+    /// The marked elements the wrapper is, and how deep its row is in the rows around it.
+    marks: Vec<usize>,
+    level: usize,
 }
+
+/// The units of marked elements whose row breaks with the rows around it. Such an element has no
+/// box of its own left: on each row, its box is around the units it has there, as its background
+/// would be.
+struct Span {
+    first: usize,
+    end: usize,
+    /// How deep its row is in the rows around it.
+    level: usize,
+    elements: Vec<usize>,
+}
+
+/// What a row places, with where along the row and the units it stands for. A head stands for the
+/// first unit of its row, and names the unit it repeats.
+type Placement = (MathBox, f64, usize, usize, Option<usize>);
 
 /// A row as built between two stops: its box, covering its ink, how far that ink overhangs its
 /// left edge, the shift of each unit from where the unbroken row had it, and its advance.
@@ -273,6 +297,7 @@ struct Built {
 pub(crate) struct Paragraph {
     units: Vec<Unit>,
     fragments: Vec<FragmentRange>,
+    spans: Vec<Span>,
     /// The start, every place a row may end, and the end.
     stops: Vec<Stop>,
     /// A duplicated operator, or an invisible times made visible, for the stops that have one.
@@ -322,6 +347,7 @@ impl Paragraph {
         let mut paragraph = Paragraph {
             units: Vec::new(),
             fragments: Vec::new(),
+            spans: Vec::new(),
             stops: Vec::new(),
             inserts: Vec::new(),
             ids: HashMap::new(),
@@ -350,7 +376,9 @@ impl Paragraph {
             Some(row) if row.item_count == content.items.len() => {
                 paragraph.em = row.font_size;
                 paragraph.display = row.display;
-                let breaks = paragraph.flatten(row.clone(), content.phantom, content.alignment_targets.clone());
+                // The marked elements the whole is break with it, as any row within it does.
+                let marks = if content.phantom { Vec::new() } else { content.frames.iter().map(|frame| frame.element).collect() };
+                let breaks = paragraph.flatten(row.clone(), content.phantom, content.alignment_targets.clone(), marks);
                 if !paragraph.units.is_empty() {
                     paragraph.add_stops(breaks);
                 }
@@ -479,15 +507,25 @@ impl Paragraph {
     /// Rows nested in `row` become its units in turn. `depth` counts what a break there is nested
     /// in: rows, and bracket pairs. A pair is one level however it is written: its fences flat in
     /// a row among other things or in a row of their own, and what they hold in a row or not.
-    fn flatten(&mut self, row: Arc<BreakableRow>, phantom: bool, targets: Vec<usize>) -> Vec<Break> {
+    fn flatten(&mut self, row: Arc<BreakableRow>, phantom: bool, targets: Vec<usize>, marks: Vec<usize>) -> Vec<Break> {
         let mut breaks = Vec::new();
-        let mut pending = vec![Frame { row, x: 0.0, depth: 0, unary: false, attached: false, level: 0, phantom, ids: Vec::new(), first_unit: 0, index: 0, fences: 0, targets }];
+        let mut pending = vec![Frame { row, x: 0.0, depth: 0, unary: false, attached: false, level: 0, phantom, ids: Vec::new(), first_unit: 0, index: 0, fences: 0, targets, marks }];
         while let Some(last) = pending.len().checked_sub(1) {
             if pending[last].index >= pending[last].row.children.len() {
                 let frame = pending.pop().unwrap();
-                if let Some(fragment) = &frame.row.fragment {
-                    if self.units.len() > frame.first_unit {
-                        self.fragments.push(FragmentRange { first: frame.first_unit, end: self.units.len(), fragment: fragment.clone(), phantom: frame.phantom, ids: frame.ids.clone() });
+                if self.units.len() > frame.first_unit {
+                    if let Some(fragment) = &frame.row.fragment {
+                        self.fragments.push(FragmentRange {
+                            first: frame.first_unit,
+                            end: self.units.len(),
+                            fragment: fragment.clone(),
+                            phantom: frame.phantom,
+                            ids: frame.ids.clone(),
+                            marks: frame.marks.clone(),
+                            level: frame.level,
+                        });
+                    } else if !frame.marks.is_empty() {
+                        self.spans.push(Span { first: frame.first_unit, end: self.units.len(), level: frame.level, elements: frame.marks.clone() });
                     }
                 }
                 for id in &frame.ids {
@@ -546,6 +584,8 @@ impl Paragraph {
                     index: 0,
                     fences: 0,
                     targets: pending[last].targets.iter().chain(&child.content.alignment_targets).copied().collect(),
+                    // What a phantom holds is not drawn.
+                    marks: if frame_phantom || child.content.phantom { Vec::new() } else { child.content.frames.iter().map(|frame| frame.element).collect() },
                 });
             } else {
                 let mut content = child.content.clone();
@@ -635,6 +675,7 @@ impl Paragraph {
             };
             let tail = if point.position == LinebreakStyle::Before { None } else { visible.clone() };
             if let Some(head) = &head {
+                stop.head_unit = Some(index);
                 stop.head_advance = match &visible {
                     Some(shown) => shown.width + shown.op.as_ref().map_or(0.0, |op| op.rspace),
                     None => self.units[at].x - self.units[index].x,
@@ -673,6 +714,7 @@ impl Paragraph {
             shared.tail_right = last.tail_right;
             shared.tail_ink = last.tail_ink;
             shared.head_advance = last.head_advance + stop.head_advance;
+            shared.head_unit = last.head_unit.or(stop.head_unit);
             let repeated = first.as_ref().and_then(|first| first.0.clone());
             if let (Some(repeated), Some(shown)) = (&repeated, &head) {
                 let mut both = MathBox::new(last.head_advance + shown.width, repeated.ascent.max(shown.ascent), repeated.descent.max(shown.descent));
@@ -726,7 +768,7 @@ impl Paragraph {
         // Wrappers are rebuilt around what the row holds of them, which may change their size, and
         // text is shaped again for each row it is on.
         if !self.fragments.is_empty() || self.contains_text(i, j) {
-            let built = self.row(i, j, &HashSet::new(), engine);
+            let built = self.row(i, j, &HashSet::new(), false, engine);
             return (built.content.width, built.left);
         }
         let (start, end) = (&self.stops[i], &self.stops[j]);
@@ -759,18 +801,55 @@ impl Paragraph {
 
     /// The row between two stops: its units where the unbroken row had them, less what came
     /// before, with the fences of pairs it holds whole sized to it and the wrappers it holds part
-    /// of rebuilt around that part.
-    fn row(&self, i: usize, j: usize, fences: &HashSet<usize>, engine: &mut Engine) -> Built {
+    /// of rebuilt around that part. `marking` gives the marked elements that break with the row their
+    /// boxes on it, which a row that is only measured does without.
+    fn row(&self, i: usize, j: usize, fences: &HashSet<usize>, marking: bool, engine: &mut Engine) -> Built {
         if !fences.is_empty() && !self.fragments.is_empty() {
             // Padding and annotations change the content's vertical frame. Find that frame without
             // the fences before sizing them.
-            let metrics = self.assemble(i, j, &HashSet::new(), None, true, engine).content;
-            return self.assemble(i, j, fences, Some((metrics.ascent, metrics.descent)), false, engine);
+            let metrics = self.assemble(i, j, &HashSet::new(), None, true, false, engine).content;
+            return self.assemble(i, j, fences, Some((metrics.ascent, metrics.descent)), false, marking, engine);
         }
-        self.assemble(i, j, fences, None, false, engine)
+        self.assemble(i, j, fences, None, false, marking, engine)
     }
 
-    fn assemble(&self, i: usize, j: usize, fences: &HashSet<usize>, metrics: Option<(f64, f64)>, metric_only: bool, engine: &mut Engine) -> Built {
+    /// Each placement's box along the row, made larger to cover what it draws, and whether it draws
+    /// anything.
+    fn extents(&self, placements: &[Placement]) -> Vec<(Rect, bool)> {
+        let extent = |(child, x, ..): &Placement| {
+            let rect = Rect::new(*x, -child.descent, child.width, child.height());
+            match child.ink() {
+                Some(ink) => {
+                    let along = if self.right_to_left { child.width - ink.max_x() } else { ink.x };
+                    (rect.union(&Rect::new(x + along, ink.y, ink.width, ink.height)), true)
+                }
+                None => (rect, false),
+            }
+        };
+        placements.iter().map(extent).collect()
+    }
+
+    /// The box of `span` around what it has among `placements`, along the row; `None` when it draws
+    /// nothing there.
+    fn span_extent(span: &Span, placements: &[Placement], extents: &[(Rect, bool)]) -> Option<Rect> {
+        let mut found: Option<Rect> = None;
+        let mut draws = false;
+        for ((_, _, first, end, repeats), (rect, drawn)) in placements.iter().zip(extents) {
+            // A repeated operator is in what the operator is in.
+            let within = match repeats {
+                Some(unit) => span.first <= *unit && *unit < span.end,
+                None => span.first <= *first && *end <= span.end,
+            };
+            if within {
+                found = Some(found.map_or(*rect, |found| found.union(rect)));
+                draws |= drawn;
+            }
+        }
+        found.filter(|_| draws)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn assemble(&self, i: usize, j: usize, fences: &HashSet<usize>, metrics: Option<(f64, f64)>, metric_only: bool, marking: bool, engine: &mut Engine) -> Built {
         if i == 0 && j == self.last() && !metric_only {
             return Built { content: self.unbroken.clone(), left: self.entire.1, shifts: HashMap::new(), advance: self.unbroken_advance };
         }
@@ -808,9 +887,9 @@ impl Paragraph {
             descent = known_descent;
         }
         // Each placement with the units it stands for.
-        let mut placements: Vec<(MathBox, f64, usize, usize)> = Vec::new();
+        let mut placements: Vec<Placement> = Vec::new();
         if let Some(head) = head {
-            placements.push((head, 0.0, first, first + 1));
+            placements.push((head, 0.0, first, first + 1, start.head_unit));
         }
         let mut delta = 0.0;
         let mut shifts = HashMap::new();
@@ -861,7 +940,7 @@ impl Paragraph {
                 for index in index..next {
                     shifts.insert(index, if rtl { after } else { delta });
                 }
-                placements.push((text, unit.x + shift + delta, index, next));
+                placements.push((text, unit.x + shift + delta, index, next, None));
                 delta = after;
                 continue;
             }
@@ -882,7 +961,7 @@ impl Paragraph {
                     text.descent = text.descent.max(part.descent);
                     shifts.insert(index, delta);
                 }
-                placements.push((text, unit.x + shift + delta, index, next));
+                placements.push((text, unit.x + shift + delta, index, next, None));
                 continue;
             }
             shifts.insert(index, delta);
@@ -909,18 +988,21 @@ impl Paragraph {
             }
             let x = unit.x + shift + delta;
             if let Some((gap, offset)) = space(index) {
-                placements.push((gap, x + offset, index, index + 1));
+                placements.push((gap, x + offset, index, index + 1, None));
             }
             delta += child.width - unit.content.width;
-            placements.push((child, x, index, index + 1));
+            placements.push((child, x, index, index + 1, None));
             if rtl {
                 shifts.insert(index, delta);
             }
         }
         if let Some(tail) = tail {
-            placements.push((tail, self.ends[j] + shift + delta + end.tail_offset, last - 1, last));
+            placements.push((tail, self.ends[j] + shift + delta + end.tail_offset, last - 1, last, None));
         }
         width += delta;
+        let marking = marking && !metric_only && (!self.spans.is_empty() || self.fragments.iter().any(|range| !range.marks.is_empty()));
+        // The spans whose boxes are in a wrapper already.
+        let mut wrapped = vec![false; if marking { self.spans.len() } else { 0 }];
         for range in self.fragments.iter().filter(|range| range.first < last && range.end > first) {
             if self.work.as_ref().is_some_and(|work| !work.consume(placements.len())) {
                 return Self::overspent();
@@ -931,11 +1013,26 @@ impl Paragraph {
             let to = inside.iter().map(|&k| placements[k].1 + placements[k].0.width).fold(from, f64::max);
             let mut content = MathBox::new((to - from).max(0.0), f64::NEG_INFINITY, f64::NEG_INFINITY);
             for &k in &inside {
-                let (child, x, _, _) = &placements[k];
+                let (child, x, ..) = &placements[k];
                 let left = if rtl { content.width - (x - from) - child.width } else { x - from };
                 content.add(child, Point::new(left, 0.0));
                 content.ascent = content.ascent.max(child.ascent);
                 content.descent = content.descent.max(child.descent);
+            }
+            if marking {
+                // The marked rows within the wrapper have their boxes in it.
+                let held = &placements[initial..=last_inside];
+                let extents = self.extents(held);
+                for (index, span) in self.spans.iter().enumerate() {
+                    if wrapped[index] || span.level <= range.level || span.first < range.first || span.end > range.end {
+                        continue;
+                    }
+                    wrapped[index] = true;
+                    let Some(rect) = Self::span_extent(span, held, &extents) else { continue };
+                    let left = if rtl { content.width - (rect.max_x() - from) } else { rect.x - from };
+                    let rect = Rect::new(left, rect.y, rect.width, rect.height);
+                    content.frames.extend(span.elements.iter().map(|&element| display::Frame { element, rect }));
+                }
             }
             if content.ascent == f64::NEG_INFINITY {
                 content.ascent = 0.0;
@@ -951,9 +1048,12 @@ impl Paragraph {
                 rebuilt.retain_anchor(id, Point::new(0.0, 0.0));
             }
             rebuilt.phantom = rebuilt.phantom || range.phantom;
+            if marking {
+                rebuilt.mark(range.marks.iter().copied());
+            }
             let adjustment = rebuilt.width - (content.width + leading + trailing);
             let offset = engine.fragment_offset(fragment, &content, &rebuilt);
-            placements.splice(initial..=last_inside, [(rebuilt, from - leading, first.max(range.first), last.min(range.end))]);
+            placements.splice(initial..=last_inside, [(rebuilt, from - leading, first.max(range.first), last.min(range.end), None)]);
             for placement in &mut placements[initial + 1..] {
                 placement.1 += adjustment;
             }
@@ -963,8 +1063,16 @@ impl Paragraph {
             width += adjustment;
         }
         let mut result = MathBox::new(width, f64::NEG_INFINITY, f64::NEG_INFINITY);
+        if marking {
+            let extents = self.extents(&placements);
+            for (span, _) in self.spans.iter().zip(&wrapped).filter(|(_, wrapped)| !**wrapped) {
+                let Some(rect) = Self::span_extent(span, &placements, &extents) else { continue };
+                let rect = Rect::new(if rtl { width - rect.max_x() } else { rect.x }, rect.y, rect.width, rect.height);
+                result.frames.extend(span.elements.iter().map(|&element| display::Frame { element, rect }));
+            }
+        }
         let mut ink: Option<Rect> = None;
-        for (child, x, _, _) in &placements {
+        for (child, x, ..) in &placements {
             result.add(child, Point::new(if rtl { width - x - child.width } else { *x }, 0.0));
             result.ascent = result.ascent.max(child.ascent);
             result.descent = result.descent.max(child.descent);
@@ -995,7 +1103,7 @@ impl Paragraph {
         // Unusual variants may widen the ink despite smaller advances. The chosen rows must still
         // fit the widths used to choose them; the original fences stay in that case.
         if !fences.is_empty() && covered.width > self.extent(i, j, engine).0 + SLOP {
-            return self.row(i, j, &HashSet::new(), engine);
+            return self.row(i, j, &HashSet::new(), marking, engine);
         }
         Built { content: covered, left, shifts, advance: width }
     }
@@ -1402,7 +1510,7 @@ impl<'p> Search<'p> {
         let mut pending = Vec::new();
         for pair in ending.windows(2) {
             let (i, j) = (pair[0], pair[1]);
-            let Built { content, left, shifts, advance } = p.row(i, j, &fences, engine);
+            let Built { content, left, shifts, advance } = p.row(i, j, &fences, engine.marking, engine);
             self.unit_shifts.extend(shifts);
             let room = self.room(i);
             let (mut x, indent, align) = self.place(i, j, (content.width, left), room);
@@ -1503,6 +1611,9 @@ pub struct Line {
     pub origin: Point,
     /// The row's box, covering its ink.
     pub content: MathBox,
+    /// The marked elements the row draws, those with an `id` or an `href`, in document order: one
+    /// drawn twice, as an operator repeated where a line breaks is, is here twice.
+    pub elements: Vec<super::PlacedElement>,
 }
 
 impl Engine<'_> {
@@ -1534,7 +1645,7 @@ impl Engine<'_> {
                 let above = &rows[index - 1];
                 y += 0f64.max(above.content.descent.max(descent) + above.leading.resolve(leading) + row.content.ascent.max(ascent));
             }
-            result.push(Line { origin: Point::new(row.x, 0.0 - y), content: row.content.clone() });
+            result.push(Line { origin: Point::new(row.x, 0.0 - y), content: row.content.clone(), elements: Vec::new() });
         }
         result
     }
@@ -1611,19 +1722,23 @@ fn broken_lines<'a>(
     let bound = |width: f64| if width.is_nan() || width > limits::EXTENT { f64::INFINITY } else { width.max(0.0) };
     let host_limit = bound(maximum_width);
     let host_first = first_row_maximum_width.map_or(host_limit, |width| if width.is_nan() { host_limit } else { bound(width) });
-    let resolved = crate::defaults::resolve(root);
+    let resolved = crate::defaults::resolve_marking(root);
     if resolved.truncated {
         return Err(crate::Error::LimitExceeded);
     }
     let root = &*resolved.root;
     let mut engine = Engine::new(fonts, style, root);
+    engine.marking = !resolved.marked.is_empty();
     let authored = engine.math_maximum_width(root, style, host_limit).map_or(f64::INFINITY, bound);
     let (limit, first) = (host_limit.min(authored), host_first.min(authored));
     let mut passes = 0;
     let paragraph = engine.fitted(root, style, limit, first, &mut passes)?;
     let mut needed = paragraph.widest(&mut engine);
     // Before the search below, so that a formula that takes too much work is refused at once.
-    let (rows, width, ascent, descent) = engine.measured(&paragraph, limit, first)?;
+    let (mut rows, width, ascent, descent) = engine.measured(&paragraph, limit, first)?;
+    for row in &mut rows {
+        row.elements = super::placed_elements(&row.content, &resolved.marked);
+    }
     // The width of a stretch in this layout need not reproduce the same layout: wrapping changes
     // height, ink and negative spacing, and indentation and a duplicated operator widen rows. Find
     // the narrowest width that fits by laying the formula out at it.

@@ -7,6 +7,7 @@ Math Motif takes presentation MathML or LaTeX math and produces an immutable lay
 | Install a package and draw a formula | [Apple](#apple) · [Android](#android) · [Windows](#windows) |
 | Check an input document | [LaTeX input](#latex-input) · [Supported markup](#supported-markup) · [Bounds and limitations](#bounds-and-limitations) |
 | Fit a formula into a paragraph | [Line breaking](#line-breaking) · [Indentation targets](#indentation-targets) |
+| Follow a link or outline a part of a formula | [Element boxes](#element-boxes) |
 | Lay out a table | [Table sizing and spans](#table-sizing-and-spans) · [Alignment groups](#table-alignment-groups) |
 | Mix writing directions | [Directionality](#directionality) · [Elementary math](#elementary-direction-and-columns) |
 | Choose a font or supply an image | [Fonts](#fonts) · [Images](#images) · [Image operators](#image-operators) |
@@ -123,7 +124,7 @@ val reading = formula.accessibilityDescription(Locale.getDefault())
 - `MathMLNode` snapshots its attribute map and child list. `copy(tokenTextOffset = null)` explicitly clears the offset.
 - `MathLayout` and its rows retain the fonts and images they draw. They are immutable and thread-safe, including independent draws to separate canvases on different threads. A row remains drawable after its layout is no longer referenced. Use each canvas on one thread at a time.
 - Parsing and layout throw a `MathLayoutException`: `Unsupported` (show the formula's `alttext`), `LimitExceeded` or `InvalidMarkup`.
-- Line breaking, rows, images and the bounds on untrusted input are those of the Swift package: see [line breaking](#line-breaking), [images](#images) and [limits](#bounds-and-limitations).
+- Line breaking, rows, element boxes, images and the bounds on untrusted input are those of the Swift package: see [line breaking](#line-breaking), [element boxes](#element-boxes), [images](#images) and [limits](#bounds-and-limitations).
 
 The [native Android gallery](examples/native/README.md#android) is a runnable Activity that draws into a hardware-accelerated Canvas, adapts to its view width, and provides a selectable spoken description.
 
@@ -418,7 +419,7 @@ Missing, invalid, negative, or nonfinite authored values leave the host budgets 
 - **Where it breaks.** Where the markup says (`linebreak="newline"`, at any width), and otherwise at operators ranked by the operator dictionary: at a relation sooner than at `+` or `−`, and there sooner than at `×` or an invisible times, with a penalty for each level of nesting. Never before a sign, after an opening fence, before a closing fence, or between a function and its argument. Separators break after; other operators start the next row and keep their spacing.
 - **How deep.** Inside nested `mrow`, `mstyle` and `mfenced`, and inside the base of a script. A bracket pair split across rows keeps one size; a pair wholly on one row shrinks to that row's content after the breaks are chosen. Long `mtext` wraps at its logical U+0020 spaces. Arabic, Hebrew and mixed direction text are resolved and shaped for each selected line from the full token paragraph (wrapping needs the whole paragraph's context and physical geometry). Numbers, punctuation, neutral characters and directional controls retain that paragraph context; no-break spaces keep adjacent words together. An inherited `dir="rtl"` or `dir="ltr"` sets the text paragraph direction. Text with inline images and decorated `alt` fallbacks retains one logical paragraph too: atomic image attachments are placed alongside the text's per-line visual runs, while decorated fallback text keeps its local background. Images keep source ownership, logical dimensions and `valign`; edge whitespace and token alignment marks survive the selected logical ranges. A table wider than the line narrows its columns and wraps its cells, including spanning cells within their combined track widths and internal gaps. Alignment groups and embedded text marks survive cell breaks; all fragments of a source group share one horizontal shift, with [defined span scopes and minimum-width measurements](#wrapping-and-spans). Fraction parts, radicands and `menclose` contents wrap the same way. `mpadded`, `mphantom`, `merror` and background-bearing rows/tokens also flow across host rows. Explicit padding geometry is reapplied to each fragment; phantoms keep its spacing while drawing nothing. Each error fragment has its own frame, and each background fragment fills its own content rectangle. Eligible under/over bases repeat their attached annotations on every base fragment, with stretchy annotations resized to that fragment. See the fragmentation policy below and the remaining [atomic structures](#limitations).
 - **Attributes** (MathML 3 §3.1.7): `linebreak`, `linebreakstyle`, `linebreakmultchar`, `lineleading`, `indentalign`, `indentshift`, `indenttarget` and their `first`/`last` forms, on `mo` and `mspace` or inherited from `mstyle` and `math`. Unless they say otherwise rows align left, and a display formula indents the rows after its first by one em.
-- **Rows.** `rows` gives each row's `origin` (its baseline's left end, relative to the layout's), `width`, `ascent` and `descent`. The layout's baseline is its first row's, so `descent` reaches down through the last row. Each row's box covers its own ink.
+- **Rows.** `rows` gives each row's `origin` (its baseline's left end, relative to the layout's), `width`, `ascent` and `descent`. The layout's baseline is its first row's, so `descent` reaches down through the last row. Each row's box covers its own ink. A row's `elements` are the [boxes of its marked elements](#element-boxes).
 - **Clipping.** A box covers the ink as it is laid out; a host that clips a bitmap context to a box allows two device pixels around it, or turns off `setShouldSubpixelQuantizeFonts` and `setShouldSmoothFonts` in its own context before drawing. Rasterized glyph ink can fall outside the typographic box.
 - **Too wide anyway.** A unit that cannot break (a long number, a wide radical) makes its row overflow. `widestUnbreakableWidth` is the narrowest `maximumWidth` at which none does; when it is more than the line, scale the formula.
 - `axisHeight` is the math axis's height above the baseline, for centering rows as a table does.
@@ -454,6 +455,46 @@ Placed metadata is retained as a balanced tree, translated during box assembly a
 ### Wrapper fragmentation
 
 Wrapper fragmentation is local to each selected host row. Nested wrappers rebuild from the inside out after text shaping, surrounding only their own contiguous content rather than neighboring formula items. For explicitly authored `mpadded` geometry, absolute lengths apply to every fragment; percentages, multiples, relative changes and `width`/`height`/`depth` pseudo-units resolve against that fragment's unpadded content. The fragment's horizontal advance then places following items; its ink remains covered even for negative offsets or a declared width smaller than its content. A zero/no-op authored value follows the same policy. Under/over annotations repeat on eligible breakable row bases; their annotation arguments remain whole. Operator bases, movable limits, numeric tokens and script annotations retain their boundaries. Opposite-direction rows use their own internal paragraph frame.
+
+## Element boxes
+
+Each row reports where it draws the elements that the markup marks: those with an `id` or an `href` that is not empty. [MathML 3 §6.4.4](https://www.w3.org/TR/MathML3/chapter6.html#interf.link) makes any element with an `href` a link, so an app follows a click by finding the box that the point is in. The same boxes let an app outline a part of a formula, as assistive technology does for its cursor.
+
+```swift
+let layout = try MathLayout(formula, style: style, maximumWidth: 320)
+
+/// The link at `point`, which is from the layout's baseline origin.
+func link(at point: CGPoint) -> String? {
+    for row in layout.rows {
+        let local = CGPoint(x: point.x - row.origin.x, y: point.y - row.origin.y)
+        // A parent comes before what it contains, so the last match is the innermost.
+        if let element = row.elements.last(where: { $0.href != nil && $0.frame.contains(local) }) {
+            return element.href
+        }
+    }
+    return nil
+}
+```
+
+`row.elements` lists the row's marked elements in document order, a parent before what it contains. Each has the element's `id`, its `href` and its `frame`. A missing or empty attribute is `nil`, and `href` is the text of the attribute as written. [The parser](#supported-markup) reads `xml:id` as `id` and `xlink:href` as `href`. Ids that repeat are each reported.
+
+A frame is from the left end of its row's baseline, as the row's own box is. It is the box the element was laid out in (its width, ascent and descent), made larger where its ink goes outside: an italic letter's frame holds its overhang, so the frames of neighbors can overlap.
+
+| Binding | Elements | Frame |
+| --- | --- | --- |
+| Swift | `row.elements` | `CGRect`, y up |
+| Kotlin | `row.elements` | `RectF`, y down |
+| C++ | `row.elements` | `math_motif::Rect` from its left and top, y down |
+| C# | `row.Elements` | `RectangleF`, y down |
+| C | `mml_layout_elements` | `MMLRect` from its left and bottom, y up |
+
+- **One box for each line.** An element has a box wherever its `mathbackground` would be painted. An `mrow` that breaks over rows has a box in each row that draws part of it. One inside a part that wraps, such as a numerator, a radicand or a table cell, has a box for each line of that part, all in the row that holds the part. An `mtext` that wraps has a box for each of its lines. A fraction, a root and a table each have one box.
+- **Table rows.** An `mtr` or `mlabeledtr` has the band of its row across the table, made larger to cover its cells and its label.
+- **Repeated operators.** An operator with `linebreakstyle="duplicate"` that breaks a line is in both rows, with a box in each. An invisible times that a break shows as its `linebreakmultchar` has the box of that sign.
+- **Elementary math.** `msrow`, `msgroup`, `mscarries`, `mscarry`, `msline` and the numbers of a stack have the boxes of their digits and rules.
+- **No box.** An element has no box in a row that draws nothing of it: content of an `mphantom`, a child of `maction` that is not selected, an annotation, an invisible operator, and an `mspace` or an empty `mrow` without a background. An `mglyph` inside a token has no box of its own: mark the token.
+
+Marking changes neither the layout nor what is drawn, and a formula without a marked element has no `elements`.
 
 ## Table alignment groups
 

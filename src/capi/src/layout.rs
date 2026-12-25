@@ -5,7 +5,7 @@ use std::sync::Arc;
 use math_motif::display::{Color, Item, Items, flatten};
 use math_motif::font::Face;
 use math_motif::geometry::{Affine, Path, PathElement, Point, Rect};
-use math_motif::layout::{Image, Images, StretchDirection, Style, lines};
+use math_motif::layout::{Image, Images, PlacedElement, StretchDirection, Style, lines};
 
 use crate::common::{MMLStatus, MMLString, MMLText, finish, free, slice};
 use crate::font::{MMLFace, MMLFonts};
@@ -138,11 +138,12 @@ pub extern "C" fn mml_style(font_size: f64) -> MMLStyle {
 /// A formula laid out in rows, with what to draw for each. It never changes.
 pub struct MMLLayout {
     metrics: MMLMetrics,
-    rows: Vec<(MMLRow, Vec<MMLCommand>)>,
+    rows: Vec<(MMLRow, Vec<MMLCommand>, Vec<MMLElement>)>,
     fonts: Vec<Arc<Face>>,
-    /// What the commands point into.
+    /// What the commands and the elements point into.
     _items: Vec<Items>,
     _paths: Vec<Vec<MMLPathElement>>,
+    _elements: Vec<Vec<PlacedElement>>,
 }
 
 /// The size of a layout, from the left end of its first row's baseline.
@@ -169,6 +170,18 @@ pub struct MMLRow {
     pub width: f64,
     pub ascent: f64,
     pub descent: f64,
+}
+
+/// Where a row draws a marked element: one with an `id` or an `href`.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MMLElement {
+    /// The element's `id`; empty without one.
+    pub id: MMLString,
+    /// Its `href`, as the markup has it; empty without one.
+    pub href: MMLString,
+    /// Its box, made larger to cover what it draws, from the left end of the row's baseline.
+    pub frame: MMLRect,
 }
 
 /// Glyphs of one face at one size.
@@ -332,15 +345,18 @@ impl MMLLayout {
             axis_height: lines.axis_height,
             widest_unbreakable_width: lines.widest_unbreakable,
         };
-        let (mut rows, mut items, mut paths) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut rows, mut items, mut paths, mut elements) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         for line in lines.rows {
             let row = MMLRow { origin: line.origin.into(), width: line.content.width, ascent: line.content.ascent, descent: line.content.descent };
             // Moving the vectors later leaves what they hold where it is.
             let drawn = line.content.items;
-            rows.push((row, commands(&drawn, &mut paths)));
+            let text = |text: &Option<String>| text.as_deref().map_or(MMLString::EMPTY, MMLString::lend);
+            let placed = line.elements.iter().map(|element| MMLElement { id: text(&element.id), href: text(&element.href), frame: element.frame.into() }).collect();
+            rows.push((row, commands(&drawn, &mut paths), placed));
             items.push(drawn);
+            elements.push(line.elements);
         }
-        MMLLayout { metrics, rows, fonts: lines.fonts, _items: items, _paths: paths }
+        MMLLayout { metrics, rows, fonts: lines.fonts, _items: items, _paths: paths, _elements: elements }
     }
 }
 
@@ -430,17 +446,31 @@ pub unsafe extern "C" fn mml_layout_row_count(layout: *const MMLLayout) -> usize
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_layout_row(layout: *const MMLLayout, index: usize) -> MMLRow {
     const NONE: MMLRow = MMLRow { origin: MMLPoint { x: 0.0, y: 0.0 }, width: 0.0, ascent: 0.0, descent: 0.0 };
-    unsafe { layout.as_ref() }.and_then(|layout| layout.rows.get(index)).map_or(NONE, |(row, _)| *row)
+    unsafe { layout.as_ref() }.and_then(|layout| layout.rows.get(index)).map_or(NONE, |(row, ..)| *row)
 }
 
 /// What to draw for the row at `index`, in order, and in `*count` how many there are.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_layout_commands(layout: *const MMLLayout, index: usize, count: *mut usize) -> *const MMLCommand {
-    let commands = unsafe { layout.as_ref() }.and_then(|layout| layout.rows.get(index)).map_or(&[][..], |(_, commands)| commands);
+    let commands = unsafe { layout.as_ref() }.and_then(|layout| layout.rows.get(index)).map_or(&[][..], |(_, commands, _)| commands);
     if let Some(count) = unsafe { count.as_mut() } {
         *count = commands.len();
     }
     if commands.is_empty() { std::ptr::null() } else { commands.as_ptr() }
+}
+
+/// Where the row at `index` draws the marked elements, those with an `id` or an `href`, in document
+/// order, and in `*count` how many places there are. An element has a place on each line it is on:
+/// each row it breaks over, and each line it is on of a part that wraps, as a numerator may. One
+/// that is drawn twice, as an operator repeated where a line breaks is, has both places, and one
+/// that the row does not draw has none.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_layout_elements(layout: *const MMLLayout, index: usize, count: *mut usize) -> *const MMLElement {
+    let elements = unsafe { layout.as_ref() }.and_then(|layout| layout.rows.get(index)).map_or(&[][..], |(_, _, elements)| elements);
+    if let Some(count) = unsafe { count.as_mut() } {
+        *count = elements.len();
+    }
+    if elements.is_empty() { std::ptr::null() } else { elements.as_ptr() }
 }
 
 /// How many faces the layout's glyphs are of.

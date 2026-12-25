@@ -33,7 +33,7 @@ use std::sync::Arc;
 use crate::defaults;
 use crate::grapheme::graphemes;
 
-use crate::display::{Color, Item, Items};
+use crate::display::{Color, Frame, Item, Items};
 use crate::error::Error;
 use crate::font::{Face, FontStack, MathConstants, MathTable};
 use crate::geometry::{Point, Rect};
@@ -133,6 +133,37 @@ pub struct MathBox {
     pub anchors: Option<Arc<Anchors>>,
     /// The `id`s of the box itself, inner first: a `semantics` and its child are one box.
     pub local_ids: Vec<String>,
+    /// The marked elements that are this box, and those within it that no item of it has, each
+    /// with its box from this one's origin. They go with the box into whatever it is placed in.
+    pub frames: Vec<Frame>,
+}
+
+/// A marked element, one with an `id` or an `href`, where a row has it.
+#[derive(Clone, PartialEq, Debug)]
+pub struct PlacedElement {
+    /// Its `id`, unless it has none or an empty one.
+    pub id: Option<String>,
+    /// Its `href`, likewise.
+    pub href: Option<String>,
+    /// Its box from the left end of the row's baseline, y up: its layout box, made larger to cover
+    /// what it draws.
+    pub frame: Rect,
+}
+
+/// The marked elements `content` draws, in document order, and for each every box it is drawn in.
+pub(crate) fn placed_elements(content: &MathBox, marked: &[defaults::Marked]) -> Vec<PlacedElement> {
+    if marked.is_empty() {
+        return Vec::new();
+    }
+    if content.phantom {
+        return Vec::new();
+    }
+    let mut found = content.frames.clone();
+    crate::display::frames(&content.items, Point::new(0.0, 0.0), &mut found);
+    // The sort keeps the boxes of one element in the order they are drawn.
+    found.sort_by_key(|frame| frame.element);
+    let placed = |frame: Frame| marked.get(frame.element).map(|element| PlacedElement { id: element.id.clone(), href: element.href.clone(), frame: frame.rect });
+    found.into_iter().filter_map(placed).collect()
 }
 
 /// Elements' `id`s, each with its element's origin, and those of the boxes placed within. Boxes
@@ -194,7 +225,25 @@ impl MathBox {
         if !draws {
             return;
         }
-        self.items.push(Item::Group { items: child.items.shared(), at });
+        self.items.push(Item::Group { items: child.items.shared(), at, frames: child.frames.clone() });
+    }
+
+    /// The box made larger to cover what it draws: what a marked element reports. `None` when it
+    /// draws nothing.
+    pub(crate) fn frame(&self) -> Option<Rect> {
+        let ink = self.ink()?;
+        Some(Rect::new(0.0, -self.descent, self.width, self.height()).union(&ink))
+    }
+
+    /// Notes that the box is the marked elements `elements`.
+    pub(crate) fn mark(&mut self, elements: impl IntoIterator<Item = usize>) {
+        let mut elements = elements.into_iter().peekable();
+        if elements.peek().is_none() {
+            return;
+        }
+        if let Some(rect) = self.frame() {
+            self.frames.extend(elements.map(|element| Frame { element, rect }));
+        }
     }
 
     /// Keeps the place of an element's `id`.
@@ -262,7 +311,7 @@ fn items_ink(items: &[Item]) -> Option<Rect> {
                     Some(bounds) => Rect::new(bounds.x - line_width / 2.0, bounds.y - line_width / 2.0, bounds.width + line_width, bounds.height + line_width),
                     None => continue,
                 },
-                Item::Group { items, at } => {
+                Item::Group { items, at, .. } => {
                     pending.push((items, Point::new(origin.x + at.x, origin.y + at.y)));
                     continue;
                 }
@@ -274,26 +323,30 @@ fn items_ink(items: &[Item]) -> Option<Rect> {
     ink
 }
 
-/// A laid-out formula: its box, which covers its ink, and the faces its glyph runs index.
+/// A laid-out formula: its box, which covers its ink, the faces its glyph runs index, and where its
+/// marked elements are.
 pub struct Formula {
     pub root: MathBox,
     pub fonts: Vec<Arc<Face>>,
+    pub elements: Vec<PlacedElement>,
 }
 
 /// Lays out a formula with `fonts`, whose primary face is the math font.
 pub fn layout<'a>(root: &Node, fonts: &'a FontStack, style: &Style<'a>) -> Result<Formula, Error> {
-    let resolved = defaults::resolve(root);
+    let resolved = defaults::resolve_marking(root);
     if resolved.truncated {
         return Err(Error::LimitExceeded);
     }
     let root = &*resolved.root;
     let mut engine = Engine::new(fonts, style, root);
+    engine.marking = !resolved.marked.is_empty();
     let context = engine.root_context(root, style);
     let root = engine.layout(root, &context, Embellishment::NONE, 0)?.covering_ink();
     if engine.text_work.is_exhausted() {
         return Err(Error::LimitExceeded);
     }
-    Ok(Formula { root, fonts: engine.faces })
+    let elements = placed_elements(&root, &resolved.marked);
+    Ok(Formula { root, fonts: engine.faces, elements })
 }
 
 /// What an element learns from where it sits: an embellished operator its form, from its place in
@@ -360,6 +413,8 @@ pub(crate) struct Engine<'a> {
     alignment_sequence: usize,
     /// The widths things wrap to, and what wrapping found.
     wrap: wrap::WrapState,
+    /// Whether the formula has marked elements, whose boxes are kept.
+    pub(crate) marking: bool,
 }
 
 /// Elements that draw nothing.
@@ -374,7 +429,7 @@ impl<'a> Engine<'a> {
         let table = primary.shared_math_table(style.device_scale);
         let constants = table.as_ref().map_or(MathConstants::FALLBACK, |table| *table.constants());
         let units_per_em = primary.units_per_em();
-        Engine { fonts, primary, table, constants, units_per_em, faces: Vec::new(), nodes: 0, rows: row::Rows::new(root), text_length: 0, script_forms: style.script_forms, images: style.images, named_faces: HashMap::new(), text_work: Default::default(), text_cache: Default::default(), table_work: 0, measured_tables: Default::default(), alignment_sequence: 0, wrap: wrap::WrapState::default() }
+        Engine { fonts, primary, table, constants, units_per_em, faces: Vec::new(), nodes: 0, rows: row::Rows::new(root), text_length: 0, script_forms: style.script_forms, images: style.images, named_faces: HashMap::new(), text_work: Default::default(), text_cache: Default::default(), table_work: 0, measured_tables: Default::default(), alignment_sequence: 0, wrap: wrap::WrapState::default(), marking: false }
     }
 
     /// The index of `face` among the faces glyph runs use.
@@ -426,6 +481,8 @@ impl<'a> Engine<'a> {
             "mphantom" => {
                 let mut row = self.row(&node.children, &context, embellishment, depth)?;
                 row.phantom = true;
+                // Nothing in it is drawn.
+                row.frames.clear();
                 row
             }
             "mfenced" => self.row(&fenced(node), &context, embellishment, depth)?,
@@ -454,7 +511,11 @@ impl<'a> Engine<'a> {
             "mi" | "mn" | "mtext" | "ms" => self.token(node, &context, true)?,
             // One outside a token is the `mtext` it would now be in (MathML 2 had it among the tokens).
             // That is no element of the formula, and hands no style of the `mglyph`'s down.
-            "mglyph" => return self.token(&Node::new("mtext").with_children(vec![node.clone()]), outer, false),
+            "mglyph" => {
+                let mut result = self.token(&Node::new("mtext").with_children(vec![node.clone()]), outer, false)?;
+                self.mark(&mut result, node);
+                return Ok(result);
+            }
             "mo" => self.operator(node, &context, embellishment)?,
             "mspace" => MathBox::new(
                 self.length(node.attributes.get("width"), &context, None).unwrap_or(0.0),
@@ -521,7 +582,24 @@ impl<'a> Engine<'a> {
             result.retain_anchor(id, Point::new(0.0, 0.0));
             result.local_ids.push(id.clone());
         }
+        // A table gives its rows their boxes.
+        if !matches!(node.name.as_str(), "mtr" | "mlabeledtr") {
+            self.mark(&mut result, node);
+        }
         Ok(result)
+    }
+
+    /// The marked element `node` is, by its number in document order.
+    pub(crate) fn element(&self, node: &Node) -> Option<usize> {
+        if !self.marking {
+            return None;
+        }
+        node.attributes.get(defaults::ELEMENT)?.parse().ok()
+    }
+
+    /// Notes that `result` is `node`, when that is a marked element and draws something.
+    pub(crate) fn mark(&self, result: &mut MathBox, node: &Node) {
+        result.mark(self.element(node));
     }
 }
 

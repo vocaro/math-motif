@@ -38,7 +38,7 @@ fn block(body: &str) -> String {
 fn flattened<'a>(items: &'a [Item], origin: Point, found: &mut Vec<(Point, &'a Item)>) {
     for item in items {
         match item {
-            Item::Group { items, at } => flattened(items, Point::new(origin.x + at.x, origin.y + at.y), found),
+            Item::Group { items, at, .. } => flattened(items, Point::new(origin.x + at.x, origin.y + at.y), found),
             item => found.push((origin, item)),
         }
     }

@@ -87,7 +87,7 @@ impl Engine<'_> {
         let past = |x: f64| if side > 0.0 { x - at.x - part.width } else { at.x - x };
         while let Some((items, origin)) = pending.pop() {
             for (index, item) in items.iter().enumerate() {
-                if let Item::Group { items, at } = item {
+                if let Item::Group { items, at, .. } = item {
                     pending.push((items, Point::new(origin.x + at.x, origin.y + at.y)));
                     continue;
                 }

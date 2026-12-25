@@ -58,6 +58,42 @@ public sealed class LayoutTests
     }
 
     [Test]
+    public void ARowHasTheBoxesOfItsMarkedElements()
+    {
+        using var layout = new MathLayout(Formula(
+            """<math><mn id="a">1</mn><mo href="#plus" linebreak="newline" linebreakstyle="duplicate">+</mo>""" +
+            """<mrow id="row"><mn>2</mn><mo>+</mo><mfrac id="half" href="half"><mn>3</mn><mn>4</mn></mfrac></mrow>""" +
+            """<mphantom><mn id="hidden">5</mn></mphantom></math>"""), Style());
+        // The id, the link and the box of an element, from its left and top edges.
+        static void Placed(MathLayout.Element element, string? id, string? href, double x, double y, double width, double height)
+        {
+            Check.Equal(id, element.Id);
+            Check.Equal(href, element.Href);
+            Check.Near(x, element.Frame.X, 0.01);
+            Check.Near(y, element.Frame.Y, 0.01);
+            Check.Near(width, element.Frame.Width, 0.01);
+            Check.Near(height, element.Frame.Height, 0.01);
+        }
+        Check.Equal(2, layout.Rows.Count);
+        // The operator that breaks the line ends the first row and starts the second.
+        IReadOnlyList<MathLayout.Element> first = layout.Rows[0].Elements;
+        Check.Equal(2, first.Count);
+        Placed(first[0], "a", null, 0, -16, 20, 20);
+        Placed(first[1], null, "#plus", 24.44, -16, 20, 20);
+        // What is not drawn, as in an `mphantom`, has no box.
+        IReadOnlyList<MathLayout.Element> second = layout.Rows[1].Elements;
+        Check.Equal(3, second.Count);
+        Placed(second[0], null, "#plus", 0, -16, 20, 20);
+        Placed(second[1], "row", null, 24.44, -20.20, 66.09, 30.40);
+        Placed(second[2], "half", "half", 73.33, -20.20, 17.20, 30.40);
+        using var plain = new MathLayout(Sum, Style());
+        Check.Equal(0, plain.Rows.Single().Elements.Count);
+        // The elements are the row's own, and outlast the layout.
+        layout.Dispose();
+        Check.Equal("a", first[0].Id);
+    }
+
+    [Test]
     public void DisplayStyleIsTheStyles()
     {
         MathMLNode fraction = Formula("<math><mfrac><mn>2</mn><mn>3</mn></mfrac></math>");

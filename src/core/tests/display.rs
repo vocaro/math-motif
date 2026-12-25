@@ -96,8 +96,8 @@ fn transforms_compose_in_order() {
 #[test]
 fn draw_commands_flatten_groups_in_order() {
     let red = Color { red: 1.0, ..Color::BLACK };
-    let inner = Item::Group { items: Arc::new(vec![Item::Rect(Rect::new(0.0, 0.0, 1.0, 1.0), red)]), at: Point::new(5.0, 6.0) };
-    let outer = Item::Group { items: Arc::new(vec![inner, Item::Rect(Rect::new(0.0, 0.0, 2.0, 2.0), Color::BLACK)]), at: Point::new(1.0, 1.0) };
+    let inner = Item::Group { items: Arc::new(vec![Item::Rect(Rect::new(0.0, 0.0, 1.0, 1.0), red)]), at: Point::new(5.0, 6.0), frames: Vec::new() };
+    let outer = Item::Group { items: Arc::new(vec![inner, Item::Rect(Rect::new(0.0, 0.0, 2.0, 2.0), Color::BLACK)]), at: Point::new(1.0, 1.0), frames: Vec::new() };
     let list = DisplayList {
         rows: vec![
             Row { items: vec![outer, Item::Rect(Rect::new(0.0, 0.0, 3.0, 3.0), Color::BLACK)], ..Row::default() },
@@ -116,7 +116,7 @@ fn draw_commands_flatten_groups_in_order() {
 fn deep_nesting_flattens_without_recursion() {
     let mut item = Item::Rect(Rect::new(0.0, 0.0, 1.0, 1.0), Color::BLACK);
     for _ in 0..200_000 {
-        item = Item::Group { items: Arc::new(vec![item]), at: Point::new(1.0, 0.0) };
+        item = Item::Group { items: Arc::new(vec![item]), at: Point::new(1.0, 0.0), frames: Vec::new() };
     }
     let row = Row { items: vec![item], ..Row::default() };
     let commands = row.draw_commands(Point::default());

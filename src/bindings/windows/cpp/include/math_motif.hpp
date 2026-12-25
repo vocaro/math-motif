@@ -237,6 +237,14 @@ struct Size {
   float height = 0;
 };
 
+/// A rectangle in the layout's units, from its left and top edges: y grows downward.
+struct Rect {
+  float x = 0;
+  float y = 0;
+  float width = 0;
+  float height = 0;
+};
+
 /// An `mglyph` image and its intrinsic size in the layout's units, independent of its pixel dimensions.
 /// `width` and `height` in the markup override this size; a single dimension preserves its aspect
 /// ratio. Percentages and unitless multiples refer to this size.
@@ -679,6 +687,20 @@ inline Node Node::parse_input(std::string_view xml, bool latex) {
 /// Lengths are in the units of the style's font size, and y grows downward.
 class Layout {
  public:
+  /// Where a row draws a marked element: one with an `id` or an `href`.
+  struct Element {
+    /// The element's `id`; none when it has none, or an empty one.
+    std::optional<std::string> id;
+
+    /// The element's `href`, as the markup has it (`xlink:href` is read as `href`); none when it has
+    /// none, or an empty one.
+    std::optional<std::string> href;
+
+    /// The element's box from the left end of its row's baseline, as a row is from the layout's: the
+    /// box it was laid out in, made larger to cover what it draws.
+    Rect frame;
+  };
+
   /// One line of a formula.
   struct Row {
     /// The left end of this row's baseline, from the layout's baseline origin.
@@ -691,6 +713,15 @@ class Layout {
     float width;
     float ascent;
     float descent;
+
+    /// Where the row draws the marked elements, those with an `id` or an `href`, in document order:
+    /// what a host needs to follow a click on a link (MathML 3, 6.4.4), or to put an assistive
+    /// technology's cursor round a part of the formula. An element has a place on each line it is on:
+    /// on each row it breaks over, and on each line of a part that wraps, as a numerator or a table
+    /// cell may. An operator that is repeated where a line breaks (`linebreakstyle="duplicate"`) has
+    /// both of its places. An element that the row does not draw has none: one on another row, in an
+    /// `mphantom`, not the selected child of its `maction`, or a space without a background.
+    std::vector<Element> elements;
   };
 
   /// Lays out `root`, usually a `math` element (whose `display="block"` also selects display style).
@@ -751,7 +782,17 @@ class Layout {
     for (std::size_t index = 0; index < count; index++) {
       const MMLRow row = mml_layout_row(state->layout, index);
       rows_.push_back(Row{static_cast<float>(row.origin.x), static_cast<float>(-row.origin.y), static_cast<float>(row.width),
-                          static_cast<float>(row.ascent), static_cast<float>(row.descent)});
+                          static_cast<float>(row.ascent), static_cast<float>(row.descent), {}});
+      std::size_t marked = 0;
+      const MMLElement *elements = mml_layout_elements(state->layout, index, &marked);
+      // The core has an empty text for an attribute the element does not have, and its y is up.
+      const auto text = [](MMLString value) { return value.length ? std::optional<std::string>(detail::to_string(value)) : std::nullopt; };
+      for (std::size_t element = 0; element < marked; element++) {
+        const MMLRect frame = elements[element].frame;
+        rows_.back().elements.push_back(Element{text(elements[element].id), text(elements[element].href),
+                                                Rect{static_cast<float>(frame.x), static_cast<float>(-(frame.y + frame.height)),
+                                                     static_cast<float>(frame.width), static_cast<float>(frame.height)}});
+      }
     }
 #if defined(_WIN32)
     for (const auto &[source, image] : state->images) {

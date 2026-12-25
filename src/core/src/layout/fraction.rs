@@ -3,7 +3,7 @@
 
 use super::lines::IndentAlign;
 use super::{Context, Embellishment, Engine, MathBox};
-use crate::display::Item;
+use crate::display::{Frame, Item};
 use crate::error::Error;
 use crate::geometry::{Affine, Path, PathElement, Point, Rect};
 use crate::length::flag;
@@ -27,6 +27,8 @@ pub(crate) fn reflected(part: MathBox) -> MathBox {
     result.italic_correction = -part.italic_correction;
     result.top_accent_attachment = part.top_accent_attachment.map(|x| part.width - x);
     result.items = reflected_items(&part.items, part.width).into();
+    let reflect = |frame: &Frame| Frame { rect: Rect::new(part.width - frame.rect.max_x(), frame.rect.y, frame.rect.width, frame.rect.height), ..*frame };
+    result.frames = part.frames.iter().map(reflect).collect();
     result
 }
 
@@ -42,7 +44,11 @@ fn reflected_items(items: &[Item], width: f64) -> Vec<Item> {
             Item::Glyphs(run)
         }
         Item::Path { path, line_width, color, fill } => Item::Path { path: path.transformed(&reflection), line_width, color, fill },
-        Item::Group { items, at } => Item::Group { items: reflected_items(&items, width - at.x).into(), at: Point::new(0.0, at.y) },
+        Item::Group { items, at, frames } => {
+            let width = width - at.x;
+            let frames = frames.into_iter().map(|frame| Frame { rect: Rect::new(width - frame.rect.max_x(), frame.rect.y, frame.rect.width, frame.rect.height), ..frame }).collect();
+            Item::Group { items: reflected_items(&items, width).into(), at: Point::new(0.0, at.y), frames }
+        }
         other => other,
     };
     items.iter().map(reflected).collect()
@@ -204,7 +210,7 @@ impl Engine<'_> {
             }
         }
         for item in items {
-            if let Item::Group { items, at: inner } = item {
+            if let Item::Group { items, at: inner, .. } = item {
                 self.corners(items, Point::new(at.x + inner.x, at.y + inner.y), corners);
             }
         }

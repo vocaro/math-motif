@@ -35,6 +35,7 @@ Packaged binaries require no Rust installation. To build from source, see the [d
 - Fractions, radicals, scripts, stretchy operators, tables and elementary math.
 - Inherited RTL layout with mixed-direction token shaping and local overrides.
 - Automatic line breaking and individual rows for inline placement.
+- The boxes of elements that have an `id` or an `href`, for following links and outlining parts of a formula.
 - Host-supplied images for `mglyph`.
 - Spoken readings in English, French, German, Spanish and Italian.
 - Immutable layouts and bounded parsing of untrusted mathematical input.

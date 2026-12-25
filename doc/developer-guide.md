@@ -137,6 +137,10 @@ Two tests read the table: `attribute_pairs.rs` in the core compares what is to b
 UPDATE_SUPPORTED_ATTRIBUTES=1 cargo test --manifest-path src/Cargo.toml --locked --test attribute_pairs
 ```
 
+### Element boxes
+
+`src/core/tests/elements.rs` checks `Line.elements` against what is drawn. A case marks one element with `@`. It is laid out red, so that its ink is told from the rest, and again with a yellow `mathbackground`, which paints its layout box. An element has a box in a row exactly when the row draws something red, its boxes hold that ink, they are together what is red and yellow, and each piece of background is in a box of its own. Every case is also laid out inside a sum that breaks around it, and from right to left. `ElementFrameTests.swift` compares `MathLayout.Row.elements` with the pixels a context draws.
+
 ### Ink collisions
 
 `src/core/tests/collisions.rs` lays formulas out and fails where the ink of one part covers the ink of another. It fills the shape of each drawing command (glyph outlines, rules, strokes, filled paths and images) on 50 lines to the em and adds up what two commands share. Glyphs of one run are not compared with each other.
@@ -401,6 +405,7 @@ python3 tools/rust/bidi_mirrored.py
 - `mpadded` with relative values and pseudo-units, `menclose` and `merror` (`layout/enclose.rs`)
 - tables (`layout/table.rs`): `mtable`, `mtr` and `mlabeledtr` with row and column spans, `rowalign`, `columnalign`, `align`, spacing, lines, frame, labels on either side, `columnwidth`, `width`, `equalrows` and `equalcolumns`, and cells that are stretchy operators stretched to cover their row or column
 - alignment groups in tables (`layout/align.rs`): `maligngroup`, `malignmark` in rows and tokens, `groupalign` on the table, its rows, cells and groups and on `mstyle`, `decimalpoint` and `alignmentscope`, with groups that break across rows aligned as broken
+- element boxes: `Formula.elements` and `Line.elements` say where each row draws the elements with an `id` or an `href`. `defaults::resolve_marking` numbers them in document order, each box that is built for one carries a frame (`MathBox::mark`), and the frames travel with their boxes in the display list's groups. The line breaker gives a row that it flattened a frame for each line from the places of its members (`paragraph.rs`), a table gives each `mtr` its band and a stack its rows, groups and carries. A formula without a marked element is not copied and builds no frames
 - elementary math (`layout/stack.rs`): `mstack` with `msgroup`, `msrow`, `mscarries`, `mscarry` and `msline`, their columns, positions, carries, crossouts and rules, and `mlongdiv` in its ten `longdivstyle`s. A number takes a column for each grapheme cluster, found with [unicode-segmentation](https://github.com/unicode-rs/unicode-segmentation)
 
 #### Line breaking in the core
@@ -463,7 +468,7 @@ For a returned structured response, compare it against the original generated JS
 
 ### Display list
 
-`display::DisplayList` is what a layout draws, in points with y up: glyph runs naming their face, filled rectangles, stroked or filled paths, dashed paths and image placeholders, nested in offset groups as boxes are in the engine. `geometry` holds the points, rectangles, transforms and paths; rounded rectangles, ellipses and arcs become cubic Béziers, so any renderer can draw them.
+`display::DisplayList` is what a layout draws, in points with y up: glyph runs naming their face, filled rectangles, stroked or filled paths, dashed paths and image placeholders, nested in offset groups as boxes are in the engine. A group also has the frames of the marked elements that its box is for, which `display::frames` finds with their final places. `geometry` holds the points, rectangles, transforms and paths; rounded rectangles, ellipses and arcs become cubic Béziers, so any renderer can draw them.
 
 ## C interface
 
@@ -475,7 +480,8 @@ A host:
 2. parses markup into an `MMLNode`, or builds one;
 3. lays it out with an `MMLStyle`, to a width, into an `MMLLayout`;
 4. draws each row's `MMLCommand`s: glyphs, rectangles, paths and images, in points with y up, with the bytes, index and variation settings of the layout's own faces;
-5. reads it aloud with `mml_node_read`, in a built-in vocabulary or its own.
+5. finds where a row drew the elements that have an `id` or an `href` with `mml_layout_elements`, to follow a link or outline a part;
+6. reads it aloud with `mml_node_read`, in a built-in vocabulary or its own.
 
 [`examples/describe.c`](../src/capi/examples/describe.c) does all of it but the drawing.
 

@@ -10,6 +10,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.fonts.Font
 import java.nio.ByteBuffer
+import java.util.Collections
 
 /**
  * Turns a layout's commands into what the package draws. `input` is at the rows of a layout as
@@ -83,7 +84,9 @@ internal class Drawing(private val input: ByteBuffer, private val fonts: Fonts, 
         val descent = input.double
         val items = ArrayList<Item>()
         repeat(input.int) { item()?.let(items::add) }
-        MathLayout.Row(x.toFloat(), -y.toFloat(), width.toFloat(), ascent.toFloat(), descent.toFloat(), items)
+        // The core has an empty text for an attribute the element does not have.
+        val elements = List(input.int) { MathLayout.Element(string().ifEmpty { null }, string().ifEmpty { null }, rect(0.0, 0.0)) }
+        MathLayout.Row(x.toFloat(), -y.toFloat(), width.toFloat(), ascent.toFloat(), descent.toFloat(), items, Collections.unmodifiableList(elements))
     }
 
     /** The next command, or `null` for one that draws nothing here. All of it is read either way. */

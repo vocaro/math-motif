@@ -1,4 +1,4 @@
-// Lays out a formula, lists what to draw, and reads it aloud.
+// Lays out a formula, lists what to draw and where its marked elements are, and reads it aloud.
 //
 //     describe FONT [FORMULA [WIDTH]]
 //
@@ -67,6 +67,14 @@ static void print_layout(const MMLLayout *layout) {
         size_t count;
         const MMLCommand *commands = mml_layout_commands(layout, row, &count);
         for (size_t i = 0; i < count; i++) print_command(&commands[i]);
+        // The elements that have an `id` or an `href`, from the same origin as the commands.
+        const MMLElement *elements = mml_layout_elements(layout, row, &count);
+        for (size_t i = 0; i < count; i++) {
+            MMLString id = elements[i].id, href = elements[i].href;
+            MMLRect frame = elements[i].frame;
+            printf("  element \"%.*s\" to \"%.*s\" at (%.2f, %.2f), %.2f by %.2f\n", (int)id.length, id.length ? id.data : "", (int)href.length,
+                   href.length ? href.data : "", frame.x, frame.y, frame.width, frame.height);
+        }
     }
 }
 

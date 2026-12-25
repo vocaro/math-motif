@@ -753,7 +753,7 @@ static void put_command(Buffer *buffer, const MMLCommand *command) {
 }
 
 // Writes a layout as `Drawing.kt` reads one: its size, its faces as the core has them, then each
-// row with what to draw for it.
+// row with what to draw for it and where it draws its marked elements.
 static void put_layout(Buffer *buffer, const MMLLayout *layout) {
     MMLMetrics metrics = mml_layout_metrics(layout);
     put_double(buffer, metrics.width);
@@ -776,6 +776,13 @@ static void put_layout(Buffer *buffer, const MMLLayout *layout) {
         const MMLCommand *commands = mml_layout_commands(layout, index, &count);
         put_int(buffer, count);
         for (size_t command = 0; command < count; command++) put_command(buffer, &commands[command]);
+        const MMLElement *elements = mml_layout_elements(layout, index, &count);
+        put_int(buffer, count);
+        for (size_t element = 0; element < count; element++) {
+            put_string(buffer, elements[element].id);
+            put_string(buffer, elements[element].href);
+            put_rect(buffer, elements[element].frame);
+        }
     }
 }
 

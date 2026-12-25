@@ -29,7 +29,7 @@ fn rects(formula: &Formula, color: &str) -> Vec<Rect> {
         for item in items {
             match item {
                 Item::Rect(rect, fill) if *fill == color => found.push(Rect { x: origin.x + rect.x, y: origin.y + rect.y, ..*rect }),
-                Item::Group { items, at } => walk(items, Point::new(origin.x + at.x, origin.y + at.y), color, found),
+                Item::Group { items, at, .. } => walk(items, Point::new(origin.x + at.x, origin.y + at.y), color, found),
                 _ => {}
             }
         }
