@@ -6,8 +6,12 @@ import java.io.StringReader
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserException
 
+/** The tree of a document, from the parser that the native library was built for. */
+internal fun parseMarkup(data: ByteArray): MathMLNode =
+    if (Native.hasPlatformParser) parseWithPlatform(data) else Tree.decode(Native.parse(data))
+
 /** The Android SDK's pull parser, with the same token tree and resource bounds as the Rust core. */
-internal fun parseMarkup(data: ByteArray): MathMLNode {
+private fun parseWithPlatform(data: ByteArray): MathMLNode {
     val text = Native.decodeMarkup(data)
     checkXmlCharacters(text)
     checkNumericReferences(text)

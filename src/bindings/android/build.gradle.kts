@@ -21,11 +21,6 @@ val stageNotices = tasks.register<Sync>("stageNotices") {
 // The Rust core and the JNI layer for each ABI, which scripts/build-android.sh builds and Git does
 // not have.
 val nativeLibraries: File = file("../../target/android/jni")
-val encodingBackend = nativeLibraries.resolve(".encoding-backend").takeIf { it.isFile }?.readText()?.trim() ?: "native"
-require(encodingBackend in listOf("native", "rust", "none")) { "Rebuild the native libraries: invalid encoding backend $encodingBackend" }
-
-val xmlBackend = nativeLibraries.resolve(".xml-backend").takeIf { it.isFile }?.readText()?.trim() ?: "rust"
-require(xmlBackend in listOf("native", "rust", "none")) { "Rebuild the native libraries: invalid XML backend $xmlBackend" }
 
 android {
     namespace = "com.vocaro.mathmotif"
@@ -56,8 +51,6 @@ android {
         getByName("main") {
             jniLibs.srcDirs(nativeLibraries)
             resources.srcDir(noticeResources.get().asFile)
-            kotlin.srcDir("src/encodings/${if (encodingBackend == "none") "rust" else encodingBackend}/kotlin")
-            kotlin.srcDir("src/xml/${if (xmlBackend == "none") "rust" else xmlBackend}/kotlin")
         }
         getByName("androidTest") {
             // The fonts of the Swift package's tests, which these lay out with too, the core's fixtures, and

@@ -168,7 +168,7 @@ ANDROID_NDK_HOME=/path/to/ndk scripts/build-android.sh
 gradle -p src/bindings/android assembleRelease
 ```
 
-The release AAR is `src/bindings/android/build/outputs/aar/math-motif-release.aar`. Gradle uses the [backend selections](#native-backends) recorded by the native build script.
+The release AAR is `src/bindings/android/build/outputs/aar/math-motif-release.aar`. It works with whichever [backends](#native-backends) the native libraries were built with.
 
 To test, on a device or emulator that `adb` reaches:
 
@@ -519,6 +519,17 @@ Raise the number with every change of what either header declares, then regenera
 
 `mml_version` returns the library's version, such as `2.0.1`. `mml_features` returns what the library was built with, as a sum of the `MMLFeature` bits: the parsers it has, the legacy encodings, the search of the system's fonts, and the [backends](#native-backends) it leaves to the platform. Every language can test a bit without parsing or freeing anything.
 
+Each binding asks the library for its interface once, before anything else crosses into it, and refuses another number with a message that names both:
+
+| Binding | The number it needs | A library with another number |
+| --- | --- | --- |
+| Swift | `RustCore.interfaceVersion` | Ends the process at the first parse, layout or reading, because the library is linked into the app. |
+| Kotlin | `Native.INTERFACE_VERSION` | Throws `UnsatisfiedLinkError` when the library loads, as for one that cannot be loaded. |
+| C++ | `MML_ABI_VERSION` of the header it is compiled with | Throws `LayoutError` from every parse, layout, reading and vocabulary. |
+| C# | `Native.InterfaceVersion` | Throws `TypeInitializationException` from every call into the library, with the message in its inner exception. |
+
+A library without `mml_abi_version` fails as any library that lacks a function does: at the link in Swift and C++, and with the function's name in Kotlin and C#.
+
 ### C interface tests
 
 The [Rust tests](#rust-tests) include the C interface. [`interface.rs`](../src/capi/tests/interface.rs) compares layout and speech results across the C and Rust APIs. It also exercises host-supplied vocabularies, fallback faces, images and resource lifetimes. [`program.rs`](../src/capi/tests/program.rs) compiles the header as C99, C17 and C++11 and runs the example with the system C compiler.
@@ -566,7 +577,7 @@ MATH_MOTIF_ENCODINGS=rust scripts/build-android.sh
 MATH_MOTIF_ENCODINGS=rust scripts/build-windows.sh
 ```
 
-On Apple, the local XCFramework's generated C header exposes a compile-time constant to the Swift wrapper, matching the linked Rust build. Android records its selection in the generated JNI directory: Gradle compiles the corresponding Kotlin source set and the build script rebuilds previously built ABIs when switching selections. Windows can also select the Cargo feature `rust-encodings` directly when building the `math-motif-windows` package. Switch back with `MATH_MOTIF_ENCODINGS=native` and repeat the build command. Published Apple archives use the native default. Standalone Rust and C builds continue to use their Cargo feature defaults.
+On Apple, the Swift wrapper asks the linked core with [`mml_features`](#interface-version-and-build-features) whether the core decodes legacy encodings. The Kotlin package asks the loaded library the same way, so Gradle needs no setting. `scripts/build-android.sh` records its selection in the generated JNI directory, and rebuilds previously built ABIs when switching selections. Windows can also select the Cargo feature `rust-encodings` directly when building the `math-motif-windows` package. Switch back with `MATH_MOTIF_ENCODINGS=native` and repeat the build command. Published Apple archives use the native default. Standalone Rust and C builds continue to use their Cargo feature defaults.
 
 The legacy character set names and mappings are those of the selected decoder, so they can vary between implementations and OS versions. The shared XML parser enforces the same MathML tree contract, input limits and rejection of document type declarations in both configurations.
 

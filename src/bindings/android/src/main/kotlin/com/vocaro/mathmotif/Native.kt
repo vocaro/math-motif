@@ -9,15 +9,41 @@ import java.nio.ByteBuffer
  * each function takes and gives. A pointer of the core's is a `Long`, zero for none.
  */
 internal object Native {
+    /** The version of the core's C interface that this package is written for: the header's `MML_ABI_VERSION`. */
+    const val INTERFACE_VERSION = 1
+
+    /** What the loaded library was built with, as `MMLFeature`s. */
+    private val features: Int
+
     init {
         System.loadLibrary("math_motif")
+        // An error, as for a library that does not load: no formula can be read, laid out or spoken.
+        mismatch(abiVersion())?.let { throw UnsatisfiedLinkError(it) }
+        features = features()
     }
+
+    /** Why this package cannot use a library with `version` of the interface, or null when it can. */
+    fun mismatch(version: Int): String? = if (version == INTERFACE_VERSION) null else
+        "libmath_motif.so has version $version of its C interface, and this package needs version $INTERFACE_VERSION. " +
+            "Package the library that scripts/build-android.sh builds from the same sources."
+
+    /** Whether the core's own parser reads MathML: `MML_FEATURE_MATHML`. */
+    val hasMathMLParser: Boolean get() = features and 1 != 0
+
+    /** Whether the core decodes legacy encodings: `MML_FEATURE_ENCODINGS`. */
+    val hasEncodings: Boolean get() = features and 4 != 0
+
+    /** Whether Android's parser reads MathML, on what [decodeMarkup] gives: `MML_FEATURE_NATIVE_XML`. */
+    val hasPlatformParser: Boolean get() = features and 16 != 0
+
+    @JvmStatic external fun abiVersion(): Int
+    @JvmStatic external fun features(): Int
 
     /** The parsed tree as [Tree.decode] reads it. Throws a [MathLayoutException]. */
     @JvmStatic external fun parse(data: ByteArray): ByteArray
     @JvmStatic external fun parseLatex(data: ByteArray): ByteArray
 
-    /** Shared bounded byte decoding for the SDK XML parser. */
+    /** Shared bounded byte decoding for the SDK XML parser. Only a library with [hasPlatformParser] has it. */
     @JvmStatic external fun decodeMarkup(data: ByteArray): String
 
     /** Which face of the font file in `buffer` has this PostScript name, or -1. */
