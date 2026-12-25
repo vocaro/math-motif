@@ -99,9 +99,8 @@ pub struct GlyphRun {
     pub color: Color,
     /// Ink bounds, relative to the same origin as the positions.
     pub ink: Rect,
-    /// Generated surds and beveled fraction slashes may be reflected: drawn mirrored about the
-    /// vertical line at this x. Token runs keep their shaped orientation. Ink is already
-    /// reflected.
+    /// Set where the run is drawn mirrored, each x becoming this less x, as surds, beveled fractions'
+    /// slashes and symbols such as ∑ are in right-to-left formulas. Ink is already reflected.
     pub reflection_width: Option<f64>,
     /// A transform applied to each glyph about its origin, for scaled image-like tokens.
     pub glyph_transform: Option<Affine>,

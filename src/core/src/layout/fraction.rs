@@ -20,29 +20,32 @@ pub(crate) fn schema_x(offset: f64, width: f64, total: f64, context: &Context) -
     if context.right_to_left { total - offset - width } else { offset }
 }
 
-/// A generated decoration (a surd, a beveled fraction's slash) mirrored: its runs reflected in
-/// place, its paths transformed.
-pub(crate) fn reflected_decoration(decoration: MathBox) -> MathBox {
-    let mut result = MathBox::new(decoration.width, decoration.ascent, decoration.descent);
-    let reflection = Affine { a: -1.0, b: 0.0, c: 0.0, d: 1.0, tx: decoration.width, ty: 0.0 };
-    result.items = decoration
-        .items
-        .iter()
-        .cloned()
-        .map(|item| match item {
-            Item::Glyphs(mut run) => {
-                run.reflection_width = Some(decoration.width);
-                if run.ink.width != 0.0 || run.ink.height != 0.0 {
-                    run.ink = Rect::new(decoration.width - run.ink.max_x(), run.ink.y, run.ink.width, run.ink.height);
-                }
-                Item::Glyphs(run)
-            }
-            Item::Path { path, line_width, color, fill } => Item::Path { path: path.transformed(&reflection), line_width, color, fill },
-            other => other,
-        })
-        .collect::<Vec<_>>()
-        .into();
+/// `part` mirrored: a generated decoration (a surd, a beveled fraction's slash), or a symbol that is
+/// mirrored in right-to-left text. What leans right leans left, by a negative italic correction.
+pub(crate) fn reflected(part: MathBox) -> MathBox {
+    let mut result = MathBox::new(part.width, part.ascent, part.descent);
+    result.italic_correction = -part.italic_correction;
+    result.top_accent_attachment = part.top_accent_attachment.map(|x| part.width - x);
+    result.items = reflected_items(&part.items, part.width).into();
     result
+}
+
+/// `items` mirrored between zero and `width`: runs reflected in place, paths transformed.
+fn reflected_items(items: &[Item], width: f64) -> Vec<Item> {
+    let reflection = Affine { a: -1.0, b: 0.0, c: 0.0, d: 1.0, tx: width, ty: 0.0 };
+    let reflected = |item: &Item| match item.clone() {
+        Item::Glyphs(mut run) => {
+            run.reflection_width = Some(width);
+            if run.ink.width != 0.0 || run.ink.height != 0.0 {
+                run.ink = Rect::new(width - run.ink.max_x(), run.ink.y, run.ink.width, run.ink.height);
+            }
+            Item::Glyphs(run)
+        }
+        Item::Path { path, line_width, color, fill } => Item::Path { path: path.transformed(&reflection), line_width, color, fill },
+        Item::Group { items, at } => Item::Group { items: reflected_items(&items, width - at.x).into(), at: Point::new(0.0, at.y) },
+        other => other,
+    };
+    items.iter().map(reflected).collect()
 }
 
 /// Where a root's index fits: over the tail of an unreflected sign, up against its upstroke.
@@ -315,7 +318,7 @@ impl Engine<'_> {
         }
         let has_outlines = self.has_outlines(&slash);
         if context.right_to_left {
-            slash = reflected_decoration(slash);
+            slash = reflected(slash);
         }
         let center = (numerator_shift + numerator.ascent - denominator_shift - denominator.descent) / 2.0;
         let dy = center - (slash.ascent - slash.descent) / 2.0;
@@ -393,7 +396,7 @@ impl Engine<'_> {
         sign = self.outlined(sign, context);
         let notch = index.as_ref().and_then(|_| Notch::new(&sign));
         if context.right_to_left {
-            sign = reflected_decoration(sign);
+            sign = reflected(sign);
         }
         // Extra height in the sign is shared between the gap and the depth below the base.
         let clearance = gap + (sign.height() - target).max(0.0) / 2.0;

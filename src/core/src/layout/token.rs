@@ -2,9 +2,11 @@
 
 use std::sync::Arc;
 
+use super::fraction::reflected;
 use super::image::{Attachment, TokenContent};
 use super::lines::{BreakPoint, Linebreak, Word, Words};
 use super::{Context, Embellishment, Engine, MathBox, OperatorProperties, Stretch, TEXT_LENGTH};
+use crate::bidi;
 use crate::display::{GlyphRun, Item};
 use crate::error::Error;
 use crate::geometry::{Point, Rect};
@@ -16,6 +18,17 @@ use crate::variant::Variant;
 
 /// Operators that draw nothing.
 const INVISIBLE: [&str; 5] = ["\u{2061}", "\u{2062}", "\u{2063}", "\u{2064}", ""];
+
+/// How a token of one character is drawn in right-to-left text.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Mirroring {
+    /// As it is, or as the character that is its mirror image, which shaping puts in its place.
+    Shaped,
+    /// With the font's own glyph for right-to-left text, which leans the other way.
+    Font,
+    /// As its left-to-right glyph, reflected.
+    Reflected,
+}
 
 /// Token text with runs of XML white space collapsed to one space, and trimmed unless `trimming`
 /// is off: `mtext` keeps an edge space as browsers do, so "if " stays apart from what follows.
@@ -118,6 +131,29 @@ pub(crate) fn operator_flags(core: &Node, form: Option<Form>) -> Flags {
     flags
 }
 
+/// `context` for shaping a glyph that is then reflected.
+fn left_to_right(context: &Context) -> Context {
+    Context { direction: BaseDirection::LeftToRight, ..context.clone() }
+}
+
+/// A box of one symbol as `mirroring` has it drawn. `overhangs` when its width has its italic correction.
+fn mirrored(mut symbol: MathBox, mirroring: Mirroring, overhangs: bool) -> MathBox {
+    match mirroring {
+        Mirroring::Shaped => symbol,
+        Mirroring::Reflected => reflected(symbol),
+        Mirroring::Font => {
+            let lean = symbol.italic_correction;
+            symbol.italic_correction = -lean;
+            if overhangs {
+                // The room for what leans out is on the left.
+                symbol.items = vec![Item::Group { items: symbol.items.shared(), at: Point::new(lean, 0.0) }].into();
+                symbol.top_accent_attachment = symbol.top_accent_attachment.map(|x| x + lean);
+            }
+            symbol
+        }
+    }
+}
+
 impl Engine<'_> {
     pub(crate) fn properties(&self, core: &Node, inferred: Option<Form>, context: &Context) -> OperatorProperties {
         let text = operator_text(core);
@@ -157,6 +193,27 @@ impl Engine<'_> {
     /// Text in a `mathvariant`'s style, as the fonts can draw it.
     pub(crate) fn styled(&self, text: &str, variant: Variant) -> String {
         variant.apply_drawable(text, |form| self.fonts.face_for(form).glyph(form).is_some())
+    }
+
+    /// How `text` is mirrored. Of the characters that Unicode has mirrored, many have no counterpart to
+    /// put in their place, as ∑ and ∫ have none. For those a font may have a glyph (OpenType's `rtlm`,
+    /// MathML Core 5.3.2). Where it has none, the glyph is drawn reflected (MathML 3, 3.1.5.2).
+    fn mirroring(&self, text: &str, context: &Context) -> Mirroring {
+        let mut characters = text.chars();
+        let (Some(character), None) = (characters.next(), characters.next()) else { return Mirroring::Shaped };
+        if context.direction != BaseDirection::RightToLeft || !bidi::is_mirrored(character) {
+            return Mirroring::Shaped;
+        }
+        let glyphs = |context: &Context| -> Vec<u16> { self.shaped(text, &[], context).runs.into_iter().flat_map(|run| run.glyphs).collect() };
+        let (upright, mirrored) = (glyphs(&left_to_right(context)), glyphs(context));
+        let (&[upright], &[mirrored]) = (upright.as_slice(), mirrored.as_slice()) else { return Mirroring::Shaped };
+        if upright == mirrored {
+            return Mirroring::Reflected;
+        }
+        let Some(table) = self.table.as_ref().filter(|_| self.primary.glyph(character).is_some()) else { return Mirroring::Shaped };
+        // The mirrored glyph of a slanted one has its italic correction, for the side it now leans to.
+        let leans = |glyph: u16| table.italics_correction(glyph, None).is_some_and(|correction| correction > 0.0);
+        if leans(upright) && leans(mirrored) { Mirroring::Font } else { Mirroring::Shaped }
     }
 
     /// `mi`, `mn`, `mtext` and `ms`. A single-character `mi` is italic unless a `mathvariant`
@@ -204,7 +261,11 @@ impl Engine<'_> {
             });
             return Ok(result);
         }
-        let line = self.shaped(&text, &[], &context);
+        let mirroring = self.mirroring(&text, &context);
+        let line = match mirroring {
+            Mirroring::Reflected => self.shaped(&text, &[], &left_to_right(&context)),
+            _ => self.shaped(&text, &[], &context),
+        };
         let (mut result, glyph) = self.line_box(&line, &context);
         if node.name == "mtext" && context.lines.linebreak != Linebreak::Nobreak && text.contains(' ') {
             result.words = self.words(&text, &line, &[], &[], &context, &result).map(Arc::new);
@@ -219,6 +280,7 @@ impl Engine<'_> {
             }
             result.top_accent_attachment = table.top_accent_attachment(glyph, Some(size)).map(|x| self.points(x, size));
         }
+        result = mirrored(result, mirroring, true);
         self.token_alignment(&mut result, node, &text, mark, None, &context);
         self.mark_words(&mut result, || text.chars().take(mark).map(char::len_utf8).sum());
         Ok(result)
@@ -388,10 +450,13 @@ impl Engine<'_> {
         if let Some(variant) = context.variant {
             text = self.styled(&text, variant);
         }
+        let large = properties.flags.contains(Flags::LARGEOP) && context.display;
+        let mirroring = self.mirroring(&text, context);
+        let outer = context;
+        let context = if mirroring == Mirroring::Reflected { &left_to_right(outer) } else { outer };
         let (mut result, glyph) = self.text_box(&text, context);
         let mut characters = text.chars();
         let character = characters.next().filter(|_| characters.next().is_none());
-        let large = properties.flags.contains(Flags::LARGEOP) && context.display;
         if let Some(glyph) = glyph {
             result = self.glyph_box(glyph, context);
             if large {
@@ -429,6 +494,8 @@ impl Engine<'_> {
                 result = accent;
             }
         }
+        let context = outer;
+        result = mirrored(result, mirroring, !properties.flags.contains(Flags::LARGEOP));
         // Display-style large operators center on the math axis (MathML Core 3.2.4.3).
         if large {
             let axis = self.constant(|constants| constants.axis_height, context);
