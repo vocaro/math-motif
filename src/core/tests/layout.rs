@@ -123,6 +123,17 @@ const STRETCHED_OVER: [&str; 12] = [
     "underline", "fragment-underline",
 ];
 
+/// The Swift engine left the space around operators, and around elements, out of alignment groups, so
+/// only the vertical metrics compare. `tables.rs` tests the space.
+const GROUPS: [&str; 18] = [
+    "align-decimal", "align-equations", "align-fence", "align-mark-fraction", "align-mark-mo", "align-mark-operator", "align-scope-false", "align-scope-true",
+    "align-stretch-cell", "align-wrap", "align-wrap-columns", "align-wrap-fence", "align-wrap-mark", "align-wrap-minimum", "align-wrap-width",
+    "glyph-align-mark-operator", "glyph-align-mark-string", "stack-table",
+];
+/// With that space these no longer fit their line without breaking further.
+const GROUPS_BROKEN_FURTHER: [&str; 2] = ["align-wrap-nested", "align-wrap-rtl"];
+
+
 #[test]
 fn layout_matches_the_swift_engine() {
     let Some(fonts) = stix() else { return };
@@ -141,8 +152,8 @@ fn layout_matches_the_swift_engine() {
         let markup = entry["markup"].as_str().unwrap();
         // The Swift engine left a root's index where the font's constants put it, on the tail of the
         // sign, so only the vertical metrics compare. `roots.rs` tests where the index goes.
-        let has_index = markup.contains("<mroot");
         let maximum_width = entry["maximumWidth"].as_f64().unwrap_or(f64::INFINITY);
+        let compares_only_heights = markup.contains("<mroot") || GROUPS.contains(&id);
         // The one other font a case names.
         let fonts = if entry["font"].is_string() { &bidi } else { &fonts };
         let formula = match lines_as_swift(fonts, &images, markup, maximum_width) {
@@ -152,7 +163,7 @@ fn layout_matches_the_swift_engine() {
                 continue;
             }
         };
-        if STRETCHED_OVER.contains(&id) {
+        if STRETCHED_OVER.contains(&id) || GROUPS_BROKEN_FURTHER.contains(&id) {
             assert_eq!(case["rows"].as_array().map_or(0, Vec::len), formula.rows.len(), "{id}");
             continue;
         }
@@ -174,7 +185,7 @@ fn layout_matches_the_swift_engine() {
         }
         for (name, actual, expected) in measures {
             let Some(mut expected) = expected else { continue };
-            if has_index && (name.ends_with("width") || name == "widest unbreakable") {
+            if compares_only_heights && (name.ends_with("width") || name == "widest unbreakable") {
                 continue;
             }
             if name.ends_with("width") || name == "widest unbreakable" {
@@ -189,7 +200,7 @@ fn layout_matches_the_swift_engine() {
             // Only the backgrounds the markup asks for, and the rules and strokes the case names: red
             // text is measured as red too.
             let shows_image = image_colors.iter().any(|(source, found)| *found == color && markup.contains(&format!("src='{source}'")));
-            if !markup.contains(&format!("mathbackground='{name}'")) && entry["strokes"] != name && !shows_image || has_index {
+            if !markup.contains(&format!("mathbackground='{name}'")) && entry["strokes"] != name && !shows_image || compares_only_heights {
                 continue;
             }
             let Some(expected) = case["rectangles"].get(name) else {

@@ -1,0 +1,79 @@
+//! How tables and stacks measure and place their parts, with STIX Two Math at 20 points.
+
+mod common;
+
+use std::sync::Arc;
+
+use math_motif::display::{Color, DrawCommand, Item, flatten};
+use math_motif::font::{Face, FontStack};
+use math_motif::geometry::Rect;
+use math_motif::layout::{Lines, Style, lines};
+use math_motif::mathml::parse;
+
+fn stix() -> Option<FontStack> {
+    let data = common::read_system_font("Supplemental/STIXTwoMath.otf")?;
+    Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[])?)))
+}
+
+fn lay_out(fonts: &FontStack, markup: &str, width: f64) -> Lines {
+    lines(&parse(markup.as_bytes()).unwrap(), fonts, &Style::new(20.0), width, None).unwrap()
+}
+
+/// The rectangles of a color, in drawing order.
+fn rectangles(formula: &Lines, color: &str) -> Vec<Rect> {
+    let mut commands: Vec<DrawCommand> = Vec::new();
+    for row in &formula.rows {
+        flatten(&row.content.items, row.origin, &mut commands);
+    }
+    let color = Color::parse(color).unwrap();
+    let rectangle = |command: &DrawCommand| match command.item {
+        Item::Rect(rect, found) if *found == color => Some(rect.offset(command.origin.x, command.origin.y)),
+        _ => None,
+    };
+    commands.iter().filter_map(rectangle).collect()
+}
+
+fn near(actual: f64, expected: f64, what: &str) {
+    assert!((actual - expected).abs() < 1e-6, "{what}: {actual}, not {expected}");
+}
+
+fn equation(sign: &str, groups: bool) -> String {
+    let group = if groups { "<maligngroup/>" } else { "" };
+    format!("<mtr><mtd>{group}<mi mathbackground='red'>x</mi>{group}{sign}{group}<mn>1</mn></mtd></mtr>")
+}
+
+#[test]
+fn alignment_groups_keep_the_space_around_operators() {
+    let Some(fonts) = stix() else { return };
+    let signs = [
+        "<mo>=</mo>", "<mo lspace='1em' rspace='2em'>=</mo>", "<mo lspace='0' rspace='0'>=</mo>", "<mrow><mo>=</mo></mrow>", "<mo>+</mo>", "<mo>−</mo>", "<mi>f</mi>",
+    ];
+    for direction in ["ltr", "rtl"] {
+        for sign in signs {
+            let width = |groups| lay_out(&fonts, &format!("<math dir='{direction}'><mtable>{}</mtable></math>", equation(sign, groups)), f64::INFINITY).width;
+            near(width(true), width(false), &format!("{direction} {sign}"));
+        }
+    }
+    // The widest space makes the room of its group, and the signs line up.
+    let wide = "<mo lspace='1em' rspace='1em' mathbackground='blue'>=</mo>";
+    let table = |rows: String| lay_out(&fonts, &format!("<math><mtable>{rows}</mtable></math>"), f64::INFINITY);
+    let both = table(equation(wide, true) + &equation("<mo mathbackground='blue'>=</mo>", true));
+    near(both.width, table(equation(wide, true)).width, "the wider row");
+    let signs = rectangles(&both, "blue");
+    near(signs[0].x, signs[1].x, "the signs");
+    // A group that starts inside the row its operator is the core of has the space before the row.
+    let nested = "<mtr><mtd><mrow><maligngroup/><mo lspace='1em' rspace='1em'>=</mo></mrow><maligngroup/><mn>1</mn></mtd></mtr>";
+    near(table(nested.into()).width, table(nested.replace("<maligngroup/>", "")).width, "a group in a row");
+}
+
+#[test]
+fn a_group_broken_over_lines_takes_no_room_from_its_neighbor() {
+    let Some(fonts) = stix() else { return };
+    // The first group's line is centered over the second's, which starts further left.
+    let markup = "<math><mtable><mtr><mtd><maligngroup/><mspace width='2em' height='1em' mathbackground='red'/><mspace linebreak='newline'/>\
+        <maligngroup/><mspace width='3em' height='1em' mathbackground='blue'/></mtd></mtr></mtable></math>";
+    let formula = lay_out(&fonts, markup, f64::INFINITY);
+    near(formula.width, 100.0, "both groups");
+    near(rectangles(&formula, "red")[0].x, 0.0, "the first group");
+    near(rectangles(&formula, "blue")[0].x, 40.0, "the second group");
+}

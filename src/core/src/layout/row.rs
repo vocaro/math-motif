@@ -359,6 +359,9 @@ impl Engine<'_> {
             }
         }
         self.order_alignment(&boxes, &mut result);
+        if context.track_alignment {
+            result.mark_rooms(context.right_to_left);
+        }
         let row = self.breakable_row(children, &boxes, &offsets, &unary, &result, context, depth)?;
         result.row = Some(std::sync::Arc::new(row));
         Ok(result)
