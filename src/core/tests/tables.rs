@@ -100,3 +100,26 @@ fn fit_columns_are_automatic_without_a_width() {
     near(table("columnwidth='auto fit'", 300.0).width, 300.0, "a line's width");
     near(table("columnwidth='auto fit' width='20em'", f64::INFINITY).width, 400.0, "a table's width");
 }
+
+#[test]
+fn a_row_number_counts_lines_but_not_carries() {
+    let Some(fonts) = stix() else { return };
+    let ascent = |element: &str, align: &str, rows: &str| lay_out(&fonts, &format!("<math><{element} align='{align}'>{rows}</{element}></math>"), f64::INFINITY).ascent;
+    let rows = "<msline/><mn>010</mn><msline/><mn>111</mn><msline/>";
+    for align in ["top", "bottom", "center", "baseline", "axis"] {
+        for number in 1..=5 {
+            let (down, up) = (format!("{align} {number}"), format!("{align} {}", number - 6));
+            near(ascent("mstack", &down, rows), ascent("mstack", &up, rows), &down);
+        }
+        for number in [-6, 0, 6] {
+            near(ascent("mstack", &format!("{align} {number}"), rows), ascent("mstack", align, rows), "no such row");
+        }
+    }
+    let tops: Vec<f64> = (1..=5).map(|number| ascent("mstack", &format!("top {number}"), rows)).collect();
+    assert!(tops.windows(2).all(|pair| pair[0] < pair[1]), "{tops:?}");
+    let carried = format!("<mscarries><mn>1</mn><none/></mscarries>{}", "<mn>12</mn><msline/><mn>34</mn>");
+    near(ascent("mstack", "baseline 3", &carried), ascent("mstack", "baseline -1", &carried), "carries");
+    // The bar over a dividend is the division's own.
+    let division = "<mn>7</mn><mn>58</mn><mn>406</mn><mn>35</mn><msline/><mn>56</mn>";
+    near(ascent("mlongdiv", "baseline 5", division), ascent("mlongdiv", "baseline -1", division), "a division");
+}

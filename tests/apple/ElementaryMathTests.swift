@@ -1355,14 +1355,14 @@ import Testing
         equal(try stack("axis").box.ascent, tall / 2 + constants.axisHeight * em); equal(try stack("axis").box.height, tall)
         equal(try stack("top").box.ascent, 0); equal(try stack("top").box.descent, tall)
         equal(try stack("bottom").box.ascent, tall); equal(try stack("bottom").box.descent, 0)
-        // With a row number, that row of digits: its baseline, top, bottom or middle. Lines are not rows.
-        for (align, row) in [("baseline 1", 0), ("baseline 2", 1), ("baseline 3", 2), ("baseline -1", 2),
-                             ("baseline -3", 0), ("axis 2", 1), ("BASELINE 2", 1)] {
+        // With a row number, that row: its baseline, top, bottom or middle. The line is row 3.
+        for (align, row) in [("baseline 1", 0), ("baseline 2", 1), ("baseline 4", 2), ("baseline -1", 2),
+                             ("baseline -4", 0), ("axis 2", 1), ("BASELINE 2", 1)] {
             equal(try stack(align).row(row)[0].origin.y, 0, align)
             equal(try stack(align).box.height, tall, align)
         }
         // A number that names no row is ignored, as mtable ignores one: the stack is aligned whole.
-        for align in ["baseline 0", "baseline 4", "baseline 9", "baseline -4", "baseline -9", "axis 9", "center -9",
+        for align in ["baseline 0", "baseline 5", "baseline 9", "baseline -5", "baseline -9", "axis 9", "center -9",
                       "baseline -9223372036854775808", "baseline 99999999999999999999"] {
             equal(try stack(align).box.ascent, try stack(String(align.split(separator: " ")[0])).box.ascent, align)
         }
