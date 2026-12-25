@@ -2,12 +2,13 @@ import CoreGraphics
 import CoreText
 import Foundation
 
-/// A math font and its MATH table, shared by every layout that uses it.
+/// A math font as CoreText has it, shared by every layout that uses it. The Rust core reads its
+/// MATH table.
 ///
 /// Apple platforms ship STIX Two Math (SIL Open Font License 1.1): macOS in
 /// `/System/Library/Fonts/Supplemental`, iOS among its Unicode-support fonts, which is also the
 /// font WebKit's MathML uses there. It is not bundled. A font without a MATH table still lays
-/// out, with `MathConstants.fallback` and drawn stretchy operators.
+/// out, with the core's built-in constants and drawn stretchy operators.
 final class MathFont: @unchecked Sendable {
     /// PostScript names tried in order when the caller names no font.
     static let defaultNames = ["STIXTwoMath-Regular", "STIXTwoMath", "LatinModernMath-Regular", "CambriaMath"]

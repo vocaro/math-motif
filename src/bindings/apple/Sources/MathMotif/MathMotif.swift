@@ -1,8 +1,11 @@
 import CoreGraphics
 import Foundation
 
-// Math Motif lays out presentation MathML with CoreText and an OpenType MATH font. It uses
-// no UI framework, web view or script engine: lay out anywhere, draw into any CGContext.
+// Math Motif lays out presentation MathML with a Rust core and an OpenType MATH font. The core
+// parses markup, shapes text and places everything. CoreText finds the fonts, those to fall back to
+// included, measures glyphs for the core where its build or the font needs that, and draws them;
+// CoreGraphics draws the rest. The package uses no UI framework, web view or script engine: lay out
+// anywhere, draw into any CGContext.
 
 /// A presentation-MathML element, independent of any XML parser. Token elements (`mi`, `mn`,
 /// `mo`, `mtext`, `ms`) carry their character data in `text` and their element children, with
@@ -189,8 +192,9 @@ public struct MathStyle: Equatable, Sendable {
     public var color: CGColor
     /// `display="block"` (or `displaystyle="true"` at the root).
     public var isDisplay: Bool
-    /// PostScript name of an OpenType MATH font. nil, or a font that is not installed, uses
-    /// the platform's STIX Two Math.
+    /// PostScript name of an OpenType MATH font. nil, or a font that is not installed, uses the
+    /// first that is installed of STIX Two Math, which Apple platforms come with, Latin Modern Math
+    /// and Cambria Math, and without those a serif.
     public var fontName: String?
     /// OpenType variation-axis tags (for example 0x77676874 for wght), in user coordinates.
     /// CoreText selects/clamps the font instance; MATH deltas use that instance's actual coordinates.

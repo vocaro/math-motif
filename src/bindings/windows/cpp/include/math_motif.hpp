@@ -348,9 +348,10 @@ struct Style {
   bool is_display = false;
 
   /// PostScript name of an installed OpenType MATH font, for which the variations below are used if it
-  /// has the axes. Empty, or a font that is not installed, is Cambria Math, which Windows comes with,
-  /// and without that a serif. A font without a MATH table still lays out, with built-in constants and
-  /// drawn stretchy operators. Elsewhere than Windows there are no installed fonts: use `font_file`.
+  /// has the axes. Empty, or a font that is not installed, is the first that is installed of STIX Two
+  /// Math, Latin Modern Math and Cambria Math, which Windows comes with, and without those a serif. A
+  /// font without a MATH table still lays out, with built-in constants and drawn stretchy operators.
+  /// Elsewhere than Windows there are no installed fonts: use `font_file`.
   std::string font_name;
 
   /// The path of a font file, in UTF-8, which need not be installed. It wins over `font_name`.

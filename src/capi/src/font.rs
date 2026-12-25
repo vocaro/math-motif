@@ -32,8 +32,11 @@ pub struct MMLVariation {
 pub struct MMLFontData {
     pub bytes: *const u8,
     pub length: usize,
-    /// NULL to copy the bytes. Otherwise they are used where they are, and must stay there unchanged
-    /// until `release` is called with `context`: once, on any thread, also when no face is made.
+    /// NULL to copy the bytes. Nothing then tells the host when `context` is no longer used: with
+    /// `ink` or `outline`, it must stay valid until the last reference to the face is gone, those
+    /// of fonts and layouts included. Otherwise the bytes are used where they are, and must stay
+    /// there unchanged, and `context` valid, until `release` is called with `context`: once, on any
+    /// thread, also when no face is made.
     pub release: Option<unsafe extern "C" fn(context: *mut c_void)>,
     /// NULL to measure glyphs by their outlines in a Rust ink build. Native ink builds require this
     /// callback for every face. It also supports pictures and Apple's `hvgl` outlines in Rust builds:

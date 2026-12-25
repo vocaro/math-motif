@@ -5,8 +5,12 @@
 // malformed UTF-8 reads with U+FFFD in place of what is wrong with it.
 //
 // Every `mml_*_free` and `mml_face_release` accepts NULL. Other functions given NULL for an object
-// do nothing, and return zero, NULL or MML_STATUS_INVALID_ARGUMENT. What a function returns as a
-// `const` pointer or an MMLString belongs to the object it came from, and lasts as long as that does.
+// do nothing, and return zero, NULL or MML_STATUS_INVALID_ARGUMENT, except that
+// `mml_node_add_child` without a parent frees the child, `mml_node_token_text_offset` returns -1,
+// and NULL for a catalog is the built-in vocabularies. What a function returns as a `const` pointer
+// or an MMLString, other than a face to release, belongs to the object it came from. It lasts as
+// long as that does, or until that is changed: `mml_node_set_text`, `mml_node_set_attribute`,
+// `mml_node_add_child` and `mml_text_append` may replace or move what was lent before.
 //
 // Objects may be used from several threads at once, except an MMLNode that is being changed. No
 // function keeps what it is given after it returns, except as it says. A callback must return: it may
@@ -308,8 +312,11 @@ typedef struct MMLPathElement {
 typedef struct MMLFontData {
     const uint8_t *bytes;
     size_t length;
-    // NULL to copy the bytes. Otherwise they are used where they are, and must stay there unchanged
-    // until `release` is called with `context`: once, on any thread, also when no face is made.
+    // NULL to copy the bytes. Nothing then tells the host when `context` is no longer used: with
+    // `ink` or `outline`, it must stay valid until the last reference to the face is gone, those
+    // of fonts and layouts included. Otherwise the bytes are used where they are, and must stay
+    // there unchanged, and `context` valid, until `release` is called with `context`: once, on any
+    // thread, also when no face is made.
     void (*release)(void *context);
     // NULL to measure glyphs by their outlines in a Rust ink build. Native ink builds require this
     // callback for every face. It also supports pictures and Apple's `hvgl` outlines in Rust builds:
@@ -364,7 +371,9 @@ typedef struct MMLImage {
     double top_accent_attachment;
 } MMLImage;
 
-// sRGB components from 0 through 1, not premultiplied.
+// sRGB components, not premultiplied: from 0 through 1 for a color within sRGB. A style's color
+// is neither checked nor clamped, and commands return its components unchanged, also outside that
+// range. The colors that markup names are within it.
 typedef struct MMLColor {
     double red;
     double green;
@@ -566,6 +575,7 @@ void mml_node_set_text(struct MMLNode *node, struct MMLString text);
 void mml_node_set_token_text_offset(struct MMLNode *node, int64_t offset);
 
 // Adds `child` after the children `parent` has, and takes it: do not use or free it afterward.
+// Without a parent, `child` is freed.
 void mml_node_add_child(struct MMLNode *parent, struct MMLNode *child);
 
 // The element's local name.
