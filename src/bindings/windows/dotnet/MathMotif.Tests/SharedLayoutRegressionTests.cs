@@ -13,7 +13,7 @@ public sealed class SharedLayoutRegressionTests
     public void SharedGeometry()
     {
         string[] lines = File.ReadAllLines(Fixture("tests/fixtures/ExternalFixtures/layout/shared-layout.tsv"));
-        Check.Equal(27, lines.Length);
+        Check.Equal(28, lines.Length);
         foreach (string line in lines)
         {
             string[] fields = line.Split('\t');
