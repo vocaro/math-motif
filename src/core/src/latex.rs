@@ -2,6 +2,7 @@
 
 use crate::{Error, limits, mathml::Node};
 
+mod environments;
 mod symbols;
 
 pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
@@ -111,13 +112,7 @@ impl<'a> Parser<'a> {
             let mut base = self.atom(depth)?;
             // A styled number is a whole argument: `\mathbf12` has one bold digit.
             if base.name == "mn" && !base.attributes.contains_key("mathvariant") {
-                while self.peek().is_some_and(|c| c.is_ascii_digit()) {
-                    self.work += 1;
-                    if self.work > limits::NODES {
-                        return Err(Error::LimitExceeded);
-                    }
-                    base.text.push(self.take().unwrap());
-                }
+                self.number(&mut base.text)?;
             }
             let movable_limits = base
                 .attributes
@@ -156,6 +151,29 @@ impl<'a> Parser<'a> {
             });
         }
         Ok(nodes)
+    }
+
+    /// Adds the digits that follow to a number, with the periods between them. A period with a space
+    /// or anything but a digit beside it is punctuation.
+    fn number(&mut self, digits: &mut String) -> Result<(), Error> {
+        loop {
+            if self
+                .rest
+                .strip_prefix('.')
+                .is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()))
+            {
+                self.rest = &self.rest[1..];
+                digits.push('.');
+            }
+            if !self.peek().is_some_and(|c| c.is_ascii_digit()) {
+                return Ok(());
+            }
+            self.work += 1;
+            if self.work > limits::NODES {
+                return Err(Error::LimitExceeded);
+            }
+            digits.extend(self.take());
+        }
     }
 
     fn group(nodes: Vec<Node>) -> Node {
@@ -254,7 +272,7 @@ impl<'a> Parser<'a> {
             "mathfrak" => self.alphabet("fraktur", depth),
             "mathsf" => self.alphabet("sans-serif", depth),
             "mathtt" => self.alphabet("monospace", depth),
-            "begin" => self.matrix(depth),
+            "begin" => self.environment(depth),
             "left" => self.fenced(depth),
             "{" | "}" | "$" | "&" | "#" | "%" | "_" => Ok(Node::new("mo").with_text(name)),
             "\\" => Ok(Node::new("mo").with_text("\\")),
@@ -321,55 +339,5 @@ impl<'a> Parser<'a> {
         self.require("\\right")?;
         children.extend(self.delimiter()?);
         Ok(Node::new("mrow").with_children(children))
-    }
-
-    fn matrix(&mut self, depth: usize) -> Result<Node, Error> {
-        self.require("{")?;
-        let end = self
-            .rest
-            .find('}')
-            .ok_or_else(|| invalid("missing environment name"))?;
-        let name = &self.rest[..end];
-        self.rest = &self.rest[end + 1..];
-        let fences = match name {
-            "matrix" => None,
-            "pmatrix" => Some(("(", ")")),
-            "bmatrix" => Some(("[", "]")),
-            _ => return Err(Error::Unsupported(name.into())),
-        };
-        let mut rows = Vec::new();
-        loop {
-            let mut cells = Vec::new();
-            loop {
-                self.work += 1;
-                if self.work > limits::NODES {
-                    return Err(Error::LimitExceeded);
-                }
-                cells.push(Node::new("mtd").with_children(self.row(depth, false)?));
-                if !self.accept("&") {
-                    break;
-                }
-            }
-            rows.push(Node::new("mtr").with_children(cells));
-            if !self.accept("\\\\") {
-                break;
-            }
-        }
-        if !self.at_command("end") {
-            return Err(invalid("missing environment end"));
-        }
-        self.require("\\end")?;
-        self.require("{")?;
-        self.require(name)?;
-        self.require("}")?;
-        let table = Node::new("mtable").with_children(rows);
-        Ok(match fences {
-            Some((left, right)) => Node::new("mrow").with_children(vec![
-                Node::new("mo").with_text(left),
-                table,
-                Node::new("mo").with_text(right),
-            ]),
-            None => table,
-        })
     }
 }
