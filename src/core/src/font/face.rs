@@ -434,11 +434,19 @@ mod tests {
 
     use super::*;
 
+    /// A face of a font made here, since the published crate has no fixtures: its one table is a MATH table
+    /// whose constants are all zero.
     fn face() -> Face {
-        let font = "../../tests/fixtures/ExternalFixtures/fonts/fraction-axisheight7000-rulethickness1000.otf";
-        let data = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(font)).unwrap();
+        // Version 1.0, the offset of the constants, and no glyph information or variants.
+        let mut math: Vec<u8> = [1u16, 0, 10, 0, 0].into_iter().flat_map(u16::to_be_bytes).collect();
+        math.resize(math.len() + 214, 0);
+        // The table directory: one table, after the 12 bytes of the header and the 16 of its record.
+        let mut font = b"OTTO\0\x01\0\0\0\0\0\0MATH\0\0\0\0".to_vec();
+        font.extend(28u32.to_be_bytes());
+        font.extend((math.len() as u32).to_be_bytes());
+        font.extend(math);
         let ink: MeasureInk = Box::new(|_| None);
-        Face::from_bytes_with_ink(Arc::new(data), 0, &[], Some(ink)).unwrap()
+        Face::from_bytes_with_ink(Arc::new(font), 0, &[], Some(ink)).unwrap()
     }
 
     #[test]
