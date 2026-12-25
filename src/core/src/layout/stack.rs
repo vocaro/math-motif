@@ -269,8 +269,11 @@ struct Stack {
     height: f64,
     /// One for each line.
     bands: Vec<Band>,
-    /// Those of the rows of digits, the rows `align` counts.
+    /// Those of the rows `align` counts: rows of digits and each `msline`, but no carries, which go
+    /// with the row after them, and no division's bar.
     rows: Vec<Band>,
+    /// The first row of digits.
+    first_digits: Option<Band>,
     /// The top bar's item, so a division can lengthen it when its side moves clear of work.
     frame: Option<usize>,
     /// What each line draws, top to bottom: the rectangle around its characters and the carries
@@ -877,6 +880,9 @@ impl Engine<'_> {
             }
             stack.bands.push(band);
             if line.kind == LineKind::Digits {
+                stack.first_digits.get_or_insert(band);
+            }
+            if line.kind != LineKind::Carries && !line.frame {
                 stack.rows.push(band);
             }
             y = band.bottom;
@@ -1026,6 +1032,11 @@ impl Engine<'_> {
     /// row's axis is as far above its baseline as the surrounding one's, so `axis` with a row is
     /// `baseline` with it. A number that names no row is ignored, as `mtable` ignores one.
     ///
+    /// Whether an `msline` is a row the specification does not say: the children of a stack
+    /// "represent rows", and an `msline` "a line separating rows". It counts here, as W3C's test
+    /// suite has it, where `baseline 2` and `baseline -4` name one row of a stack of two numbers and
+    /// three lines.
+    ///
     /// The specification leaves what overflows a column out of the stack's size (3.6.1.1). A host
     /// clips to the formula's box, so this box grows to cover it.
     fn aligned_stack(&self, content: &MathBox, width: f64, height: f64, rows: &[Band], node: &Node, context: &Context) -> MathBox {
@@ -1134,7 +1145,7 @@ impl Engine<'_> {
         // What precedes the dividend once something that follows it may move.
         let mut before = MathBox::default();
         // The top of a part whose first row shares the dividend's baseline.
-        let level = |part: &Option<Stack>| row.baseline - part.as_ref().map_or(0.0, |part| part.rows.first().map_or(part.height, |row| row.baseline));
+        let level = |part: &Option<Stack>| row.baseline - part.as_ref().map_or(0.0, |part| part.first_digits.map_or(part.height, |row| row.baseline));
         let divisor_top = level(&divisor);
         // The line under the divisor: below the dividend's row, and below the divisor.
         let under = row.bottom.max(divisor_top + divisor_height);

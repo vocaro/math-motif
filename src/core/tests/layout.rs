@@ -133,6 +133,9 @@ const GROUPS: [&str; 18] = [
 /// With that space these no longer fit their line without breaking further.
 const GROUPS_BROKEN_FURTHER: [&str; 2] = ["align-wrap-nested", "align-wrap-rtl"];
 
+/// The Swift engine did not count an `msline` as a row in `align`, so its row 2 is row 3.
+const ROW_AFTER_A_LINE: [&str; 3] = ["stack-baseline-axis2", "stack-baseline-center2", "stack-baseline-top2"];
+
 
 #[test]
 fn layout_matches_the_swift_engine() {
@@ -150,6 +153,7 @@ fn layout_matches_the_swift_engine() {
         let legacy_italic_correction = if matches!(id, "display-integral" | "display-integral-limits") { 10.8 } else { 0.0 };
         let entry = manifest["cases"].as_array().unwrap().iter().find(|entry| entry["id"] == id).unwrap();
         let markup = entry["markup"].as_str().unwrap();
+        let markup = &if ROW_AFTER_A_LINE.contains(&id) { markup.replace(" 2'>", " 3'>") } else { markup.to_string() };
         // The Swift engine left a root's index where the font's constants put it, on the tail of the
         // sign, so only the vertical metrics compare. `roots.rs` tests where the index goes.
         let maximum_width = entry["maximumWidth"].as_f64().unwrap_or(f64::INFINITY);
