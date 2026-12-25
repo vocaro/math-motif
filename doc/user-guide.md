@@ -317,6 +317,8 @@ Both parsers are included by default. When building your own library, set `MATH_
 
 A `math` without `display` takes the deprecated `mode="display"` as `display="block"` ([MathML 3 §2.2.2](https://www.w3.org/TR/MathML3/chapter2.html#interf.toplevel)).
 
+The parser ignores attributes of other namespaces, such as `my:color`, as [MathML 3 §2.1.6](https://www.w3.org/TR/MathML3/chapter2.html#fund.globatt) says. It keeps those of the `xml`, MathML and XLink namespaces under their local names: `xml:id` is read as `id` and `xlink:href` as `href`.
+
 White space in a token collapses to single spaces. `mi`, `mn` and `mo` drop it at the edges; `mtext` and `ms` keep one space there, as browsers do, so that `<mtext>if </mtext>` stays apart from what follows.
 
 ### Script shifts

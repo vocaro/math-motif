@@ -72,6 +72,14 @@ private fun checkNumericReferences(text: String) {
     }
 }
 
+/**
+ * The namespaces whose attributes are read, those without one first. MathML 3 (2.1.6) allows attributes
+ * of any other namespace on every element, and says that they are ignored. MathML 2 had `xlink:href` for links.
+ */
+private val attributeNamespaces = setOf(
+    "", "http://www.w3.org/1998/Math/MathML", "http://www.w3.org/XML/1998/namespace", "http://www.w3.org/1999/xlink",
+)
+
 private val tokens = setOf("mi", "mn", "mo", "mtext", "ms")
 
 private class Frame(val name: String, val attributes: Map<String, String>) {
@@ -105,7 +113,7 @@ private fun buildTree(parser: XmlPullParser): MathMLNode {
                     val localName = parser.getAttributeName(index)
                     if (!parser.getAttributePrefix(index).isNullOrEmpty() && namespace.isEmpty()) throw MathLayoutException.InvalidMarkup("namespace")
                     if (!names.add(namespace to localName)) throw MathLayoutException.InvalidMarkup("duplicate attribute")
-                    if (namespace != "http://www.w3.org/2000/xmlns/") {
+                    if (namespace in attributeNamespaces) {
                         attributes[localName] = parser.getAttributeValue(index)
                     }
                 }

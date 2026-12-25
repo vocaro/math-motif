@@ -1,6 +1,6 @@
 //! The Apple SDK's libxml2 streaming reader. The input is already decoded by the shared core.
 
-use super::{Error, Node, TreeBuilder, utf8_declaration};
+use super::{ATTRIBUTE_NAMESPACES, Error, Node, TreeBuilder, utf8_declaration};
 use std::{
     ffi::{CStr, c_char, c_void},
     ptr::NonNull,
@@ -24,9 +24,9 @@ unsafe extern "C" {
     fn xmlTextReaderRead(reader: *mut c_void) -> i32;
     fn xmlTextReaderNodeType(reader: *mut c_void) -> i32;
     fn xmlTextReaderConstLocalName(reader: *mut c_void) -> *const c_char;
+    fn xmlTextReaderConstNamespaceUri(reader: *mut c_void) -> *const c_char;
     fn xmlTextReaderConstValue(reader: *mut c_void) -> *const c_char;
     fn xmlTextReaderIsEmptyElement(reader: *mut c_void) -> i32;
-    fn xmlTextReaderIsNamespaceDecl(reader: *mut c_void) -> i32;
     fn xmlTextReaderMoveToFirstAttribute(reader: *mut c_void) -> i32;
     fn xmlTextReaderMoveToNextAttribute(reader: *mut c_void) -> i32;
     fn xmlTextReaderMoveToElement(reader: *mut c_void) -> i32;
@@ -55,13 +55,21 @@ impl Reader {
         unsafe { string(xmlTextReaderConstValue(self.0.as_ptr())) }
     }
 
+    /// Whether the attribute the reader is at is one to keep. A namespace declaration is not: it is
+    /// in a namespace of its own.
+    fn is_attribute_read(&self) -> Result<bool, Error> {
+        // SAFETY: as for `name`. The pointer is NULL where there is no namespace.
+        let namespace = unsafe { xmlTextReaderConstNamespaceUri(self.0.as_ptr()) };
+        Ok(namespace.is_null() || ATTRIBUTE_NAMESPACES.contains(&unsafe { string(namespace)? }))
+    }
+
     fn attributes(&mut self) -> Result<Vec<(String, String)>, Error> {
         let mut attributes = Vec::new();
         // SAFETY: all reader calls use the live object. Copy each attribute before moving the reader.
         unsafe {
             let mut status = xmlTextReaderMoveToFirstAttribute(self.0.as_ptr());
             while status == 1 {
-                if xmlTextReaderIsNamespaceDecl(self.0.as_ptr()) != 1 {
+                if self.is_attribute_read()? {
                     attributes.push((self.name()?.to_owned(), self.value()?.to_owned()));
                 }
                 status = xmlTextReaderMoveToNextAttribute(self.0.as_ptr());

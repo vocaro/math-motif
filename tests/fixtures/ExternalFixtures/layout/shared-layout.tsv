@@ -22,3 +22,4 @@ variant-normal	MathMLVariationTest.ttf	400	-	-	<math><mtext>x</mtext></math>	10.
 variant-heavy	MathMLVariationTest.ttf	900	-	-	<math><mtext>x</mtext></math>	10.0000,14.0000,0.0000,12.0000,10.0000;0.0000,-0.0000,10.0000,14.0000,0.0000
 image-attachment	Ahem.ttf	-	100	-	<math><mtext>ab <mglyph src="shared-icon" width="15px" valign="-3px"/> cd ef</mtext></math>	100.0000,16.0000,27.0800,5.0000,40.0000;0.0000,-0.0000,78.7500,16.0000,4.0000;0.0000,23.0800,100.0000,16.0000,4.0000
 image-stretch	Ahem.ttf	-	-	-	<math><mover><mn>1234</mn><mo stretchy="true"><mglyph src="shared-icon"/></mo></mover></math>	80.0000,24.1400,4.0000,5.0000,80.0000;0.0000,-0.0000,80.0000,24.1400,4.0000
+foreign-attribute	Ahem.ttf	-	-	-	<math xmlns:d="urn:x"><mn d:mathsize="40px">1</mn></math>	20.0000,16.0000,4.0000,5.0000,20.0000;0.0000,-0.0000,20.0000,16.0000,4.0000
