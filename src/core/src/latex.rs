@@ -4,6 +4,7 @@ use crate::{Error, limits, mathml::Node};
 
 mod environments;
 mod symbols;
+mod text;
 
 pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
     if bytes.len() > limits::MARKUP_BYTES {
@@ -15,6 +16,7 @@ pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
             rest: text,
             work: 0,
             roman: false,
+            restyled: false,
         };
         let children = parser.row(0, false)?;
         if parser.peek().is_some() {
@@ -63,6 +65,8 @@ struct Parser<'a> {
     work: usize,
     /// Inside `\mathrm`, where adjacent letters spell one identifier.
     roman: bool,
+    /// Inside an alphabet command that does not reach math in text; only `\boldsymbol` does.
+    restyled: bool,
 }
 
 impl<'a> Parser<'a> {
@@ -102,7 +106,7 @@ impl<'a> Parser<'a> {
         let mut nodes: Vec<Node> = Vec::new();
         // Whether the last node is a run of letters that the next one can join.
         let mut letters = false;
-        while !matches!(self.peek(), None | Some('}' | '&'))
+        while !matches!(self.peek(), None | Some('}' | '&' | '$'))
             && !(stop_at_bracket && self.rest.starts_with(']'))
             && !self.rest.starts_with("\\\\")
             && !self.at_command("end")
@@ -274,6 +278,10 @@ impl<'a> Parser<'a> {
             "mathtt" => self.alphabet("monospace", depth),
             "begin" => self.environment(depth),
             "substack" => self.substack(depth),
+            "text" | "mbox" | "textrm" | "textbf" | "textit" | "textsf" | "texttt" => {
+                self.text(name, depth)
+            }
+            "operatorname" => self.operator_name(),
             "left" => self.fenced(depth),
             "{" | "}" | "$" | "&" | "#" | "%" | "_" => Ok(Node::new("mo").with_text(name)),
             "\\" => Ok(Node::new("mo").with_text("\\")),
@@ -296,8 +304,10 @@ impl<'a> Parser<'a> {
     /// A math alphabet command's argument, its identifiers and numbers in `variant`.
     fn alphabet(&mut self, variant: &str, depth: usize) -> Result<Node, Error> {
         let outer = std::mem::replace(&mut self.roman, variant == "normal");
+        let restyled = std::mem::replace(&mut self.restyled, variant != "bold-italic");
         let mut argument = self.atom(depth)?;
         self.roman = outer;
+        self.restyled = restyled;
         set_variant(&mut argument, variant);
         Ok(argument)
     }
