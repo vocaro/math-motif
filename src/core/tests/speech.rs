@@ -66,6 +66,18 @@ fn the_message_of_a_tooltip_or_status_line_is_not_read() {
     assert_eq!([action("tooltip"), action("statusline"), action("toggle")], ["a", "a", "b"]);
 }
 
+/// Content MathML is read as its presentation annotation, and every element of Presentation MathML as
+/// itself, whatever annotation it has.
+#[test]
+fn a_presentation_annotation_stands_for_content_markup() {
+    let annotated = |child: &str| speak(&format!("<semantics>{child}<annotation>t</annotation><annotation-xml encoding='MathML-Presentation'><mi>a</mi></annotation-xml></semantics>"), "en");
+    assert_eq!(annotated("<ci>y</ci>"), "a");
+    let table: Value = serde_json::from_str(include_str!("../../../tests/fixtures/core/mathml3-attributes.json")).unwrap();
+    for element in table["elements"].as_array().unwrap() {
+        assert_ne!(annotated(&format!("<{}/>", element.as_str().unwrap())), "a", "{element}");
+    }
+}
+
 #[test]
 fn locales_select_the_variant_then_the_language_then_english() {
     let node = token("mi", "x");

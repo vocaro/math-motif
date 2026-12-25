@@ -12,7 +12,7 @@ class SharedLayoutRegressionTests {
     @Test
     fun sharedLayoutAndRendering() {
         val lines = Support.asset("shared-layout.tsv").toString(Charsets.UTF_8).lineSequence().filter { it.isNotEmpty() }.toList()
-        assertEquals(26, lines.size)
+        assertEquals(27, lines.size)
         for (line in lines) {
             val fields = line.split('\t')
             assertEquals(7, fields.size)
