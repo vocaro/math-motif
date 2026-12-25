@@ -59,8 +59,9 @@ fn rules(lines: &[bool]) -> Option<String> {
 }
 
 /// Keeps the space of a binary operator or relation that starts a cell on the left of an alignment,
-/// where TeX has an empty operand before it. Elsewhere a first `+` or `−` is a sign.
-fn follow_operand(cell: &mut [Node]) {
+/// where TeX has an empty operand before it, or a style with an operand before it. Elsewhere a first
+/// `+` or `−` is a sign.
+pub(super) fn follow_operand(cell: &mut [Node]) {
     let mut visible = cell.iter_mut().filter(|node| node.name != "mspace");
     let Some(mut core) = visible.next() else { return };
     let alone = visible.next().is_none();

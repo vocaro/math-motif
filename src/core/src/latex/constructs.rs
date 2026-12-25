@@ -64,6 +64,13 @@ impl Parser<'_> {
         Ok(())
     }
 
+    fn script(&mut self, depth: usize) -> Result<Node, Error> {
+        let outer = std::mem::replace(&mut self.script, true);
+        let script = self.atom(depth);
+        self.script = outer;
+        script
+    }
+
     /// The subscript and superscript after `base`, and whether they go under and over it.
     pub(super) fn scripts(&mut self, base: &mut Node, depth: usize) -> Result<(Option<Node>, Option<Node>, bool), Error> {
         let mut sub = None;
@@ -76,14 +83,14 @@ impl Parser<'_> {
                     if sub.is_some() {
                         return Err(invalid("duplicate script"));
                     }
-                    sub = Some(self.atom(depth + 1)?);
+                    sub = Some(self.script(depth + 1)?);
                 }
                 Some('^') => {
                     self.take();
                     if sup.is_some() {
                         return Err(invalid("duplicate script"));
                     }
-                    sup = Some(self.atom(depth + 1)?);
+                    sup = Some(self.script(depth + 1)?);
                 }
                 Some('\'') => {
                     if sup.is_some() {
@@ -96,7 +103,7 @@ impl Parser<'_> {
                     }
                     // A superscript right after primes is one with them.
                     sup = Some(if self.accept("^") {
-                        Node::new("mrow").with_children(vec![primes(count), self.atom(depth + 1)?])
+                        Node::new("mrow").with_children(vec![primes(count), self.script(depth + 1)?])
                     } else {
                         primes(count)
                     });
@@ -204,6 +211,9 @@ impl Parser<'_> {
                 "Uparrow" => "⇑",
                 "Downarrow" => "⇓",
                 "Updownarrow" => "⇕",
+                name @ ("ulcorner" | "urcorner" | "llcorner" | "lrcorner" | "lmoustache" | "rmoustache") => {
+                    return Err(Error::Unsupported(format!("\\{name}")));
+                }
                 name if name.bytes().all(|byte| byte.is_ascii_alphabetic()) && symbols::symbol(name).is_none() => {
                     return Err(Error::Unsupported(format!("\\{name}")));
                 }

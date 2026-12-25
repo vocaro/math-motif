@@ -169,3 +169,65 @@ fn malformed_unsupported_and_bounded() {
     );
     assert_eq!(parse(nested.as_bytes()), Err(Error::LimitExceeded));
 }
+
+#[test]
+fn plain_delimiters_keep_their_size() {
+    for input in ["(x", "x)", "[x", "|x", r"\{x", r"\langle x", r"\lceil x", r"\lvert x", r"\|x", r"\uparrow x"] {
+        let row = parse(input.as_bytes()).unwrap();
+        let delimiter = row.children.iter().find(|node| node.name == "mo").unwrap();
+        assert_eq!(delimiter.attributes["stretchy"], "false", "{input}");
+    }
+    // What grows in LaTeX still does, and an operator that never stretches says nothing.
+    let fenced = parse(br"\left(x\right)").unwrap();
+    assert_eq!(fenced.children[0].children[0].attributes["stretchy"], "true");
+    let binomial = parse(br"\binom{n}{k}").unwrap();
+    assert!(binomial.children[0].children[0].attributes.is_empty());
+    for input in ["+", "=", r"\int", r"\sum", r"\rightarrow"] {
+        let operator = parse(input.as_bytes()).unwrap();
+        assert!(!operator.children[0].attributes.contains_key("stretchy"), "{input}");
+    }
+    assert_eq!(parse(br"a\not|b").unwrap().children[1].text, "∤");
+}
+
+#[test]
+fn function_names_are_applied_to_an_operand() {
+    let applied = |input: &str| {
+        parse(input.as_bytes()).unwrap().children.iter().filter(|node| node.text == "\u{2061}").count()
+    };
+    for input in [r"\sin x", r"\log_2 n", r"\sin^2\theta", r"\operatorname{rank}A", r"\sin\frac{x}{2}"] {
+        assert_eq!(applied(input), 1, "{input}");
+    }
+    for input in [r"\sin", r"\sin=\cos", r"\sin(x)", r"\sin\,x", r"\max x", r"\mathrm{kg}m", r"\mathrm{kg\alpha}", "ab"] {
+        assert_eq!(applied(input), 0, "{input}");
+    }
+}
+
+#[test]
+fn function_names_are_set_apart_from_a_factor() {
+    let spaces = |row: &[math_motif::mathml::Node]| row.iter().filter(|node| node.name == "mspace").count();
+    for (input, count) in [(r"2\sin x\cos y", 2), (r"n\log_2 n", 1), (r"(a)\sin x", 1), (r"n!\ln n", 1), (r"(a)^2\sin x", 1), (r"\lim_x\log x", 0), (r"|\sin x|", 0), (r"\|\sin x\|", 0), (r"a+\sin x", 0), (r"\sin x", 0)] {
+        assert_eq!(spaces(&parse(input.as_bytes()).unwrap().children), count, "{input}");
+    }
+    let script = parse(br"e^{2\sin x}").unwrap();
+    assert_eq!(spaces(&script.children[0].children[1].children), 0);
+    assert_eq!(
+        read(&parse(br"2\sin x").unwrap(), "en", Catalog::standard()).text,
+        read(&parse(br"2\,\sin x").unwrap(), "en", Catalog::standard()).text
+    );
+}
+
+#[test]
+fn operators_after_a_declaration_keep_their_operand() {
+    let form = |input: &str| {
+        let row = parse(input.as_bytes()).unwrap();
+        let style = row.children.iter().find(|node| node.name == "mstyle").unwrap();
+        style.children[0].attributes.get("form").cloned()
+    };
+    for input in [r"a\color{red}+b", r"a\displaystyle-b"] {
+        assert_eq!(form(input).as_deref(), Some("infix"), "{input}");
+    }
+    for input in [r"\color{red}-b", r"x=\color{red}-b", r"a\color{red}b"] {
+        assert_eq!(form(input), None, "{input}");
+    }
+    assert!(matches!(parse(br"x^\color{red}2+3"), Err(Error::InvalidMarkup(_))));
+}

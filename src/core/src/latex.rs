@@ -1,6 +1,10 @@
 //! Bounded parser for a subset of LaTeX math, producing the shared presentation tree.
 
-use crate::{Error, limits, mathml::Node};
+use crate::{
+    Error, limits,
+    mathml::Node,
+    operator::{self, Flags, Form},
+};
 
 mod accents;
 mod constructs;
@@ -23,6 +27,7 @@ pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
             item: false,
             argument: true,
             in_index: false,
+            script: false,
         };
         let children = parser.row(0, false)?;
         if parser.peek().is_some() {
@@ -44,6 +49,39 @@ pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
 
 fn invalid(reason: &str) -> Error {
     Error::InvalidMarkup(reason.into())
+}
+
+/// Keeps a delimiter or vertical arrow at its own size. MathML stretches one to cover its row, where
+/// LaTeX does so only after `\left`, `\middle` and `\right`.
+fn unstretched(node: Node) -> Node {
+    let stretches = node.name == "mo"
+        && !operator::is_horizontal(&node.text)
+        && [Form::Prefix, Form::Infix, Form::Postfix].into_iter().any(|form| {
+            let flags = operator::entry(&node.text, form).flags;
+            flags.contains(Flags::STRETCHY) && !flags.contains(Flags::LARGEOP)
+        });
+    if stretches { node.with_attribute("stretchy", "false") } else { node }
+}
+
+/// Whether the operator `node` follows its operand, as `)` and `!` do. A bar can do so too, but
+/// nothing here says that it does.
+fn closes(node: &Node) -> bool {
+    let is = |form| operator::listed_form(&node.text, form) == Some(form);
+    is(Form::Postfix) && !is(Form::Infix)
+}
+
+/// What `node` puts scripts or limits on, or `node` itself.
+fn unscripted(node: &Node) -> &Node {
+    match node.name.as_str() {
+        "msub" | "msup" | "msubsup" | "munder" | "mover" | "munderover" => node.children.first().unwrap_or(node),
+        _ => node,
+    }
+}
+
+/// Whether `node` is a function such as `\sin`, with or without scripts.
+fn is_function(node: &Node) -> bool {
+    let name = unscripted(node);
+    name.name == "mi" && name.text.chars().count() > 1 && !name.attributes.contains_key("mathvariant")
 }
 
 /// Gives the tokens of `root` a `mathvariant`, leaving those that an inner command styled.
@@ -79,6 +117,8 @@ struct Parser<'a> {
     argument: bool,
     /// The row being read is a `\sqrt[...]` index, which `]` ends.
     in_index: bool,
+    /// Inside a subscript or superscript.
+    script: bool,
 }
 
 impl<'a> Parser<'a> {
@@ -142,6 +182,24 @@ impl<'a> Parser<'a> {
                 }
             }
             letters = joins;
+            if let Some(last) = nodes.last() {
+                if base.name == "mstyle" && base.children.len() > 1 && last.name != "mo" {
+                    // An operator after `\color` or `\displaystyle` still has an operand before it.
+                    environments::follow_operand(&mut base.children);
+                }
+                let operands = !matches!(unscripted(&base).name.as_str(), "mo" | "mspace")
+                    && match unscripted(last) {
+                        node if node.name == "mo" => closes(node),
+                        node => node.name != "mspace",
+                    };
+                if operands && !self.roman && is_function(last) {
+                    // Function application, which sets the argument apart from the name.
+                    nodes.push(Node::new("mo").with_text("\u{2061}"));
+                } else if operands && !self.roman && !self.script && is_function(&base) {
+                    // A thin space sets a name apart from a factor before it, but not in scripts.
+                    nodes.push(Node::new("mspace").with_attribute("width", "0.167em"));
+                }
+            }
             nodes.push(match (sub, sup) {
                 (Some(sub), Some(sup)) => Node::new(if stacked {
                     "munderover"
@@ -208,11 +266,11 @@ impl<'a> Parser<'a> {
             c if c.is_alphabetic() => Ok(Node::new("mi").with_text(c.to_string())),
             c if c.is_ascii_digit() => Ok(Node::new("mn").with_text(c.to_string())),
             c @ ('+' | '-' | '=' | '(' | ')' | '[' | ']' | ',' | '.' | '/' | '*' | '<' | '>'
-            | '|' | '!' | ':' | ';') => Ok(Node::new("mo").with_text(if c == '-' {
+            | '|' | '!' | ':' | ';') => Ok(unstretched(Node::new("mo").with_text(if c == '-' {
                 "−".into()
             } else {
                 c.to_string()
-            })),
+            }))),
             _ => Err(invalid("unexpected character")),
         }
     }
@@ -306,7 +364,9 @@ impl<'a> Parser<'a> {
             | "Bigr" | "biggr" | "Biggr" | "bigm" | "Bigm" | "biggm" | "Biggm" => {
                 self.sized_delimiter(name)
             }
-            "{" | "}" | "$" | "&" | "#" | "%" | "_" => Ok(Node::new("mo").with_text(name)),
+            "{" | "}" | "$" | "&" | "#" | "%" | "_" => {
+                Ok(unstretched(Node::new("mo").with_text(name)))
+            }
             "\\" => Ok(Node::new("mo").with_text("\\")),
             "quad" | "qquad" | "," | ":" | ";" | "!" | " " => {
                 let width = match name {
@@ -325,7 +385,7 @@ impl<'a> Parser<'a> {
             "phantom" | "hphantom" | "vphantom" => self.phantom(name, depth),
             "not" => self.negation(depth),
             "pmod" | "mod" | "pod" => self.modulus(name, depth),
-            _ => symbols::symbol(name).ok_or_else(|| Error::Unsupported(format!("\\{name}"))),
+            _ => symbols::symbol(name).map(unstretched).ok_or_else(|| Error::Unsupported(format!("\\{name}"))),
         }
     }
 
