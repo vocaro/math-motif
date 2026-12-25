@@ -622,7 +622,7 @@ impl Engine<'_> {
                 for index in 1..3 {
                     let (true, Some(node)) = (parts.stretchy[index], &parts.nodes[index]) else { continue };
                     // Scripts are postfix, as when they were first laid out.
-                    let stretch = Embellishment { form: Some(Form::Postfix), stretch: Some(Stretch::Over { width: content.width }) };
+                    let stretch = Embellishment { form: Some(Form::Postfix), stretch: Some(Stretch::Over { width: content.width }), scripted: false };
                     match self.apart(None, |engine| engine.layout(node, &parts.contexts[index], stretch, 1)) {
                         Ok(annotation) => boxes[index] = Some(annotation),
                         Err(_) => failed = true,

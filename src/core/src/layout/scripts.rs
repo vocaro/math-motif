@@ -25,7 +25,8 @@ impl Engine<'_> {
             _ if node.children.is_empty() => return Err(Error::InvalidMarkup(node.name.clone())),
             _ => {}
         }
-        let base = self.layout(&node.children[0], context, embellishment.within(), depth + 1)?;
+        let place = Embellishment { scripted: true, ..embellishment.within() };
+        let base = self.layout(&node.children[0], context, place, depth + 1)?;
         let (post, pre) = if node.name == "mmultiscripts" {
             self.multiscript_pairs(node, context, depth)?
         } else {
@@ -294,7 +295,7 @@ impl Engine<'_> {
             if let Some(child) = nodes[index] {
                 // An accent that does not stretch is the smallest there is.
                 let smallest = [false, accent_under, accent][index].then_some(Stretch::Over { width: 0.0 });
-                let place = if index == 0 { embellishment } else { Embellishment { form: Some(Form::Postfix), stretch: smallest } };
+                let place = if index == 0 { embellishment } else { Embellishment { stretch: smallest, ..Embellishment::form(Form::Postfix) } };
                 boxes[index] = Some(self.layout(child, &contexts[index], place, depth + 1)?);
             }
         }
@@ -304,7 +305,7 @@ impl Engine<'_> {
                 continue;
             }
             let Some(child) = nodes[index] else { continue };
-            let mut stretch = Embellishment { form: forms[index], stretch: None };
+            let mut stretch = Embellishment { form: forms[index], ..Embellishment::NONE };
             stretch.stretch = match widest {
                 Some(width) if index == 0 => Some(Stretch::Horizontal { width }),
                 Some(width) => Some(Stretch::Over { width }),

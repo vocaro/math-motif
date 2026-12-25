@@ -1325,7 +1325,7 @@ impl Engine<'_> {
         for (row, index, node, stretch) in plans {
             let context = sources[row][index].context.clone();
             let width = span_width(&measured[row][index], widths, column_gaps);
-            grid.rows[row][index].contents = self.relayout(&node, &context, width, Embellishment { form: None, stretch: Some(stretch) }, depth + 2)?;
+            grid.rows[row][index].contents = self.relayout(&node, &context, width, Embellishment { stretch: Some(stretch), ..Embellishment::NONE }, depth + 2)?;
         }
         for cell in grid.rows.iter_mut().flatten() {
             self.restamp_alignment(&mut cell.contents);
