@@ -479,7 +479,7 @@ impl<'a> Engine<'a> {
         }
         // A table draws the backgrounds of its rows.
         if !matches!(node.name.as_str(), "maligngroup" | "malignmark" | "mtr" | "mlabeledtr") {
-            if let Some(color) = node.attributes.get("mathbackground").and_then(|value| Color::parse(value)) {
+            if let Some(color) = background(node) {
                 // A token's words are exposed before the background makes it one unit.
                 if node.name == "mtext" && result.row.is_none() {
                     if let Some(words) = result.words.clone() {
@@ -513,6 +513,14 @@ impl<'a> Engine<'a> {
         }
         Ok(result)
     }
+}
+
+/// The color an element's box is filled with: its `mathbackground`, or on a token without one its
+/// deprecated `background` (MathML 3, 3.2.2.1).
+pub(crate) fn background(node: &Node) -> Option<Color> {
+    let takes_deprecated = node.is_token() || node.name == "mspace";
+    let value = node.attributes.get("mathbackground").or_else(|| node.attributes.get("background").filter(|_| takes_deprecated));
+    value.and_then(|value| Color::parse(value))
 }
 
 /// Where among its children the child that stands for a `semantics` or an `maction` is: the first

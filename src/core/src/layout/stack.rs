@@ -14,7 +14,7 @@ use crate::grapheme::graphemes;
 
 use super::image::paired_text;
 use super::token::{normalized, unmarked};
-use super::{Context, Embellishment, Engine, MathBox};
+use super::{Context, Embellishment, Engine, MathBox, background};
 use crate::display::{Color, Item};
 use crate::error::Error;
 use crate::font::MathConstants;
@@ -29,10 +29,6 @@ const STACK_DEPTH: usize = 2;
 
 fn keyword(node: &Node, name: &str) -> Option<String> {
     node.attributes.get(name).map(|value| value.trim().to_lowercase())
-}
-
-fn background(node: &Node) -> Option<Color> {
-    node.attributes.get("mathbackground").and_then(|value| Color::parse(value))
 }
 
 /// An attribute that counts columns (`position`, `shift`, `length`), bounded so that sums of them
@@ -587,6 +583,7 @@ impl Engine<'_> {
                     let mut cell = Node::new("mn");
                     cell.attributes = child.attributes.clone();
                     cell.attributes.remove("mathbackground");
+                    cell.attributes.remove("background");
                     let inner = self.inherit(&cell, context);
                     for character in graphemes(&text) {
                         self.visit(depth)?;
