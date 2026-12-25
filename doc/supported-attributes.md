@@ -176,12 +176,7 @@ As the specification expects: the element, `length`, `position`, `leftoverhang`,
 
 ## `maction`
 
-As the specification expects: the element, `selection`, `mathcolor`, `mathbackground`.
-
-Not drawn as the specification expects:
-
-- `actiontype`: statusline draws the first child, whatever selection says.
-- `actiontype`: tooltip draws the first child, whatever selection says.
+As the specification expects: the element, `selection`, `actiontype`, `mathcolor`, `mathbackground`.
 
 ## `semantics`
 

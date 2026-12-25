@@ -412,6 +412,9 @@ import Testing
     @Test("testTheSpokenReadingFollowsTheChildThatIsDrawn") @MainActor func testTheSpokenReadingFollowsTheChildThatIsDrawn() throws {
         #expect(try mathML("<maction selection=\"1\"><mi>a</mi><mi>b</mi></maction>").accessibilityDescription == "a")
         #expect(try mathML("<maction actiontype=\"toggle\" selection=\"2\"><mi>a</mi><mi>b</mi></maction>").accessibilityDescription == "b", "selection=2 draws b")
+        for actiontype in ["tooltip", "statusline"] {
+            #expect(try mathML("<maction actiontype=\"\(actiontype)\" selection=\"2\"><mi>a</mi><mi>b</mi></maction>").accessibilityDescription == "a", "b is the message")
+        }
         #expect(try mathML("<semantics><mi>x</mi><annotation encoding=\"TeX\">x</annotation></semantics>").accessibilityDescription == "x")
         #expect(try mathML("<semantics><annotation encoding=\"TeX\">x</annotation><mi>x</mi></semantics>").accessibilityDescription == "x", "the annotation comes first, and x is drawn")
     }
