@@ -323,6 +323,33 @@ fn large_operator_scripts_use_the_glyph_advance() {
     }
 }
 
+/// A row around an operator, as the base of a script, keeps the operator's `rspace` outside the script:
+/// the script stands where it does over the bare operator, and the space follows the whole (MathML Core
+/// 3.2.5.7).
+#[test]
+fn embellished_row_base_keeps_rspace_outside_its_script() {
+    let Some(fonts) = stix() else { return };
+    let script = "<mspace width='1em' height='1ex' mathbackground='green'/>";
+    // The left edge of the green script, and the width of the formula, for a template with a base.
+    let measure = |template: &str, base: &str| {
+        let markup = template.replace("BASE", base).replace("SCRIPT", script);
+        let root = lay_out(&fonts, &format!("<math>{markup}</math>")).unwrap().root;
+        let rects = backgrounds(&root, Point::new(0.0, 0.0), &HashMap::new());
+        let green = Color::parse("green").unwrap();
+        let left = rects.iter().find(|(color, _)| *color == green).map(|(_, rect)| rect[0]).unwrap();
+        (left, root.width)
+    };
+    let bare = "<mo rspace='10px'>+</mo>";
+    for template in ["<msup>BASE SCRIPT</msup>", "<mi>a</mi><msup>BASE SCRIPT</msup><mi>b</mi>"] {
+        let (left, width) = measure(template, bare);
+        for wrapper in ["{}", "<mstyle>{}</mstyle>", "<mrow>{}</mrow>", "<mpadded>{}</mpadded>"] {
+            let (wrapped_left, wrapped_width) = measure(template, &wrapper.replace("{}", bare));
+            assert!((wrapped_left - left).abs() < 1e-9, "{wrapper} in {template}");
+            assert!((wrapped_width - width).abs() < 1e-9, "{wrapper} in {template}");
+        }
+    }
+}
+
 /// A sign after a product is a sign, and a product with nothing before it has no space, as with a sum
 /// (TeX's rule 5), though MathML Core gives a product less space than a sum.
 #[test]

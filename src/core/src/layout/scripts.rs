@@ -25,7 +25,11 @@ impl Engine<'_> {
             _ if node.children.is_empty() => return Err(Error::InvalidMarkup(node.name.clone())),
             _ => {}
         }
-        let base = self.layout(&node.children[0], context, embellishment, depth + 1)?;
+        // A base that is a row around an operator leaves the operator's spacing to whoever spaces
+        // the script (MathML Core 3.2.5.7), so the base is laid out as spaced by a parent. Without a
+        // form, an operator is infix, so the form changes nothing else.
+        let base_place = Embellishment { form: Some(embellishment.form.unwrap_or(Form::Infix)), stretch: embellishment.stretch };
+        let base = self.layout(&node.children[0], context, base_place, depth + 1)?;
         let (post, pre) = if node.name == "mmultiscripts" {
             self.multiscript_pairs(node, context, depth)?
         } else {
