@@ -16,6 +16,13 @@ use crate::text::BaseDirection;
 /// The most points a stretched operator may be wide, as every dimension of the Swift engine.
 const EXTENT: f64 = 50_000.0;
 
+/// How far what stretches over or under a base stops short of each of its ends, in ems. Two of these
+/// are the space between neighbors: a pixel or more in a script of 12-point text on a 2x screen.
+const COVER_INSET: f64 = 0.04;
+
+/// How much shorter than asked, or longer than its base, an assembly over or under a base can be, in ems.
+const COVER_SLACK: f64 = 0.05;
+
 /// Spacing accents whose wide forms the MATH table keys on the combining character.
 const COMBINING_EQUIVALENTS: [(char, char); 9] =
     [('^', '\u{302}'), ('ˆ', '\u{302}'), ('~', '\u{303}'), ('˜', '\u{303}'), ('ˇ', '\u{30C}'), ('˘', '\u{306}'), ('¯', '\u{305}'), ('‾', '\u{305}'), ('_', '\u{332}')];
@@ -28,7 +35,7 @@ const SHORT_ARROWS: [(char, char); 8] = [('⟵', '←'), ('⟶', '→'), ('⟷',
 const ACCENT_ARROWS: [(char, char); 8] =
     [('←', '\u{20D6}'), ('⟵', '\u{20D6}'), ('→', '\u{20D7}'), ('⟶', '\u{20D7}'), ('↔', '\u{20E1}'), ('⟷', '\u{20E1}'), ('↼', '\u{20D0}'), ('⇀', '\u{20D1}')];
 
-/// Bars, which are as long as what they cover.
+/// Bars, which can be made any length.
 const BARS: [char; 5] = ['‾', '¯', '_', '\u{305}', '\u{332}'];
 
 fn lookup(table: &[(char, char)], key: char) -> Option<char> {
@@ -165,23 +172,35 @@ impl Engine<'_> {
         Some(accent.shifted(ink.y - accent_ink.y))
     }
 
-    /// An operator that covers `width` of a base without reaching past it: an assembly that long, else
-    /// the longest variant that fits, else the shortest. A bar is exactly as long.
+    /// An operator that covers a base `width` wide without reaching past it: an assembly, else the
+    /// longest variant that fits, else the shortest. An assembly stops short of both ends, as far as
+    /// the font's parts allow, so that those of neighboring bases do not meet: a bar over *A* beside
+    /// one over *B* must not look like one over *AB*. A bar always does. The variants, as of a hat or
+    /// a brace, are few and have thin ends, so they can be as long as the base.
     pub(crate) fn stretch_over(&mut self, glyph: Option<u16>, character: Option<char>, natural: &MathBox, width: f64, context: &Context) -> Option<MathBox> {
-        let target = width.min(EXTENT);
+        let width = width.min(EXTENT);
+        let target = width - 2.0 * (context.font_size * COVER_INSET).min(width / 6.0);
+        let shortest = target - context.font_size * COVER_SLACK;
         let bar = character.is_some_and(|character| BARS.contains(&character));
         let combining = character.and_then(|character| lookup(&COMBINING_EQUIVALENTS, character).or_else(|| lookup(&ACCENT_ARROWS, character)));
         let accent = combining.and_then(|combining| self.primary.glyph(combining));
         // An arrow's own glyph is for rows and labels: its parts make few lengths.
         for candidate in accent.into_iter().chain(glyph.filter(|_| combining.is_none())) {
             let Some(construction) = self.table.as_ref().and_then(|table| table.construction(candidate, false, Some(context.font_size))) else { continue };
-            let slack = if bar { 1e-6 } else { context.font_size * 0.05 };
-            let assembly = self.assemble(&construction, false, target, context).filter(|assembly| (assembly.width - target).abs() <= slack);
+            let assembly = self.assemble(&construction, false, target, context);
+            let assembly = if bar {
+                // The font's shortest bar can be longer than a letter: squeezed, it keeps its weight.
+                assembly.and_then(|assembly| self.squeezed(assembly, target, context))
+            } else {
+                assembly
+                    .filter(|assembly| assembly.width >= shortest && assembly.width <= width + context.font_size * COVER_SLACK)
+                    .map(|assembly| self.outlined(assembly, context))
+            };
             let stretched = match assembly {
-                Some(assembly) => self.outlined(assembly, context),
+                Some(assembly) => widened(assembly, width),
                 None if bar => continue,
                 None => {
-                    let fits = |variant: &&Variant| self.points(variant.advance, context.font_size) <= target;
+                    let fits = |variant: &&Variant| self.points(variant.advance, context.font_size) <= width;
                     let variant = construction.variants.iter().filter(fits).last().or(construction.variants.first());
                     let Some(variant) = variant.map(|variant| variant.glyph) else { continue };
                     self.glyph_box(variant, context)
@@ -193,10 +212,27 @@ impl Engine<'_> {
             }
             return Some(stretched);
         }
-        if bar && target > 0.0 {
-            return self.drawn_horizontal(character?, target, natural, context);
+        let stretched = if bar && target > 0.0 {
+            self.drawn_horizontal(character?, target, natural, context)
+        } else {
+            // A drawn arrow or brace ends half a stroke inside its width at each end.
+            self.stretch_horizontally(glyph, character, natural, (target + self.arrow_stroke_width(context)).min(width), context)
+        }?;
+        Some(if stretched.width >= shortest { widened(stretched, width) } else { stretched })
+    }
+
+    /// An assembled bar made exactly `width` long, as one outline.
+    fn squeezed(&self, bar: MathBox, width: f64, context: &Context) -> Option<MathBox> {
+        let mut bar = self.outlined(bar, context);
+        let scale = width / bar.width;
+        let [Item::Path { path, color, .. }] = bar.items.as_slice() else { return None };
+        if !(scale.is_finite() && scale > 0.0) {
+            return None;
         }
-        self.stretch_horizontally(glyph, character, natural, width, context)
+        let path = path.transformed(&Affine { a: scale, ..Affine::translation(0.0, 0.0) });
+        bar.items = vec![Item::Path { path, line_width: 0.0, color: *color, fill: true }].into();
+        bar.width = width;
+        Some(bar)
     }
 
     /// A bar, arrow or brace drawn `width` long at the natural glyph's height.
@@ -536,6 +572,16 @@ impl Engine<'_> {
         result.items.push(Item::Path { path: path.transformed(&Affine::translation(0.0, rise)), line_width: stroke, color: context.color, fill: false });
         result
     }
+}
+
+/// `covering` in the middle of a box as wide as the base it covers, if it is not wider.
+fn widened(covering: MathBox, width: f64) -> MathBox {
+    if covering.width >= width {
+        return covering;
+    }
+    let mut result = MathBox::new(width, covering.ascent, covering.descent);
+    result.add(&covering, Point::new((width - covering.width) / 2.0, 0.0));
+    result
 }
 
 /// `box` moved vertically so its ink's middle is at `center`.

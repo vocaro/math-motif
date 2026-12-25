@@ -87,14 +87,112 @@ fn what_stretches_over_a_base_is_no_longer_than_it() {
 }
 
 #[test]
-fn a_bar_is_as_long_as_its_base_and_centered_on_it() {
+fn a_bar_covers_its_base_but_for_a_little_at_each_end() {
     let Some(fonts) = stix() else { return };
     for base in BASES {
         for (operator, under) in [("¯", false), ("‾", false), ("_", true)] {
             let (ink, covered) = stretched(&fonts, base, operator, under);
-            assert!(ink.x.abs() < 0.01 * EM && (ink.max_x() - covered.width).abs() < 0.01 * EM, "{operator} on {base}: {ink:?} over {covered:?}");
+            for short in [ink.x, covered.width - ink.max_x()] {
+                assert!((short - 0.04 * EM).abs() < 0.01 * EM, "{operator} on {base}: {ink:?} over {covered:?}");
+            }
         }
     }
+}
+
+/// The ink of each red part of a formula, from left to right.
+fn red_ink(fonts: &FontStack, body: &str, size: f64) -> Vec<Rect> {
+    let formula = layout(&parse(format!("<math>{body}</math>").as_bytes()).unwrap(), fonts, &Style::new(size)).unwrap();
+    let mut commands: Vec<DrawCommand> = Vec::new();
+    flatten(&formula.root.items, Point::new(0.0, 0.0), &mut commands);
+    let red = math_motif::display::Color::parse("red").unwrap();
+    let mut inks: Vec<Rect> = commands
+        .iter()
+        .filter_map(|command| {
+            let ink = match command.item {
+                Item::Glyphs(run) if run.color == red => run.ink,
+                Item::Path { path, color, .. } if *color == red => path.bounds()?,
+                Item::Rect(rect, color) if *color == red => *rect,
+                _ => return None,
+            };
+            Some(ink.offset(command.origin.x, command.origin.y))
+        })
+        .collect();
+    inks.sort_by(|a, b| a.x.total_cmp(&b.x));
+    inks
+}
+
+fn covered(base: &str, operator: &str, under: bool) -> String {
+    let (name, accent) = if under { ("munder", "accentunder") } else { ("mover", "accent") };
+    format!("<{name} {accent}='true'><mrow>{base}</mrow><mo mathcolor='red'>{operator}</mo></{name}>")
+}
+
+/// Else a bar over A beside one over B is one over AB, which means something else.
+#[test]
+fn what_stretches_over_neighbors_stays_apart() {
+    let pairs = [
+        ("<mi>A</mi>", "<mi>B</mi>"),
+        ("<mi>x</mi>", "<mi>y</mi>"),
+        ("<mi>x</mi>", "<mi>A</mi>"),
+        ("<mi>i</mi>", "<mi>l</mi>"),
+        ("<mi>A</mi><mi>B</mi>", "<mi>C</mi><mi>D</mi>"),
+        ("<mi>A</mi><mi>B</mi><mi>C</mi>", "<mi>D</mi>"),
+        ("<mn>12</mn>", "<mn>34</mn>"),
+    ];
+    for file in ["Supplemental/STIXTwoMath.otf", "latinmodern-math.otf"] {
+        let Some(fonts) = font(file) else { continue };
+        for (first, second) in pairs {
+            for (operator, under) in [("¯", false), ("_", true), ("→", false), ("↔", false), ("⏞", false), ("⏟", true), ("⎴", false)] {
+                // The shortest arrow, brace or bracket a font has can be longer than a letter.
+                let bar = matches!(operator, "¯" | "_");
+                if !bar && first.matches("<mi>").count().min(second.matches("<mi>").count()) < 2 {
+                    continue;
+                }
+                let both = covered(first, operator, under) + &covered(second, operator, under);
+                for (body, size) in [(both.clone(), EM), (format!("<msup><mi>e</mi><mrow>{both}</mrow></msup>"), 0.7 * EM)] {
+                    let inks = red_ink(&fonts, &body, EM);
+                    let &[left, right] = inks.as_slice() else { panic!("{file}: {operator} on {first}, {second}: {inks:?}") };
+                    let gap = (right.x - left.max_x()) / size;
+                    assert!(gap >= if bar { 0.07 } else { 0.04 } && (!bar || gap <= 0.12), "{file}: {operator} on {first}, {second} at {size}: {gap} em");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_bar_over_several_letters_is_unbroken() {
+    for file in ["Supplemental/STIXTwoMath.otf", "latinmodern-math.otf"] {
+        let Some(fonts) = font(file) else { continue };
+        for (operator, under) in [("¯", false), ("_", true)] {
+            for base in &BASES[4..] {
+                let inks = red_ink(&fonts, &covered(base, operator, under), EM);
+                assert_eq!(inks.len(), 1, "{file}: {operator} on {base}: {inks:?}");
+            }
+        }
+    }
+}
+
+/// The shortest bar that a font's parts make is longer than an *i*.
+#[test]
+fn a_bar_is_as_thick_over_a_narrow_letter_as_over_a_wide_one() {
+    for file in ["Supplemental/STIXTwoMath.otf", "latinmodern-math.otf"] {
+        let Some(fonts) = font(file) else { continue };
+        for (operator, under) in [("¯", false), ("_", true)] {
+            let thickness = |base: &str| red_ink(&fonts, &covered(base, operator, under), EM)[0].height;
+            for base in ["<mi>i</mi>", "<mi>x</mi>", "<mo>,</mo>"] {
+                assert!((thickness(base) - thickness("<mi>A</mi><mi>B</mi>")).abs() < 0.001 * EM, "{file}: {operator} on {base}");
+            }
+        }
+    }
+}
+
+/// The letters keep their places: only the bars are shorter.
+#[test]
+fn bars_do_not_move_letters_apart() {
+    let Some(fonts) = stix() else { return };
+    let width = |body: &str| layout(&parse(format!("<math>{body}</math>").as_bytes()).unwrap(), &fonts, &Style::new(EM)).unwrap().root.width;
+    let barred = covered("<mi>A</mi>", "¯", false) + &covered("<mi>B</mi>", "¯", false);
+    assert!((width(&barred) - width("<mi>A</mi><mi>B</mi>")).abs() < 1e-6);
 }
 
 #[test]
