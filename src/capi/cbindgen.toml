@@ -17,8 +17,12 @@ header = """
 // malformed UTF-8 reads with U+FFFD in place of what is wrong with it.
 //
 // Every `mml_*_free` and `mml_face_release` accepts NULL. Other functions given NULL for an object
-// do nothing, and return zero, NULL or MML_STATUS_INVALID_ARGUMENT. What a function returns as a
-// `const` pointer or an MMLString belongs to the object it came from, and lasts as long as that does.
+// do nothing, and return zero, NULL or MML_STATUS_INVALID_ARGUMENT, except that
+// `mml_node_add_child` without a parent frees the child, `mml_node_token_text_offset` returns -1,
+// and NULL for a catalog is the built-in vocabularies. What a function returns as a `const` pointer
+// or an MMLString, other than a face to release, belongs to the object it came from. It lasts as
+// long as that does, or until that is changed: `mml_node_set_text`, `mml_node_set_attribute`,
+// `mml_node_add_child` and `mml_text_append` may replace or move what was lent before.
 //
 // Objects may be used from several threads at once, except an MMLNode that is being changed. No
 // function keeps what it is given after it returns, except as it says. A callback must return: it may

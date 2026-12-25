@@ -87,6 +87,7 @@ pub unsafe extern "C" fn mml_node_set_token_text_offset(node: *mut MMLNode, offs
 }
 
 /// Adds `child` after the children `parent` has, and takes it: do not use or free it afterward.
+/// Without a parent, `child` is freed.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_node_add_child(parent: *mut MMLNode, child: *mut MMLNode) {
     if child.is_null() || child == parent {

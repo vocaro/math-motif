@@ -106,8 +106,8 @@ struct MathBox {
             case .glyphs(let run):
                 context.setFillColor(run.color)
                 if let width = run.reflectionWidth {
-                    // Only structural decorations opt in. Token runs always retain their
-                    // shaped glyph orientation, even when the owning component moves.
+                    // The core reflects a run for a right-to-left formula: a radical sign, a beveled
+                    // slash, or a symbol for which the font has no mirrored glyph.
                     context.saveGState()
                     context.translateBy(x: origin.x + width, y: origin.y)
                     context.scaleBy(x: -1, y: 1)
@@ -180,8 +180,8 @@ struct GlyphRun {
     var color: CGColor
     /// Ink bounds relative to the same origin.
     var ink: CGRect
-    /// Opt-in reflection for generated surds and beveled fraction slashes only. Positions
-    /// remain in the original font/assembly coordinates; ink is already reflected.
+    /// The width that a run is drawn reflected in, x becoming the width less x; nil for a run drawn
+    /// as it is. Positions are those before the reflection; ink is already reflected.
     var reflectionWidth: CGFloat? = nil
 
     init(font: CTFont, glyphs: [CGGlyph], positions: [CGPoint], color: CGColor,

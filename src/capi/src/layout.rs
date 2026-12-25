@@ -40,7 +40,9 @@ pub struct MMLTransform {
     pub ty: f64,
 }
 
-/// sRGB components from 0 through 1, not premultiplied.
+/// sRGB components, not premultiplied: from 0 through 1 for a color within sRGB. A style's color
+/// is neither checked nor clamped, and commands return its components unchanged, also outside that
+/// range. The colors that markup names are within it.
 #[repr(C)]
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct MMLColor {
