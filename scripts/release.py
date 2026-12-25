@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import tomllib
 
 
@@ -28,6 +29,14 @@ VERSION_FILES = [*CRATES.values(), 'src/Cargo.lock',
 BINARY_INPUTS = ['src/core', 'src/capi', 'src/Cargo.toml', 'src/Cargo.lock',
                  'scripts/build-rust-core.sh', 'scripts/backend-options.sh', 'scripts/package-release.sh',
                  'Package.swift']
+# The names of the hosted workflows whose runs on the landed commit must pass before the release exists. Those that
+# the release itself starts cannot be waited for: the versioned artifact build and the registry publishers.
+ARTIFACT_WORKFLOW = 'Android and Windows release artifacts'
+HOSTED_WORKFLOWS = ['Android', 'Linux', 'Windows', 'WebAssembly', ARTIFACT_WORKFLOW]
+# In seconds: how long all of them may take, how long one may take to appear, and the time between looks.
+HOSTED_LIMIT = 60 * 60
+HOSTED_START_LIMIT = 3 * 60
+HOSTED_INTERVAL = 30
 
 
 def run(*args, capture=False, check=True):
@@ -183,6 +192,62 @@ def land(branch, prepared):
     raise ValueError(f'Queuekeeper did not land the release: {result.get("state")}')
 
 
+def hosted_runs(commit):
+    """The newest run of each required workflow on this commit, by workflow name. A pull request's run is of its
+    merge with the base branch, so it does not count."""
+    runs = json.loads(output('gh', 'run', 'list', '--repo', REPOSITORY, '--commit', commit, '--limit', '100',
+                             '--json', 'databaseId,workflowName,event,status,conclusion,url'))
+    newest = {}
+    for hosted in sorted(runs, key=lambda hosted: hosted['databaseId']):
+        if hosted['workflowName'] in HOSTED_WORKFLOWS and hosted['event'] in ('push', 'workflow_dispatch'):
+            newest[hosted['workflowName']] = hosted
+    return newest
+
+
+def dispatch_artifacts(commit, version):
+    """Build the packages of this version from main without publishing them, if main is still at this commit: a
+    dispatched workflow takes a branch, not a commit."""
+    run('git', 'fetch', 'origin', 'main')
+    if git('rev-parse', 'origin/main') != commit:
+        raise ValueError(f'{ARTIFACT_WORKFLOW} has no run on {commit}, and main has moved on. '
+                         'Switch to main and rerun this command to release its current commit.')
+    print(f'Starting {ARTIFACT_WORKFLOW} for {version}.', flush=True)
+    run('gh', 'workflow', 'run', 'release-artifacts.yml', '--repo', REPOSITORY, '--ref', 'main',
+        '-f', f'version={version}')
+
+
+def wait_for_hosted_runs(commit, version):
+    """Return once every required hosted run on the landed commit has passed; raise if one fails or time runs out."""
+    print(f'Waiting for the hosted runs on {commit}: {", ".join(HOSTED_WORKFLOWS)}.', flush=True)
+    started = time.monotonic()
+    deadline, start_deadline = started + HOSTED_LIMIT, started + HOSTED_START_LIMIT
+    dispatched = False
+    while True:
+        runs = hosted_runs(commit)
+        failed = [hosted for hosted in runs.values() if hosted['status'] == 'completed' and hosted['conclusion'] != 'success']
+        if failed:
+            raise ValueError(f'Nothing was published: hosted runs on {commit} did not pass.\n' + '\n'.join(
+                f'  {hosted["workflowName"]}: {hosted["conclusion"]}, {hosted["url"]}' for hosted in failed) +
+                '\nRerun a run that was canceled or failed by chance, or land a fix on main; '
+                'then rerun this command.')
+        missing = [name for name in HOSTED_WORKFLOWS if name not in runs]
+        unfinished = [name for name in HOSTED_WORKFLOWS if name in runs and runs[name]['status'] != 'completed']
+        if not missing and not unfinished:
+            print('The hosted runs passed.', flush=True)
+            return
+        now = time.monotonic()
+        if now >= deadline:
+            raise ValueError(f'Nothing was published: after {HOSTED_LIMIT // 60} minutes these hosted runs on {commit} '
+                             f'had not finished: {", ".join(missing + unfinished)}. Rerun this command to wait again.')
+        if missing and now >= start_deadline:
+            # A push starts the artifact workflow only if it changes one of the workflow's paths.
+            if missing != [ARTIFACT_WORKFLOW] or dispatched:
+                raise ValueError(f'Nothing was published: no hosted run started on {commit} for {", ".join(missing)}.')
+            dispatch_artifacts(commit, version)
+            dispatched, start_deadline = True, now + HOSTED_START_LIMIT
+        time.sleep(HOSTED_INTERVAL)
+
+
 def publish(version):
     requested = version_tuple(version)
     if not is_clean():
@@ -233,6 +298,7 @@ def publish(version):
         branch = release_branch(version)
 
     checksum = verify_archive(landed, version, archive)
+    wait_for_hosted_runs(landed, version)
     notes = release_notes(git('show', f'{landed}:CHANGELOG.md'), version)
     notes_file = archive.parent / 'release-notes.md'
     notes_file.write_text(notes + f'\n\n**Full changelog:** https://github.com/{REPOSITORY}/compare/{latest["tagName"]}...{tag}\n')

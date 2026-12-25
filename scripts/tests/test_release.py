@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -118,13 +119,20 @@ import hashlib, json, os, subprocess, sys
 from pathlib import Path
 args = sys.argv[1:]
 publication = Path(os.environ['PUBLICATION'])
+hosted = publication.with_name('hosted-commit')
 if args[:2] == ['release', 'view']:
     if publication.exists():
         print(publication.read_text())
     else:
         print(json.dumps({'tagName': 'v' + os.environ['PREVIOUS'], 'url': 'https://example.com/previous'}))
+elif args[:2] == ['run', 'list']:
+    hosted.write_text(args[args.index('--commit') + 1])
+    names = ['Android', 'Linux', 'Windows', 'WebAssembly', 'Android and Windows release artifacts']
+    print(json.dumps([{'databaseId': number, 'workflowName': name, 'event': 'push', 'status': 'completed',
+                       'conclusion': 'success', 'url': ''} for number, name in enumerate(names)]))
 elif args[:2] == ['release', 'create']:
     assert not publication.exists()
+    assert hosted.read_text() == args[args.index('--target') + 1]
     tag, archive = args[2:4]
     target = args[args.index('--target') + 1]
     raw = Path(archive).read_bytes()
@@ -174,3 +182,97 @@ else:
             self.assertEqual(changed_lock, original_lock)
             command('python3', 'scripts/release.py', version)
             self.assertEqual(build_log.read_text().splitlines(), ['build', 'build'])
+
+
+class HostedRunTests(unittest.TestCase):
+    """The wait for the hosted runs on the landed commit, with GitHub, Git and the clock replaced."""
+
+    def setUp(self):
+        self.now = 0
+        self.commands = []
+        for target, name, value in ((release.time, 'monotonic', lambda: self.now), (release.time, 'sleep', self.sleep),
+                                    (release, 'run', lambda *args, **_: self.commands.append(args)),
+                                    (release, 'git', lambda *args: self.main), (release, 'print', lambda *_, **__: None)):
+            replaced = patch.object(target, name, value, create=name == 'print')
+            replaced.start()
+            self.addCleanup(replaced.stop)
+        self.main = 'landed'
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+    @staticmethod
+    def hosted(name, conclusion='success', number=1, event='push'):
+        """A run as `gh run list` reports it; one without a conclusion is in progress."""
+        return {'databaseId': number, 'workflowName': name, 'event': event, 'url': f'https://example.com/{number}',
+                'status': 'completed' if conclusion else 'in_progress', 'conclusion': conclusion}
+
+    def runs(self, **conclusions):
+        return [self.hosted(name, conclusions.get(name, 'success')) for name in release.HOSTED_WORKFLOWS]
+
+    def wait(self, listed):
+        """Wait while GitHub lists what `listed` returns for the time since the start."""
+        def output(*args):
+            self.assertEqual(args[:3], ('gh', 'run', 'list'))
+            self.assertEqual(args[args.index('--commit') + 1], 'landed')
+            return json.dumps(listed(self.now))
+        with patch.object(release, 'output', output):
+            release.wait_for_hosted_runs('landed', '9.0.0')
+
+    def test_it_returns_when_every_run_has_passed(self):
+        self.wait(lambda now: [] if now < 60 else self.runs(Android='' if now < 600 else 'success'))
+        self.assertEqual(self.now, 600)
+        self.assertEqual(self.commands, [])
+
+    def test_a_run_that_does_not_pass_stops_the_release_at_once(self):
+        for conclusion in ('failure', 'cancelled', 'timed_out', 'skipped'):
+            with self.subTest(conclusion=conclusion):
+                self.now = 0
+                with self.assertRaisesRegex(ValueError, f'Nothing was published(?s:.*)Windows: {conclusion}, https://example.com/1'):
+                    self.wait(lambda now: self.runs(Windows=conclusion, Android=''))
+                self.assertEqual(self.now, 0)
+
+    def test_a_run_that_does_not_finish_stops_the_release_at_the_limit(self):
+        with self.assertRaisesRegex(ValueError, 'after 60 minutes .* had not finished: Android[.]'):
+            self.wait(lambda now: self.runs(Android=''))
+        self.assertEqual(self.now, release.HOSTED_LIMIT)
+
+    def test_a_run_that_does_not_start_stops_the_release(self):
+        with self.assertRaisesRegex(ValueError, 'no hosted run started on landed for Linux[.]'):
+            self.wait(lambda now: [run for run in self.runs() if run['workflowName'] != 'Linux'])
+        self.assertEqual((self.now, self.commands), (release.HOSTED_START_LIMIT, []))
+
+    def test_the_newest_run_of_the_commit_counts(self):
+        rerun = [self.hosted('Windows', 'success', 3, 'workflow_dispatch'), self.hosted('Windows', 'failure', 2)]
+        self.wait(lambda now: [*rerun, *self.runs()])
+        with self.assertRaisesRegex(ValueError, 'Windows: failure'):
+            self.wait(lambda now: [self.hosted('Windows', 'success', 4, 'pull_request'), *rerun[1:], *self.runs()])
+
+    def test_packages_that_the_push_did_not_build_are_built_without_publishing(self):
+        others = [run for run in self.runs() if run['workflowName'] != release.ARTIFACT_WORKFLOW]
+        built = self.hosted(release.ARTIFACT_WORKFLOW, event='workflow_dispatch')
+        self.wait(lambda now: [*others, built] if self.commands and now > 600 else others if now < 200 else
+                  [*others, {**built, 'status': 'queued', 'conclusion': ''}])
+        self.assertEqual([command for command in self.commands if command[0] == 'gh'],
+                         [('gh', 'workflow', 'run', 'release-artifacts.yml', '--repo', release.REPOSITORY,
+                           '--ref', 'main', '-f', 'version=9.0.0')])
+
+        self.now, self.commands = 0, []
+        with self.assertRaisesRegex(ValueError, 'no hosted run started'):
+            self.wait(lambda now: others)
+        self.assertEqual(len([command for command in self.commands if command[0] == 'gh']), 1)
+
+        self.now, self.commands, self.main = 0, [], 'later'
+        with self.assertRaisesRegex(ValueError, 'main has moved on'):
+            self.wait(lambda now: others)
+        self.assertEqual([command for command in self.commands if command[0] == 'gh'], [])
+
+    def test_the_names_are_those_of_workflows_that_run_on_main(self):
+        workflows = {}
+        for path in (release.ROOT / '.github/workflows').glob('*.yml'):
+            source = path.read_text()
+            workflows[re.search(r'^name: (.+)$', source, re.M)[1]] = path.name, source
+        for name in release.HOSTED_WORKFLOWS:
+            with self.subTest(workflow=name):
+                self.assertRegex(workflows[name][1], r"(?m)^  push:\n    branches: \[(?:main|'\*\*')\]$")
+        self.assertEqual(workflows[release.ARTIFACT_WORKFLOW][0], 'release-artifacts.yml')
