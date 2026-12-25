@@ -77,3 +77,26 @@ fn a_group_broken_over_lines_takes_no_room_from_its_neighbor() {
     near(rectangles(&formula, "red")[0].x, 0.0, "the first group");
     near(rectangles(&formula, "blue")[0].x, 40.0, "the second group");
 }
+
+#[test]
+fn fit_columns_are_automatic_without_a_width() {
+    let Some(fonts) = stix() else { return };
+    let table = |attributes: &str, width| {
+        let row = "<mtr><mtd><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi></mtd><mtd><mi>p</mi><mo>−</mo><mi>q</mi><mo>−</mo><mi>r</mi></mtd></mtr>";
+        lay_out(&fonts, &format!("<math><mtable {attributes}>{row}</mtable></math>"), width)
+    };
+    for (fit, auto) in [
+        ("columnwidth='auto fit'", ""),
+        ("columnwidth='fit'", ""),
+        ("columnwidth='fit' equalcolumns='true'", "equalcolumns='true'"),
+        ("columnwidth='8em fit'", "columnwidth='8em auto'"),
+        // A share of a line that has no end is no width either.
+        ("columnwidth='fit' width='50%'", ""),
+    ] {
+        let (fit_table, auto_table) = (table(fit, f64::INFINITY), table(auto, f64::INFINITY));
+        near(fit_table.width, auto_table.width, fit);
+        near(fit_table.rows[0].content.height(), auto_table.rows[0].content.height(), fit);
+    }
+    near(table("columnwidth='auto fit'", 300.0).width, 300.0, "a line's width");
+    near(table("columnwidth='auto fit' width='20em'", f64::INFINITY).width, 400.0, "a table's width");
+}

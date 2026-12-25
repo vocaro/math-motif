@@ -287,7 +287,7 @@ impl Sizing {
             .sum::<f64>()
             + fixed;
         let fit = self.columns.contains(&Column::Fit);
-        let desired = self.requested.unwrap_or(if fit && budget.is_finite() { budget } else { preferred });
+        let desired = self.requested.unwrap_or(if fit { budget } else { preferred });
         let target = (sum(minimum) + fixed).max(desired.min(budget));
         let room = (target - fixed).max(0.0);
         if self.equal {
@@ -797,9 +797,12 @@ impl Engine<'_> {
             Column::Fraction(fraction) if line.is_finite() => Some((fraction * line).min(1000.0 * context.font_size) + label_gutter),
             _ => None,
         };
+        // "fit" shares what is left of a width (MathML 3, 3.5.1.2). With none there is nothing to share.
+        let has_width = requested.is_some() || self.next_wrap_width().is_finite();
+        let column = |index: usize| Some(parse(pick(&widths, index))).filter(|&column| has_width || column != Column::Fit).unwrap_or(Column::Auto);
         Sizing {
             equal: flag(node.attributes.get("equalcolumns").map(String::as_str)) == Some(true),
-            columns: (0..columns).map(|index| parse(pick(&widths, index))).collect(),
+            columns: (0..columns).map(column).collect(),
             requested,
             label_gutter,
         }
