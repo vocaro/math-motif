@@ -10,9 +10,9 @@ From the Math Motif repository root, with the pinned Rust toolchain and Swift 6.
 
 ```sh
 scripts/build-rust-core.sh macos
-swift build --package-path tools/layoutperformance/swiftmath -c release --jobs 2
-benchmark=$(swift build --package-path tools/layoutperformance/swiftmath -c release --show-bin-path)/Compare
-font=tools/layoutperformance/swiftmath/.build/checkouts/SwiftMath/Sources/SwiftMath/mathFonts.bundle/latinmodern-math.otf
+swift build --package-path tools/layoutperformance/swiftmath/macos -c release --jobs 2
+benchmark=$(swift build --package-path tools/layoutperformance/swiftmath/macos -c release --show-bin-path)/Compare
+font=tools/layoutperformance/swiftmath/macos/.build/checkouts/SwiftMath/Sources/SwiftMath/mathFonts.bundle/latinmodern-math.otf
 fixture=tools/layoutperformance/data/latex-comparison.tsv
 mkdir -p .build/swiftmath-comparison
 shasum -a 256 "$font"

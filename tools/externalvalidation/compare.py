@@ -37,7 +37,8 @@ SCALE = 4                # pixels per point in both pictures
 TOLERANCE = 0.05         # em, for each edge of a part's ink bounds
 PALETTE = ['#e00000', '#0000ff', '#00a000', '#ff00ff', '#00b0b0', '#ff9000', '#8000ff', '#808000']
 BLACK, MARKER = '#000000', (0, 255, 0)
-COLUMNS, ROWS, CELL_WIDTH, CELL_HEIGHT = 4, 4, 1200, 640  # Chrome paints only so tall a window
+COLUMNS, ROWS, CELL_WIDTH, CELL_HEIGHT = 3, 3, 1600, 850  # Chrome paints only so tall a window
+CELL_LEFT, CELL_TOP = 100, 80   # where a formula starts in its cell
 APPLICATIONS = {'firefox': Path('/Applications/Firefox.app'), 'chrome': Path('/Applications/Google Chrome.app')}
 EXECUTABLES = {'firefox': 'Contents/MacOS/firefox', 'chrome': 'Contents/MacOS/Google Chrome'}
 CALIBRATION = {'id': 'calibration', 'kind': 'calibration', 'markup': '<mi id="x">x</mi><mo id="plus">+</mo><mi id="y">y</mi>'}
@@ -143,7 +144,7 @@ def page(cases, size):
             root.set('style', 'display:inline math;math-style:normal')
         left, top = index % COLUMNS * CELL_WIDTH, index // COLUMNS * CELL_HEIGHT
         # CSS zoom, not a larger font, so that the pixel lengths of the user-agent style sheet scale too.
-        cells.append(f'<div style="left:{left + 100}px;top:{top + 220}px"><div>{ET.tostring(root, encoding="unicode")}'
+        cells.append(f'<div style="left:{left + CELL_LEFT}px;top:{top + CELL_TOP}px"><div>{ET.tostring(root, encoding="unicode")}'
                      f'<span></span></div></div>')
     return ('<!doctype html><meta charset="utf-8"><style>'
             f'@font-face{{font-family:Compared;src:url(data:font/otf;base64,{font})}}'
@@ -187,13 +188,14 @@ def screenshot(renderer, source, target, width, height):
         raise RuntimeError(f'{renderer} made no screenshot:\n{log.read().decode(errors="replace")[-2000:]}')
 
 
-def draw_reference(renderer, cases, size, output, capture=screenshot):
+def draw_reference(renderer, cases, size, output, capture=screenshot, build=page):
+    """Draws the formulas on pages that `build` makes, each formula with the marker of its baseline."""
     pictures = {}
     for start in range(0, len(cases), COLUMNS * ROWS):
         batch = cases[start:start + COLUMNS * ROWS]
         stem = f'{renderer}-{start // (COLUMNS * ROWS)}'
         source, target = output / f'{stem}.html', output / f'{stem}.png'
-        source.write_text(page(batch, size))
+        source.write_text(build(batch, size))
         width, height = COLUMNS * CELL_WIDTH, ROWS * CELL_HEIGHT
         capture(renderer, source.resolve(), target.resolve(), width, height)
         whole = Image.open(target).convert('RGB')
