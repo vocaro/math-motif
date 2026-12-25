@@ -525,12 +525,17 @@ pub(crate) fn background(node: &Node) -> Option<Color> {
 
 /// Where among its children the child that stands for a `semantics` or an `maction` is: the first
 /// child of `semantics` that is no annotation, and the child of `maction` that `selection` names,
-/// counted from 1, or its first.
+/// counted from 1, or its first. A tooltip's or a status line's other child is a message, which is never
+/// drawn (MathML 3, 3.7.1).
 pub(crate) fn shown_index(node: &Node) -> Option<usize> {
     let children = &node.children;
     match node.name.as_str() {
         "semantics" => children.iter().position(|child| child.name != "annotation" && child.name != "annotation-xml"),
         "maction" => {
+            let action = node.attributes.get("actiontype").map(|value| value.trim().to_ascii_lowercase());
+            if matches!(action.as_deref(), Some("tooltip" | "statusline")) {
+                return if children.is_empty() { None } else { Some(0) };
+            }
             let selection = node.attributes.get("selection").and_then(|value| value.trim().parse::<i64>().ok()).unwrap_or(1);
             if selection >= 1 && selection <= children.len() as i64 {
                 Some(selection as usize - 1)

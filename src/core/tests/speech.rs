@@ -61,6 +61,12 @@ fn readings_match_swift() {
 }
 
 #[test]
+fn the_message_of_a_tooltip_or_status_line_is_not_read() {
+    let action = |kind: &str| speak(&format!("<maction actiontype='{kind}' selection='2'><mi>a</mi><mi>b</mi></maction>"), "en");
+    assert_eq!([action("tooltip"), action("statusline"), action("toggle")], ["a", "a", "b"]);
+}
+
+#[test]
 fn locales_select_the_variant_then_the_language_then_english() {
     let node = token("mi", "x");
     let selected = |locale: &str| read(&node, locale, Catalog::standard()).language;
