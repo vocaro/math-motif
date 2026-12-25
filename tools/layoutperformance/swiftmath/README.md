@@ -21,6 +21,8 @@ shasum -a 256 "$font"
 python3 tools/layoutperformance/swiftmath/summarize.py .build/swiftmath-comparison/*/report.json
 ```
 
+`--record FILE` also writes the summary as JSON, with every first render. The first formula is cold only once in a process, so launch the program several times in each order, with a new output folder each time, to see how the cold render varies.
+
 Locate the pinned checkout under SwiftPM's `.build/checkouts` directory if the folder name differs on your machine. The font's SHA-256 is `6075562b771f8b82f0c179e363389684f2dd09de30038269e2628e504bd7be0f`. Record the machine model, operating-system build, Swift version, Math Motif revision, power state, and other concurrent work with the results. For controlled timings, run both comparison commands together in an exclusive Queuekeeper admission (`qk admit --exclusive --here -- COMMAND`).
 
 Each run records JSON raw nanoseconds and geometry (width, ascent, descent), along with a PNG for each formula and engine. Review the visual output for missing or changed glyphs, incomplete scripts or matrices, and materially different typesetting before using a timing. The PNGs put both formulas at a common baseline on the same transparent bitmap with a 28-point Latin Modern Math font. Repeated draws reuse the bitmap. The first observation per formula precedes its warm-up; only the first formula for each engine is cold with respect to engine process caches. The paired runs reverse engine order, and ten warm-up iterations per engine and formula are excluded.

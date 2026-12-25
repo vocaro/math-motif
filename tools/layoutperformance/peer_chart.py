@@ -3,7 +3,7 @@
 
   peer_chart.py build                      build the program that times Math Motif and SwiftMath
   peer_chart.py measure --output NEW.json  take the measurements; run it under exclusive admission
-  peer_chart.py draw RECORD.json           draw the README's chart from a record
+  peer_chart.py draw RECORD.json           draw the chart from a record
   peer_chart.py table RECORD.json          print the record as Markdown tables
 
 See doc/performance.md for the method and its limits.
