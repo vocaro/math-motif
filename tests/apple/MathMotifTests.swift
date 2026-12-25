@@ -371,11 +371,21 @@ import Testing
         #expect(try node("<msub><mi>x</mi><mn>1</mn></msub><mo>=</mo><mo>−</mo><mn>3</mn>").accessibilityDescription == "x sub 1 equals minus 3")
     }
 
-    /// The README's usage statements and doc/examples/Drawing.swift, so they keep compiling.
+    /// The README's Swift example, which `drawReadmeExample` has verbatim, and the statements of
+    /// doc/examples/Drawing.swift, so they keep compiling.
     @Test("testReadmeExample") @MainActor func testReadmeExample() throws {
         let context = try #require(CGContext(data: nil, width: 400, height: 200, bitsPerComponent: 8, bytesPerRow: 0,
                                               space: CGColorSpaceCreateDeviceRGB(),
                                               bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let shown = try readmeSwiftExample(), tested = try testedReadmeExample()
+        #expect(shown == tested, """
+            The Swift example under "Quick start" in README.md is not the one that is tested. Make the imports \
+            and the statements between the marks in tests/apple/ReadmeExample.swift the same as README.md's.
+            """)
+        let readme = try drawReadmeExample(in: context)
+        #expect(readme.layout.width > 0)
+        #expect(readme.formula.accessibilityDescription == "start fraction a over b squared end fraction")
+
         let markup = #"<math display="block"><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>"#
         let formula = try MathMLNode.parse(xml: Data(markup.utf8))
         let layout = try MathLayout(formula, style: MathStyle(
