@@ -121,3 +121,105 @@ fn readings() {
         assert_eq!(read(&parse(input.as_bytes()).unwrap(), "en", Catalog::standard()).text, reading, "{input}");
     }
 }
+
+#[test]
+fn colors() {
+    for (input, color) in [
+        (r"\textcolor{red}x", "red"),
+        (r"\textcolor{ orange }x", "#FF8000"),
+        (r"\textcolor{green}x", "#00FF00"),
+        (r"\textcolor{#0aF}x", "#0aF"),
+        (r"\textcolor{#0a0B0c}x", "#0a0B0c"),
+        (r"\textcolor[rgb]{1, .5,0}x", "#FF8000"),
+        (r"\textcolor[RGB]{255,0,16}x", "#FF0010"),
+        (r"\color[gray]{0.5}x", "#808080"),
+        (r"\color [HTML] {ff00aa}x", "#FF00AA"),
+    ] {
+        let node = only(input);
+        assert_eq!((node.name.as_str(), node.attributes["mathcolor"].as_str()), ("mstyle", color), "{input}");
+        assert!(math_motif::display::Color::parse(color).is_some(), "{color}");
+    }
+    for (input, name) in [
+        (r"\color{reddish}x", r"\color{reddish}"),
+        (r"\textcolor{Red}x", r"\textcolor{Red}"),
+        (r"\color{red!50}x", r"\color{red!50}"),
+        (r"\color[cmyk]{0,0,0,1}x", r"\color[cmyk]"),
+        (r"\tag{1}", r"\tag"),
+        (r"\cancelto{0}{x}", r"\cancelto"),
+    ] {
+        assert_eq!(parse(input.as_bytes()), unsupported(name), "{input}");
+    }
+}
+
+#[test]
+fn color_applies_to_the_rest_of_its_group() {
+    let outer = parse(br"{a\color{red}b\color{blue}c}d").unwrap();
+    assert_eq!(outer.children.len(), 2);
+    let red = &outer.children[0].children[1];
+    assert_eq!(red.children[1].attributes["mathcolor"], "blue");
+    // A bracket ends an index, but not a group inside one.
+    let root = only(r"\sqrt[{\color{red}a]}\color{blue}n]{x}");
+    assert_eq!(root.children[1].children[0].children[1].text, "]");
+    assert_eq!(root.children[1].children[1].attributes["mathcolor"], "blue");
+    assert_eq!(only(r"\sqrt[3]{\color{red}[a]}").children[0].children.len(), 3);
+    assert_eq!(only(r"\begin{matrix}\color{red}a\\b\end{matrix}").children[1].children[0].children[0].name, "mi");
+}
+
+#[test]
+fn malformed_and_deep_decorations() {
+    for input in [
+        r"\color",
+        r"\color{red",
+        r"\color red",
+        r"\color{}x",
+        r"\color{#12}x",
+        r"\color{#ggg}x",
+        r"\color[HTML]{#ff0000}x",
+        r"\color[HTML]{ééé}x",
+        r"\color[rgb]{1,2,0}x",
+        r"\color[rgb]{1,0}x",
+        r"\color[rgb]{1,0,0,0}x",
+        r"\color[rgb]{NaN,0,-1}x",
+        r"\color[RGB]{256,0,0}x",
+        r"\color[RGB{1,0,0}x",
+        r"\textcolor{red}",
+        r"{\textcolor{red}}",
+        r"\cancel",
+        r"\boxed}",
+        r"\hphantom",
+        r"{x\color{red}y",
+    ] {
+        assert!(matches!(parse(input.as_bytes()), Err(Error::InvalidMarkup(_))), "{input}");
+    }
+    for command in [r"\color{red}", r"\textcolor{red}", r"\cancel", r"\boxed", r"\phantom", r"\hphantom", r"\vphantom"] {
+        let input = format!("{}x", command.repeat(100_000));
+        assert_eq!(parse(input.as_bytes()), Err(Error::LimitExceeded), "{command}");
+    }
+}
+
+#[test]
+fn phantoms_keep_their_dimensions() {
+    use math_motif::{
+        font::{Face, FontStack},
+        layout::{Style, layout},
+    };
+    use std::sync::Arc;
+    let font = include_bytes!("../../../tests/fixtures/ExternalFixtures/fonts/MathMLBidiTest.ttf");
+    let fonts = FontStack::new(Arc::new(Face::new(Arc::from(font.as_slice()), 0, &[]).unwrap()));
+    let size = |input: &str| {
+        let root = layout(&parse(input.as_bytes()).unwrap(), &fonts, &Style::new(20.0)).unwrap().root;
+        (root.width, root.ascent, root.descent)
+    };
+    let (width, ascent, descent) = size(r"\frac{a}{b}");
+    assert!(width > 0.0 && ascent > 0.0 && descent > 0.0);
+    assert_eq!(size(r"\phantom{\frac{a}{b}}"), (width, ascent, descent));
+    // A formula also covers the ink that its phantoms hide, so each is compared by the dimension it
+    // keeps, and by the place of what follows it.
+    assert_eq!(size(r"\hphantom{\frac{a}{b}}").0, width);
+    let (_, ascent_kept, descent_kept) = size(r"\vphantom{\frac{a}{b}}");
+    assert_eq!((ascent_kept, descent_kept), (ascent, descent));
+    let letter = size("x").0;
+    assert!((size(r"\hphantom{\frac{a}{b}}x").0 - width - letter).abs() < 0.001);
+    assert!((size(r"\vphantom{\frac{a}{b}}xxx").0 - size("xxx").0).abs() < 0.001);
+    assert_eq!(read(&parse(br"a\phantom{b}c").unwrap(), "en", Catalog::standard()).text, "a c");
+}
