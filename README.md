@@ -148,14 +148,16 @@ The [MathML files](doc/examples/mathml), [LaTeX files](doc/examples/latex), and 
 
 ### Comparison with other renderers
 
-The same formulas drawn by Math Motif, LuaTeX, Safari, Firefox and Chrome, each with STIX Two Math at 20 points.
+The same formulas drawn by Math Motif, LuaTeX, MathJax, KaTeX, SwiftMath, Safari, Firefox and Chrome at 20 points. MathJax has its own build of STIX Two, KaTeX its own fonts and SwiftMath its default, Latin Modern Math. The others use STIX Two Math.
 
-<p align="center"><img src="doc/renderings/contact-sheet.png" alt="Eight formulas, one to a row, each drawn by Math Motif, LuaTeX, Safari, Firefox and Chrome"></p>
+<p align="center"><img src="doc/renderings/contact-sheet.png" alt="Eight formulas, one to a row, each drawn by Math Motif, LuaTeX, MathJax, KaTeX, SwiftMath, Safari, Firefox and Chrome"></p>
 
 These are selected examples, chosen to show details that Math Motif draws well. They are not a survey of any renderer. LuaTeX is there as the reference for typesetting; this setup of it has no right-to-left math. In the versions shown:
 
 - Firefox 162.0.2 and Chrome 159.0.8154.113 leave a step where the bar of the cube root meets its sign.
 - Chrome 159.0.8154.113 does not stretch the hat over *x* + *y* or the labeled arrow, and does not mirror the right-to-left root sign.
+- MathJax 4.1.3 draws the right-to-left root with an extension that it calls experimental, as a corner instead of a root sign.
+- SwiftMath at commit c4e9bd8 draws the index of a root larger than the others do.
 
 The [record of the run](doc/renderings/contact-sheet.json) has every version, the font and the markup. See [how the sheet is made](doc/developer-guide.md#contact-sheet).
 
