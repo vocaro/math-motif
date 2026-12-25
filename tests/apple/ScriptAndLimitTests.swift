@@ -354,16 +354,17 @@ import Testing
     }
 
     @Test("testTheAccentAttributeOverridesTheDictionary") @MainActor func testTheAccentAttributeOverridesTheDictionary() throws {
-        // A hat is an accent by the dictionary. accent="false" makes it an ordinary, script-sized overscript.
-        let natural = try inks("<mover><mi>x</mi><mo mathcolor=\"red\">^</mo></mover>")
-        let explicit = try inks("<mover accent=\"true\"><mi>x</mi><mo mathcolor=\"red\">^</mo></mover>")
-        let script = try inks("<mover accent=\"false\"><mi>x</mi><mo mathcolor=\"red\">^</mo></mover>")
+        // A dot is an accent by the dictionary. accent="false" makes it an ordinary, script-sized overscript.
+        // It does not stretch, as a hat does to fit the letter whatever its size.
+        let natural = try inks("<mover><mi>x</mi><mo mathcolor=\"red\">˙</mo></mover>")
+        let explicit = try inks("<mover accent=\"true\"><mi>x</mi><mo mathcolor=\"red\">˙</mo></mover>")
+        let script = try inks("<mover accent=\"false\"><mi>x</mi><mo mathcolor=\"red\">˙</mo></mover>")
         #expect(try #require(natural[.red]) == #require(explicit[.red]))
-        #expect(try #require(script[.red]).height < #require(natural[.red]).height, "a script-sized hat is thinner")
+        #expect(try #require(script[.red]).height < #require(natural[.red]).height - 0.4, "a script-sized dot is smaller")
         // The operator's own accent attribute counts when the mover has none, and the mover's wins.
-        let viaOperator = try inks("<mover><mi>x</mi><mo accent=\"false\" mathcolor=\"red\">^</mo></mover>")
+        let viaOperator = try inks("<mover><mi>x</mi><mo accent=\"false\" mathcolor=\"red\">˙</mo></mover>")
         #expect(try #require(viaOperator[.red]) == #require(script[.red]))
-        let overridden = try inks("<mover accent=\"true\"><mi>x</mi><mo accent=\"false\" mathcolor=\"red\">^</mo></mover>")
+        let overridden = try inks("<mover accent=\"true\"><mi>x</mi><mo accent=\"false\" mathcolor=\"red\">˙</mo></mover>")
         #expect(try #require(overridden[.red]) == #require(natural[.red]))
         // An identifier made an accent keeps its size and sits on the base.
         let letter = try inks("<mover accent=\"true\"><mi>x</mi><mi mathcolor=\"red\">a</mi></mover>")
