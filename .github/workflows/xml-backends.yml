@@ -10,7 +10,7 @@ on:
       - 'src/core/src/mathml.rs'
       - 'src/core/src/mathml/**'
       - 'src/capi/src/android_xml.rs'
-      - 'src/bindings/android/src/xml/**'
+      - 'src/bindings/android/src/main/kotlin/com/vocaro/mathmotif/MarkupParser.kt'
       - 'src/bindings/android/src/androidTest/kotlin/com/vocaro/mathmotif/ParserTests.kt'
       - 'src/Cargo.toml'
       - 'src/core/Cargo.toml'

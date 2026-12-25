@@ -510,6 +510,21 @@ static jbyteArray parse_formula(JNIEnv *env, jbyteArray data, bool latex) {
     return array_from(env, &buffer);
 }
 
+JNIEXPORT jint JNICALL Java_com_vocaro_mathmotif_Native_abiVersion(JNIEnv *env, jclass type) {
+    (void)env;
+    (void)type;
+    return (jint)mml_abi_version();
+}
+
+// `Native.kt` tests these bits by number.
+_Static_assert(MML_FEATURE_MATHML == 1 && MML_FEATURE_ENCODINGS == 4 && MML_FEATURE_NATIVE_XML == 16, "Native.kt has other bits");
+
+JNIEXPORT jint JNICALL Java_com_vocaro_mathmotif_Native_features(JNIEnv *env, jclass type) {
+    (void)env;
+    (void)type;
+    return (jint)mml_features();
+}
+
 JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmotif_Native_parse(JNIEnv *env, jclass type, jbyteArray data) {
     (void)type;
     return parse_formula(env, data, false);

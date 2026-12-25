@@ -11,7 +11,7 @@ on:
       - 'scripts/build-windows.sh'
       - 'src/core/src/mathml.rs'
       - 'src/bindings/windows/native/src/parse.rs'
-      - 'src/bindings/android/src/encodings/**'
+      - 'src/bindings/android/src/main/kotlin/com/vocaro/mathmotif/MarkupEncoding.kt'
       - 'tools/layoutperformance/data/encoding.tsv'
 
 permissions:
