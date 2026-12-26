@@ -1,6 +1,7 @@
 //! Scripts and limits (MathML Core 3.4): `msub`, `msup`, `msubsup`, `mmultiscripts`, `munder`,
-//! `mover` and `munderover`, with OpenType MATH constants and corner kerning. Ported from the
-//! Swift engine's `Elements.swift`; a base that is a row does not break across lines yet.
+//! `mover` and `munderover`, with OpenType MATH constants and corner kerning. A line may
+//! break inside a base that is a row: sub- and superscripts are held to the base, and an under-
+//! or overscript is built again around each part.
 
 use super::fraction::{arity, schema_x};
 use super::lines::{BreakableRow, FlushSide, FragmentKind, RowChild, UnderOverParts, words_row};

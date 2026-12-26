@@ -1,6 +1,6 @@
-//! Alignment groups in tables (MathML 3, 3.5.5), ported from the Swift engine's
-//! `AlignmentGroups.swift`: `maligngroup` divides a cell into groups, `malignmark` or
-//! `groupalign` gives each a point, and the groups of a column line up on their points.
+//! Alignment groups in tables (MathML 3, 3.5.5): `maligngroup` divides a cell into groups,
+//! `malignmark` or `groupalign` gives each a point, and the groups of a column line up on their
+//! points.
 //!
 //! A cell is first laid out as any row. What alignment needs of it, its groups, marks and the
 //! edges of its elements, rides along on the boxes as [`AlignmentEvent`]s in source order. Once
@@ -20,10 +20,13 @@ use crate::text::ShapedLine;
 /// apart even where their positions coincide, as those of empty groups do.
 #[derive(Clone, Debug)]
 pub struct AlignmentEvent {
+    /// What was found.
     pub kind: AlignmentKind,
+    /// Where it is, from the left edge of the box that has the event.
     pub x: f64,
     /// Source order: a group's first mark is its point.
     pub order: usize,
+    /// The index of the item it is in among the box's items, then that item's, and so on down.
     pub path: Vec<usize>,
     /// A token's `malignmark` that asks for the right edge of what comes before it.
     pub token_edge_right: bool,
@@ -32,13 +35,16 @@ pub struct AlignmentEvent {
     pub identity: usize,
     /// The element beside a mark, whose edge the mark takes wherever line breaking puts it.
     pub target: Option<usize>,
+    /// Whether the mark takes the right edge of that element; otherwise its left.
     pub target_edge_right: bool,
 }
 
+/// What an [`AlignmentEvent`] found.
 #[derive(Clone, PartialEq, Debug)]
 pub enum AlignmentKind {
     /// A `maligngroup`, with its own `groupalign`.
     Group(Option<String>),
+    /// A `malignmark`.
     Mark,
     /// The decimal point of an `mn`, or its end.
     Number,

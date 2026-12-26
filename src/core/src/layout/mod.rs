@@ -1,11 +1,15 @@
-//! Layout: a MathML tree into nested boxes of positioned glyphs and rules, ported from the Swift
-//! engine (see doc/developer-guide.md#rust-core).
+//! Layout: a MathML tree into nested boxes of positioned glyphs and rules.
 //!
-//! It lays out tokens, rows, fractions, radicals, scripts, under- and overscripts, `mpadded`,
+//! [`layout()`] lays a formula out as one row, and [`lines()`] breaks it into rows no wider than a
+//! line. Both take the tree that `mathml::parse` or `latex::parse` reads, a
+//! [`FontStack`] whose first face has an OpenType MATH table, and a [`Style`]. What a row draws is
+//! its box's [`MathBox::items`], which [`crate::display::flatten`] lists with the place of each.
+//!
+//! Layout covers tokens, rows, fractions, radicals, scripts, under- and overscripts, `mpadded`,
 //! `menclose`, `merror`, tables and elementary math, with MathML's inherited attributes, operator forms and spacing,
-//! stretching, display-size large operators, images (`mglyph`) and `mathbackground`, and [`lines`] breaks a formula
+//! stretching, display-size large operators, images (`mglyph`) and `mathbackground`, and [`lines()`] breaks a formula
 //! into rows, wrapping fractions, radicals, enclosures and table cells too wide for the line.
-//! [`align`] lines up the alignment groups of a table's cells. Any other element is
+//! The alignment groups of a table's cells line up on their points. Any other element is
 //! [`Error::Unsupported`].
 //!
 //! Lengths are in points, y up, from the box's origin on its baseline at its left edge.
@@ -54,12 +58,12 @@ pub use crate::semantics::{CarryLocation, LongDivision, StackAlignment};
 pub struct Style<'a> {
     /// Points; layout keeps it within 1 through 1000.
     pub font_size: f64,
+    /// The color of everything that has no `mathcolor` of its own.
     pub color: Color,
     /// Display style for the whole formula, as `display="block"` asks.
     pub display: bool,
-    /// Whether scripts take the font's `ssty` script forms, as OpenType intends. The Swift
-    /// engine's CoreText shaping never gets them from STIX Two Math, so comparisons with it
-    /// turn them off.
+    /// Whether scripts take the font's `ssty` script forms, as OpenType intends. A comparison
+    /// with a shaper that does not apply them turns them off.
     pub script_forms: bool,
     /// The images `mglyph`s ask for by `src`. One that is not here is its `alt` text.
     pub images: Option<&'a Images>,
@@ -69,6 +73,8 @@ pub struct Style<'a> {
 }
 
 impl Style<'_> {
+    /// Black text at `font_size` points in inline style, with script forms, no images and no
+    /// device corrections.
     pub fn new(font_size: f64) -> Self {
         Style { font_size, color: Color::BLACK, display: false, script_forms: true, images: None, device_scale: None }
     }
@@ -77,12 +83,15 @@ impl Style<'_> {
 /// An operator's resolved spacing and behavior, after the dictionary and its attributes.
 #[derive(Clone, PartialEq, Debug)]
 pub struct OperatorProperties {
+    /// The form the operator has where it stands.
     pub form: Form,
-    /// Points.
+    /// The space before it, in points.
     pub lspace: f64,
+    /// The space after it, in points.
     pub rspace: f64,
     /// `lspace` and `rspace` as they are outside scripts.
     pub full_spacing: (f64, f64),
+    /// Its boolean properties, from the dictionary and its attributes.
     pub flags: Flags,
     /// Stretches along the inline axis.
     pub horizontal: bool,
@@ -103,8 +112,11 @@ pub struct OperatorProperties {
 /// A laid-out element.
 #[derive(Clone, Debug, Default)]
 pub struct MathBox {
+    /// The advance, in points.
     pub width: f64,
+    /// The height above the baseline, in points.
     pub ascent: f64,
+    /// The depth below the baseline, in points, positive downward.
     pub descent: f64,
     /// Typically included in `width`, except for large operator glyphs and assemblies.
     pub italic_correction: f64,
@@ -114,6 +126,7 @@ pub struct MathBox {
     pub op: Option<OperatorProperties>,
     /// Takes space but draws nothing (`mphantom`).
     pub phantom: bool,
+    /// What the box draws, each item from the box's origin.
     pub items: Items,
     /// The ink of phantoms within, which is not drawn but counts where ink is covered, as the
     /// ink they stand in for would.
@@ -189,10 +202,12 @@ impl Anchors {
 }
 
 impl MathBox {
+    /// A box of this size that draws nothing.
     pub fn new(width: f64, ascent: f64, descent: f64) -> Self {
         MathBox { width, ascent, descent, ..MathBox::default() }
     }
 
+    /// The ascent and the descent together.
     pub fn height(&self) -> f64 {
         self.ascent + self.descent
     }
@@ -327,8 +342,11 @@ fn items_ink(items: &[Item]) -> Option<Rect> {
 /// A laid-out formula: its box, which covers its ink, the faces its glyph runs index, and where its
 /// marked elements are.
 pub struct Formula {
+    /// The formula's box, with its origin at the left end of its baseline.
     pub root: MathBox,
+    /// The faces that the `font` of each glyph run indexes.
     pub fonts: Vec<Arc<Face>>,
+    /// The marked elements the formula draws, those with an `id` or an `href`, in document order.
     pub elements: Vec<PlacedElement>,
 }
 
@@ -426,7 +444,7 @@ impl<'a> Fonts<'a> {
 pub(crate) struct Pass {
     /// The elements counted against [`limits::NODES`].
     nodes: usize,
-    /// UTF-16 units of token text, as the Swift engine counts them.
+    /// UTF-16 units of token text, counted against [`limits::TEXT_LENGTH`].
     text_length: usize,
     /// What tables have taken of [`limits::TABLE_WORK`].
     table_work: usize,

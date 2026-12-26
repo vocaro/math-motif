@@ -1,5 +1,4 @@
-//! A table's grid, ported from the Swift engine's `TableGrid.swift`: where a cell with spans
-//! goes, how wide the cells make each column, and the alignment groups of each column lined up
+//! A table's grid: where a cell with spans goes, how wide the cells make each column, and the alignment groups of each column lined up
 //! (MathML 3, 3.5.5.10).
 
 use std::collections::HashSet;

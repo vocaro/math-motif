@@ -1,4 +1,4 @@
-//! Breaking a formula into rows, ported from the Swift engine's `Paragraph`.
+//! Breaking a formula into rows (MathML 3, 3.1.7).
 //!
 //! The spine of a formula is its row and every row laid out directly as its child: an `mrow`,
 //! `mstyle` or `mfenced`, through `semantics` and `maction`, the words of an `mtext`, and the

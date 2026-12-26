@@ -1,5 +1,4 @@
-//! Operators that are cells, ported from the Swift engine's `TableStretching.swift`: a cell that
-//! is an embellished stretchy operator is laid out again to cover its row or its column
+//! Operators that are cells: a cell that is an embellished stretchy operator is laid out again to cover its row or its column
 //! (MathML 3, 3.2.5.8).
 
 use super::grid::span_width;

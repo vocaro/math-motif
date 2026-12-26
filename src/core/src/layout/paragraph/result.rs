@@ -10,9 +10,13 @@ use crate::layout::{Engine, MathBox};
 /// A broken formula's rows, each covering its ink, with its baseline's left end relative to the
 /// first row's (y up).
 pub struct Lines {
+    /// The rows, from the top down.
     pub rows: Vec<Line>,
+    /// How far the rows together reach right of the left end of the first row's baseline.
     pub width: f64,
+    /// How far they reach above the first row's baseline.
     pub ascent: f64,
+    /// How far they reach below the first row's baseline, positive downward.
     pub descent: f64,
     /// The width of the widest unit that cannot break: the narrowest maximum width at which no
     /// row overflows.

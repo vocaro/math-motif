@@ -1,8 +1,6 @@
-//! Tables (MathML Core 3.5, with MathML 3's attributes), ported from the Swift engine's
-//! `Elements.swift`, `TableGrid.swift`, `TableSizing.swift` and `TableStretching.swift`: a grid
-//! of cells with spans, labels, alignment, spacing, lines, frame, column widths and stretchy
-//! operators that cover their row or column. Cells too wide for the line wrap
-//! (`LineBreaking.swift`'s `wrapCells`), and then the alignment groups of each column line up
+//! Tables (MathML Core 3.5, with MathML 3's attributes): a grid of cells with spans, labels,
+//! alignment, spacing, lines, frame, column widths and stretchy operators that cover their row or
+//! column. Cells too wide for the line wrap, and then the alignment groups of each column line up
 //! ([`super::align`]).
 //!
 //! This file reads an `mtable` into a grid of cells, with the cells of a nested table measured once

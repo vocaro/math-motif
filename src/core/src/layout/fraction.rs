@@ -1,5 +1,5 @@
-//! Fractions and radicals (MathML Core 3.3.2 and 3.3.3), with OpenType MATH constants. Ported
-//! from the Swift engine's `Elements.swift`; parts too wide for a line do not wrap yet.
+//! Fractions and radicals (MathML Core 3.3.2 and 3.3.3), with OpenType MATH constants. A
+//! numerator, denominator or radicand too wide for the line wraps inside it ([`super::wrap`]).
 
 use super::lines::IndentAlign;
 use super::{Context, Embellishment, Engine, MathBox};

@@ -1,5 +1,5 @@
 //! `mglyph`: an image that stands for a character no font has, among a token's text (MathML 3,
-//! 3.2.1.2), ported from the Swift engine's `Glyph.swift` and `ImageOperator.swift`.
+//! 3.2.1.2), also as the whole of an `mo`, which then stretches as an operator does.
 //!
 //! The host gives each image's size and metrics by its `src` ([`Images`]) and draws it where the
 //! display list says; layout never sees its pixels. Without one, an `mglyph` with MathML 2's
@@ -32,15 +32,19 @@ const MISSING_GLYPH: &str = "\u{25AF}";
 /// The axis along which an `mo` that is an image stretches.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum StretchDirection {
+    /// Along the line, as an arrow over a base stretches.
     Horizontal,
+    /// Across the line, as a fence stretches.
     Vertical,
 }
 
 /// What layout needs to know of an `mglyph`'s image, in points at its own size.
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 pub struct Image {
-    /// An image whose size is not finite and positive takes no space and is not drawn.
+    /// The image's width. An image whose width or height is not finite and positive takes no
+    /// space and is not drawn.
     pub width: f64,
+    /// The image's height.
     pub height: f64,
     /// For an `mo` that is this image alone.
     pub stretch_direction: Option<StretchDirection>,
@@ -52,6 +56,7 @@ pub struct Image {
 }
 
 impl Image {
+    /// An image of this size that does not stretch and has no italic correction or accent place.
     pub fn new(width: f64, height: f64) -> Self {
         Image { width, height, ..Image::default() }
     }

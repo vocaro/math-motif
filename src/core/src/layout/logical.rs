@@ -1,5 +1,4 @@
-//! Text that runs right to left, broken into lines, ported from the Swift engine's
-//! `LogicalText.swift`.
+//! Text that runs right to left, broken into lines.
 //!
 //! The words of left-to-right text are cut from the whole of it shaped. Those of any other are not
 //! where they would be on a line of their own: which word is leftmost depends on which words share

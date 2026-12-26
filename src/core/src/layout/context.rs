@@ -22,11 +22,15 @@ pub struct Context {
     pub min_size: f64,
     /// `scriptsizemultiplier`; `None` uses the font's MATH percentages.
     pub size_multiplier: Option<f64>,
+    /// `scriptlevel`: how deep in scripts the element is, zero outside any.
     pub script_level: i32,
+    /// `displaystyle`: display style, in which large operators are larger and limits go above and below.
     pub display: bool,
     /// TeX's cramped style: superscripts sit lower.
     pub cramped: bool,
+    /// An inherited `mathvariant`; `None` leaves each token its default.
     pub variant: Option<Variant>,
+    /// `mathcolor`: what glyphs and rules are drawn in.
     pub color: Color,
     /// The text paragraph direction, apart from the direction rows progress in.
     pub direction: BaseDirection,

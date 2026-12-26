@@ -1,5 +1,6 @@
-//! Padding, enclosures and errors (MathML Core 3.3.6, MathML 3's `menclose` and `merror`), ported
-//! from the Swift engine's `Elements.swift`. Content too wide for a line does not wrap yet.
+//! Padding, enclosures and errors (MathML Core 3.3.6, MathML 3's `menclose` and `merror`). An
+//! enclosure's content too wide for the line wraps inside it ([`super::wrap`]), and a line may
+//! break inside an `mpadded` or an `merror`, which is then built again around each part.
 
 use std::collections::BTreeSet;
 use std::f64::consts::{PI, SQRT_2};
