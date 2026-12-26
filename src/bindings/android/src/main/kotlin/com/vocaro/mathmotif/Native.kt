@@ -10,7 +10,7 @@ import java.nio.ByteBuffer
  */
 internal object Native {
     /** The version of the core's C interface that this package is written for: the header's `MML_ABI_VERSION`. */
-    const val INTERFACE_VERSION = 3
+    const val INTERFACE_VERSION = 4
 
     /** What the loaded library was built with, as `MMLFeature`s. */
     private val features: Int
@@ -29,9 +29,6 @@ internal object Native {
 
     /** Whether the core's own parser reads MathML: `MML_FEATURE_MATHML`. */
     val hasMathMLParser: Boolean get() = features and 1 != 0
-
-    /** Whether the core decodes legacy encodings: `MML_FEATURE_ENCODINGS`. */
-    val hasEncodings: Boolean get() = features and 4 != 0
 
     /** Whether Android's parser reads MathML, on what [decodeMarkup] gives: `MML_FEATURE_NATIVE_XML`. */
     val hasPlatformParser: Boolean get() = features and 16 != 0
@@ -115,6 +112,10 @@ internal object Native {
         3 -> MathLayoutException.InvalidMarkup(detail ?: "")
         else -> MathLayoutException.InvalidMarkup("internal error")
     }
+
+    /** The document `data` as UTF-8, from the legacy encoding that its XML declaration names, or null. */
+    @JvmStatic
+    fun decode(name: String, data: ByteArray): ByteArray? = markupInUtf8(name, data)
 
     @JvmStatic
     fun faceFor(source: Any, character: Int): Long = (source as FontLibrary).faceFor(character)

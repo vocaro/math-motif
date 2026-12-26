@@ -1,0 +1,27 @@
+latin-1	text	<?xml version="1.0" encoding="ISO-8859-1"?><math><mtext>%E9%D7</mtext></math>	é×
+single-quotes	text	<?xml version='1.0' encoding = 'windows-1252'?><math><mtext>%80</mtext></math>	€
+lowercase-name	text	<?xml version="1.0" encoding="iso-8859-1"?><math><mtext>%E9%D7</mtext></math>	é×
+utf-8-named	text	<?xml version="1.0" encoding="UTF-8"?><math><mtext>%C3%A9</mtext></math>	é
+utf8-named	text	<?xml version="1.0" encoding="utf8"?><math><mtext>%C3%A9</mtext></math>	é
+byte-order-mark-first	text	%EF%BB%BF<?xml version="1.0" encoding="ISO-8859-1"?><math><mtext>%C3%A9</mtext></math>	é
+unknown-name	encoding	<?xml version="1.0" encoding="no-such-encoding"?><math/>	-
+empty-name	encoding	<?xml version="1.0" encoding=""?><math/>	-
+name-with-space	encoding	<?xml version="1.0" encoding="ISO 8859-1"?><math><mtext>%E9%D7</mtext></math>	-
+padded-name	encoding	<?xml version="1.0" encoding=" ISO-8859-1 "?><math><mtext>%E9%D7</mtext></math>	-
+name-with-slash	encoding	<?xml version="1.0" encoding="../ISO-8859-1"?><math><mtext>%E9%D7</mtext></math>	-
+name-not-ascii	encoding	<?xml version="1.0" encoding="%E9"?><math><mtext>%E9%D7</mtext></math>	-
+long-name	encoding	<?xml version="1.0" encoding="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"?><math/>	-
+mixed-quotes	encoding	<?xml version="1.0" encoding="ISO-8859-1'?><math><mtext>%E9%D7</mtext></math>	-
+unquoted-name	encoding	<?xml version="1.0" encoding=ISO-8859-1?><math><mtext>%E9%D7</mtext></math>	-
+no-equals-sign	encoding	<?xml version="1.0" encoding "ISO-8859-1"?><math><mtext>%E9%D7</mtext></math>	-
+another-attribute-first	encoding	<?xml version="1.0" encodings="x" encoding="ISO-8859-1"?><math><mtext>%E9%D7</mtext></math>	-
+declaration-not-closed	encoding	<?xml version="1.0" encoding="ISO-8859-1"<math><mtext>%E9%D7</mtext></math>	-
+declaration-not-first	encoding	 <?xml version="1.0" encoding="ISO-8859-1"?><math><mtext>%E9%D7</mtext></math>	-
+declaration-in-capitals	encoding	<?XML version="1.0" encoding="ISO-8859-1"?><math><mtext>%E9%D7</mtext></math>	-
+utf-16-in-ascii	encoding	<?xml version="1.0" encoding="UTF-16"?><math/>	-
+utf-16le-in-ascii	encoding	<?xml version="1.0" encoding="utf-16le"?><math/>	-
+utf-7	encoding	<?xml version="1.0" encoding="UTF-7"?><math/>	-
+utf-8-malformed	encoding	<?xml version="1.0" encoding="UTF-8"?><math><mtext>%E9%D7</mtext></math>	-
+no-declaration-malformed	encoding	<math><mtext>%E9%D7</mtext></math>	-
+ebcdic-in-ascii	encoding	<?xml version="1.0" encoding="IBM037"?><math/>	-
+shift-jis-malformed	encoding	<?xml version="1.0" encoding="Shift_JIS"?><math><mtext>%81</mtext></math>	-

@@ -116,6 +116,36 @@ import Testing
         }
     }
 
+    /// The cases that every binding runs: the core reads the declaration, so each gives the same answer.
+    @Test @MainActor func sharedEncodingDeclarations() throws {
+        let fixture = try #require(Bundle.module.url(forResource: "shared-encodings", withExtension: "tsv", subdirectory: "ExternalFixtures/layout"))
+        let lines = try String(contentsOf: fixture, encoding: .utf8).split(separator: "\n")
+        #expect(lines.count == 27)
+        for line in lines {
+            let fields = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            try #require(fields.count == 4)
+            let label = Comment(rawValue: fields[0])
+            // `%` and two hexadecimal digits are one byte.
+            var document = Data(), bytes = Array(fields[2].utf8)[...]
+            while let first = bytes.popFirst() {
+                if first == UInt8(ascii: "%") {
+                    document.append(try #require(UInt8(String(decoding: bytes.prefix(2), as: UTF8.self), radix: 16)))
+                    bytes = bytes.dropFirst(2)
+                } else {
+                    document.append(first)
+                }
+            }
+            switch fields[1] {
+            case "text":
+                #expect(try MathMLNode.parse(xml: document).children.first?.text == fields[3], label)
+            case "encoding":
+                #expect(throws: MathLayoutError.invalidMarkup("encoding"), label) { try MathMLNode.parse(xml: document) }
+            default:
+                Issue.record("\(fields[0]) has the outcome \(fields[1])")
+            }
+        }
+    }
+
     @Test("testMalformedDocumentsThrowInvalidMarkup") @MainActor func testMalformedDocumentsThrowInvalidMarkup() {
         let documents = [
             "", " ", "not xml", "<math>", "<math><mi>x</math>", "<math><mi>x</mn></math>", "</math>",

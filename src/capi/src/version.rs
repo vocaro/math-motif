@@ -5,7 +5,7 @@ use crate::guard;
 
 /// The number of the interface that this header declares. It differs between any two versions of the
 /// interface whose declarations differ, in this header or in math_motif_windows.h.
-pub const MML_ABI_VERSION: u32 = 3;
+pub const MML_ABI_VERSION: u32 = 4;
 
 /// One bit each of what `mml_features` returns.
 #[repr(C)]
@@ -16,7 +16,7 @@ pub enum MMLFeature {
     /// `mml_node_parse_latex` reads LaTeX math.
     Latex = 2,
     /// The library decodes the legacy encodings that an XML declaration names. Without it, the host
-    /// decodes them, and gives `mml_node_parse` UTF-8 or UTF-16.
+    /// decodes them, in the `decode` that it gives `mml_node_parse_with_decoder`.
     Encodings = 4,
     /// `mml_fonts_new_with_system_fallback` finds the system's fonts.
     SystemFonts = 8,

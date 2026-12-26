@@ -124,6 +124,35 @@ class ParserTests {
         assertEquals("encoding", refused<MathLayoutException.InvalidMarkup> { MathMLNode.parse(malformed) }.reason)
     }
 
+    /** The cases that every binding runs: the core reads the declaration, so each gives the same answer. */
+    @Test
+    fun sharedEncodingDeclarations() {
+        val lines = Support.asset("shared-encodings.tsv").toString(Charsets.UTF_8).lineSequence().filter { it.isNotEmpty() }.toList()
+        assertEquals(27, lines.size)
+        for (line in lines) {
+            val fields = line.split('\t')
+            assertEquals(line, 4, fields.size)
+            // `%` and two hexadecimal digits are one byte.
+            val document = java.io.ByteArrayOutputStream()
+            val escaped = fields[2].toByteArray(Charsets.UTF_8)
+            var index = 0
+            while (index < escaped.size) {
+                if (escaped[index] == '%'.code.toByte()) {
+                    document.write(String(escaped, index + 1, 2, Charsets.US_ASCII).toInt(16))
+                    index += 3
+                } else {
+                    document.write(escaped[index].toInt())
+                    index++
+                }
+            }
+            when (fields[1]) {
+                "text" -> assertEquals(fields[0], fields[3], MathMLNode.parse(document.toByteArray()).children.first().text)
+                "encoding" -> assertEquals(fields[0], "encoding", refused<MathLayoutException.InvalidMarkup> { MathMLNode.parse(document.toByteArray()) }.reason)
+                else -> throw AssertionError("${fields[0]} has the outcome ${fields[1]}")
+            }
+        }
+    }
+
     @Test
     fun treesOfAnyDepthCompare() {
         fun chain(): MathMLNode {

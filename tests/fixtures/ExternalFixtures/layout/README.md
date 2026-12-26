@@ -50,6 +50,19 @@ set a small `mathsize`, which keeps their width inside its own bound. The `hande
 the bounds on what is handed to the core: an `maction` draws one child and is handed all of them,
 and an attribute counts by its bytes of UTF-8.
 
+`shared-encodings.tsv` has documents with an XML declaration that names an encoding, or fails
+to. The core reads the declaration for every binding, and the platform only decodes, so each case
+has one answer everywhere. Each tab-separated row has a case ID, the expected outcome, the document
+and the text of the root's first child (`-` where there is none). In the document, `%` and two
+hexadecimal digits stand for one byte, and every other character for its bytes of UTF-8. A `text`
+case must parse, and an `encoding` case must report invalid markup with the reason `encoding`. The
+`text` cases name only ISO-8859-1 and windows-1252, which every platform's decoder and the core's
+tables have. The C++ and C# packages have no decoder outside Windows: with a library that has no
+tables there, a `text` case is an `encoding` case. `src/core/tests/parser.rs` and
+`src/capi/tests/version.rs` run the cases in the core and through the C interface, with a host's
+decoder of their own. The number of cases is in those two, in
+`src/bindings/windows/native/tests/windows.rs` and in the test of each binding.
+
 `src/core/tests/shared_fixtures.rs` runs `shared-layout.tsv` and `shared-adversarial.tsv` in the
 core's own tests. The core draws no pixels, so that test checks the ink of the drawing commands
 instead. `src/capi/tests/tree.rs` runs `shared-trees.tsv` through the C interface, where a host's

@@ -2,9 +2,12 @@
 
 use std::ptr::{null, null_mut};
 
-use math_motif_c::common::{MMLStatus, MMLText, mml_text_free};
+use std::ffi::c_void;
+
+use math_motif_c::common::{MMLStatus, MMLString, MMLText, mml_text_append, mml_text_free, mml_text_string};
 use math_motif_c::font::*;
-use math_motif_c::node::{MMLNode, mml_node_free, mml_node_parse, mml_node_parse_latex};
+use math_motif_c::limits::MML_LIMIT_MARKUP_BYTES;
+use math_motif_c::node::{MMLNode, mml_node_child, mml_node_free, mml_node_parse, mml_node_parse_latex, mml_node_parse_with_decoder, mml_node_text};
 use math_motif_c::version::*;
 
 #[path = "../../core/tests/common/mod.rs"]
@@ -40,6 +43,105 @@ fn the_parsers_are_those_the_features_name() {
     assert_eq!(reads(mml_node_parse_latex, b"x"), has(MMLFeature::Latex));
     let legacy = b"<?xml version='1.0' encoding='windows-1252'?><math><mi>\xE9</mi></math>";
     assert_eq!(reads(mml_node_parse, legacy), has(MMLFeature::Mathml) && has(MMLFeature::Encodings));
+}
+
+fn text(string: MMLString) -> String {
+    if string.data.is_null() { String::new() } else { String::from_utf8(unsafe { std::slice::from_raw_parts(string.data.cast::<u8>(), string.length) }.to_vec()).unwrap() }
+}
+
+/// What a host's decoder was asked, and how it answers.
+#[derive(Default)]
+struct Host {
+    asked: Vec<String>,
+    /// In pieces, as a host may add its text.
+    is_piecewise: bool,
+    /// Says that it decoded what it did not.
+    is_lying: bool,
+}
+
+/// A host with ISO-8859-1 and windows-1252, which the shared cases read.
+unsafe extern "C" fn decode(context: *mut c_void, encoding: MMLString, data: *const u8, length: usize, decoded: *mut MMLText) -> bool {
+    let host = unsafe { &mut *context.cast::<Host>() };
+    let name = text(encoding);
+    host.asked.push(name.clone());
+    if host.is_lying {
+        return true;
+    }
+    let bytes = unsafe { std::slice::from_raw_parts(data, length) };
+    let unicode: String = match name.to_ascii_lowercase().as_str() {
+        "iso-8859-1" => bytes.iter().map(|&byte| char::from(byte)).collect(),
+        "windows-1252" => bytes.iter().map(|&byte| if byte == 0x80 { '€' } else { char::from(byte) }).collect(),
+        _ => return false,
+    };
+    let pieces: Vec<String> = if host.is_piecewise { unicode.chars().map(String::from).collect() } else { vec![unicode] };
+    for piece in &pieces {
+        unsafe { mml_text_append(decoded, MMLString { data: piece.as_ptr().cast(), length: piece.len() }) };
+    }
+    true
+}
+
+/// The text of the first child, or the status and its detail.
+fn first_text(document: &[u8], host: Option<&mut Host>) -> Result<String, (MMLStatus, String)> {
+    let (mut node, mut detail) = (null_mut(), null_mut());
+    let status = unsafe {
+        match host {
+            Some(host) => mml_node_parse_with_decoder(document.as_ptr(), document.len(), std::ptr::from_mut(host).cast(), Some(decode), &mut node, &mut detail),
+            None => mml_node_parse_with_decoder(document.as_ptr(), document.len(), null_mut(), None, &mut node, &mut detail),
+        }
+    };
+    let result = if node.is_null() { Err((status, text(unsafe { mml_text_string(detail) }))) } else { Ok(text(unsafe { mml_node_text(mml_node_child(node, 0)) })) };
+    unsafe {
+        mml_node_free(node);
+        mml_text_free(detail);
+    }
+    result
+}
+
+/// The cases that every binding runs, with a host's decoder as a binding gives one.
+#[test]
+fn a_host_decodes_what_the_library_has_no_tables_for() {
+    if !has(MMLFeature::Mathml) {
+        return;
+    }
+    let refused = Err((MMLStatus::InvalidMarkup, "encoding".to_string()));
+    let file = std::fs::read_to_string(common::repository().join("tests/fixtures/ExternalFixtures/layout/shared-encodings.tsv")).unwrap();
+    assert_eq!(file.lines().count(), 27);
+    for line in file.lines() {
+        let fields: Vec<&str> = line.split('\t').collect();
+        let [id, outcome, document, expected] = fields[..] else { panic!("{line:?} is not a case") };
+        let mut bytes = Vec::new();
+        let mut rest = document.as_bytes();
+        while let [first, tail @ ..] = rest {
+            (rest, bytes) = match (first, tail) {
+                (b'%', [high, low, tail @ ..]) => (tail, [bytes, vec![u8::from_str_radix(std::str::from_utf8(&[*high, *low]).unwrap(), 16).unwrap()]].concat()),
+                _ => (tail, [bytes, vec![*first]].concat()),
+            };
+        }
+        for is_piecewise in [false, true] {
+            let mut host = Host { is_piecewise, ..Host::default() };
+            let result = first_text(&bytes, Some(&mut host));
+            assert_eq!(result, if outcome == "text" { Ok(expected.to_string()) } else { refused.clone() }, "{id}");
+            // Once at most, and never by a library that has the tables.
+            assert!(host.asked.len() <= usize::from(!has(MMLFeature::Encodings)), "{id}: {:?}", host.asked);
+        }
+    }
+
+    // Without a decoder, and with one that does not decode, a legacy encoding is not known.
+    let legacy = b"<?xml version='1.0' encoding='windows-1252'?><math><mi>\xE9</mi></math>";
+    let mut liar = Host { is_lying: true, ..Host::default() };
+    if has(MMLFeature::Encodings) {
+        assert_eq!(first_text(legacy, None), Ok("é".to_string()));
+        assert_eq!(first_text(legacy, Some(&mut liar)), Ok("é".to_string()));
+        assert!(liar.asked.is_empty());
+    } else {
+        assert_eq!(first_text(legacy, None), refused);
+        // Text that does not begin with the declaration is not the document's.
+        assert_eq!(first_text(legacy, Some(&mut liar)), refused);
+        assert_eq!(liar.asked, ["windows-1252"]);
+    }
+    // What is not a legacy encoding needs no decoder.
+    assert_eq!(first_text("<math><mi>é</mi></math>".as_bytes(), None), Ok("é".to_string()));
+    assert_eq!(first_text(&vec![b' '; MML_LIMIT_MARKUP_BYTES + 1], None).unwrap_err().0, MMLStatus::LimitExceeded);
 }
 
 #[test]

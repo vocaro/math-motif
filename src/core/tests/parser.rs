@@ -3,7 +3,9 @@
 
 use math_motif::Error;
 use math_motif::limits;
-use math_motif::mathml::{Node, parse};
+use math_motif::mathml::{Node, parse, parse_with_decoder};
+
+mod common;
 
 fn read(xml: &str) -> Result<Node, Error> {
     parse(xml.as_bytes())
@@ -157,6 +159,77 @@ fn declared_encodings() {
     assert_eq!(parse(&latin1).unwrap(), Node::new("math").with_children(vec![Node::new("mi").with_text("é")]));
     let single_quoted: Vec<u8> = "<?xml version='1.0' encoding = 'windows-1252'?><math><mi>\u{80}</mi></math>".chars().map(|c| c as u8).collect();
     assert_eq!(parse(&single_quoted).unwrap().children[0].text, "€");
+}
+
+/// The bytes of a document in `shared-encodings.tsv`, where `%` and two hexadecimal digits are one byte.
+fn unescaped(document: &str) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    let mut rest = document.as_bytes();
+    while let [first, tail @ ..] = rest {
+        match (first, tail) {
+            (b'%', [high, low, tail @ ..]) => {
+                bytes.push(u8::from_str_radix(std::str::from_utf8(&[*high, *low]).unwrap(), 16).unwrap());
+                rest = tail;
+            }
+            _ => {
+                bytes.push(*first);
+                rest = tail;
+            }
+        }
+    }
+    bytes
+}
+
+/// A host's decoder, with the two encodings that the shared cases read and one that is not ASCII's.
+fn host(name: &str, bytes: &[u8]) -> Option<String> {
+    let windows = |byte: u8| if byte == 0x80 { '€' } else { char::from(byte) };
+    match name.to_ascii_lowercase().as_str() {
+        "iso-8859-1" => Some(bytes.iter().map(|&byte| char::from(byte)).collect()),
+        "windows-1252" => Some(bytes.iter().map(|&byte| windows(byte)).collect()),
+        "ibm037" => Some(bytes.iter().map(|&byte| char::from(byte ^ 0x40)).collect()),
+        _ => None,
+    }
+}
+
+/// The cases that every binding runs: the same answer whoever decodes, the core's tables or a host.
+#[test]
+fn shared_encoding_declarations() {
+    let file = common::repository().join("tests/fixtures/ExternalFixtures/layout/shared-encodings.tsv");
+    let lines: Vec<String> = std::fs::read_to_string(file).unwrap().lines().map(str::to_string).collect();
+    assert_eq!(lines.len(), 27);
+    for line in &lines {
+        let fields: Vec<&str> = line.split('\t').collect();
+        let [id, outcome, document, text] = fields[..] else { panic!("{line:?} is not a case") };
+        let mut asked = Vec::new();
+        let result = parse_with_decoder(&unescaped(document), &mut |name, bytes| {
+            asked.push(name.to_string());
+            host(name, bytes)
+        });
+        assert_eq!(asked.is_empty(), cfg!(feature = "encodings") || !matches!(id, "latin-1" | "single-quotes" | "lowercase-name" | "unknown-name" | "ebcdic-in-ascii" | "shift-jis-malformed"), "{id}: {asked:?}");
+        match outcome {
+            "text" => assert_eq!(result.unwrap_or_else(|error| panic!("{id}: {error:?}")).children[0].text, text, "{id}"),
+            "encoding" => assert_eq!(result, Err(Error::InvalidMarkup("encoding".into())), "{id}"),
+            _ => panic!("{id} has the outcome {outcome:?}"),
+        }
+    }
+}
+
+/// The bound is on the document's bytes, whatever they come to as text.
+#[test]
+fn a_declared_encoding_is_bounded_by_its_bytes() {
+    let (open, close) = ("<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><math><!--", "--><mi>x</mi></math>");
+    let mut document = open.as_bytes().to_vec();
+    document.resize(limits::MARKUP_BYTES - close.len(), 0xE9);
+    document.extend(close.as_bytes());
+    let mut calls = 0;
+    let mut decoder = |name: &str, bytes: &[u8]| {
+        calls += 1;
+        host(name, bytes)
+    };
+    assert_eq!(parse_with_decoder(&document, &mut decoder).unwrap().children, [Node::new("mi").with_text("x")], "4 MiB that is longer as UTF-8");
+    document.insert(open.len(), 0xE9);
+    assert_eq!(parse_with_decoder(&document, &mut decoder), Err(Error::LimitExceeded));
+    assert_eq!(calls, usize::from(!cfg!(feature = "encodings")), "a document past the bound is not decoded");
 }
 
 #[test]
