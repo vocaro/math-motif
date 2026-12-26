@@ -10,22 +10,38 @@ import java.nio.ByteBuffer
  */
 internal object Native {
     /** The version of the core's C interface that this package is written for: the header's `MML_ABI_VERSION`. */
-    const val INTERFACE_VERSION = 4
+    const val INTERFACE_VERSION = 5
 
     /** What the loaded library was built with, as `MMLFeature`s. */
     private val features: Int
 
     init {
         System.loadLibrary("math_motif")
-        // An error, as for a library that does not load: no formula can be read, laid out or spoken.
+        // Each an error, as for a library that does not load: no formula can be read, laid out or spoken.
+        unregistered()?.let { throw UnsatisfiedLinkError(undeclared(it)) }
         mismatch(abiVersion())?.let { throw UnsatisfiedLinkError(it) }
+        countMismatch(wordCount(), phraseCount())?.let { throw UnsatisfiedLinkError(it) }
         features = features()
     }
 
     /** Why this package cannot use a library with `version` of the interface, or null when it can. */
     fun mismatch(version: Int): String? = if (version == INTERFACE_VERSION) null else
-        "libmath_motif.so has version $version of its C interface, and this package needs version $INTERFACE_VERSION. " +
-            "Package the library that scripts/build-android.sh builds from the same sources."
+        "libmath_motif.so has version $version of its C interface, and this package needs version $INTERFACE_VERSION. $SAME_SOURCES"
+
+    /** Why this package cannot use a library that has `method`, a name and a JNI signature, for a function of this object. */
+    fun undeclared(method: String): String =
+        "libmath_motif.so has the method $method, which this package does not declare with that signature. $SAME_SOURCES"
+
+    /**
+     * Why this package cannot use a library with this many words and phrases for a vocabulary, or null
+     * when it can: the library reads and writes as many words as it has, whatever [MathWord] has.
+     */
+    fun countMismatch(words: Int, phrases: Int): String? =
+        if (words == MathWord.entries.size && phrases == MathPhrase.entries.size) null else
+            "libmath_motif.so has $words words and $phrases phrases for a vocabulary, and this package has " +
+                "${MathWord.entries.size} words and ${MathPhrase.entries.size} phrases. $SAME_SOURCES"
+
+    private const val SAME_SOURCES = "Package the library that scripts/build-android.sh builds from the same sources."
 
     /** Whether the core's own parser reads MathML: `MML_FEATURE_MATHML`. */
     val hasMathMLParser: Boolean get() = features and 1 != 0
@@ -33,7 +49,17 @@ internal object Native {
     /** Whether Android's parser reads MathML, on what [decodeMarkup] gives: `MML_FEATURE_NATIVE_XML`. */
     val hasPlatformParser: Boolean get() = features and 16 != 0
 
+    /**
+     * The name and the JNI signature of a function that the library has and this object does not declare
+     * so, or null: the library registers each of its functions when it loads.
+     */
+    @JvmStatic external fun unregistered(): String?
+
     @JvmStatic external fun abiVersion(): Int
+
+    /** How many words and phrases the library has: `mml_word_count` and `mml_phrase_count`. */
+    @JvmStatic external fun wordCount(): Int
+    @JvmStatic external fun phraseCount(): Int
     @JvmStatic external fun features(): Int
 
     /** The header's `MML_LIMIT_DEPTH`, `MML_LIMIT_NODES` and `MML_LIMIT_MARKUP_BYTES`, for [MathLimits]. */
@@ -128,8 +154,9 @@ internal object Native {
 
     @JvmStatic
     fun compose(vocabulary: Any, phrase: Int, parts: Array<String>, number: Long, flag: Boolean): String {
-        val phrases = MathPhrase.entries
-        return (vocabulary as MathVocabulary).compose(phrases[phrase.coerceIn(0, phrases.size - 1)], parts.asList(), number, flag)
+        // The library has the phrases of this package, which `countMismatch` holds it to, so another number is a defect.
+        val known = MathPhrase.entries.getOrNull(phrase) ?: throw IllegalArgumentException("No MathPhrase has the number $phrase")
+        return (vocabulary as MathVocabulary).compose(known, parts.asList(), number, flag)
     }
 
     /**

@@ -600,6 +600,10 @@ Each binding asks the library for its interface once, before anything else cross
 
 A library without `mml_abi_version` fails as any library that lacks a function does: at the link in Swift and C++, and with the function's name in Kotlin and C#.
 
+Kotlin and C# state the words and the phrases of a vocabulary again, as `MathWord` and `MathPhrase`, and the library reads and writes as many words as it has. Both compare their own numbers with `mml_word_count` and `mml_phrase_count` right after the interface's number, and refuse a library with other numbers the same way, before any list of words crosses. Swift and C++ take the words from the header.
+
+The Android library registers each of its functions with the signature that [`Native.kt`](../src/bindings/android/src/main/kotlin/com/vocaro/mathmotif/Native.kt) declares it with, from the table at the end of [`math_motif_jni.c`](../src/bindings/android/src/main/jni/math_motif_jni.c). A function that Kotlin declares otherwise is not registered, and the package throws an `UnsatisfiedLinkError` that names it when the library loads. [`test_header_mirrors.py`](../scripts/tests/test_header_mirrors.py) compares the table, the functions and the declarations without a device.
+
 ### C interface tests
 
 The [Rust tests](#rust-tests) include the C interface. [`interface.rs`](../src/capi/tests/interface.rs) compares layout and speech results across the C and Rust APIs. It also exercises host-supplied vocabularies, the built-in vocabularies handed back as a host's, fallback faces, images, resource lifetimes, numbers that are no value of an enum, callbacks that lay out with their own face, and objects shared by several threads. [`program.rs`](../src/capi/tests/program.rs) compiles the header as C99, C17 and C++11 and runs the example with the system C compiler.

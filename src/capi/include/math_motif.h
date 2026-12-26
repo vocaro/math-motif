@@ -37,7 +37,7 @@
 
 // The number of the interface that this header declares. It differs between any two versions of the
 // interface whose declarations differ, in this header or in math_motif_windows.h.
-#define MML_ABI_VERSION 4
+#define MML_ABI_VERSION 5
 
 // How many elements deep a formula may be. `mml_node_parse` and `mml_layout_new` refuse a deeper
 // one with `MML_STATUS_LIMIT_EXCEEDED`, and a reading leaves out what is deeper.
@@ -894,6 +894,16 @@ size_t mml_layout_face_count(const struct MMLLayout *layout);
 // The face that `MMLGlyphs.face` numbers, NULL past the last: the very one the host made, where it
 // did. It belongs to the layout, unless retained.
 const struct MMLFace *mml_layout_face(const struct MMLLayout *layout, size_t index);
+
+// How many words a vocabulary has: the library's `MML_WORD_COUNT`. `mml_builtin_words` writes this
+// many strings and `mml_catalog_new` reads this many of each vocabulary, so a host that states the
+// words again, and not from this header, compares its own number with this one before either call.
+size_t mml_word_count(void);
+
+// How many phrases a vocabulary composes: one more than the library's last `MMLPhrase`. A host that
+// states the phrases again, and not from this header, compares its own number with this one before a
+// vocabulary of its own composes any.
+size_t mml_phrase_count(void);
 
 // `count` vocabularies of a host's, ahead of the built-in ones. The first for a tag wins. One with a
 // malformed tag, a word missing or no `compose` is left out, and released. Free the catalog with

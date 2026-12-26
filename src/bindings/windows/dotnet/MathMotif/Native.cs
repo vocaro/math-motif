@@ -160,14 +160,18 @@ internal static unsafe class Native
     private const string Library = "math_motif_windows";
 
     /// <summary>The version of the C interface that these declarations are written for: the header's MML_ABI_VERSION.</summary>
-    private const uint InterfaceVersion = 4;
+    private const uint InterfaceVersion = 5;
 
     /// <summary>
     /// Runs once, before the first of these functions is called. With a library of another interface that
     /// call, and every later one, throws a <see cref="TypeInitializationException"/> with the reason in it,
-    /// so no structure of the wrong layout is read.
+    /// so no structure of the wrong layout is read, and no list of words of another length is written.
     /// </summary>
-    static Native() => CheckInterface(mml_abi_version());
+    static Native()
+    {
+        CheckInterface(mml_abi_version());
+        CheckCounts(mml_word_count(), mml_phrase_count());
+    }
 
     private static void CheckInterface(uint version)
     {
@@ -177,8 +181,27 @@ internal static unsafe class Native
             + "Use the assembly and the library of one release.");
     }
 
+    /// <summary>
+    /// The library reads and writes as many words as it has, whatever <see cref="MathWord"/> has, so one
+    /// with another number of them, or of phrases, is refused.
+    /// </summary>
+    private static void CheckCounts(nuint words, nuint phrases)
+    {
+        int ownWords = Enum.GetValues<MathWord>().Length, ownPhrases = Enum.GetValues<MathPhrase>().Length;
+        if (words == (nuint)ownWords && phrases == (nuint)ownPhrases) return;
+        throw new InvalidOperationException(
+            $"The loaded {Library} library has {words} words and {phrases} phrases for a vocabulary, and this MathMotif assembly has "
+            + $"{ownWords} words and {ownPhrases} phrases. Use the assembly and the library of one release.");
+    }
+
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern uint mml_abi_version();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern nuint mml_word_count();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern nuint mml_phrase_count();
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern MMLString mml_text_string(MMLText* text);
