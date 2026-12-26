@@ -10,6 +10,7 @@ import socket
 import subprocess
 import tempfile
 import time
+import tomllib
 import xml.etree.ElementTree as ET
 
 from gate import (BUILD, CACHE, CARGO_ENVIRONMENT, Failed, ROOT, Unmeasured,
@@ -17,7 +18,10 @@ from gate import (BUILD, CACHE, CARGO_ENVIRONMENT, Failed, ROOT, Unmeasured,
 
 WINDOWS = ROOT / 'src/bindings/windows'
 ANDROID = ROOT / 'src/bindings/android'
-RUST = '1.95.0'
+# The pinned Rust, from the file that names it for rustup, and the NDK. The build scripts and the hosted
+# workflows name them too, and scripts/tests/test_pins.py fails when one names another.
+RUST = tomllib.loads((ROOT / 'src/rust-toolchain.toml').read_text())['toolchain']['channel']
+NDK = '29.0.14206865'
 MSVC = 'x86_64-pc-windows-msvc'
 FEATURES = {'native': 'latex,rust-graphemes,rust-bidi,native-xml,native-ink',
             'rust': 'latex,rust-graphemes,rust-bidi,rust-xml,rust-encodings'}
@@ -112,10 +116,10 @@ def sdk_paths():
                      (root / 'emulator/emulator').is_file() and
                      (root / 'system-images/android-35/default/arm64-v8a').is_dir()), None)
     adb = next((root / 'platform-tools/adb' for root in roots if (root / 'platform-tools/adb').is_file()), None)
-    ndk = next((root for root in [Path(os.environ.get('ANDROID_NDK_HOME', default / 'ndk/29.0.14206865')),
-                                 *(root / 'ndk/29.0.14206865' for root in roots)] if root.is_dir()), None)
+    ndk = next((root for root in [Path(os.environ.get('ANDROID_NDK_HOME', default / 'ndk' / NDK)),
+                                 *(root / 'ndk' / NDK for root in roots)] if root.is_dir()), None)
     if not all((sdk, adb, emulator, ndk)):
-        raise Unmeasured('Android gate needs SDK 36, build-tools 36.0.0, NDK 29.0.14206865, adb and API 35 arm64 emulator')
+        raise Unmeasured(f'Android gate needs SDK 36, build-tools 36.0.0, NDK {NDK}, adb and API 35 arm64 emulator')
     return sdk, adb, emulator, ndk
 
 

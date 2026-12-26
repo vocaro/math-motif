@@ -164,6 +164,8 @@ UPDATE_SUPPORTED_ATTRIBUTES=1 cargo test --manifest-path src/Cargo.toml --locked
 - The mirrored characters need a Python whose `unicodedata` has the Unicode version that [bidi_mirrored.py](../tools/rust/bidi_mirrored.py) names. Python 3.14 has it, and the gate's tool environment is one.
 - The license report needs the pinned Rust's `cargo` and Cargo's copies of the crates in `src/Cargo.lock`, which `scripts/build-rust-core.sh --setup` fetches. The check runs Cargo offline.
 
+`scripts/tests/test_pins.py` compares what several files state. Every build script, workflow, action and manifest that names a Rust version names the one in [rust-toolchain.toml](../src/rust-toolchain.toml), which `scripts/platform_gate.py` reads and rustup uses for a `cargo` that runs in `src/` or below. Every file that names an NDK names the one in `scripts/platform_gate.py`, and the workflows name one Gradle. Every `--features` list names features that the Cargo manifests declare, and `scripts/platform_gate.py` checks the features that `scripts/build-windows.sh` selects. To change a version, change it in each file that the failing test lists.
+
 ### Release gate
 
 Run `qk docs check` for documentation changes. A landing of Markdown alone skips the code gate, except for the documents that `queue.unread.exclude` in [queuekeeper.json](../queuekeeper.json) names, which a test or a build reads. When you add a test that reads a document, add the document there. `scripts/tests/test_gate.py` fails for one that is missing, if the source names it in one string.
