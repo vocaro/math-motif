@@ -9,3 +9,6 @@ default-members = ["core", "capi", "bindings/windows/native"]
 lto = "fat"
 codegen-units = 1
 opt-level = "s"
+# The C interface catches a panic and returns a status, NULL or zero (`guard!` in capi/src/common.rs). With
+# `abort` there is nothing to catch, and the panic ends the host's process. capi/tests/guard.rs reads this line.
+panic = "unwind"
