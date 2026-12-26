@@ -524,7 +524,16 @@ cc -I capi/include capi/examples/describe.c target/release/libmath_motif_c.a \
 
 On other systems, `cargo rustc --release --package math-motif-c --lib --crate-type staticlib -- --print native-static-libs` lists what to link with the static library. The standalone core and C interface are also built in Linux, Android, Windows, and WebAssembly CI. `--no-default-features --features rust-graphemes,rust-bidi,rust-xml` leaves out the search of the system's fonts and legacy encoding tables, for a host that has its own. On Apple, Android or Windows, `--no-default-features --features native-graphemes,rust-bidi,rust-xml` uses the platform's Unicode segmentation. Android and Windows also support `native-bidi`. Apple and Windows support `native-xml`; the Android native XML option is specific to the Kotlin package, which supplies its parser. The `native-ink` feature requires an ink callback in every `MMLFontData` and is intended for hosts with an appropriate font service. See [native backends](#native-backends).
 
-Build with Rust's default `panic = "unwind"`: the interface catches a panic and returns `MML_STATUS_INTERNAL` or NULL, where `abort` would end the host's process.
+Build with `panic = "unwind"`, which the workspace's release profile states: the interface catches a panic and returns `MML_STATUS_INTERNAL`, NULL or zero, where `abort` would end the host's process.
+
+### Adding to the C interface
+
+Two rules keep a host's mistake, or a defect in the library, from being undefined behavior. The tests hold every function to both.
+
+- The whole body of a function that C calls is one `guard!`, from [`common.rs`](../src/capi/src/common.rs), with what the function returns for a defect as its first argument. That value clears whatever the function hands out through its arguments. This applies to the exported functions of `src/capi` and `src/bindings/windows/native` and to the callbacks that they pass to a host.
+- An enum whose value a host supplies, in an argument, in a structure that the host fills or as what its callback returns, is declared as `u32` and converted with the function that `numbered!` gives the enum. Name the enum in `[export] include` of [`cbindgen.toml`](../src/capi/cbindgen.toml) where no other declaration uses it, or the header leaves it out. An enum that only the library writes stays an enum.
+
+Call a host's callback with no lock held, so that the callback may call the library.
 
 ### Regenerating the C header
 
@@ -555,7 +564,9 @@ A library without `mml_abi_version` fails as any library that lacks a function d
 
 ### C interface tests
 
-The [Rust tests](#rust-tests) include the C interface. [`interface.rs`](../src/capi/tests/interface.rs) compares layout and speech results across the C and Rust APIs. It also exercises host-supplied vocabularies, fallback faces, images and resource lifetimes. [`program.rs`](../src/capi/tests/program.rs) compiles the header as C99, C17 and C++11 and runs the example with the system C compiler.
+The [Rust tests](#rust-tests) include the C interface. [`interface.rs`](../src/capi/tests/interface.rs) compares layout and speech results across the C and Rust APIs. It also exercises host-supplied vocabularies, the built-in vocabularies handed back as a host's, fallback faces, images, resource lifetimes, numbers that are no value of an enum, callbacks that lay out with their own face, and objects shared by several threads. [`program.rs`](../src/capi/tests/program.rs) compiles the header as C99, C17 and C++11 and runs the example with the system C compiler.
+
+[`guard.rs`](../src/capi/tests/guard.rs) reads the sources of both crates and fails for a function that C calls whose body is not one `guard!`, and reads the headers and fails for an enum that a host supplies. [`panics.rs`](../src/capi/src/panics.rs) makes each function of the header panic and checks what it returns and that the library still works. A new function needs a line there. [`structures.rs`](../src/capi/tests/structures.rs) compares the size of each structure and the place of each field with what the system C compiler makes of the header, and with the numbers that a 64-bit system has.
 
 ## Native backends
 
