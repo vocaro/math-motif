@@ -39,10 +39,11 @@ pub struct Bounds {
 /// A font file's bytes, shared without copying: a `Vec`, an `Arc<[u8]>`, or a mapped file.
 pub type FontBytes = Arc<dyn AsRef<[u8]> + Send + Sync>;
 
-/// Measures a glyph's ink with a host font service.
+/// Measures a glyph's ink with a host font service. The face holds none of its locks while it calls, so
+/// several threads may call at once, also for one glyph, and the measurer may itself use the face.
 pub type MeasureInk = Box<dyn Fn(u16) -> Option<Bounds> + Send + Sync>;
 
-/// A host's outline of a glyph, in design units with y up.
+/// A host's outline of a glyph, in design units with y up. It is called as a [`MeasureInk`] is.
 pub type ReadOutline = Box<dyn Fn(u16) -> Option<Path> + Send + Sync>;
 
 /// One instance of a font: its bytes, face index and variation settings.
@@ -245,11 +246,17 @@ impl Face {
     /// The tight bounds of a glyph's outline in design units, y up; zero-sized at the origin
     /// for an empty glyph and `None` for a missing one.
     pub fn ink(&self, glyph: u16) -> Option<Bounds> {
+        let known = self.inks.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).get(&glyph).copied();
+        if let Some(known) = known {
+            return known;
+        }
+        // Measured with the lock released: a host's measurer may take its time, or ask this face.
+        let ink = self.measure_ink(glyph);
         let mut inks = self.inks.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        // Another caller may have measured it meanwhile. The first is everyone's.
         if let Some(known) = inks.get(&glyph) {
             return *known;
         }
-        let ink = self.measure_ink(glyph);
         if inks.len() >= REMEMBERED_INKS {
             inks.clear();
         }
@@ -277,12 +284,17 @@ impl Face {
     /// A glyph's outline in design units, y up; `None` for a glyph without one, and in a native-ink
     /// build for a face whose host gives none.
     pub fn outline(&self, glyph: u16) -> Option<Arc<Path>> {
+        let known = self.outlines.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).get(&glyph).cloned();
+        if let Some(known) = known {
+            return known;
+        }
+        let is_finite = |path: &Path| path.bounds().is_some_and(|b| [b.x, b.y, b.width, b.height].iter().all(|value| value.is_finite()));
+        // Read with the lock released, and the first kept, as ink is measured.
+        let outline = self.read_outline(glyph).filter(is_finite).map(Arc::new);
         let mut outlines = self.outlines.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Some(known) = outlines.get(&glyph) {
             return known.clone();
         }
-        let is_finite = |path: &Path| path.bounds().is_some_and(|b| [b.x, b.y, b.width, b.height].iter().all(|value| value.is_finite()));
-        let outline = self.read_outline(glyph).filter(is_finite).map(Arc::new);
         if outlines.len() >= REMEMBERED_OUTLINES {
             outlines.clear();
         }
@@ -476,5 +488,53 @@ mod tests {
             assert_eq!([0, 1, 2].map(|glyph| face.outline(glyph).is_some()), [false, true, false]);
         }
         assert_eq!(asked.load(Ordering::Relaxed), 3);
+    }
+
+    /// What `work` returns, on a thread of its own: a callback that waits for a lock its own caller holds
+    /// never returns, and this fails then instead of waiting with it.
+    fn returned<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T {
+        let (sender, receiver) = std::sync::mpsc::channel();
+        std::thread::spawn(move || sender.send(work()));
+        receiver.recv_timeout(std::time::Duration::from_secs(60)).expect("the host was called with a lock of the face held")
+    }
+
+    #[test]
+    fn a_host_that_measures_may_ask_the_face() {
+        let own: Arc<OnceLock<std::sync::Weak<Face>>> = Arc::default();
+        let asked = own.clone();
+        // Each glyph is one unit wider than the glyph before it, which the face is asked for.
+        let ink: MeasureInk = Box::new(move |glyph| {
+            let face = asked.get()?.upgrade()?;
+            let before = if glyph == 0 { 0.0 } else { face.ink(glyph - 1)?.width };
+            Some(Bounds { x: 0.0, y: 0.0, width: before + 1.0, height: 1.0 })
+        });
+        let face = Arc::new(face().with_ink(ink));
+        own.set(Arc::downgrade(&face)).unwrap();
+        let measured = face.clone();
+        assert_eq!(returned(move || measured.ink(3)).map(|ink| ink.width), Some(4.0));
+        // Each was remembered when its measurer returned.
+        assert_eq!(face.inks.lock().unwrap().len(), 4);
+    }
+
+    #[test]
+    fn a_host_that_reads_an_outline_may_ask_the_face() {
+        let own: Arc<OnceLock<std::sync::Weak<Face>>> = Arc::default();
+        let asked = own.clone();
+        // Each outline is that of the glyph before it and one line more, with the ink's width for its height.
+        let read: ReadOutline = Box::new(move |glyph| {
+            let face = asked.get()?.upgrade()?;
+            let mut path = Path::new();
+            path.move_to(crate::geometry::Point::new(0.0, 0.0));
+            if glyph > 0 {
+                path.elements.extend(face.outline(glyph - 1)?.elements.iter().skip(1).copied());
+            }
+            path.line_to(crate::geometry::Point::new(f64::from(glyph), face.ink(glyph)?.width));
+            Some(path)
+        });
+        let ink: MeasureInk = Box::new(|_| Some(Bounds { x: 0.0, y: 0.0, width: 2.0, height: 1.0 }));
+        let face = Arc::new(face().with_ink(ink).with_outline(read));
+        own.set(Arc::downgrade(&face)).unwrap();
+        let outlined = face.clone();
+        assert_eq!(returned(move || outlined.outline(3)).map(|path| path.elements.len()), Some(5));
     }
 }
