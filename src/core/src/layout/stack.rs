@@ -322,7 +322,7 @@ impl Engine<'_> {
 
     /// A MATH constant in points at `size`.
     pub(crate) fn constant_at(&self, value: impl Fn(&MathConstants) -> f64, size: f64) -> f64 {
-        value(&self.table.as_ref().map_or(MathConstants::FALLBACK, |table| table.constants_at(size))) * size
+        value(&self.fonts.constants_at(size)) * size
     }
 
     /// The attributes of the stack itself. `decimalpoint` is `mstyle`'s to set (3.3.4.2), so it

@@ -343,11 +343,11 @@ pub fn layout<'a>(root: &Node, fonts: &'a FontStack, style: &Style<'a>) -> Resul
     engine.marking = !resolved.marked.is_empty();
     let context = engine.root_context(root, style);
     let root = engine.layout(root, &context, Embellishment::NONE, 0)?.covering_ink();
-    if engine.text_work.is_exhausted() {
+    if engine.pass.text_work.is_exhausted() {
         return Err(Error::LimitExceeded);
     }
     let elements = placed_elements(&root, &resolved.marked);
-    Ok(Formula { root, fonts: engine.faces, elements })
+    Ok(Formula { root, fonts: engine.fonts.faces, elements })
 }
 
 /// What an element learns from where it sits: an embellished operator its form, from its place in
@@ -385,8 +385,12 @@ impl Embellishment {
     }
 }
 
-pub(crate) struct Engine<'a> {
-    fonts: &'a FontStack,
+/// The fonts of a formula: the stack its text is shaped with, the math font and what its MATH table
+/// says, and the faces it has drawn with. None of it is one pass's: a glyph run of any pass names
+/// its face by its place in `faces`.
+pub(crate) struct Fonts<'a> {
+    stack: &'a FontStack,
+    /// The math font, which is the stack's first face.
     primary: Arc<Face>,
     table: Option<Arc<MathTable>>,
     /// The constants without device corrections, for script sizes.
@@ -394,28 +398,85 @@ pub(crate) struct Engine<'a> {
     units_per_em: f64,
     /// The faces glyph runs use, in the order they were first used.
     faces: Vec<Arc<Face>>,
-    nodes: usize,
-    /// What the rows of the formula are.
-    rows: row::Rows<'a>,
-    /// UTF-16 units of token text, as the Swift engine counts them.
-    text_length: usize,
     /// Whether script levels shape with `ssty`.
     script_forms: bool,
-    images: Option<&'a Images>,
     /// The fonts `mglyph`s have asked for by name, bold and italic.
     named_faces: HashMap<(String, bool, bool), Option<Arc<Face>>>,
-    /// What this pass has spent on breaking text into lines, and the parts of texts any has shaped.
-    text_work: Arc<logical::TextWork>,
-    text_cache: logical::TextCache,
+}
+
+impl<'a> Fonts<'a> {
+    fn new(stack: &'a FontStack, style: &Style) -> Self {
+        let primary = stack.primary().clone();
+        let table = primary.shared_math_table(style.device_scale);
+        let constants = table.as_ref().map_or(MathConstants::FALLBACK, |table| *table.constants());
+        let units_per_em = primary.units_per_em();
+        Fonts { stack, primary, table, constants, units_per_em, faces: Vec::new(), script_forms: style.script_forms, named_faces: HashMap::new() }
+    }
+
+    /// The MATH constants at `size` points, with the device corrections of that size.
+    fn constants_at(&self, size: f64) -> MathConstants {
+        self.table.as_ref().map_or(MathConstants::FALLBACK, |table| table.constants_at(size))
+    }
+}
+
+/// What one layout pass over the formula counts, keeps and finds. A pass starts with
+/// `Pass::default()`, so whatever is here starts again with it, and a layout apart from the pass
+/// runs in [`Pass::apart`]. What outlasts a pass is the [`Engine`]'s own.
+#[derive(Default)]
+pub(crate) struct Pass {
+    /// The elements counted against [`limits::NODES`].
+    nodes: usize,
+    /// UTF-16 units of token text, as the Swift engine counts them.
+    text_length: usize,
     /// What tables have taken of [`limits::TABLE_WORK`].
     table_work: usize,
+    /// What the pass has spent on breaking text into lines. The words it lays out share it, so a
+    /// paragraph kept from an earlier pass has that pass's.
+    text_work: Arc<logical::TextWork>,
     measured_tables: table::MeasuredTables,
-    /// The last alignment mark's place in source order, and its identity.
+    /// What wrapping found.
+    wrapped: wrap::Wrapped,
+}
+
+impl Pass {
+    /// The pass that a layout apart from this one runs in, until [`Engine::apart`] puts this one
+    /// back. It counts on from this pass's counts, so that the limits hold for the two together.
+    /// What it spends on breaking text is work done wherever it is done, so it shares this pass's
+    /// and that stays spent. It has no tables measured. It has what wrapping found, unless it is
+    /// `rewrapping`: then it numbers its parts from zero.
+    ///
+    /// Each field is named, so that a new one says what a layout apart starts with.
+    fn apart(&self, rewrapping: bool) -> Pass {
+        Pass {
+            nodes: self.nodes,
+            text_length: self.text_length,
+            table_work: self.table_work,
+            text_work: self.text_work.clone(),
+            measured_tables: Default::default(),
+            wrapped: if rewrapping { Default::default() } else { self.wrapped.clone() },
+        }
+    }
+}
+
+/// Lays a formula out, in as many passes as fitting it to a line takes. Its own fields outlast a
+/// pass; `pass` has what does not.
+pub(crate) struct Engine<'a> {
+    fonts: Fonts<'a>,
+    images: Option<&'a Images>,
+    /// What the rows of the formula are.
+    rows: row::Rows<'a>,
+    /// The texts any pass has broken into lines, and the parts of them it has shaped.
+    text_cache: logical::TextCache,
+    /// The last alignment mark's place in source order, and its identity. A layout apart from the
+    /// pass counts on from it, and so does the next pass: a mark laid out again comes after every
+    /// other.
     alignment_sequence: usize,
-    /// The widths things wrap to, and what wrapping found.
-    wrap: wrap::WrapState,
     /// Whether the formula has marked elements, whose boxes are kept.
     pub(crate) marking: bool,
+    /// The widths things wrap to, and what the passes given them find between them.
+    wrap: wrap::WrapState,
+    /// The pass under way.
+    pass: Pass,
 }
 
 /// Elements that draw nothing.
@@ -423,43 +484,48 @@ const EMPTY: [&str; 4] = ["none", "mprescripts", "annotation", "annotation-xml"]
 
 impl<'a> Engine<'a> {
     fn new(fonts: &'a FontStack, style: &Style<'a>, root: &'a Node) -> Self {
-        let primary = fonts.primary().clone();
-        let table = primary.shared_math_table(style.device_scale);
-        let constants = table.as_ref().map_or(MathConstants::FALLBACK, |table| *table.constants());
-        let units_per_em = primary.units_per_em();
-        Engine { fonts, primary, table, constants, units_per_em, faces: Vec::new(), nodes: 0, rows: row::Rows::new(root), text_length: 0, script_forms: style.script_forms, images: style.images, named_faces: HashMap::new(), text_work: Default::default(), text_cache: Default::default(), table_work: 0, measured_tables: Default::default(), alignment_sequence: 0, wrap: wrap::WrapState::default(), marking: false }
+        Engine {
+            fonts: Fonts::new(fonts, style),
+            images: style.images,
+            rows: row::Rows::new(root),
+            text_cache: Default::default(),
+            alignment_sequence: 0,
+            marking: false,
+            wrap: wrap::WrapState::default(),
+            pass: Pass::default(),
+        }
     }
 
     /// The index of `face` among the faces glyph runs use.
     fn face_index(&mut self, face: &Arc<Face>) -> usize {
-        match self.faces.iter().position(|known| Arc::ptr_eq(known, face)) {
+        match self.fonts.faces.iter().position(|known| Arc::ptr_eq(known, face)) {
             Some(index) => index,
             None => {
-                self.faces.push(face.clone());
-                self.faces.len() - 1
+                self.fonts.faces.push(face.clone());
+                self.fonts.faces.len() - 1
             }
         }
     }
 
     /// Design units of the math font in points at `size`.
     fn points(&self, design_units: f64, size: f64) -> f64 {
-        design_units * size / self.units_per_em
+        design_units * size / self.fonts.units_per_em
     }
 
     /// A MATH constant in points at the context's size.
     fn constant(&self, value: impl Fn(&MathConstants) -> f64, context: &Context) -> f64 {
-        let constants = self.table.as_ref().map_or(MathConstants::FALLBACK, |table| table.constants_at(context.font_size));
+        let constants = self.fonts.constants_at(context.font_size);
         value(&constants) * context.font_size
     }
 
     fn count_nodes(&mut self, count: usize) -> Result<(), Error> {
-        self.nodes += count;
-        if self.nodes > limits::NODES { Err(Error::LimitExceeded) } else { Ok(()) }
+        self.pass.nodes += count;
+        if self.pass.nodes > limits::NODES { Err(Error::LimitExceeded) } else { Ok(()) }
     }
 
     fn count_text(&mut self, text: &str) -> Result<(), Error> {
-        self.text_length += text.encode_utf16().count();
-        if self.text_length > TEXT_LENGTH { Err(Error::LimitExceeded) } else { Ok(()) }
+        self.pass.text_length += text.encode_utf16().count();
+        if self.pass.text_length > TEXT_LENGTH { Err(Error::LimitExceeded) } else { Ok(()) }
     }
 
     pub(crate) fn layout(&mut self, node: &Node, outer: &Context, embellishment: Embellishment, depth: usize) -> Result<MathBox, Error> {
@@ -473,7 +539,7 @@ impl<'a> Engine<'a> {
         self.count_nodes(1)?;
         let context = self.inherit(node, outer);
         // The wrapping parts this node lays out, which a stretched fence lays out again.
-        let wrap_start = self.wrap.parts.len();
+        let wrap_start = self.pass.wrapped.parts.len();
         let mut result = match node.name.as_str() {
             "math" | "mrow" | "mstyle" | "mtd" | "mfenced" => self.row(&node.children, &context, embellishment, depth)?,
             "mphantom" => {
@@ -538,7 +604,7 @@ impl<'a> Engine<'a> {
                     node: node.clone(),
                     context: outer.clone(),
                     form: embellishment.form,
-                    wrap_parts: wrap_start..self.wrap.parts.len(),
+                    wrap_parts: wrap_start..self.pass.wrapped.parts.len(),
                     wrap_overrides: self.wrap.overrides.clone(),
                     line_width: self.wrap.line_width,
                     wrap_width: self.wrap.wrap_width,

@@ -158,13 +158,13 @@ impl Engine<'_> {
     /// the font has no outlines to give.
     pub(crate) fn outlined(&self, mut sign: MathBox, context: &Context) -> MathBox {
         let [Item::Glyphs(run)] = sign.items.as_slice() else { return sign };
-        if !std::sync::Arc::ptr_eq(&self.faces[run.font], &self.primary) || run.glyph_transform.is_some() {
+        if !std::sync::Arc::ptr_eq(&self.fonts.faces[run.font], &self.fonts.primary) || run.glyph_transform.is_some() {
             return sign;
         }
-        let scale = run.size / self.units_per_em;
+        let scale = run.size / self.fonts.units_per_em;
         let mut path = Path::new();
         for (&glyph, at) in run.glyphs.iter().zip(&run.positions) {
-            let Some(outline) = self.primary.outline(glyph) else { return sign };
+            let Some(outline) = self.fonts.primary.outline(glyph) else { return sign };
             path.elements.extend(outline.transformed(&Affine { a: scale, b: 0.0, c: 0.0, d: scale, tx: at.x, ty: at.y }).elements);
         }
         if !path.is_empty() {
@@ -189,7 +189,7 @@ impl Engine<'_> {
         for item in items {
             match item {
                 Item::Glyphs(run) => {
-                    let face = &self.faces[run.font];
+                    let face = &self.fonts.faces[run.font];
                     let scale = run.size / face.units_per_em();
                     let plain = run.reflection_width.is_none() && run.glyph_transform.is_none();
                     let outlines = plain.then(|| run.glyphs.iter().map(|&glyph| face.outline(glyph)).collect::<Option<Vec<_>>>()).flatten();
@@ -394,7 +394,7 @@ impl Engine<'_> {
         sign_context.direction = BaseDirection::LeftToRight;
         let (natural, glyph) = self.text_box("√", &sign_context);
         let mut sign = match glyph {
-            Some(glyph) if self.table.is_some() => {
+            Some(glyph) if self.fonts.table.is_some() => {
                 self.stretched_glyph(glyph, true, target, context).unwrap_or_else(|| self.glyph_box(glyph, context))
             }
             _ => self.drawn_delimiter('√', target, context).unwrap_or(natural),
@@ -415,7 +415,7 @@ impl Engine<'_> {
         if let Some(index) = &index {
             let before = self.constant(|c| c.radical_kern_before_degree, context);
             let mut after = self.constant(|c| c.radical_kern_after_degree, context);
-            let raise = self.constants.radical_degree_bottom_raise_percent / 100.0;
+            let raise = self.fonts.constants.radical_degree_bottom_raise_percent / 100.0;
             let mut index_shift = sign_shift - sign.descent + raise * sign.height() + index.descent;
             // The font's place for the index can be on the tail of a small sign, and is far from the tail
             // and the upstroke of a tall one. The index goes as close to both at every size instead: as

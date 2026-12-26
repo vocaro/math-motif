@@ -304,8 +304,8 @@ impl Engine<'_> {
             Some(Variant::BoldItalic) => (true, true),
             _ => return None,
         };
-        let fonts = self.fonts;
-        self.named_faces.entry((name.to_string(), bold, italic)).or_insert_with(|| fonts.face_named(name, bold, italic)).clone()
+        let stack = self.fonts.stack;
+        self.fonts.named_faces.entry((name.to_string(), bold, italic)).or_insert_with(|| stack.face_named(name, bold, italic)).clone()
     }
 
     /// Text and attachments side by side on the baseline, each run of text shaped apart.
@@ -410,14 +410,14 @@ impl Engine<'_> {
     }
 
     pub(crate) fn shaped(&self, text: &str, inlines: &[Inline], context: &Context) -> ShapedLine {
-        let level = if self.script_forms { context.script_level.clamp(0, 255) as u8 } else { 0 };
-        text::shape_around(text, inlines, self.fonts, context.font_size, context.direction, level)
+        let level = if self.fonts.script_forms { context.script_level.clamp(0, 255) as u8 } else { 0 };
+        text::shape_around(text, inlines, self.fonts.stack, context.font_size, context.direction, level)
     }
 
     /// The paragraph [`shaped`](Engine::shaped) shapes whole, to shape parts of.
     pub(crate) fn text_paragraph(&self, text: &str, inlines: &[Inline], context: &Context) -> text::Paragraph {
-        let level = if self.script_forms { context.script_level.clamp(0, 255) as u8 } else { 0 };
-        text::Paragraph::new(text, inlines, self.fonts, context.font_size, context.direction, level)
+        let level = if self.fonts.script_forms { context.script_level.clamp(0, 255) as u8 } else { 0 };
+        text::Paragraph::new(text, inlines, self.fonts.stack, context.font_size, context.direction, level)
     }
 
     /// What `line` draws of `range` of its text, in a box `width` wide that starts at `x`. Text

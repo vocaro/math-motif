@@ -138,7 +138,7 @@ impl Engine<'_> {
             context: context.clone(),
             words: ranges.into(),
             mark: None,
-            work: self.text_work.clone(),
+            work: self.pass.text_work.clone(),
         };
         self.source_words(Arc::new(source), space, whole)
     }
@@ -160,7 +160,7 @@ impl Engine<'_> {
         if let Some(last) = words.last_mut() {
             last.content.width += whole.width - x;
         }
-        Words { words, style: source.context.lines.clone(), item_count: whole.items.len(), work: self.text_work.clone() }
+        Words { words, style: source.context.lines.clone(), item_count: whole.items.len(), work: self.pass.text_work.clone() }
     }
 
     /// Gives the words of `result` its alignment mark, which is at byte `offset` of their text. A
