@@ -39,7 +39,7 @@ use crate::geometry::{Point, Rect};
 use crate::limits;
 use crate::mathml::Node;
 use crate::operator::{Flags, Form};
-use crate::semantics::shown_index;
+use crate::semantics::{is_silent, shown_index};
 
 pub use align::{AlignmentEvent, AlignmentKind};
 pub use context::Context;
@@ -479,9 +479,6 @@ pub(crate) struct Engine<'a> {
     pass: Pass,
 }
 
-/// Elements that draw nothing.
-const EMPTY: [&str; 4] = ["none", "mprescripts", "annotation", "annotation-xml"];
-
 impl<'a> Engine<'a> {
     fn new(fonts: &'a FontStack, style: &Style<'a>, root: &'a Node) -> Self {
         Engine {
@@ -586,7 +583,7 @@ impl<'a> Engine<'a> {
                 self.length(node.attributes.get("depth"), &context, None).unwrap_or(0.0),
             ),
             "maligngroup" | "malignmark" => self.alignment_element(node, &context),
-            name if EMPTY.contains(&name) => MathBox::default(),
+            name if is_silent(name) => MathBox::default(),
             name => return Err(Error::Unsupported(name.to_string())),
         };
         // A row of the other direction is one unit of the row around it, its own breaks, forced
