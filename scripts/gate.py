@@ -6,11 +6,18 @@ work on the machine. It runs its own tests, the
 documentation check and a check that no two tracked paths differ only in letter case,
 then its independent suites side by side, as queuekeeper.json's gate-suites lane group inside the
 gate's own admission: the full Swift suite in a macOS debug build followed by the validation-tool
-tests, which build in the same path; the suite in an optimized build; the Rust core's own tests and the suite
-on that core, in an optimized build; the suite on a member of the
+tests, which build in the same path; the suite in an optimized build; the Rust core's own tests;
+the suite on a member of the
 project's iOS simulator pool; and deterministic regeneration of the bundled corpus. Each lane runs
 `gate.py --suite NAME` with its own log and outcome. `--serial` runs the lanes one after another:
 the reference a failure seen only side by side is checked against.
+
+The merge queue runs a lane only for a change to a path that the lane's `inputs` in queuekeeper.json
+match. `--checks` runs the first three checks alone, as the gate-checks lane, whose inputs match every
+path: it runs for every change that is not documentation alone. The gate lane runs for a change to what
+its suites build or test, and the gate-platform lane, scripts/platform_gate.py, for a change to what the
+Android and Windows bindings build or test. scripts/tests/test_lanes.py holds the inputs to the tracked
+files and to the steps here.
 
 It passes only when every step passed: each Swift suite with at least one test and none skipped
 or failed; the validation-tool tests, the native-renderer and Chromium integration
@@ -441,7 +448,7 @@ def documentation():
     return "passed"
 
 
-# The checks that run first, in this process, in about a second together.
+# The checks that run first, in this process, in a few seconds together: also alone, as the gate-checks lane.
 CHECKS = [
     ("gate tests", own_tests),
     ("documentation", documentation),
@@ -565,14 +572,14 @@ def report(title, results):
         print(f"{outcome:>10}  {name}: {detail}")
 
 
-def gate(*, serial=False, checks=CHECKS):
-    """Run the checks, then the suites, and return the exit status."""
+def gate(*, serial=False, checks=CHECKS, alone=False):
+    """Run the checks, then the suites unless the checks run alone, and return the exit status."""
     commit = head()
     before = tree()
-    results = outcomes(checks) + suites(serial)
+    results = outcomes(checks) + ([] if alone else suites(serial))
     if tree() != before:
         results.append(("checkout", "failed", "a step changed the checkout"))
-    report(f"Gate for {commit}" + ("" if before == b"" else ", with local changes")
+    report(("Checks" if alone else "Gate") + f" for {commit}" + ("" if before == b"" else ", with local changes")
            + (", its suites one at a time" if serial else ""), results)
     return status(results)
 
@@ -695,13 +702,16 @@ def main(arguments):
         return setup()
     if arguments in ([], ["--serial"]):
         what, work = "gate", lambda: gate(serial=arguments == ["--serial"])
+    elif arguments == ["--checks"]:
+        # The checks alone, as queuekeeper.json's gate-checks lane runs them: not the gate.
+        what, work = "checks", lambda: gate(alone=True)
     elif len(arguments) == 2 and arguments[0] == "--suite" and arguments[1] in SUITES:
         # One lane of the GROUP, as queuekeeper.json's gate-NAME lane runs it: not the gate.
         what, work = f"{arguments[1]} suite", lambda: suite(arguments[1])
     else:
         # The gate is whole: a filter passed through `qk run gate -- …` would select part of it.
-        print(f"gate.py takes no arguments but --serial, --setup or --suite with one of {', '.join(SUITES)}; "
-              "filter `swift test` directly instead", file=sys.stderr)
+        print("gate.py takes no arguments but --serial, --setup, --checks or --suite with one of "
+              f"{', '.join(SUITES)}; filter `swift test` directly instead", file=sys.stderr)
         return 2
     def stopped(*_):
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
