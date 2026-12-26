@@ -9,7 +9,8 @@ import unittest
 from pathlib import Path
 
 
-WORKFLOWS = Path(__file__).resolve().parents[2] / '.github' / 'workflows'
+ROOT = Path(__file__).resolve().parents[2]
+WORKFLOWS = ROOT / '.github' / 'workflows'
 
 
 def block(source, declaration):
@@ -70,6 +71,32 @@ class ReleaseWorkflowTests(unittest.TestCase):
                 push = block(block(source, 'on:'), 'push:')
                 self.assertIn("branches: ['**']", push)
                 self.assertTrue(block(push, 'paths:'))
+
+    def test_the_emulator_setup_is_written_once(self):
+        action = (ROOT / '.github/actions/android-emulator/action.yml').read_text()
+        self.assertEqual(action.count('uses: reactivecircus/android-emulator-runner@'), 1)
+        self.assertIn('sudo udevadm trigger --name-match=kvm', action)
+        users = []
+        for path in sorted(WORKFLOWS.glob('*.yml')):
+            source = path.read_text()
+            uses = list(re.finditer(r'^( +)uses: \./\.github/actions/android-emulator\n', source, re.M))
+            users += [path.stem] * len(uses)
+            with self.subTest(workflow=path.name):
+                self.assertNotIn('android-emulator-runner', source)
+                self.assertNotIn('kvm', source)
+                for use in uses:
+                    # The action is in the checkout. The runner does not refuse a use that leaves an input out.
+                    self.assertIn('uses: actions/checkout@', source[:use.start()].rpartition('    steps:\n')[2])
+                    step = source[use.end():].split(f'\n{use[1][:-2]}- ')[0]
+                    self.assertIn(f'{use[1]}  api-level: ', step)
+                    self.assertIn(f'{use[1]}  script: ', step)
+                # A push that changes the action starts what a push that changes the workflow's own steps starts.
+                events = block(source, 'on:')
+                paths = block(events, 'paths:') if re.search(r'^ +paths:', events, re.M) else ''
+                if paths and (uses or "'.github/workflows/grapheme-backends.yml'" in paths):
+                    self.assertIn("- '.github/actions/android-emulator/**'", paths.splitlines())
+        self.assertEqual(users, ['android', 'encoding-backends', 'grapheme-backends', 'maven-central',
+                                 'platform-baseline', 'release-artifacts'])
 
     def test_push_and_versioned_runs_have_separate_concurrency_groups(self):
         concurrency = block(self.release, 'concurrency:')

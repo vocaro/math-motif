@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/bidi-backends.yml'
       - '.github/workflows/grapheme-backends.yml'
+      - '.github/actions/android-emulator/**'
       - 'src/core/src/bidi.rs'
       - 'src/core/src/bidi/**'
       - 'src/core/src/text.rs'
