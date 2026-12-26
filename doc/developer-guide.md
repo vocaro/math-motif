@@ -160,7 +160,7 @@ UPDATE_SUPPORTED_ATTRIBUTES=1 cargo test --manifest-path src/Cargo.toml --locked
 
 `scripts/tests/test_generated_files.py` runs the `--check` of each generator in `tools/rust`, which regenerates in memory and fails when the file in the repository differs: the [operator dictionary](#operator-dictionary), the mathvariant mappings, the mirrored characters and the [crate license report](licenses/RUST-CRATES.txt). A check passes only after it compared, so it fails on a machine that lacks what its generator reads:
 
-- The operator dictionary and the mathvariant mappings need the tables of w3c/mathml-core that [mathml-core-pins.json](../tools/rust/mathml-core-pins.json) pins by revision and SHA-256. `python3 tools/rust/mathml_core.py fetch` downloads them into the gate's cache, each checked against its pin.
+- The operator dictionary and the mathvariant mappings need the tables of w3c/mathml-core that [mathml-core-pins.json](../tools/rust/mathml-core-pins.json) pins by revision and SHA-256. `python3 tools/rust/mathml_core.py fetch` downloads them into the gate's cache, each checked against its pin. The gate's setup runs it, so the `provision` lane fetches them before a lane runs.
 - The mirrored characters need a Python whose `unicodedata` has the Unicode version that [bidi_mirrored.py](../tools/rust/bidi_mirrored.py) names. Python 3.14 has it, and the gate's tool environment is one.
 - The license report needs the pinned Rust's `cargo` and Cargo's copies of the crates in `src/Cargo.lock`, which `scripts/build-rust-core.sh --setup` fetches. The check runs Cargo offline.
 
@@ -1006,7 +1006,7 @@ The gate selects one iOS runtime deliberately (iOS 27.2, not the seeds that shar
 - **The `docs` lane, 10 s.** The checker takes about half a second; the rest is room for host load.
 - **The `gate-platform` lane, 3000 s.** This is a separate backstop for Windows cross-checking and portable tests followed by an Android native build, emulator boot and instrumentation run.
 - **The `gate-corpus` lane, 310 s.** A cold pass over the pinned 100 OpenStax and 296 SRE cases took about 150 s on the slower machine; warm runs take a few seconds. The lane reads cached sources; downloads and first-time Chromium setup belong to `provision`.
-- **The `provision` lane, 40 s.** From empty caches it measured about 15 to 20 s: it creates the virtual environments, fetches the 17 pinned corpus source files and the locked packages, and downloads Chromium.
+- **The `provision` lane, 40 s.** From empty caches it measured about 15 to 20 s: it creates the virtual environments, fetches the 17 pinned corpus source files and the locked packages, and downloads Chromium. Fetching the 18 pinned MathML Core tables adds about 5 s.
 - **The gate's 8-minute warning budget.** With warm build products the gate occupies the machine for 250 to 430 s in the measured runs. Eight minutes rounds above the slowest warm run. These times exclude waiting for admission, provisioning and transfer.
 - **Parallelism.** The gate group runs its lanes at once, with two jobs for every build, one test process per suite, one test at a time, and no parallel testing on iOS.
 - **External-validation lanes.** The `external-debug` and `external-release` filter selects six tests, and both lanes run at once.

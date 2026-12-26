@@ -622,6 +622,7 @@ def setup_lock():
 
 def setup():
     """Prepare what the gate reads but never fetches: two Python environments, the corpus sources,
+    the MathML Core tables that the generators in tools/rust read,
     Playwright's Chromium, and the Rust core's toolchain and crates. Pinned versions come from the repository; this is the only step that downloads.
 
     It is queuekeeper.json's provision lane, which runs in the checkout before every
@@ -668,6 +669,9 @@ def setup():
                 with tempfile.TemporaryDirectory() as scratch:
                     prepare([CORPUS / "bin/python", VALIDATION / "bundle_corpora.py", "--cache", SOURCES,
                              "--download", "--output", scratch])
+            # The tables that scripts/tests/test_generated_files.py regenerates from. This fetches the
+            # missing ones and checks every one against its pin; one that differs stops setup and is kept.
+            prepare([sys.executable, ROOT / "tools/rust/mathml_core.py", "fetch"])
             pnpm = shutil.which("pnpm")
             if not (shutil.which("node") and pnpm):
                 print("Install Node 20+ and pnpm, then run setup again for Playwright's Chromium.")
