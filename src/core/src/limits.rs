@@ -116,3 +116,5 @@ pub const TEXT_WORK: usize = 2_000_000;
 pub const EXTENT: f64 = 50_000.0;
 /// Bytes of markup that `mathml::parse` and `latex::parse` read.
 pub const MARKUP_BYTES: usize = 4 * 1024 * 1024;
+/// Variation settings read for one instance of a font. The settings after them are ignored.
+pub const VARIATIONS: usize = 64;

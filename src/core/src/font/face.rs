@@ -18,6 +18,7 @@ use skrifa::string::StringId;
 use skrifa::{GlyphId, MetadataProvider};
 
 use crate::geometry::Path;
+use crate::limits;
 #[cfg(not(feature = "native-ink"))]
 use crate::geometry::{Extent, Point};
 
@@ -25,7 +26,7 @@ use super::table::{MathTable, is_device_scale};
 use super::variation::{VariationStore, normalized_coordinates};
 
 /// The most variation settings read for one instance.
-pub const MAX_VARIATIONS: usize = 64;
+pub const MAX_VARIATIONS: usize = limits::VARIATIONS;
 
 /// A rectangle in design units, y up.
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
@@ -100,7 +101,7 @@ impl Face {
         if cfg!(feature = "native-ink") && host_ink.is_none() { return None; }
         let font = FontRef::from_index((*data).as_ref(), index).ok()?;
         let variations: Vec<(Tag, f64)> =
-            variations.iter().filter(|(_, value)| value.is_finite()).take(MAX_VARIATIONS).copied().collect();
+            variations.iter().filter(|(_, value)| value.is_finite()).take(limits::VARIATIONS).copied().collect();
         let axes = font.axes();
         let location = if axes.is_empty() {
             Vec::new()
