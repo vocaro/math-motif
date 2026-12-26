@@ -29,6 +29,7 @@ CHECKS_ONLY = {
     ".github/**": "the hosted workflows and the issue forms, which the script tests read",
     "CHANGELOG.md": "scripts/tests/test_release.py reads it",
     "SECURITY.md": "prose, which the documentation check reads",
+    "doc/binding-parity.md": "scripts/tests/test_parity.py reads it",
     "doc/brand/**": "pictures that the documents show",
     "doc/renderings/**": "pictures that the documents show, and the report of one",
     "doc/examples/**": "the examples of the documents, which the hosted workflows build",
@@ -44,7 +45,8 @@ CHECKS_ONLY = {
     "scripts/tests/**": "the script tests, which the checks run",
     "tools/biditext/**": "the generator of a test font, run by hand",
     "tools/mathvariation/**": "the generator of a test font, run by hand",
-    "tools/rust/**": "the generators of the core's tables and of its license list, run by hand",
+    "tools/rust/**": "the generators of the core's tables and of its license list, which "
+                     "scripts/tests/test_generated_files.py runs",
     "tools/speechreview/**": "the speech review's tools, run by hand",
     "tools/layoutperformance/*": MEASUREMENT,
     "tools/layoutperformance/androidmath/**": MEASUREMENT,
@@ -388,6 +390,7 @@ class LaneTests(unittest.TestCase):
                           "CHANGELOG.md": [CHECKS],
                           "doc/supported-attributes.md": sorted([CHECKS, "gate"]),
                           "doc/user-guide.md": [CHECKS],
+                          "doc/binding-parity.md": [CHECKS],
                           "doc/examples/native/README.md": [CHECKS],
                           "doc/licenses/": sorted([CHECKS, "gate-platform"])})
 

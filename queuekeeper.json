@@ -236,6 +236,7 @@
         "src/bindings/windows/**",
         "src/capi/**",
         "src/core/**",
+        "src/rust-toolchain.toml",
         "tests/fixtures/**",
         "tools/layoutperformance/data/**"
       ]
