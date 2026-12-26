@@ -473,6 +473,9 @@ class SideBySideTests(unittest.TestCase):
             self.assertNotIn("buildHost", lanes[name], name)
             self.assertNotIn("here", lanes[name], name)
         self.assertIn("provision", lanes)
+        # The checks alone are a lane too, for every path: scripts/tests/test_lanes.py holds the lanes' inputs.
+        self.assertEqual(lanes["gate-checks"], {"command": ["python3", "scripts/gate.py", "--checks"],
+                                                "resource": "light", "timeout": 60, "inputs": ["**"]})
         # The validation tools build in the debug suite's path, so they follow it in its lane.
         self.assertEqual([step for step, _ in gate.SUITES["macos-debug"]], ["macOS debug", "validation tools"])
 
@@ -813,9 +816,22 @@ class OutcomeTests(unittest.TestCase):
                 mock.patch.object(gate, "suites", return_value=[]), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(gate.gate(checks=[("step", lambda: "passed")]), 1)
 
-    def test_arguments_other_than_serial_setup_or_one_suite_are_refused(self):
+    def test_the_checks_alone_run_no_suite(self):
+        def failing():
+            raise gate.Failed("1 failed")
+        with mock.patch.object(gate, "tree", return_value=b""), \
+                mock.patch.object(gate, "suites", side_effect=AssertionError("the suites ran")), \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(gate.gate(checks=[("step", lambda: "passed")], alone=True), 0)
+            self.assertEqual(gate.gate(checks=[("step", failing)], alone=True), 1)
+        self.assertIn("=== Checks for ", output.getvalue())
+        states = iter([b"", b"?? scripts/tests/left-behind.txt\0"])
+        with mock.patch.object(gate, "tree", side_effect=lambda: next(states)), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(gate.gate(checks=[("step", lambda: "passed")], alone=True), 1)
+
+    def test_arguments_other_than_serial_setup_checks_or_one_suite_are_refused(self):
         for arguments in (["--filter", "Speech"], ["--suite"], ["--suite", "watchos"], ["--serial", "--setup"],
-                          ["--suite", "ios", "--filter", "Speech"]):
+                          ["--suite", "ios", "--filter", "Speech"], ["--checks", "--serial"], ["--checks", "path case"]):
             with self.subTest(arguments=arguments), contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(gate.main(arguments), 2)
 
@@ -824,8 +840,9 @@ class OutcomeTests(unittest.TestCase):
                 mock.patch.object(gate.signal, "signal"):
             self.assertEqual(gate.main(["--serial"]), 0)
             self.assertEqual(gate.main([]), 0)
+            self.assertEqual(gate.main(["--checks"]), 0)
             gate.main(["--suite", "corpus"])
-        self.assertEqual(whole.call_args_list, [mock.call(serial=True), mock.call(serial=False)])
+        self.assertEqual(whole.call_args_list, [mock.call(serial=True), mock.call(serial=False), mock.call(alone=True)])
         one.assert_called_once_with("corpus")
 
 

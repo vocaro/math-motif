@@ -35,6 +35,18 @@
       "resource": "light",
       "timeout": 40
     },
+    "gate-checks": {
+      "command": [
+        "python3",
+        "scripts/gate.py",
+        "--checks"
+      ],
+      "resource": "light",
+      "timeout": 60,
+      "inputs": [
+        "**"
+      ]
+    },
     "gate": {
       "command": [
         "python3",
@@ -42,7 +54,25 @@
       ],
       "resource": "heavy",
       "timeout": 3000,
-      "budgetMinutes": 8
+      "budgetMinutes": 8,
+      "inputs": [
+        ".gitignore",
+        "Package.swift",
+        "README.md",
+        "doc/supported-attributes.md",
+        "scripts/backend-options.sh",
+        "scripts/build-rust-core.sh",
+        "scripts/fetch-test-fonts.sh",
+        "scripts/gate.py",
+        "src/Cargo.lock",
+        "src/Cargo.toml",
+        "src/bindings/apple/**",
+        "src/bindings/windows/native/**",
+        "src/capi/**",
+        "src/core/**",
+        "tests/**",
+        "tools/externalvalidation/**"
+      ]
     },
     "gate-macos-debug": {
       "command": [
@@ -187,75 +217,98 @@
       "resource": "heavy",
       "timeout": 3000,
       "here": "The primary Mac has the Android API 35 AVD, Gradle, NDK and .NET SDK for the platform gate.",
-      "minimumTests": 1
+      "minimumTests": 1,
+      "inputs": [
+        ".gitignore",
+        "LICENSE",
+        "doc/licenses/**",
+        "scripts/android-cargo.sh",
+        "scripts/android-run.sh",
+        "scripts/backend-options.sh",
+        "scripts/build-android.sh",
+        "scripts/build-rust-core.sh",
+        "scripts/fetch-test-fonts.sh",
+        "scripts/gate.py",
+        "scripts/platform_gate.py",
+        "src/Cargo.lock",
+        "src/Cargo.toml",
+        "src/bindings/android/**",
+        "src/bindings/windows/**",
+        "src/capi/**",
+        "src/core/**",
+        "tests/fixtures/**",
+        "tools/layoutperformance/data/**"
+      ]
     }
   },
   "testLanes": {
     "selects": {
       "docs": [],
       "rust": [
-        "src/Cargo.toml",
-        "src/Cargo.lock",
         "src/core/",
         "src/capi/",
-        "src/bindings/windows/native/",
-        "tests/fixtures/"
+        "src/bindings/windows/native/"
       ],
       "provision": [],
+      "gate-checks": [
+        "scripts/tests/"
+      ],
       "gate": [
         "scripts/tests/",
         "tests/apple/",
-        "tests/fixtures/ExternalFixtures/",
-        "tools/externalvalidation/"
+        "tools/externalvalidation/",
+        "src/core/",
+        "src/capi/",
+        "src/bindings/windows/native/"
       ],
       "gate-macos-debug": [
         "tests/apple/",
-        "tests/fixtures/ExternalFixtures/",
         "tools/externalvalidation/"
       ],
       "gate-macos-optimized": [
-        "tests/apple/",
-        "tests/fixtures/ExternalFixtures/"
+        "tests/apple/"
       ],
       "gate-rust-core": [
-        "tests/apple/",
-        "src/Cargo.toml",
-        "src/Cargo.lock",
         "src/core/",
         "src/capi/",
-        "src/bindings/windows/native/",
-        "tests/fixtures/"
+        "src/bindings/windows/native/"
       ],
       "gate-ios": [
-        "src/core/src/limits.rs",
         "tests/apple/",
-        "tests/fixtures/ExternalFixtures/"
+        "src/core/src/limits.rs"
       ],
       "gate-corpus": [],
+      "external-debug": [
+        "tests/apple/ExternalCorpusTests.swift",
+        "tests/apple/ExternalValidationTests.swift"
+      ],
+      "external-release": [
+        "tests/apple/ExternalCorpusTests.swift",
+        "tests/apple/ExternalValidationTests.swift"
+      ],
       "gate-apple-rust": [
-        "src/core/src/limits.rs",
         "tests/apple/",
-        "tests/fixtures/ExternalFixtures/"
+        "tools/externalvalidation/",
+        "src/core/src/limits.rs"
       ],
       "gate-platform": [
-        "scripts/platform_gate.py",
-        "scripts/tests/test_platform_gate.py",
-        "src/Cargo.toml",
-        "src/Cargo.lock",
-        "src/core/",
-        "src/capi/",
         "src/bindings/android/",
-        "src/bindings/windows/",
-        "tests/fixtures/"
+        "src/bindings/windows/"
       ]
     },
     "skip": {
-      "tools/layoutperformance/ContentionProbe.swift": "On-demand performance measurement built and run separately by tools/layoutperformance/benchmark.py."
+      "tools/layoutperformance/ContentionProbe.swift": "On-demand performance measurement built and run separately by tools/layoutperformance/benchmark.py.",
+      "src/bindings/android/src/androidTest/kotlin/com/vocaro/mathmotif/FontComparisonProbe.kt": "On-demand drawings for doc/math-font-comparison.md, which says how to make them.",
+      "src/bindings/android/src/androidTest/kotlin/com/vocaro/mathmotif/PackageProbe.kt": "On-demand timing of the package, collected by tools/layoutperformance/platform_probe.py.",
+      "src/bindings/android/src/androidTest/kotlin/com/vocaro/mathmotif/RenderingProbe.kt": "On-demand drawings for review, which the hosted Android workflow also makes.",
+      "doc/examples/native/android/": "The sample app's smoke test of a packaged library, run as doc/examples/native/README.md says and by the hosted release workflows.",
+      "tools/layoutperformance/androidmath/": "On-demand comparison with AndroidMath on a phone, run by tools/layoutperformance/androidmath/run_physical.py."
     }
   },
   "simulatorPool": "MathMotif",
   "queue": {
     "lanes": [
+      "gate-checks",
       "gate-platform",
       "gate"
     ],
