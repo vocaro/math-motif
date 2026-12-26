@@ -261,6 +261,8 @@
     ],
     "unread": {
       "exclude": {
+        "README.md": "tests/apple/MathMotifTests.swift compares its Swift example with tests/apple/ReadmeExample.swift",
+        "CHANGELOG.md": "scripts/tests/test_release.py adds a release's notes to it",
         "doc/supported-attributes.md": "src/core/tests/attribute_pairs.rs compares it with the attribute table",
         "doc/binding-parity.md": "scripts/tests/test_parity.py compares it with the public names of the bindings",
         "doc/user-guide.md": "scripts/tests/test_nuget_readme.py renders its Windows section, and scripts/tests/test_release.py edits its version",
