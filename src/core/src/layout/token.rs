@@ -160,7 +160,7 @@ impl Engine<'_> {
 
     /// Text in a `mathvariant`'s style, as the fonts can draw it.
     pub(crate) fn styled(&self, text: &str, variant: Variant) -> String {
-        variant.apply_drawable(text, |form| self.fonts.face_for(form).glyph(form).is_some())
+        variant.apply_drawable(text, |form| self.fonts.stack.face_for(form).glyph(form).is_some())
     }
 
     /// How `text` is mirrored. Of the characters that Unicode has mirrored, many have no counterpart to
@@ -178,7 +178,7 @@ impl Engine<'_> {
         if upright == mirrored {
             return Mirroring::Reflected;
         }
-        let Some(table) = self.table.as_ref().filter(|_| self.primary.glyph(character).is_some()) else { return Mirroring::Shaped };
+        let Some(table) = self.fonts.table.as_ref().filter(|_| self.fonts.primary.glyph(character).is_some()) else { return Mirroring::Shaped };
         // The mirrored glyph of a slanted one has its italic correction, for the side it now leans to.
         let leans = |glyph: u16| table.italics_correction(glyph, None).is_some_and(|correction| correction > 0.0);
         if leans(upright) && leans(mirrored) { Mirroring::Font } else { Mirroring::Shaped }
@@ -238,7 +238,7 @@ impl Engine<'_> {
         if node.name == "mtext" && context.lines.linebreak != Linebreak::Nobreak && text.contains(' ') {
             result.words = self.words(&text, &line, &[], &[], &context, &result).map(Arc::new);
         }
-        if let (Some(glyph), Some(table)) = (glyph, self.table.as_ref()) {
+        if let (Some(glyph), Some(table)) = (glyph, self.fonts.table.as_ref()) {
             let size = context.font_size;
             if node.name == "mi" {
                 if let Some(correction) = table.italics_correction(glyph, Some(size)) {
@@ -306,7 +306,7 @@ impl Engine<'_> {
             }
             words.push(Word { content, x, space, slice: None });
         }
-        Some(Words { words, style: context.lines.clone(), item_count: whole.items.len(), work: self.text_work.clone() })
+        Some(Words { words, style: context.lines.clone(), item_count: whole.items.len(), work: self.pass.text_work.clone() })
     }
 
     /// Text shaped with the math font, and fallback fonts for what it lacks; with the glyph when
@@ -336,7 +336,7 @@ impl Engine<'_> {
             }));
         }
         let single = match line.runs.as_slice() {
-            [run] if run.glyphs.len() == 1 && std::sync::Arc::ptr_eq(&run.face, &self.primary) => Some(run.glyphs[0]),
+            [run] if run.glyphs.len() == 1 && std::sync::Arc::ptr_eq(&run.face, &self.fonts.primary) => Some(run.glyphs[0]),
             _ => None,
         };
         (result, single)
@@ -346,10 +346,11 @@ impl Engine<'_> {
     /// accent) is moved so its ink starts at the origin, and its width is its ink's.
     pub(crate) fn glyph_box(&mut self, glyph: u16, context: &Context) -> MathBox {
         let size = context.font_size;
-        let scale = size / self.units_per_em;
-        let ink = self.primary.ink(glyph).map(|ink| Rect::new(ink.x * scale, ink.y * scale, ink.width * scale, ink.height * scale));
-        let advance = self.primary.advance(glyph).unwrap_or(0.0) * scale;
+        let scale = size / self.fonts.units_per_em;
+        let ink = self.fonts.primary.ink(glyph).map(|ink| Rect::new(ink.x * scale, ink.y * scale, ink.width * scale, ink.height * scale));
+        let advance = self.fonts.primary.advance(glyph).unwrap_or(0.0) * scale;
         let italic = self
+            .fonts
             .table
             .as_ref()
             .and_then(|table| table.italics_correction(glyph, Some(size)))
@@ -362,11 +363,12 @@ impl Engine<'_> {
         let mut result = MathBox::new(width, ink.map_or(0.0, |ink| ink.y + ink.height), ink.map_or(0.0, |ink| -ink.y));
         result.italic_correction = italic;
         result.top_accent_attachment = self
+            .fonts
             .table
             .as_ref()
             .and_then(|table| table.top_accent_attachment(glyph, Some(size)))
             .map(|x| self.points(x, size) + shift);
-        let font = self.face_index(&self.primary.clone());
+        let font = self.face_index(&self.fonts.primary.clone());
         result.items.push(Item::Glyphs(GlyphRun {
             font,
             size,
@@ -383,7 +385,7 @@ impl Engine<'_> {
     /// A large operator in display style: the first variant at least `DisplayOperatorMinHeight`
     /// tall, and √2 times the text size as MathML Core asks, else the largest.
     fn display_operator(&mut self, glyph: u16, context: &Context) -> Option<MathBox> {
-        let construction = self.table.as_ref()?.construction(glyph, true, Some(context.font_size))?;
+        let construction = self.fonts.table.as_ref()?.construction(glyph, true, Some(context.font_size))?;
         let natural = self.glyph_box(glyph, context).height();
         let minimum = self.constant(|constants| constants.display_operator_min_height, context).max(natural * std::f64::consts::SQRT_2);
         let variant = construction

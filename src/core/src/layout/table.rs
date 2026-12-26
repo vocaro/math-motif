@@ -406,8 +406,8 @@ fn replacing_core(source: &Node, path: &[usize], core: Node) -> Node {
 
 impl Engine<'_> {
     fn count_table_work(&mut self, count: usize) -> Result<(), Error> {
-        self.table_work += count;
-        if self.table_work > limits::TABLE_WORK { Err(Error::LimitExceeded) } else { Ok(()) }
+        self.pass.table_work += count;
+        if self.pass.table_work > limits::TABLE_WORK { Err(Error::LimitExceeded) } else { Ok(()) }
     }
 
     fn axis(&self, context: &Context) -> f64 {
@@ -418,13 +418,13 @@ impl Engine<'_> {
     /// does not count twice.
     fn relayout(&mut self, node: &Node, context: &Context, width: f64, embellishment: Embellishment, depth: usize) -> Result<MathBox, Error> {
         let none = HashMap::new();
-        let tables = std::mem::take(&mut self.measured_tables.tables);
+        let tables = std::mem::take(&mut self.pass.measured_tables.tables);
         let (result, tables) = self.apart(Some((&(0..0), &none, width, width)), |engine| {
-            engine.measured_tables = MeasuredTables { tables, depth: 0, again: true };
+            engine.pass.measured_tables = MeasuredTables { tables, depth: 0, again: true };
             let result = engine.layout(node, context, embellishment, depth);
-            (result, std::mem::take(&mut engine.measured_tables.tables))
+            (result, std::mem::take(&mut engine.pass.measured_tables.tables))
         });
-        self.measured_tables.tables = tables;
+        self.pass.measured_tables.tables = tables;
         result
     }
 
@@ -439,9 +439,9 @@ impl Engine<'_> {
     /// width without that gutter.
     #[allow(clippy::too_many_arguments)]
     fn wrap_cells(&mut self, grid: &mut Grid, sources: &[Vec<Source>], column_align: &[String], gaps: &[f64], mut fixed: f64, overlap_gutter: Option<f64>, scopes: &[String], right_to_left: bool, sizing: &mut Sizing, depth: usize) -> Result<(Vec<f64>, f64), Error> {
-        let part = self.wrap.parts.len();
+        let part = self.pass.wrapped.parts.len();
         let budget = self.next_wrap_width();
-        self.wrap.parts.push(WrapPart { natural: 0.0, width: 0.0, minimum: 0.0 });
+        self.pass.wrapped.parts.push(WrapPart { natural: 0.0, width: 0.0, minimum: 0.0 });
         let align = |cell: &Cell| -> IndentAlign {
             let name = cell.align.clone().or_else(|| column_align.get(cell.column.min(column_align.len().saturating_sub(1))).cloned());
             match name.as_deref() {
@@ -484,7 +484,7 @@ impl Engine<'_> {
             }
         }
         let mut width = sum(&natural) + fixed;
-        self.wrap.parts[part] = WrapPart { natural: width, width, minimum: width };
+        self.pass.wrapped.parts[part] = WrapPart { natural: width, width, minimum: width };
         for row in 0..grid.rows.len() {
             for column in 0..grid.rows[row].len() {
                 if paragraphs[row][column].is_none() {
@@ -573,7 +573,7 @@ impl Engine<'_> {
                     if width > minimum + SLOP {
                         self.loose(width);
                     }
-                    self.wrap.parts[part] = WrapPart { natural: width, width, minimum };
+                    self.pass.wrapped.parts[part] = WrapPart { natural: width, width, minimum };
                     self.note(width, minimum, true);
                     return Ok((vec![(width - fixed).max(0.0)], minimum));
                 }
@@ -595,7 +595,7 @@ impl Engine<'_> {
             if width > minimum + SLOP {
                 self.loose(width);
             }
-            self.wrap.parts[part] = WrapPart { natural: width.max(sum(&natural) + fixed), width, minimum };
+            self.pass.wrapped.parts[part] = WrapPart { natural: width.max(sum(&natural) + fixed), width, minimum };
             self.note(width, minimum, true);
             return Ok((tracks, minimum));
         }
@@ -606,14 +606,14 @@ impl Engine<'_> {
             if several || width > minimum + SLOP {
                 self.loose(width);
             }
-            self.wrap.parts[part].minimum = minimum;
+            self.pass.wrapped.parts[part].minimum = minimum;
             return Ok((natural, minimum));
         }
         if budget <= minimum + SLOP {
             if let Some(rows) = minimum_rows {
                 grid.rows = rows;
-                self.wrap.parts[part].width = minimum;
-                self.wrap.parts[part].minimum = minimum;
+                self.pass.wrapped.parts[part].width = minimum;
+                self.pass.wrapped.parts[part].minimum = minimum;
                 return Ok((least, minimum));
             }
         }
@@ -643,8 +643,8 @@ impl Engine<'_> {
         if width > minimum + SLOP {
             self.loose(width);
         }
-        self.wrap.parts[part].width = width;
-        self.wrap.parts[part].minimum = minimum;
+        self.pass.wrapped.parts[part].width = width;
+        self.pass.wrapped.parts[part].minimum = minimum;
         self.note(width, minimum, true);
         Ok((grid.widths(sizing.equal, gaps), minimum))
     }
@@ -668,8 +668,8 @@ impl Engine<'_> {
         let table_groups = column_group_align(attributes.get("groupalign").or(context.table_group_align.as_ref()));
         let table_row_align = list(attributes.get("rowalign").or(context.table_row_align.as_ref()));
         let id = self.rows.table_id(node);
-        if let Some(id) = id.filter(|_| self.measured_tables.again) {
-            let known = self.measured_tables.tables.get(&id).and_then(|known| known.iter().find(|known| known.attributes == *attributes && known.context == *context)).cloned();
+        if let Some(id) = id.filter(|_| self.pass.measured_tables.again) {
+            let known = self.pass.measured_tables.tables.get(&id).and_then(|known| known.iter().find(|known| known.attributes == *attributes && known.context == *context)).cloned();
             if let Some(known) = known {
                 self.count_nodes(known.nodes)?;
                 self.count_table_work(known.work)?;
@@ -688,8 +688,8 @@ impl Engine<'_> {
                 return self.assemble_table(attributes, row_nodes, context, grid, known.labels.clone(), &sources, &known.row_axes, depth);
             }
         }
-        let (nodes, work) = (self.nodes, self.table_work);
-        self.measured_tables.depth += 1;
+        let (nodes, work) = (self.pass.nodes, self.pass.table_work);
+        self.pass.measured_tables.depth += 1;
         let mut contexts = Vec::new();
         let mut grid = Grid::new(row_nodes.len())?;
         let mut labels: Vec<Option<Cell>> = Vec::new();
@@ -735,7 +735,7 @@ impl Engine<'_> {
                     axis: self.axis(&cell_context),
                 };
                 let old_work = grid.work;
-                grid.insert(entry, row_index, limits::TABLE_WORK.saturating_sub(self.table_work))?;
+                grid.insert(entry, row_index, limits::TABLE_WORK.saturating_sub(self.pass.table_work))?;
                 self.count_table_work(grid.work - old_work)?;
                 // Row alignment lists address grid columns, occupied ones included.
                 let inserted = grid.rows[row_index].last_mut().unwrap();
@@ -775,8 +775,8 @@ impl Engine<'_> {
                 None => None,
             });
         }
-        self.measured_tables.depth -= 1;
-        if let Some(id) = id.filter(|_| self.measured_tables.depth > 0 && !self.measured_tables.again) {
+        self.pass.measured_tables.depth -= 1;
+        if let Some(id) = id.filter(|_| self.pass.measured_tables.depth > 0 && !self.pass.measured_tables.again) {
             let measured = Measured {
                 attributes: attributes.clone(),
                 context: context.clone(),
@@ -784,10 +784,10 @@ impl Engine<'_> {
                 labels: labels.clone(),
                 contexts,
                 row_axes: row_axes.clone(),
-                nodes: self.nodes - nodes,
-                work: self.table_work - work,
+                nodes: self.pass.nodes - nodes,
+                work: self.pass.table_work - work,
             };
-            self.measured_tables.tables.entry(id).or_default().push(Arc::new(measured));
+            self.pass.measured_tables.tables.entry(id).or_default().push(Arc::new(measured));
         }
         self.assemble_table(attributes, row_nodes, context, grid, labels, &sources, &row_axes, depth)
     }

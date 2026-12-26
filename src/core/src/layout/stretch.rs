@@ -123,11 +123,11 @@ impl Engine<'_> {
         }
         let mut candidates: Vec<u16> = glyph.into_iter().collect();
         let combining = character.and_then(|character| lookup(&COMBINING_EQUIVALENTS, character));
-        if let Some(alternate) = combining.or_else(|| character.and_then(|character| lookup(&SHORT_ARROWS, character))).and_then(|equivalent| self.primary.glyph(equivalent)) {
+        if let Some(alternate) = combining.or_else(|| character.and_then(|character| lookup(&SHORT_ARROWS, character))).and_then(|equivalent| self.fonts.primary.glyph(equivalent)) {
             candidates.push(alternate);
         }
         for candidate in candidates {
-            if self.table.as_ref().and_then(|table| table.construction(candidate, false, Some(context.font_size))).is_none() {
+            if self.fonts.table.as_ref().and_then(|table| table.construction(candidate, false, Some(context.font_size))).is_none() {
                 continue;
             }
             let Some(mut stretched) = self.stretched_glyph(candidate, false, target, context) else { continue };
@@ -152,8 +152,8 @@ impl Engine<'_> {
             '_' | '\u{332}' => None,
             _ => lookup(&COMBINING_EQUIVALENTS, character).or_else(|| lookup(&ACCENT_ARROWS, character)),
         });
-        let scale = context.font_size / self.units_per_em;
-        let made = over.and_then(|over| self.primary.glyph(over)).and_then(|glyph| self.primary.ink(glyph));
+        let scale = context.font_size / self.fonts.units_per_em;
+        let made = over.and_then(|over| self.fonts.primary.glyph(over)).and_then(|glyph| self.fonts.primary.ink(glyph));
         let (bottom, top) = match made {
             Some(ink) => (ink.y * scale, (ink.y + ink.height) * scale),
             None => natural.ink().map(|ink| (ink.y, ink.max_y()))?,
@@ -166,7 +166,7 @@ impl Engine<'_> {
     pub(crate) fn small_accent(&mut self, character: Option<char>, natural: &MathBox, context: &Context) -> Option<MathBox> {
         let character = character.filter(|character| !BARS.contains(character))?;
         let combining = lookup(&COMBINING_EQUIVALENTS, character).or_else(|| lookup(&ACCENT_ARROWS, character))?;
-        let accent = self.primary.glyph(combining)?;
+        let accent = self.fonts.primary.glyph(combining)?;
         let accent = self.glyph_box(accent, context);
         let (ink, accent_ink) = (natural.ink()?, accent.ink()?);
         Some(accent.shifted(ink.y - accent_ink.y))
@@ -183,10 +183,10 @@ impl Engine<'_> {
         let shortest = target - context.font_size * COVER_SLACK;
         let bar = character.is_some_and(|character| BARS.contains(&character));
         let combining = character.and_then(|character| lookup(&COMBINING_EQUIVALENTS, character).or_else(|| lookup(&ACCENT_ARROWS, character)));
-        let accent = combining.and_then(|combining| self.primary.glyph(combining));
+        let accent = combining.and_then(|combining| self.fonts.primary.glyph(combining));
         // An arrow's own glyph is for rows and labels: its parts make few lengths.
         for candidate in accent.into_iter().chain(glyph.filter(|_| combining.is_none())) {
-            let Some(construction) = self.table.as_ref().and_then(|table| table.construction(candidate, false, Some(context.font_size))) else { continue };
+            let Some(construction) = self.fonts.table.as_ref().and_then(|table| table.construction(candidate, false, Some(context.font_size))) else { continue };
             let assembly = self.assemble(&construction, false, target, context);
             let assembly = if bar {
                 // The font's shortest bar can be longer than a letter: squeezed, it keeps its weight.
@@ -276,7 +276,7 @@ impl Engine<'_> {
     /// The smallest variant at least `size` long, else an assembly of exactly `size`, else the
     /// largest variant; `None` when the font has no construction for the glyph.
     pub(crate) fn stretched_glyph(&mut self, glyph: u16, vertical: bool, size: f64, context: &Context) -> Option<MathBox> {
-        let construction = self.table.as_ref()?.construction(glyph, vertical, Some(context.font_size))?;
+        let construction = self.fonts.table.as_ref()?.construction(glyph, vertical, Some(context.font_size))?;
         if let Some(variant) = construction.variants.iter().find(|variant| self.points(variant.advance, context.font_size) >= size) {
             return Some(self.glyph_box(variant.glyph, context));
         }
@@ -294,8 +294,8 @@ impl Engine<'_> {
         if parts.is_empty() {
             return None;
         }
-        let scale = context.font_size / self.units_per_em;
-        let minimum_overlap = self.table.as_ref()?.min_connector_overlap() * scale;
+        let scale = context.font_size / self.fonts.units_per_em;
+        let minimum_overlap = self.fonts.table.as_ref()?.min_connector_overlap() * scale;
         let fixed: Vec<_> = parts.iter().filter(|part| !part.is_extender).collect();
         let extenders: Vec<_> = parts.iter().filter(|part| part.is_extender).collect();
         let fixed_length: f64 = fixed.iter().map(|part| part.full_advance).sum::<f64>() * scale;
@@ -330,8 +330,8 @@ impl Engine<'_> {
             if index > 0 {
                 offset -= overlap;
             }
-            let rect = self.primary.ink(part.glyph).map(|ink| Rect::new(ink.x * scale, ink.y * scale, ink.width * scale, ink.height * scale));
-            let advance = self.primary.advance(part.glyph).unwrap_or(0.0) * scale;
+            let rect = self.fonts.primary.ink(part.glyph).map(|ink| Rect::new(ink.x * scale, ink.y * scale, ink.width * scale, ink.height * scale));
+            let advance = self.fonts.primary.advance(part.glyph).unwrap_or(0.0) * scale;
             // Vertical parts stack by their ink; horizontal parts by their origins.
             let position = if vertical { Point::new(0.0, offset - rect.map_or(0.0, |rect| rect.y)) } else { Point::new(offset, 0.0) };
             glyphs.push(part.glyph);
@@ -346,7 +346,7 @@ impl Engine<'_> {
         let bounds = ink.unwrap_or_default();
         let mut result = MathBox::new(if vertical { width } else { offset }, bounds.max_y(), -bounds.y);
         result.italic_correction = (construction.assembly_italics_correction * scale).max(0.0);
-        let font = self.face_index(&self.primary.clone());
+        let font = self.face_index(&self.fonts.primary.clone());
         result.items.push(Item::Glyphs(GlyphRun {
             font,
             size: context.font_size,

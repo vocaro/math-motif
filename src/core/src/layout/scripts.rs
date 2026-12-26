@@ -188,7 +188,7 @@ impl Engine<'_> {
         if run.ink.width == 0.0 && run.ink.height == 0.0 {
             return None;
         }
-        if !std::sync::Arc::ptr_eq(&self.faces[run.font], &self.primary) {
+        if !std::sync::Arc::ptr_eq(&self.fonts.faces[run.font], &self.fonts.primary) {
             return None;
         }
         Some((run.glyphs[0], run.size, run.ink, run.reflection_width.is_some()))
@@ -209,7 +209,7 @@ impl Engine<'_> {
     /// The MATH table's corner kerning between a base glyph and a script glyph: the opposite
     /// corners, sampled at the script's touching ink edge and at the base's ink edge.
     fn script_kern(&self, base: &MathBox, script: &MathBox, shift: f64, upper: bool, before: bool) -> f64 {
-        let Some(table) = self.table.as_ref() else { return 0.0 };
+        let Some(table) = self.fonts.table.as_ref() else { return 0.0 };
         let (Some((base_glyph, base_size, base_ink, base_reflected)), Some((script_glyph, script_size, script_ink, script_reflected))) = (self.single_glyph(base), self.single_glyph(script)) else {
             return 0.0;
         };
@@ -232,7 +232,7 @@ impl Engine<'_> {
         };
         let script_edge = if upper { script_ink.y } else { script_ink.max_y() };
         let base_edge = if upper { base_ink.max_y() } else { base_ink.y };
-        let units = self.units_per_em;
+        let units = self.fonts.units_per_em;
         let sum = |height: f64| {
             self.points(table.kern(base_glyph, base_corner, height * units / base_size, Some(base_size)), base_size)
                 + self.points(table.kern(script_glyph, script_corner, (height - shift) * units / script_size, Some(script_size)), script_size)

@@ -1627,9 +1627,9 @@ impl Engine<'_> {
 
     /// The font's ascent, descent and `mathLeading` at `em`, from which rows are stacked.
     pub(crate) fn stack_metrics(&self, em: f64) -> (f64, f64, f64) {
-        let (ascent, descent) = self.primary.vertical_metrics();
-        let leading = self.table.as_ref().map_or(crate::font::MathConstants::FALLBACK, |table| table.constants_at(em)).math_leading;
-        (ascent / self.units_per_em * em, descent / self.units_per_em * em, leading * em)
+        let (ascent, descent) = self.fonts.primary.vertical_metrics();
+        let leading = self.fonts.constants_at(em).math_leading;
+        (ascent / self.fonts.units_per_em * em, descent / self.fonts.units_per_em * em, leading * em)
     }
 
     /// Rows one under another like lines of text. Each counts as at least a strut of the font's
@@ -1742,7 +1742,7 @@ fn broken_lines<'a>(
     // The width of a stretch in this layout need not reproduce the same layout: wrapping changes
     // height, ink and negative spacing, and indentation and a duplicated operator widen rows. Find
     // the narrowest width that fits by laying the formula out at it.
-    if (!engine.wrap.parts.is_empty() || paragraph.breaks()) && needed > 0.0 {
+    if (!engine.pass.wrapped.parts.is_empty() || paragraph.breaks()) && needed > 0.0 {
         let excess = |engine: &mut Engine, passes: &mut usize, width: f64| -> Result<f64, crate::Error> {
             let measured = engine.fitted(root, style, width, width, passes).and_then(|candidate| engine.measured(&candidate, width, width));
             match measured {
@@ -1798,6 +1798,6 @@ fn broken_lines<'a>(
         }
     }
     let font_size = engine.root_context(root, style).font_size;
-    let axis_height = engine.table.as_ref().map_or(crate::font::MathConstants::FALLBACK, |table| table.constants_at(font_size)).axis_height * font_size;
-    Ok(Lines { rows, width, ascent, descent, widest_unbreakable: needed, axis_height, fonts: engine.faces })
+    let axis_height = engine.fonts.constants_at(font_size).axis_height * font_size;
+    Ok(Lines { rows, width, ascent, descent, widest_unbreakable: needed, axis_height, fonts: engine.fonts.faces })
 }

@@ -76,7 +76,7 @@ impl Engine<'_> {
 
     /// The x-height in points at the context's size, or half an em when the font has none.
     pub(crate) fn x_height(&self, context: &Context) -> f64 {
-        let height = self.primary.x_height() / self.units_per_em * context.font_size;
+        let height = self.fonts.primary.x_height() / self.fonts.units_per_em * context.font_size;
         if height > 0.0 { height } else { context.font_size / 2.0 }
     }
 
@@ -93,8 +93,8 @@ impl Engine<'_> {
         }
         match level {
             ..=0 => 0.71f64.powi(level),
-            1 => self.constants.script_percent_scale_down / 100.0,
-            _ => self.constants.script_script_percent_scale_down / 100.0 * 0.71f64.powi(level - 2),
+            1 => self.fonts.constants.script_percent_scale_down / 100.0,
+            _ => self.fonts.constants.script_script_percent_scale_down / 100.0 * 0.71f64.powi(level - 2),
         }
     }
 

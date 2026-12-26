@@ -73,7 +73,7 @@ impl Engine<'_> {
     /// Whether everything in a box of glyphs has an outline to measure, not only a rectangle of ink.
     pub(crate) fn has_outlines(&self, part: &MathBox) -> bool {
         part.items.iter().all(|item| match item {
-            Item::Glyphs(run) => run.glyphs.iter().all(|&glyph| self.faces[run.font].outline(glyph).is_some()),
+            Item::Glyphs(run) => run.glyphs.iter().all(|&glyph| self.fonts.faces[run.font].outline(glyph).is_some()),
             _ => true,
         })
     }
@@ -114,7 +114,7 @@ impl Engine<'_> {
                 };
                 match item {
                     Item::Glyphs(run) => {
-                        let face = &self.faces[run.font];
+                        let face = &self.fonts.faces[run.font];
                         let scale = run.size / face.units_per_em();
                         let mut has_outlines = true;
                         for (&glyph, position) in run.glyphs.iter().zip(&run.positions) {
