@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/ink-backends.yml'
       - '.github/workflows/grapheme-backends.yml'
+      - '.github/actions/android-emulator/**'
       - 'src/core/src/font/face.rs'
       - 'src/capi/src/font.rs'
       - 'src/bindings/windows/native/src/fonts.rs'

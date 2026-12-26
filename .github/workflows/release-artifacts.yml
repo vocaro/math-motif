@@ -5,6 +5,7 @@ on:
     branches: ['**']
     paths:
       - '.github/workflows/release-artifacts.yml'
+      - '.github/actions/android-emulator/**'
       - 'tools/rust/crate_licenses.py'
       - 'scripts/nuget_readme.py'
       - 'scripts/maven_bundle.py'
@@ -88,17 +89,10 @@ jobs:
           shutil.make_archive('dist/math-motif-android', 'zip', root)
           PY
           gradle -p doc/examples/native/android -PmathMotifVersion="$VERSION" -PmathMotifRepository="$repository" -PmathMotifStixCompanion=true assembleDebug assembleDebugAndroidTest
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
       - name: Test the release package on Android
-        uses: reactivecircus/android-emulator-runner@v2.38.0
+        uses: ./.github/actions/android-emulator
         with:
           api-level: 35
-          arch: x86_64
-          target: default
-          disable-animations: true
-          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect
           script: |
             adb install -r "$(find src/bindings/android/build/outputs/apk/androidTest/release -name '*.apk' | head -1)"
             adb shell am instrument -w -r -e requireFonts true com.vocaro.mathmotif.test/androidx.test.runner.AndroidJUnitRunner > dist/android-tests.log

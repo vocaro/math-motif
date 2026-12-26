@@ -1,0 +1,33 @@
+# Runs a script on an x86_64 Android emulator of a hosted Linux runner, which has to let the runner's
+# user reach KVM first. The job checks out the repository before it uses this action. The script
+# sees the environment of the step that uses the action.
+name: Android emulator
+description: Enables KVM on a hosted Linux runner and runs a script on an x86_64 Android emulator.
+
+inputs:
+  api-level:
+    description: The API level of the emulator's system image.
+    required: true
+  script:
+    description: The commands to run once the emulator has started, one on each line.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Enable KVM for the emulator
+      shell: bash
+      run: |
+        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+        sudo udevadm control --reload-rules
+        sudo udevadm trigger --name-match=kvm
+
+    - name: Run the script on the emulator
+      uses: reactivecircus/android-emulator-runner@v2.38.0
+      with:
+        api-level: ${{ inputs.api-level }}
+        arch: x86_64
+        target: default
+        disable-animations: true
+        emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect
+        script: ${{ inputs.script }}
