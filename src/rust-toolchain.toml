@@ -1,0 +1,6 @@
+# The Rust that the build scripts, the gates and the hosted workflows build the core with. The platform
+# gate reads it from here. The others name it themselves, and scripts/tests/test_pins.py fails when one
+# names another. rustup reads this file for a cargo that runs in this folder or below it; a cargo that
+# rustup did not install does not read it.
+[toolchain]
+channel = "1.95.0"
