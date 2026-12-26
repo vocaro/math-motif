@@ -21,6 +21,9 @@ src/bindings/android/.gradle/
 src/bindings/android/.kotlin/
 src/bindings/android/local.properties
 
+# Release packages that scripts/package-android.sh, package-windows-sdk.sh and package-nuget.sh assemble
+dist/
+
 # Generated files left by checkouts made before the source reorganization.
 rust/target/
 rust/apple/
