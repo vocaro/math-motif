@@ -6,6 +6,9 @@ on:
     paths:
       - '.github/workflows/release-artifacts.yml'
       - '.github/actions/android-emulator/**'
+      - 'scripts/package-android.sh'
+      - 'scripts/package-windows-sdk.sh'
+      - 'scripts/package-nuget.sh'
       - 'tools/rust/crate_licenses.py'
       - 'scripts/nuget_readme.py'
       - 'scripts/maven_bundle.py'
@@ -68,27 +71,8 @@ jobs:
           rustup default "$TOOLCHAIN"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "platforms;android-36" "build-tools;36.0.0"
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
-          scripts/build-android.sh
-          scripts/fetch-test-fonts.sh src/target/test-fonts
-          mkdir -p dist/android/licenses
-          cp LICENSE dist/android/
-          cp doc/licenses/* dist/android/licenses/
-          source scripts/backend-options.sh android
-          python3 tools/rust/crate_licenses.py --target aarch64-linux-android "${mathml_cargo_backend_features[@]}" --output dist/android/licenses/RUST-CRATES.txt
-          gradle -p src/bindings/android -PperformanceProbe -PmathMotifVersion="$VERSION" -PmathMotifRustNotices="$PWD/dist/android/licenses/RUST-CRATES.txt" assembleRelease assembleReleaseAndroidTest publishReleasePublicationToStagingRepository
-          cp src/bindings/android/build/outputs/aar/math-motif-release.aar dist/android/math-motif.aar
-          repository="$PWD/src/bindings/android/build/maven-staging"
-          gradle -p src/bindings/android/font-stix -PmathMotifVersion="$VERSION" publishReleasePublicationToStagingRepository
-          python3 scripts/maven_bundle.py "$repository" "$VERSION" --aar dist/android/math-motif.aar --companion
-          python3 - <<'PY'
-          from pathlib import Path
-          import shutil, zipfile
-          root = Path('dist/android')
-          with zipfile.ZipFile(root / 'math-motif.aar') as archive:
-              assert {f'jni/{abi}/libmath_motif.so' for abi in ('arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86')} <= set(archive.namelist())
-          shutil.make_archive('dist/math-motif-android', 'zip', root)
-          PY
-          gradle -p doc/examples/native/android -PmathMotifVersion="$VERSION" -PmathMotifRepository="$repository" -PmathMotifStixCompanion=true assembleDebug assembleDebugAndroidTest
+          scripts/package-android.sh "$VERSION"
+          gradle -p doc/examples/native/android -PmathMotifVersion="$VERSION" -PmathMotifRepository="$PWD/src/bindings/android/build/maven-staging" -PmathMotifStixCompanion=true assembleDebug assembleDebugAndroidTest
       - name: Test the release package on Android
         uses: ./.github/actions/android-emulator
         with:
@@ -148,21 +132,7 @@ jobs:
           ctest --test-dir .build/windows-cpp --build-config Release --output-on-failure
           MATHML_NATIVE_LIBRARY="$library/math_motif_windows.dll" dotnet run --project src/bindings/windows/dotnet/MathMotif.Tests -c Release
       - name: Package the SDK and native NuGet input
-        run: |
-          library="$PWD/src/target/${{ matrix.target }}/release"
-          sdk=dist/sdk
-          mkdir -p "$sdk/include" "$sdk/lib" "$sdk/bin" "$sdk/licenses" dist/runtime
-          cp src/bindings/windows/cpp/include/math_motif.hpp src/capi/include/math_motif.h src/bindings/windows/native/include/math_motif_windows.h "$sdk/include/"
-          cp "$library/math_motif_windows.dll.lib" "$sdk/lib/"
-          cp "$library/math_motif_windows.dll" "$sdk/bin/"
-          cp "$library/math_motif_windows.dll" dist/runtime/
-          cp LICENSE "$sdk/"
-          cp doc/licenses/* "$sdk/licenses/"
-          source scripts/backend-options.sh windows
-          python tools/rust/crate_licenses.py --manifest src/bindings/windows/native/Cargo.toml --target "${{ matrix.target }}" "${mathml_cargo_backend_features[@]}" --output "$sdk/licenses/RUST-CRATES.txt"
-          cp "$sdk/licenses/RUST-CRATES.txt" dist/runtime/
-          cmake -DSDK_DIR="$PWD/$sdk" -DRID="${{ matrix.rid }}" -DVERSION="${{ needs.version.outputs.version }}" -P src/bindings/windows/cpp/cmake/package-sdk.cmake
-          python -c "import shutil; shutil.make_archive('dist/math-motif-${{ matrix.rid }}', 'zip', 'dist/sdk')"
+        run: scripts/package-windows-sdk.sh "${{ matrix.target }}" "${{ matrix.rid }}" "${{ needs.version.outputs.version }}"
       - name: Consume the Windows CMake SDK
         run: |
           consumer="$RUNNER_TEMP/math-motif-cmake-consumer"
@@ -203,20 +173,7 @@ jobs:
       - name: Pack the managed library with both native runtimes
         env:
           VERSION: ${{ needs.version.outputs.version }}
-        run: |
-          dotnet pack src/bindings/windows/dotnet/MathMotif -c Release -o dist -p:PackageVersion="$VERSION" -p:NativeArtifactDirectory="$PWD/runtimes"
-          python3 scripts/verify_nuget_package.py "dist/MathMotif.$VERSION.nupkg" "$VERSION"
-          python3 - <<'PY'
-          from pathlib import Path
-          import zipfile
-          from scripts.nuget_readme import GUIDE, render
-          package, = Path('dist').glob('MathMotif.*.nupkg')
-          with zipfile.ZipFile(package) as archive:
-              assert archive.read('README.md').decode('utf-8') == render(GUIDE.read_text(encoding='utf-8'))
-              required = {'lib/net10.0/MathMotif.dll', 'LICENSE'}
-              required.update(f'runtimes/{rid}/native/math_motif_windows.dll' for rid in ('win-x64', 'win-arm64'))
-              assert required <= set(archive.namelist()), required - set(archive.namelist())
-          PY
+        run: scripts/package-nuget.sh "$VERSION" "$PWD/runtimes"
       - uses: actions/upload-artifact@v4
         with:
           name: release-asset-nuget
