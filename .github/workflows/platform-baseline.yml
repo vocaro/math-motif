@@ -6,6 +6,7 @@ on:
     branches: ['**']
     paths:
       - '.github/workflows/platform-baseline.yml'
+      - '.github/actions/android-emulator/**'
       - 'tools/layoutperformance/PackageProbe.swift'
       - 'tools/layoutperformance/package_probe.py'
       - 'tools/layoutperformance/platform_probe.py'
@@ -94,19 +95,10 @@ jobs:
           ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION" scripts/build-android.sh
           scripts/fetch-test-fonts.sh src/target/test-fonts
           gradle -p src/bindings/android -PperformanceProbe assembleRelease assembleReleaseAndroidTest
-      - name: Enable KVM for the emulator
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
       - name: Capture Android baseline on an emulator
-        uses: reactivecircus/android-emulator-runner@v2.38.0
+        uses: ./.github/actions/android-emulator
         with:
           api-level: 35
-          arch: x86_64
-          target: default
-          disable-animations: true
-          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect
           script: |
             adb install -r $(find src/bindings/android/build/outputs/apk/androidTest/release -name '*.apk' | head -1)
             python3 tools/layoutperformance/platform_probe.py --name kotlin --output .build/baseline/android --font src/target/test-fonts/STIXTwoMath.otf --artifact aar=src/bindings/android/build/outputs/aar/math-motif-release.aar -- adb shell am instrument -w -r -e performanceProbe true -e requireFonts true -e count 200 -e rounds 5 -e class com.vocaro.mathmotif.PackageProbe com.vocaro.mathmotif.test/androidx.test.runner.AndroidJUnitRunner
