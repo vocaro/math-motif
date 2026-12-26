@@ -112,7 +112,8 @@ class CoverageTests(unittest.TestCase):
     """What the tests read and where they are, against what a landing runs."""
 
     # A string that is a path under doc/, from the root or relative: "doc/a.md", "../../../doc/a.md", 'doc/a/*'.
-    DOCUMENT = re.compile(r"""["'](?:\.\./)*(doc/[^"'\s#]+)["']""")
+    # Or the name of a document of the root, alone or relative: "README.md", "../../README.md".
+    DOCUMENT = re.compile(r"""["'](?:\.\./)*(doc/[^"'\s#]+|[A-Z]+\.md)["']""")
 
     def documents_read(self, sources, documents):
         """Each document that a string in the sources names, itself or by its directory, with the sources."""
@@ -126,11 +127,14 @@ class CoverageTests(unittest.TestCase):
         return found
 
     def test_a_document_is_found_by_its_path_or_its_directory(self):
-        documents = ["doc/a.md", "doc/b/c.md", "doc/b/d.md", "doc/e.md"]
+        documents = ["doc/a.md", "doc/b/c.md", "doc/b/d.md", "doc/e.md", "README.md", "CHANGELOG.md"]
         sources = {"x.rs": 'include_str!("../../doc/a.md"); // see doc/e.md#part', "y.py": "ROOT / 'doc/b'",
-                   "z.csproj": '<None Include="../doc/b/*" />', "w.py": '"doc/missing.md"'}
+                   "z.csproj": '<None Include="../doc/b/*" />', "w.py": '"doc/missing.md"',
+                   "v.swift": 'appendingPathComponent("../../README.md") // not CHANGELOG.md',
+                   "u.py": "archive.read('font/README.md')"}
         self.assertEqual(self.documents_read(sources, documents),
-                         {"doc/a.md": {"x.rs"}, "doc/b/c.md": {"y.py", "z.csproj"}, "doc/b/d.md": {"y.py", "z.csproj"}})
+                         {"doc/a.md": {"x.rs"}, "doc/b/c.md": {"y.py", "z.csproj"}, "doc/b/d.md": {"y.py", "z.csproj"},
+                          "README.md": {"v.swift"}})
 
     def test_a_document_that_code_reads_takes_the_code_gate(self):
         """A landing of documents alone skips the gate, so queue.unread.exclude names each one that a test
@@ -139,9 +143,11 @@ class CoverageTests(unittest.TestCase):
         paths = tracked("*.rs", "*.py", "*.sh", "*.swift", "*.kt", "*.kts", "*.cs", "*.csproj", "*.cpp", "*.hpp",
                         "*.txt", "*.toml", ":!doc/")
         sources = {path: (gate.ROOT / path).read_text(encoding="utf-8", errors="replace") for path in paths}
-        found = self.documents_read(sources, tracked("doc/"))
+        found = self.documents_read(sources, tracked("doc/", ":(glob)*.md"))
         self.assertIn("src/core/tests/attribute_pairs.rs", found["doc/supported-attributes.md"])
         self.assertIn("doc/licenses/THIRD_PARTY_NOTICES.md", found)
+        self.assertIn("tests/apple/ReadmeExample.swift", found["README.md"])
+        self.assertIn("scripts/release.py", found["CHANGELOG.md"])
         self.assertEqual({path: sorted(readers) for path, readers in found.items()
                           if queue_config.unread(config, path)}, {})
         # An entry that names no document protects nothing.
