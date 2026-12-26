@@ -115,7 +115,8 @@ class ReleaseWorkflowTests(unittest.TestCase):
                     self.assertIn(line, steps)
                 self.assertIn(f"- 'scripts/{script}'", paths)
         # The runner starts a script by its path.
-        for script in ('package-android.sh', 'package-windows-sdk.sh', 'package-nuget.sh'):
+        for script in ('package-android.sh', 'package-windows-sdk.sh', 'package-nuget.sh',
+                       'attach-release-assets.sh', 'dispatch-registry-publishers.sh'):
             with self.subTest(script=script):
                 self.assertTrue(os.access(SCRIPTS / script, os.X_OK))
 
@@ -148,12 +149,19 @@ class ReleaseWorkflowTests(unittest.TestCase):
             self.assertNotEqual(bad.returncode, 0)
             self.assertEqual(output.read_text(), '')
 
-    def test_release_preserves_existing_assets_and_uploads_only_missing_ones(self):
+    def test_only_a_release_attaches_assets_and_after_every_package_job(self):
         publish = block(self.release, 'publish:')
         self.assertIn("if: github.event_name == 'release'", publish)
         self.assertIn('needs: [android, windows, nuget, nuget-consume]', publish)
         self.assertIn('contents: write', publish)
-        script = block(publish, 'run: |')
+        self.assertIn('TAG: ${{ github.event.release.tag_name }}', publish)
+        self.assertIn('run: scripts/attach-release-assets.sh "$TAG" assets', publish)
+        # A checkout empties the workspace, and the script reads the downloaded assets from it.
+        self.assertLess(publish.index('uses: actions/checkout@'), publish.index('uses: actions/download-artifact@'))
+        self.assertIn('path: assets', publish)
+
+    def test_release_preserves_existing_assets_and_uploads_only_missing_ones(self):
+        script = [str(SCRIPTS / 'attach-release-assets.sh'), 'v2.3.4', 'assets']
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
             assets = directory / 'assets'
@@ -167,29 +175,51 @@ class ReleaseWorkflowTests(unittest.TestCase):
 case "$1 $2" in
   'release view')
     [[ "$3" == "v2.3.4" && "$4" == "--repo" && "$5" == "test/math-motif" ]] || exit 1
+    [[ "$6" == "--json" && "$7" == "assets" && "$8" == "--jq" ]] || exit 1
     [[ "${FAIL_VIEW:-false}" != true ]] || exit 1
-    printf '%s\\n' "$EXISTING" ;;
-  'release upload') printf '%s\\n' "$*" >> "$UPLOAD_LOG" ;;
+    jq -r "$9" <<< "$RELEASE" ;;
+  'release upload')
+    [[ "$4" != "${FAIL_UPLOAD:-}" ]] || exit 1
+    printf '%s\\n' "$*" >> "$UPLOAD_LOG" ;;
   *) exit 1 ;;
 esac
 ''')
             gh.chmod(0o755)
             log = directory / 'uploads'
             env = dict(os.environ, PATH=f'{directory}:{os.environ["PATH"]}',
-                       GITHUB_REPOSITORY='test/math-motif', TAG='v2.3.4', UPLOAD_LOG=str(log),
-                       EXISTING='\n'.join(names[:2]))
-            subprocess.run(['bash', '-e', '-c', script], cwd=directory, env=env, check=True, capture_output=True)
-            self.assertEqual(log.read_text().splitlines(), [
-                f'release upload v2.3.4 assets/{name} --repo test/math-motif' for name in names[2:]
-            ])
-            log.write_text('')
-            env['EXISTING'] = '\n'.join(names)
-            subprocess.run(['bash', '-e', '-c', script], cwd=directory, env=env, check=True, capture_output=True)
+                       GITHUB_REPOSITORY='test/math-motif', UPLOAD_LOG=str(log))
+            def run(existing, **updates):
+                log.write_text('')
+                release = dict(assets=[dict(name=name, state=state) for name, state in existing.items()])
+                return subprocess.run(script, cwd=directory, env=dict(env, RELEASE=json.dumps(release), **updates),
+                                      capture_output=True, text=True)
+            def uploads(*uploaded):
+                return [f'release upload v2.3.4 assets/{name} --repo test/math-motif' for name in uploaded]
+
+            self.assertEqual(run(dict.fromkeys(names[:2], 'uploaded')).returncode, 0)
+            self.assertEqual(log.read_text().splitlines(), uploads(*names[2:]))
+            self.assertEqual(run(dict.fromkeys(names, 'uploaded')).returncode, 0)
             self.assertEqual(log.read_text(), '')
-            env['FAIL_VIEW'] = 'true'
-            failed = subprocess.run(['bash', '-e', '-c', script], cwd=directory, env=env, capture_output=True)
-            self.assertNotEqual(failed.returncode, 0)
+            # An asset whose upload did not finish, or whose name only holds a package's name, is not that package.
+            self.assertEqual(run({names[0]: 'new', f'{names[1]}.sha256': 'uploaded', names[2]: 'uploaded',
+                                  names[3]: 'uploaded'}).returncode, 0)
+            self.assertEqual(log.read_text().splitlines(), uploads(*names[:2]))
+            self.assertNotEqual(run(dict.fromkeys(names, 'uploaded'), FAIL_VIEW='true').returncode, 0)
             self.assertEqual(log.read_text(), '')
+            self.assertNotEqual(run({}, FAIL_UPLOAD=f'assets/{names[1]}').returncode, 0)
+            self.assertEqual(log.read_text().splitlines(), uploads(names[0]))
+            # A package that no job built is an upload that fails, not one that is passed over.
+            (assets / names[3]).unlink()
+            self.assertNotEqual(run({}, FAIL_UPLOAD='assets/MathMotif.*.nupkg').returncode, 0)
+            self.assertEqual(log.read_text().splitlines(), uploads(*names[:3]))
+            for arguments in ([], ['v2.3.4'], ['', 'assets']):
+                with self.subTest(arguments=arguments):
+                    log.write_text('')
+                    usage = subprocess.run([script[0], *arguments], cwd=directory, env=env,
+                                           capture_output=True, text=True)
+                    self.assertNotEqual(usage.returncode, 0)
+                    self.assertIn('usage: scripts/attach-release-assets.sh TAG DIRECTORY', usage.stderr)
+                    self.assertEqual(log.read_text(), '')
 
     def test_registry_dispatch_requires_a_successful_stable_release(self):
         source = (WORKFLOWS / 'publish-registries.yml').read_text()
@@ -199,9 +229,17 @@ esac
         job = block(source, 'dispatch:')
         for requirement in ("github.event.workflow_run.event == 'release'",
                             "github.event.workflow_run.conclusion == 'success'",
-                            'github.event.workflow_run.head_repository.full_name == github.repository'):
+                            'github.event.workflow_run.head_repository.full_name == github.repository',
+                            'TAG: ${{ github.event.workflow_run.head_branch }}',
+                            'SHA: ${{ github.event.workflow_run.head_sha }}',
+                            'RUN_ID: ${{ github.event.workflow_run.id }}',
+                            'run: scripts/dispatch-registry-publishers.sh "$TAG" "$SHA" "$RUN_ID"'):
             self.assertIn(requirement, job)
-        script = block(job, 'run: |')
+        # The script is in the checkout.
+        self.assertLess(job.index('uses: actions/checkout@'), job.index('run: scripts/'))
+
+    def test_registry_dispatch_starts_each_publisher_of_a_stable_release_once(self):
+        script = str(SCRIPTS / 'dispatch-registry-publishers.sh')
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
             gh = directory / 'gh'
@@ -209,7 +247,7 @@ esac
 case "$1 $2" in
   'api repos/test/math-motif/releases/tags/v2.3.4') printf '%s\\n' "$RELEASE" ;;
   'api repos/test/math-motif/commits/v2.3.4') printf '%s\\n' "$TAG_SHA" ;;
-  'api repos/test/math-motif/compare/expected...main') printf '{"status":"ahead"}\\n' ;;
+  'api repos/test/math-motif/compare/expected...main') printf '{"status":"%s"}\\n' "${COMPARE:-ahead}" ;;
   'run list') printf '%s\\n' "$RUNS" ;;
   'workflow run') printf '%s\\n' "$*" >> "$DISPATCH_LOG" ;;
   *) exit 1 ;;
@@ -221,31 +259,48 @@ esac
                       'math-motif-win-x64.zip', 'math-motif-win-arm64.zip', 'MathMotif.2.3.4.nupkg']
             release = dict(tag_name='v2.3.4', draft=False, prerelease=False, published_at='today',
                            assets=[dict(name=name, state='uploaded') for name in assets])
-            env = dict(os.environ, PATH=f'{directory}:{os.environ["PATH"]}', TAG='v2.3.4',
-                       SHA='expected', RUN_ID='123', TAG_SHA='expected', GITHUB_REPOSITORY='test/math-motif',
+            env = dict(os.environ, PATH=f'{directory}:{os.environ["PATH"]}',
+                       TAG_SHA='expected', GITHUB_REPOSITORY='test/math-motif',
                        RELEASE=json.dumps(release), RUNS='[]', DISPATCH_LOG=str(log))
-            def run(**updates):
+            def run(tag='v2.3.4', sha='expected', run_id='123', **updates):
                 log.write_text('')
-                return subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', script], cwd=directory,
-                                      env=dict(env, **updates), capture_output=True)
+                return subprocess.run([script, tag, sha, run_id], cwd=directory,
+                                      env=dict(env, **updates), capture_output=True, text=True)
 
-            self.assertEqual(run().returncode, 0)
-            self.assertEqual(log.read_text().splitlines(), [
+            dispatches = [
                 'workflow run maven-central.yml --repo test/math-motif --ref main -f tag=v2.3.4 -f run_id=123',
                 'workflow run nuget-publish.yml --repo test/math-motif --ref main -f version=2.3.4',
                 'workflow run crates-publish.yml --repo test/math-motif --ref main -f version=2.3.4',
-            ])
+            ]
+            self.assertEqual(run().returncode, 0)
+            self.assertEqual(log.read_text().splitlines(), dispatches)
+            self.assertEqual(run(COMPARE='identical').returncode, 0)
+            self.assertEqual(log.read_text().splitlines(), dispatches)
             self.assertEqual(run(RUNS=json.dumps([{'displayTitle': 'Maven Central v2.3.4'},
                                                  {'displayTitle': 'NuGet 2.3.4'},
                                                  {'displayTitle': 'crates.io 2.3.4'}])).returncode, 0)
             self.assertEqual(log.read_text(), '')
-            for updates, success in [({'TAG': 'v2.3.4-rc.1'}, True),
+            self.assertEqual(run(RUNS=json.dumps([{'displayTitle': 'Maven Central v2.3.4'},
+                                                 {'displayTitle': 'NuGet 2.3.3'}])).returncode, 0)
+            self.assertEqual(log.read_text().splitlines(), dispatches[1:])
+            for updates, success in [({'tag': 'v2.3.4-rc.1'}, True),
+                                     ({'tag': 'v0.0.0'}, True),
+                                     ({'tag': ''}, True),
                                      ({'TAG_SHA': 'other'}, False),
+                                     ({'sha': 'other'}, False),
+                                     ({'COMPARE': 'diverged'}, False),
                                      ({'RELEASE': json.dumps(dict(release, prerelease=True))}, True),
+                                     ({'RELEASE': json.dumps(dict(release, draft=True))}, False),
                                      ({'RELEASE': json.dumps(dict(release, assets=[]))}, False)]:
                 with self.subTest(updates=updates):
                     self.assertEqual(run(**updates).returncode == 0, success)
                     self.assertEqual(log.read_text(), '')
+            log.write_text('')
+            usage = subprocess.run([script, 'v2.3.4', 'expected'], cwd=directory, env=env,
+                                   capture_output=True, text=True)
+            self.assertNotEqual(usage.returncode, 0)
+            self.assertIn('usage: scripts/dispatch-registry-publishers.sh TAG SHA RUN_ID', usage.stderr)
+            self.assertEqual(log.read_text(), '')
 
     def test_publishers_remain_versioned_and_main_only(self):
         for filename, title, environment in [('maven-central.yml', 'Maven Central ${{ inputs.tag }}', 'maven-central'),

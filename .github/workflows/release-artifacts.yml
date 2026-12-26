@@ -271,6 +271,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      # For scripts/attach-release-assets.sh alone. A checkout empties the workspace, so it comes before the
+      # download.
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           pattern: release-asset-*
@@ -280,14 +285,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
-        run: |
-          existing=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | select(.state == "uploaded") | .name')
-          for asset in assets/math-motif-android.zip assets/math-motif-win-x64.zip assets/math-motif-win-arm64.zip assets/MathMotif.*.nupkg; do
-            name=${asset##*/}
-            # A draft release can already contain validated packages.
-            if grep -Fxq "$name" <<< "$existing"; then
-              echo "$name is already attached."
-            else
-              gh release upload "$TAG" "$asset" --repo "$GITHUB_REPOSITORY"
-            fi
-          done
+        run: scripts/attach-release-assets.sh "$TAG" assets
