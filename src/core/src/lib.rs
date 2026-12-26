@@ -6,6 +6,9 @@
     any(not(doctest), all(feature = "latex", feature = "rust-xml", not(feature = "native-ink"))),
     doc = include_str!("../README.md")
 )]
+// Every public item has a doc comment. The gate compiles with warnings as errors, so one without
+// fails it.
+#![warn(missing_docs)]
 
 mod bidi;
 mod defaults;
