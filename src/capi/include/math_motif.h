@@ -12,9 +12,19 @@
 // long as that does, or until that is changed: `mml_node_set_text`, `mml_node_set_attribute`,
 // `mml_node_add_child` and `mml_text_append` may replace or move what was lent before.
 //
-// Objects may be used from several threads at once, except an MMLNode that is being changed. No
-// function keeps what it is given after it returns, except as it says. A callback must return: it may
-// not throw or jump past its caller.
+// Where the library takes the number of an enum's value from a host, in an argument or in a
+// structure that the host fills, any number is safe: the place says what comes of one that is none
+// of the values.
+//
+// Objects may be used from several threads at once, except an MMLNode that is being changed and an
+// MMLText that is being added to. No function keeps what it is given after it returns, except as it
+// says. A callback must return: it may not throw or jump past its caller. It may call this library,
+// but may not change or free what the function that called it was given.
+//
+// A defect in the library that the library catches does not end the process. The function returns
+// MML_STATUS_INTERNAL where it returns a status, and elsewhere what it returns when it has nothing:
+// NULL, zero, false, an empty string, or -1 for an offset or an index. What it hands out through
+// its arguments is NULL or zero then, and the library can still be used.
 
 
 #ifndef MATH_MOTIF_H
@@ -26,7 +36,7 @@
 
 // The number of the interface that this header declares. It differs between any two versions of the
 // interface whose declarations differ, in this header or in math_motif_windows.h.
-#define MML_ABI_VERSION 1
+#define MML_ABI_VERSION 2
 
 // What came of parsing or laying out.
 typedef enum MMLStatus {
@@ -44,19 +54,6 @@ typedef enum MMLStatus {
     MML_STATUS_INTERNAL,
 } MMLStatus;
 
-typedef enum MMLPathVerb {
-    // To `points[0]`.
-    MML_PATH_VERB_MOVE,
-    // To `points[0]`.
-    MML_PATH_VERB_LINE,
-    // A quadratic Bézier by `points[0]` to `points[1]`.
-    MML_PATH_VERB_QUAD,
-    // A cubic Bézier by `points[0]` and `points[1]` to `points[2]`.
-    MML_PATH_VERB_CURVE,
-    // Back to where the last move went.
-    MML_PATH_VERB_CLOSE,
-} MMLPathVerb;
-
 // Which member of `MMLContent` a command has.
 typedef enum MMLCommandKind {
     MML_COMMAND_KIND_GLYPHS,
@@ -68,7 +65,7 @@ typedef enum MMLCommandKind {
 
 // The phrases a vocabulary composes: the parts that each is given, already read, then what `number`
 // and `flag` are. They are zero and false for the others. A part is empty where the formula leaves
-// it out or the bounds do.
+// it out or the bounds do. `mml_builtin_compose` takes one as a number.
 typedef enum MMLPhrase {
     // Any number of parts to join, such as a row's. Leave empty ones out.
     MML_PHRASE_JOIN,
@@ -140,6 +137,20 @@ typedef enum MMLFeature {
     // The host measures every glyph: `mml_face_new` needs `MMLFontData.ink`.
     MML_FEATURE_NATIVE_INK = 128,
 } MMLFeature;
+
+// What an element of a path does: the number in `MMLPathElement.verb`.
+typedef enum MMLPathVerb {
+    // To `points[0]`.
+    MML_PATH_VERB_MOVE,
+    // To `points[0]`.
+    MML_PATH_VERB_LINE,
+    // A quadratic Bézier by `points[0]` to `points[1]`.
+    MML_PATH_VERB_QUAD,
+    // A cubic Bézier by `points[0]` and `points[1]` to `points[2]`.
+    MML_PATH_VERB_CURVE,
+    // Back to where the last move went.
+    MML_PATH_VERB_CLOSE,
+} MMLPathVerb;
 
 // The corner of an `mmultiscripts` base that a script is at.
 typedef enum MMLScriptPosition {
@@ -329,7 +340,8 @@ typedef struct MMLPoint {
 } MMLPoint;
 
 typedef struct MMLPathElement {
-    enum MMLPathVerb verb;
+    // An `MMLPathVerb`. The paths of a layout have no other number here.
+    uint32_t verb;
     // Those the verb does not name are zero.
     struct MMLPoint points[3];
 } MMLPathElement;
@@ -347,14 +359,16 @@ typedef struct MMLFontData {
     // NULL to measure glyphs by their outlines in a Rust ink build. Native ink builds require this
     // callback for every face. It also supports pictures and Apple's `hvgl` outlines in Rust builds:
     // sets `ink` to what `glyph` covers, in design units with y up, or returns false for nothing.
-    // Any thread may call it, and several at once.
+    // Any thread may call it, and several at once, also for the same glyph. It may itself lay out
+    // with this face.
     bool (*ink)(void *context, uint16_t glyph, struct MMLRect *ink);
     void *context;
     // NULL to read outlines from the font in a Rust ink build. A native ink build without this callback
     // draws the sign of a root and its bar apart, and leaves a root's index where the font's constants put
     // it. Calls `add` with `path` and the elements of `glyph`'s outline, in order and in one call or more,
-    // in design units with y up, or returns false for a glyph without an outline. Any thread may call it,
-    // and several at once.
+    // in design units with y up, or returns false for a glyph without an outline. An element whose verb
+    // is no `MMLPathVerb` leaves the glyph without one. Any thread may call it, and several at once, also
+    // for the same glyph. It may itself lay out with this face.
     bool (*outline)(void *context,
                     uint16_t glyph,
                     void *path,
@@ -573,7 +587,7 @@ struct MMLString mml_string(const char *text);
 
 struct MMLString mml_text_string(const struct MMLText *text);
 
-// Adds to the end of `text`.
+// Adds to the end of `text`. `addition` must not be the string of `text` itself, or a part of it.
 void mml_text_append(struct MMLText *text, struct MMLString addition);
 
 void mml_text_free(struct MMLText *text);
@@ -611,9 +625,11 @@ void mml_node_set_text(struct MMLNode *node, struct MMLString text);
 // start. A negative offset, as without this call, places it after the text.
 void mml_node_set_token_text_offset(struct MMLNode *node, int64_t offset);
 
-// Adds `child` after the children `parent` has, and takes it: do not use or free it afterward.
-// Without a parent, `child` is freed.
-void mml_node_add_child(struct MMLNode *parent, struct MMLNode *child);
+// Adds `child`, a tree that the caller owns, after the children `parent` has, and takes it: do not use
+// or free it afterward. Without a parent, `child` is freed. A node is not added to itself, and stays
+// the caller's.
+void mml_node_add_child(struct MMLNode *parent,
+                        struct MMLNode *child);
 
 // The element's local name.
 struct MMLString mml_node_name(const struct MMLNode *node);
@@ -666,8 +682,8 @@ size_t mml_face_variation_count(const struct MMLFace *face);
 struct MMLVariation mml_face_variation(const struct MMLFace *face, size_t index);
 
 // Fonts to lay out with. The first face is the math font; a character it lacks takes the first of
-// the others that has it, then `fallback`'s, which may be NULL. NULL without a face. The faces are
-// retained, and `fallback` is copied. Free it with `mml_fonts_free`.
+// the others that has it, then `fallback`'s, which may be NULL. NULL without a face, or with a NULL
+// among the faces. The faces are retained, and `fallback` is copied. Free it with `mml_fonts_free`.
 struct MMLFonts *mml_fonts_new(const struct MMLFace *const *faces,
                                size_t count,
                                const struct MMLFallback *fallback);
@@ -754,7 +770,7 @@ struct MMLText *mml_node_read(const struct MMLNode *node,
 
 // Supplies the words of an exact built-in language tag, with accent placement. The returned
 // strings are borrowed from the built-in vocabulary. `words` has room for MML_WORD_COUNT
-// strings. Returns false for an unknown tag.
+// strings. Returns false, and writes nothing, for an unknown tag.
 bool mml_builtin_words(struct MMLString language,
                        struct MMLString *words,
                        uint32_t *accents_before);
@@ -762,10 +778,11 @@ bool mml_builtin_words(struct MMLString language,
 // An ordinal of the exact built-in language tag, with an empty index past the last.
 struct MMLOrdinal mml_builtin_ordinal(struct MMLString language, size_t index);
 
-// Composes already-read parts with an exact built-in language's rules. Free the result with
-// mml_text_free. Returns NULL for an unknown language, and empty text for mismatched phrase arguments.
+// Composes already-read parts with an exact built-in language's rules. `phrase` is an `MMLPhrase`.
+// Free the result with mml_text_free. Returns NULL for an unknown language or a `phrase` that is no
+// `MMLPhrase`, and empty text for parts or a `number` that the phrase does not take.
 struct MMLText *mml_builtin_compose(struct MMLString language,
-                                    enum MMLPhrase phrase,
+                                    uint32_t phrase,
                                     const struct MMLString *parts,
                                     size_t part_count,
                                     int64_t number,

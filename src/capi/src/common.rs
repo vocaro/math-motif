@@ -38,13 +38,91 @@ pub(crate) unsafe fn slice<'a, T>(data: *const T, count: usize) -> &'a [T] {
     if data.is_null() || count == 0 { &[] } else { unsafe { std::slice::from_raw_parts(data, count) } }
 }
 
+/// Lends `values`: where they are, or NULL for none, and how many there are in `*count` unless that is NULL.
+///
+/// # Safety
+/// `count` must be NULL or writable.
+pub(crate) unsafe fn lend_slice<T>(values: &[T], count: *mut usize) -> *const T {
+    if let Some(count) = unsafe { count.as_mut() } {
+        *count = values.len();
+    }
+    if values.is_empty() { std::ptr::null() } else { values.as_ptr() }
+}
+
+/// Gives an enum that the interface takes as a number, with its values in the order of their numbers, the
+/// checked way from a number to its value. A Rust enum that holds a number that is none of its values is
+/// undefined behavior, so no function takes one from C, and no structure that a host fills has one.
+macro_rules! numbered {
+    ($name:ident: $($value:ident),+) => {
+        impl $name {
+            const ALL: &[$name] = &[$($name::$value),+];
+
+            /// The value with this number, which a host may have written, if there is one.
+            pub fn numbered(number: u32) -> Option<$name> {
+                Self::ALL.get(number as usize).copied()
+            }
+        }
+
+        // Each value is at the place of its number, and none is left out.
+        const _: () = {
+            let mut number = 0;
+            while number < $name::ALL.len() {
+                assert!($name::ALL[number] as usize == number);
+                number += 1;
+            }
+            match $name::ALL[0] {
+                $($name::$value)|+ => {}
+            }
+        };
+    };
+}
+pub(crate) use numbered;
+
+/// The body of every function that C calls: the value of `$body`, or `$otherwise` if it panics, since a
+/// panic that crossed into C would end the host's process. `$otherwise` is what the function returns for
+/// a defect in the library, and clears what the function hands out through its arguments.
+/// `tests/guard.rs` fails for a function that C calls whose body is anything else.
+#[macro_export]
+macro_rules! guard {
+    ($otherwise:expr, $body:expr $(,)?) => {
+        match $crate::common::caught(|| $body) {
+            ::std::option::Option::Some(value) => value,
+            ::std::option::Option::None => $otherwise,
+        }
+    };
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Whether the next body that this thread runs through `guard!` panics before anything else.
+    pub(crate) static PANICS_NEXT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// What `work` returns, or `None` if it panics. Use it through `guard!`.
+#[doc(hidden)]
+pub fn caught<T>(work: impl FnOnce() -> T) -> Option<T> {
+    catch_unwind(AssertUnwindSafe(|| {
+        // The tests' panic says nothing on its way, as a real one would on the standard error.
+        #[cfg(test)]
+        if PANICS_NEXT.replace(false) {
+            std::panic::resume_unwind(Box::new("a test asked for this panic"));
+        }
+        work()
+    }))
+    // What was thrown is left as it is: to drop it could panic in turn, with nothing to catch that.
+    .map_err(std::mem::forget)
+    .ok()
+}
+
 /// The string at `text`, which ends in a zero byte.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_string(text: *const c_char) -> MMLString {
-    if text.is_null() {
-        return MMLString::EMPTY;
-    }
-    MMLString { data: text, length: unsafe { CStr::from_ptr(text) }.count_bytes() }
+    guard!(MMLString::EMPTY, {
+        if text.is_null() {
+            return MMLString::EMPTY;
+        }
+        MMLString { data: text, length: unsafe { CStr::from_ptr(text) }.count_bytes() }
+    })
 }
 
 /// Text that the caller owns, or that a callback writes.
@@ -60,20 +138,22 @@ impl MMLText {
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_text_string(text: *const MMLText) -> MMLString {
-    unsafe { text.as_ref() }.map_or(MMLString::EMPTY, |text| MMLString::lend(&text.0))
+    guard!(MMLString::EMPTY, unsafe { text.as_ref() }.map_or(MMLString::EMPTY, |text| MMLString::lend(&text.0)))
 }
 
-/// Adds to the end of `text`.
+/// Adds to the end of `text`. `addition` must not be the string of `text` itself, or a part of it.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_text_append(text: *mut MMLText, addition: MMLString) {
-    if let Some(text) = unsafe { text.as_mut() } {
-        text.0.push_str(&unsafe { addition.text() });
-    }
+    guard!((), {
+        if let Some(text) = unsafe { text.as_mut() } {
+            text.0.push_str(&unsafe { addition.text() });
+        }
+    })
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_text_free(text: *mut MMLText) {
-    unsafe { free(text) }
+    guard!((), unsafe { free(text) })
 }
 
 /// What came of parsing or laying out.
@@ -94,35 +174,48 @@ pub enum MMLStatus {
     Internal,
 }
 
-/// Runs `work`, keeping a panic from crossing into C, which would end the process.
-pub(crate) fn guarded<T>(work: impl FnOnce() -> T) -> Option<T> {
-    catch_unwind(AssertUnwindSafe(work)).ok()
-}
-
-/// Runs `work`, and hands its result or why there is none to the caller.
+/// Runs `work`, and hands its result or why there is none to the caller. A panic of `work` leaves both
+/// places NULL.
 ///
 /// # Safety
 /// `result` and `detail` must each be NULL or writable.
 pub(crate) unsafe fn finish<T>(result: *mut *mut T, detail: *mut *mut MMLText, work: impl FnOnce() -> Result<T, Error>) -> MMLStatus {
+    unsafe { clear(result, detail) };
+    if result.is_null() {
+        return MMLStatus::InvalidArgument;
+    }
+    let (status, reason) = match work() {
+        Ok(value) => {
+            unsafe { give(result, Some(value)) };
+            return MMLStatus::Ok;
+        }
+        Err(Error::Unsupported(name)) => (MMLStatus::Unsupported, name),
+        Err(Error::LimitExceeded) => return MMLStatus::LimitExceeded,
+        Err(Error::InvalidMarkup(reason)) => (MMLStatus::InvalidMarkup, reason),
+    };
+    unsafe { give(detail, Some(MMLText(reason))) };
+    status
+}
+
+/// Leaves NULL where a function hands out its result and its detail.
+///
+/// # Safety
+/// `result` and `detail` must each be NULL or writable.
+pub unsafe fn clear<T>(result: *mut *mut T, detail: *mut *mut MMLText) {
     unsafe {
         give(result, None);
         give(detail, None);
     }
-    if result.is_null() {
-        return MMLStatus::InvalidArgument;
-    }
-    let (status, reason) = match guarded(work) {
-        Some(Ok(value)) => {
-            unsafe { give(result, Some(value)) };
-            return MMLStatus::Ok;
-        }
-        Some(Err(Error::Unsupported(name))) => (MMLStatus::Unsupported, name),
-        Some(Err(Error::LimitExceeded)) => return MMLStatus::LimitExceeded,
-        Some(Err(Error::InvalidMarkup(reason))) => (MMLStatus::InvalidMarkup, reason),
-        None => return MMLStatus::Internal,
-    };
-    unsafe { give(detail, Some(MMLText(reason))) };
-    status
+}
+
+/// What a function that hands out a result and a detail returns for a panic: neither, and the status that
+/// says so.
+///
+/// # Safety
+/// `result` and `detail` must each be NULL or writable.
+pub unsafe fn internal<T>(result: *mut *mut T, detail: *mut *mut MMLText) -> MMLStatus {
+    unsafe { clear(result, detail) };
+    MMLStatus::Internal
 }
 
 /// Writes an object the caller will own, or NULL, to `place` unless that is NULL.

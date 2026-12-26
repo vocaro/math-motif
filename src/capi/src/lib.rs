@@ -11,5 +11,7 @@ pub mod common;
 pub mod font;
 pub mod layout;
 pub mod node;
+#[cfg(test)]
+mod panics;
 pub mod speech;
 pub mod version;

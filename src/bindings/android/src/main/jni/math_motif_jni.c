@@ -1032,7 +1032,7 @@ JNIEXPORT jstring JNICALL Java_com_vocaro_mathmotif_Native_builtinCompose(JNIEnv
             texts[index] = utf8_from(env, text, &owned[index]);
             (*env)->DeleteLocalRef(env, text);
         }
-        composed = mml_builtin_compose(tag, (MMLPhrase)phrase, texts, (size_t)count, number, flag);
+        composed = mml_builtin_compose(tag, (uint32_t)phrase, texts, (size_t)count, number, flag);
     }
     jstring result = string_from(env, mml_text_string(composed));
     mml_text_free(composed);

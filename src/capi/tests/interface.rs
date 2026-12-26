@@ -1,5 +1,5 @@
 //! The C interface against the core it wraps, on the formulas of the core's speech fixture, and what
-//! it adds: ownership, callbacks, errors and NULLs.
+//! it adds: ownership, callbacks, errors, NULLs and numbers that are no value.
 
 use std::ffi::c_void;
 use std::ptr::{null, null_mut};
@@ -162,7 +162,7 @@ fn assert_same(command: &MMLCommand, theirs: &Item, at: Point) {
                 PathElement::CurveTo(a, b, p) => (MMLPathVerb::Curve, vec![a, b, p]),
                 PathElement::Close => (MMLPathVerb::Close, vec![]),
             };
-            assert_eq!(ours.verb, verb);
+            assert_eq!(MMLPathVerb::numbered(ours.verb), Some(verb));
             assert!(points.iter().zip(ours.points).all(|(&theirs, ours)| same_point(ours, theirs)));
         }
     };
@@ -522,6 +522,42 @@ fn a_hosts_vocabulary_reads_as_a_built_in_one() {
     }
 }
 
+/// `mml_builtin_compose` takes its phrase as a number, and any number: one that is no phrase composes nothing.
+#[test]
+fn a_number_that_is_no_phrase_composes_nothing() {
+    let parts = ["a", "b", "c"].map(String::from);
+    let strings: Vec<MMLString> = parts.iter().map(|part| string(part)).collect();
+    let compose = |phrase: u32, count: usize| unsafe { mml_builtin_compose(string("en"), phrase, strings.as_ptr(), count, 1, false) };
+    for number in [MMLPhrase::Result as u32 + 1, 0xFF, 0x7FFF_FFFF, 0x8000_0000, u32::MAX] {
+        assert_eq!(MMLPhrase::numbered(number), None);
+        assert!(compose(number, 3).is_null(), "{number}");
+    }
+    // Every number up to the last is the phrase that has it, and says what the phrase says of as many parts as it takes.
+    let mut said = 0;
+    for number in 0..=MMLPhrase::Result as u32 {
+        let phrase = MMLPhrase::numbered(number).unwrap();
+        assert_eq!(phrase as u32, number);
+        for count in 0..=3 {
+            let composed = taken(compose(number, count));
+            let takes = match phrase {
+                MMLPhrase::Join => count,
+                MMLPhrase::Column | MMLPhrase::Table | MMLPhrase::Row | MMLPhrase::Stack | MMLPhrase::LongDivision => 0,
+                MMLPhrase::Limits => 3,
+                MMLPhrase::Accent | MMLPhrase::OrdinalRoot | MMLPhrase::Fraction | MMLPhrase::Power | MMLPhrase::Subscripted => 2,
+                MMLPhrase::Root | MMLPhrase::Under | MMLPhrase::Over => 2,
+                _ => 1,
+            };
+            assert_eq!(composed.is_empty(), count != takes || count == 0 && phrase == MMLPhrase::Join, "{phrase:?} of {count}: {composed}");
+            // The name of an alignment is the core's own.
+            if count == takes && phrase != MMLPhrase::Alignment {
+                assert_eq!(composed, english(phrase, &parts[..count], 1, false), "{phrase:?}");
+                said += 1;
+            }
+        }
+    }
+    assert_eq!(said, MMLPhrase::Result as usize + 3, "each phrase but one, and a row of any number of parts");
+}
+
 #[test]
 fn errors_say_what_is_wrong() {
     unsafe {
@@ -543,6 +579,12 @@ fn errors_say_what_is_wrong() {
         assert_eq!(mml_layout_new(node, fonts, &mml_style(20.0), f64::INFINITY, f64::NAN, &mut layout, &mut detail), MMLStatus::Unsupported);
         assert_eq!(taken(detail), "m\u{FFFD}i");
         mml_node_free(node);
+
+        // A node is not its own child.
+        let alone = mml_node_new(string("mrow"));
+        mml_node_add_child(alone, alone);
+        assert_eq!(mml_node_child_count(alone), 0);
+        mml_node_free(alone);
 
         // Nesting past the bound, which a host may build, is refused and freed.
         let nested = |levels: usize| {
@@ -627,24 +669,41 @@ fn a_host_measures_the_glyphs_of_a_font_the_core_cannot() {
     }
 }
 
+type Add = unsafe extern "C" fn(*mut c_void, *const MMLPathElement, usize);
+
+/// Three corners of a square and the way back, with `last` for the verb of the fourth element, in two calls.
+unsafe fn add_square(path: *mut c_void, add: Add, last: u32) {
+    let element = |verb, x, y| MMLPathElement { verb, points: [MMLPoint { x, y }, MMLPoint { x: 0.0, y: 0.0 }, MMLPoint { x: 0.0, y: 0.0 }] };
+    let (to, line) = (MMLPathVerb::Move as u32, MMLPathVerb::Line as u32);
+    let elements = [element(to, 0.0, 0.0), element(line, 500.0, 0.0), element(line, 500.0, 900.0), element(last, 0.0, 0.0)];
+    unsafe {
+        add(path, elements.as_ptr(), 2);
+        add(path, elements[2..].as_ptr(), 2);
+    }
+}
+
 #[test]
 fn a_host_reads_the_outline_of_a_root_sign() {
-    type Add = unsafe extern "C" fn(*mut c_void, *const MMLPathElement, usize);
     unsafe extern "C" fn square(_: *mut c_void, _: u16, path: *mut c_void, add: Add) -> bool {
-        let element = |verb, x, y| MMLPathElement { verb, points: [MMLPoint { x, y }, MMLPoint { x: 0.0, y: 0.0 }, MMLPoint { x: 0.0, y: 0.0 }] };
-        let elements = [element(MMLPathVerb::Move, 0.0, 0.0), element(MMLPathVerb::Line, 500.0, 0.0), element(MMLPathVerb::Line, 500.0, 900.0), element(MMLPathVerb::Close, 0.0, 0.0)];
-        unsafe {
-            add(path, elements.as_ptr(), 2);
-            add(path, elements[2..].as_ptr(), 2);
-        }
+        unsafe { add_square(path, add, MMLPathVerb::Close as u32) };
         true
     }
     unsafe extern "C" fn none(_: *mut c_void, _: u16, _: *mut c_void, _: Add) -> bool {
         false
     }
+    // An outline with a number that is no verb is none, whatever else it has and whatever the host returns.
+    unsafe extern "C" fn unknown(_: *mut c_void, glyph: u16, path: *mut c_void, add: Add) -> bool {
+        let numbers = [MMLPathVerb::Close as u32 + 1, 0x7FFF_FFFF, u32::MAX];
+        unsafe {
+            add_square(path, add, numbers[usize::from(glyph) % 3]);
+            add_square(path, add, MMLPathVerb::Close as u32);
+            add(null_mut(), null(), 1);
+        }
+        true
+    }
     // A font with a MATH table: the core strokes a sign of its own for one without.
     let bytes = std::fs::read(common::repository().join("tests/fixtures/ExternalFixtures/fonts/radical-rulethickness8000.otf")).unwrap();
-    for (outline, has_outline) in [(square as unsafe extern "C" fn(_, _, _, _) -> _, true), (none, false)] {
+    for (outline, has_outline) in [(square as unsafe extern "C" fn(_, _, _, _) -> _, true), (none, false), (unknown, false)] {
         let data = MMLFontData { bytes: bytes.as_ptr(), length: bytes.len(), release: None, ink: None, outline: Some(outline), context: null_mut() };
         unsafe {
             let face = mml_face_new(data, 0, null(), 0);
