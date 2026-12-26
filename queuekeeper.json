@@ -262,6 +262,7 @@
     "unread": {
       "exclude": {
         "doc/supported-attributes.md": "src/core/tests/attribute_pairs.rs compares it with the attribute table",
+        "doc/binding-parity.md": "scripts/tests/test_parity.py compares it with the public names of the bindings",
         "doc/user-guide.md": "scripts/tests/test_nuget_readme.py renders its Windows section, and scripts/tests/test_release.py edits its version",
         "doc/examples/native/README.md": "scripts/tests/test_release.py edits its version",
         "doc/licenses/": "scripts/tests/test_rust_crate_licenses.py compares it with the crate's copy, and the Android package carries it"
