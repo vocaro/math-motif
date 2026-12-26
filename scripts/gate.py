@@ -61,9 +61,9 @@ from queuekeeper_apple.simulators import lifecycle, matrix, pool  # noqa: E402
 # per core for a few seconds. The measurement each bound was chosen from is in doc/developer-guide.md#gate-bounds.
 JOBS = "2"
 # Each iOS test has a time limit, so that a hung test fails by itself, named, with a spindump, and
-# the rest of the suite goes on: XCTest's own default allowance, 600 s, which qk simulator-tests
-# passes too. The whole gate, one lane at a time, took 848 s (doc/developer-guide.md#gate-bounds), so no test comes
-# near it. Every Swift Testing suite sets the same limit, `.timeLimit(.minutes(10))`, on every platform.
+# the rest of the suite goes on: XCTest's own default allowance, 600 s, which qk apple
+# simulator-tests passes too. The whole gate, one lane at a time, took 848 s (doc/developer-guide.md#gate-bounds),
+# so no test comes near it. Every Swift Testing suite sets the same limit, `.timeLimit(.minutes(10))`, on every platform.
 # Method: https://github.com/vocaro/queuekeeper/blob/main/doc/user_guide.md#time-limits-and-the-gates-budget
 TEST_ALLOWANCE = ["-test-timeouts-enabled", "YES", "-default-test-execution-time-allowance", "600"]
 GROUP = "gate-suites"
@@ -363,7 +363,7 @@ def ios_suite():
                               *TEST_ALLOWANCE,
                               "-derivedDataPath", BUILD / "ios-derived-data", "-resultBundlePath", results],
                              timeout=7200, env=environment)
-        # The result bundle counts XCTest's and Swift Testing's tests alike, as qk simulator-tests reads it.
+        # The result bundle counts XCTest's and Swift Testing's tests alike, as qk apple simulator-tests reads it.
         bundle = matrix.bundle_results(results, "iOS") if results.exists() else None
         result = swift_tests(status, output, counts=bundle and (bundle[0] + bundle[1], bundle[1]))
         result = f"{result}; {ios_rust_tests(device)}"

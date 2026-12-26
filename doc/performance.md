@@ -431,11 +431,11 @@ qk admit --here -- python3 tools/layoutperformance/package_probe.py build \
 Take a simulator from the project's pool, run the builds under exclusive admission, and give the simulator back:
 
 ```sh
-device=$(qk simulator-pool take --device iPhone-17-Pro --runtime iOS-27-2 --purpose "layout timing")
+device=$(qk apple simulator-pool take --device iPhone-17-Pro --runtime iOS-27-2 --purpose "layout timing")
 qk admit --exclusive --here -- python3 tools/layoutperformance/package_probe.py run \
   --device "$device" --probe before --probe after \
   --output .build/layoutperformance/measurements/package
-qk simulator-pool release --mine
+qk apple simulator-pool release --mine
 ```
 
 Each run is a fresh process that `xcrun simctl spawn` starts in the simulator: three of each build by default, every second pass in reverse (before, after, after, before, before, after). The shared [formula workload](../tools/layoutperformance/data/formulas.tsv) covers small and complex expressions, tables, line breaking, mixed direction, and Unicode text. On a thread with a 512 KB stack, which is what an app's secondary thread has, and again on its main thread, the probe separately parses, lays out at 20 points, reads, and renders each formula to a white bitmap. It uses STIX Two Math and reuses the parsed tree for layout and reading and the layout for rendering. Each operation has 200 calls that are not timed, then 15 rounds of 1,000 calls by default. A round's time is its thread's CPU time, from `CLOCK_THREAD_CPUTIME_ID`, and the wall time is kept beside it. After the rounds, up to 1,000 warmed calls are timed individually to get a latency distribution without adding clock calls to the batch measurements. `--runs`, `--rounds` and `--count` change the three numbers.
