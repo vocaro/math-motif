@@ -13,8 +13,8 @@ The reasons behind the gate's bounds are in [the developer guide](doc/developer-
 Take a simulator from the project's Queuekeeper pool, also for a quick manual check. Never create one with `simctl`, use another project's, or let a tool choose one. Give the tool the UDID that `take` prints, and release the simulator when you finish, also after a failure:
 
 ```sh
-qk simulator-pool take --device iPhone-17-Pro --runtime iOS-27-2 --purpose "why you need it"
-qk simulator-pool release UDID
+qk apple simulator-pool take --device iPhone-17-Pro --runtime iOS-27-2 --purpose "why you need it"
+qk apple simulator-pool release UDID
 ```
 
 Builds and tests can run directly.
