@@ -34,11 +34,13 @@ pub use spanish::Spanish;
 pub use vocabulary::{Accent, Accents, ScriptPosition, SpatialWords, Symbols, Vocabulary, Word};
 
 use crate::defaults;
-use crate::length::flag;
 use crate::limits::{self, TEXT_LENGTH};
 use crate::mathml::{GLYPH_MARKER, Node};
 use crate::operator::{self, Flags, Form};
-use crate::semantics::{CarryLocation, Crossout, LongDivision, StackAlignment, columns, decimal_point, has_glyph, is_decimal_point, keep_markers, normalized, separators, shown_index, unmarked};
+use crate::semantics::{
+    CarryLocation, Crossout, Fences, LongDivision, StackAlignment, boolean, columns, decimal_point, glyph_alt, has_glyph, is_decimal_point, is_invisible_operator, keep_markers, normalized,
+    separators, shown_index, unmarked,
+};
 
 use crate::grapheme::graphemes;
 
@@ -97,10 +99,6 @@ fn attribute<'a>(node: &'a Node, name: &str) -> Option<&'a str> {
     node.attributes.get(name).map(String::as_str)
 }
 
-fn is_invisible(text: &str) -> bool {
-    matches!(text, "\u{2061}" | "\u{2062}" | "\u{2063}" | "\u{2064}")
-}
-
 /// What `node` stands for through wrappers that add nothing: a row or style of one child, and the
 /// shown child of a `semantics` or `maction`. Bounded, as a host may nest them deeper than markup can.
 fn unwrapped(node: &Node) -> &Node {
@@ -134,7 +132,7 @@ fn simple_operator(node: &Node) -> Option<&Node> {
 
 fn is_limit_operator(node: &Node) -> bool {
     simple_operator(node).is_some_and(|token| {
-        flag(attribute(token, "largeop")).unwrap_or_else(|| operator::entry(&normalized(&token.text, true), Form::Prefix).flags.contains(Flags::LARGEOP))
+        boolean(token, "largeop").unwrap_or_else(|| operator::entry(&normalized(&token.text, true), Form::Prefix).flags.contains(Flags::LARGEOP))
     })
 }
 
@@ -220,8 +218,7 @@ impl<'a> Reader<'a> {
         let mut parts = Vec::new();
         for (index, run) in normalized(&paired, true).split(GLYPH_MARKER).enumerate() {
             if index > 0 {
-                let alt = attribute(glyphs[index - 1], "alt").unwrap_or_default();
-                let text = self.said(normalized(&unmarked(alt), true));
+                let text = self.said(glyph_alt(glyphs[index - 1]));
                 if self.is_text_spent() {
                     break;
                 }
@@ -236,7 +233,7 @@ impl<'a> Reader<'a> {
     fn token(&mut self, node: &Node, depth: usize, names_symbols: bool) -> String {
         let is_operator = node.name == "mo";
         let named = |reader: &Self, text: String| match names_symbols {
-            true if is_operator && is_invisible(&text) => String::new(),
+            true if is_operator && is_invisible_operator(&text) => String::new(),
             true => reader.symbol(text),
             false => text,
         };
@@ -387,7 +384,7 @@ impl<'a> Reader<'a> {
     /// the script itself says it is none.
     fn accent(&self, script: &Node, under: bool, explicit: Option<bool>) -> Option<Accent> {
         let token = simple_operator(script)?;
-        if !explicit.or(flag(attribute(token, "accent"))).unwrap_or(true) {
+        if !explicit.or(boolean(token, "accent")).unwrap_or(true) {
             return None;
         }
         let text = normalized(&token.text, true);
@@ -406,7 +403,7 @@ impl<'a> Reader<'a> {
         if script.is_empty() {
             return base;
         }
-        let explicit = flag(attribute(node, if under { "accentunder" } else { "accent" }));
+        let explicit = boolean(node, if under { "accentunder" } else { "accent" });
         match self.accent(&node.children[index], under, explicit) {
             Some(accent) => self.words.accent(&accent, &base),
             None if under => self.words.under(&base, script),
@@ -421,7 +418,7 @@ impl<'a> Reader<'a> {
 
     fn under_over(&mut self, node: &'a Node, depth: usize) -> String {
         let (base, lower, upper) = (self.child(node, 0, depth), self.child(node, 1, depth), self.child(node, 2, depth));
-        let is_accent = |index: usize, under: bool, name: &str| node.children.get(index).is_some_and(|script| self.accent(script, under, flag(attribute(node, name))).is_some());
+        let is_accent = |index: usize, under: bool, name: &str| node.children.get(index).is_some_and(|script| self.accent(script, under, boolean(node, name)).is_some());
         if !is_accent(1, true, "accentunder") && !is_accent(2, false, "accent") {
             return self.words.limits(&base, &lower, &upper);
         }
@@ -487,8 +484,9 @@ impl<'a> Reader<'a> {
     }
 
     fn fenced(&mut self, node: &'a Node, depth: usize) -> String {
-        let mut parts = vec![self.fence(attribute(node, "open").unwrap_or("("))];
-        let text = self.said(attribute(node, "separators").unwrap_or(",").to_string());
+        let fences = Fences::of(node);
+        let mut parts = vec![self.fence(fences.open)];
+        let text = self.said(fences.separators.to_string());
         let separators = separators(&text);
         for (index, item) in node.children.iter().enumerate() {
             if self.count >= limits::NODES {
@@ -503,7 +501,7 @@ impl<'a> Reader<'a> {
             }
             parts.push(reading);
         }
-        parts.push(self.fence(attribute(node, "close").unwrap_or(")")));
+        parts.push(self.fence(fences.close));
         self.phrase(&parts)
     }
 

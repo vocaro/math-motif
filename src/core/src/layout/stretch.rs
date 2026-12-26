@@ -61,6 +61,18 @@ const HORIZONTAL_EQUIVALENTS: [(char, char); 15] = [
 ];
 
 impl Engine<'_> {
+    /// The least and the greatest size an operator's `minsize` and `maxsize` let it stretch to, which
+    /// a size is held between by `.max(least).min(greatest)`. `reference` is the size the operator has
+    /// unstretched, which a percentage or a bare number multiplies, and `unset` is the least size
+    /// without a `minsize`. A negative `minsize` is zero and a `maxsize` less than `minsize` is
+    /// `minsize` (MathML Core 3.2.4.3). No `maxsize`, or one that is no length, as `infinity` is
+    /// none, bounds nothing.
+    pub(crate) fn size_bounds(&self, core: &Node, context: &Context, reference: f64, unset: f64) -> (f64, f64) {
+        let minimum = self.length(core.attributes.get("minsize"), context, Some(reference)).unwrap_or(unset).max(0.0);
+        let maximum = self.length(core.attributes.get("maxsize"), context, Some(reference));
+        (minimum, maximum.map_or(f64::INFINITY, |maximum| maximum.max(minimum)))
+    }
+
     /// An operator stretched to cover `ascent` and `descent`, centered on the math axis when
     /// symmetric. `minsize` and `maxsize` bound the size, relative to the natural size, and where
     /// the two disagree `minsize` holds. With nothing to cover, both extents are zero: the operator
@@ -87,15 +99,8 @@ impl Engine<'_> {
         // TeX's \delimiterfactor and \delimitershortfall: a fence may fall a little short of its
         // content, so f(x) keeps ordinary parentheses.
         let mut target = ((top + bottom) * 0.901).max(top + bottom - context.font_size / 2.0);
-        // MathML Core 3.2.4.3: a negative `minsize` is zero, and a `maxsize` less than `minsize` is `minsize`.
-        let minimum = self.length(node.attributes.get("minsize"), context, Some(natural.height())).unwrap_or(0.0).max(0.0);
-        target = target.max(minimum);
-        if let Some(maximum) = node.attributes.get("maxsize").filter(|value| value.trim() != "infinity") {
-            if let Some(limit) = self.length(Some(maximum), context, Some(natural.height())) {
-                target = target.min(limit.max(minimum));
-            }
-        }
-        target = target.min(200.0 * context.font_size);
+        let (minimum, maximum) = self.size_bounds(node, context, natural.height(), 0.0);
+        target = target.max(minimum).min(maximum).min(200.0 * context.font_size);
         if target <= natural.height() {
             return None;
         }

@@ -10,17 +10,15 @@ use crate::bidi;
 use crate::display::{GlyphRun, Item};
 use crate::error::Error;
 use crate::geometry::{Point, Rect};
-use crate::length::flag;
 use crate::mathml::{GLYPH_MARKER, Node};
 use crate::operator::{self, BreakClass, Flags, Form};
-use crate::semantics::{normalized, unmarked};
+use crate::semantics::{boolean, is_invisible_operator, normalized, unmarked};
 use crate::text::{BaseDirection, Inline, ShapedLine, ShapedRun};
 use crate::variant::Variant;
 
 pub(super) use crate::semantics::has_glyph;
 
 /// Operators that draw nothing.
-const INVISIBLE: [&str; 5] = ["\u{2061}", "\u{2062}", "\u{2063}", "\u{2064}", ""];
 
 /// How a token of one character is drawn in right-to-left text.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -90,13 +88,25 @@ pub(crate) fn operator_flags(core: &Node, form: Option<Form>) -> Flags {
         ("accent", Flags::ACCENT),
     ];
     for (name, bit) in attributes {
-        match flag(core.attributes.get(name).map(String::as_str)) {
+        match boolean(core, name) {
             Some(true) => flags.insert(bit),
             Some(false) => flags.remove(bit),
             None => {}
         }
     }
     flags
+}
+
+/// Whether `core`, an `mo` of the form `form`, stretches. One with an `mglyph` keeps the size its
+/// author gave the image unless its own `stretchy` is `true`: the dictionary's default does not
+/// stretch it.
+pub(crate) fn is_stretchy_core(core: &Node, form: Option<Form>) -> bool {
+    operator_flags(core, form).contains(Flags::STRETCHY) && (!has_glyph(core) || boolean(core, "stretchy") == Some(true))
+}
+
+/// Whether `core`, an `mo`, has an `lspace` or an `rspace` of its own.
+pub(crate) fn has_own_spacing(core: &Node) -> bool {
+    core.attributes.contains_key("lspace") || core.attributes.contains_key("rspace")
 }
 
 /// `context` for shaping a glyph that is then reflected.
@@ -140,8 +150,7 @@ impl Engine<'_> {
             (3, 3) => entry.break_class == BreakClass::Multiplicative && !matches!(text.as_ref(), "%" | "?" | "@" | "^"),
             _ => false,
         }
-            && !core.attributes.contains_key("lspace")
-            && !core.attributes.contains_key("rspace");
+            && !has_own_spacing(core);
         OperatorProperties {
             form,
             lspace: own_lspace.unwrap_or(lspace * scale),
@@ -412,7 +421,7 @@ impl Engine<'_> {
             result.op = Some(properties);
             return Ok(result);
         }
-        if INVISIBLE.contains(&text.as_str()) {
+        if text.is_empty() || is_invisible_operator(&text) {
             let mut result = MathBox { op: Some(properties), ..MathBox::default() };
             self.token_alignment(&mut result, node, &text, mark, None, context);
             return Ok(result);

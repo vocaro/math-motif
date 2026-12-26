@@ -23,7 +23,7 @@ use crate::font::MathConstants;
 use crate::geometry::{Path, Point, Rect};
 use crate::limits;
 use crate::mathml::{GLYPH_MARKER, Node};
-use crate::semantics::{CarryLocation, Crossout, LongDivision, StackAlignment, columns, decimal_point, is_decimal_point, keyword, normalized, unmarked};
+use crate::semantics::{CarryLocation, Crossout, LongDivision, StackAlignment, columns, decimal_point, is_decimal_point, keyword, normalized, script_size_multiplier, unmarked};
 use crate::text::BaseDirection;
 
 /// How far down a stack's children count. The Swift engine reaches them through several frames,
@@ -495,8 +495,7 @@ impl Engine<'_> {
         self.visit(depth)?;
         let mut context = self.inherit(node, outer);
         context.display = false;
-        let multiplier = node.attributes.get("scriptsizemultiplier").and_then(|value| value.trim().parse::<f64>().ok());
-        context.size_multiplier = multiplier.filter(|&value| value > 0.1 && value <= 10.0).or(context.size_multiplier).or(Some(0.6));
+        context.size_multiplier = script_size_multiplier(node).or(context.size_multiplier).or(Some(0.6));
         let level = context.script_level + 1;
         self.set_script_level(&mut context, level);
         let location = CarryLocation::of(node).unwrap_or(CarryLocation::N);

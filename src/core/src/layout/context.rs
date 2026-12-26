@@ -5,8 +5,9 @@ use std::sync::Arc;
 use super::lines::LineStyle;
 use super::{Engine, Style};
 use crate::display::Color;
-use crate::length::{Length, flag};
+use crate::length::Length;
 use crate::mathml::Node;
+use crate::semantics::{boolean, decimal_point, script_size_multiplier};
 use crate::text::BaseDirection;
 use crate::variant::Variant;
 
@@ -150,19 +151,17 @@ impl Engine<'_> {
             if let Some(group_align) = attributes.get("groupalign") {
                 context.table_group_align = Some(group_align.clone());
             }
-            if let Some(multiplier) = attributes.get("scriptsizemultiplier").and_then(|value| value.trim().parse::<f64>().ok()) {
-                if multiplier > 0.1 && multiplier <= 10.0 {
-                    context.size_multiplier = Some(multiplier);
-                }
+            if let Some(multiplier) = script_size_multiplier(node) {
+                context.size_multiplier = Some(multiplier);
             }
             if let Some(minimum) = self.length(attributes.get("scriptminsize"), &context, Some(context.font_size)) {
                 context.min_size = minimum.max(1.0);
             }
-            if let Some(point) = attributes.get("decimalpoint").map(|value| value.trim()).filter(|point| !point.is_empty()) {
+            if let Some(point) = decimal_point(node) {
                 context.decimal_point = Some(point.to_string());
             }
         }
-        if let Some(display) = flag(attributes.get("displaystyle").map(String::as_str)) {
+        if let Some(display) = boolean(node, "displaystyle") {
             context.display = display;
         }
         if let Some(level) = attributes.get("scriptlevel").map(|value| value.trim()) {

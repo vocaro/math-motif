@@ -27,6 +27,7 @@ use crate::error::Error;
 use crate::length::flag;
 use crate::limits;
 use crate::mathml::Node;
+use crate::semantics::keyword;
 
 /// A source cell's rectangle in the table, apart from the label column.
 #[derive(Clone, Debug)]
@@ -229,7 +230,7 @@ impl Engine<'_> {
                     contents,
                     unaligned: None,
                     group_align: Vec::new(),
-                    align: cell.attributes.get("columnalign").map(|value| value.trim().to_lowercase()),
+                    align: keyword(cell, "columnalign"),
                     row_align: vertical(cell.attributes.get("rowalign").map(String::as_str)).unwrap_or_else(|| row_vertical.clone()),
                     column: 0,
                     row_span: Grid::span(cell.attributes.get("rowspan"))?,

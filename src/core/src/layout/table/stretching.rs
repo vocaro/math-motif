@@ -6,12 +6,10 @@ use super::grid::span_width;
 use super::{Grid, Source, sum};
 use crate::error::Error;
 use crate::layout::row::Rows;
-use crate::layout::token::{has_glyph, operator_flags};
+use crate::layout::token::is_stretchy_core;
 use crate::layout::{Embellishment, Engine, MathBox, Stretch};
-use crate::length::flag;
 use crate::limits;
 use crate::mathml::Node;
-use crate::operator::Flags;
 
 /// A stretchy operator that is all of a cell: its core, and the path of child indices to it.
 struct OperatorCell {
@@ -57,10 +55,7 @@ impl Engine<'_> {
         for row in sources {
             let mut found = Vec::new();
             for source in row {
-                found.push(table_operator_core(&self.rows, source.node).filter(|(core, _)| {
-                    operator_flags(core, None).contains(Flags::STRETCHY)
-                        && (!has_glyph(core) || flag(core.attributes.get("stretchy").map(String::as_str)) == Some(true))
-                }).map(|(core, path)| {
+                found.push(table_operator_core(&self.rows, source.node).filter(|(core, _)| is_stretchy_core(core, None)).map(|(core, path)| {
                     let horizontal = self.is_horizontal(&core);
                     OperatorCell { core, path, horizontal }
                 }));
@@ -152,11 +147,8 @@ impl Engine<'_> {
                         let mut core = op.core.clone();
                         core.attributes.insert("stretchy".into(), "false".into());
                         let normal = self.relayout(&core, &outer, f64::INFINITY, Embellishment::NONE, depth + 2)?;
-                        let minimum = self.length(op.core.attributes.get("minsize"), &core_context, Some(normal.width)).unwrap_or(0.0).max(0.0);
-                        target = target.max(minimum);
-                        if let Some(maximum) = self.length(op.core.attributes.get("maxsize"), &core_context, Some(normal.width)) {
-                            target = target.min(maximum.max(minimum));
-                        }
+                        let (minimum, maximum) = self.size_bounds(&op.core, &core_context, normal.width, 0.0);
+                        target = target.max(minimum).min(maximum);
                     }
                     Stretch::Horizontal { width: target }
                 } else {
