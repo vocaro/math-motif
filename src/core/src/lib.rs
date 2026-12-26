@@ -1,4 +1,11 @@
-//! Math Motif core.
+// The README is the crate's documentation, and its examples are doc tests, which `cargo test` compiles
+// and runs, also from the package that crates.io receives: they must not need a file that is not in
+// it. They read LaTeX and MathML and measure ink themselves, so they are tested only in a build that
+// does all of that.
+#![cfg_attr(
+    any(not(doctest), all(feature = "latex", feature = "rust-xml", not(feature = "native-ink"))),
+    doc = include_str!("../README.md")
+)]
 
 mod bidi;
 mod defaults;
