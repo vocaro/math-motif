@@ -193,6 +193,8 @@ fn every_function_returns_from_a_panic() {
         assert!(tripped!(mml_layout_face(layout, 0)).is_null());
 
         // Speech.
+        assert_eq!((tripped!(mml_word_count()), tripped!(mml_phrase_count())), (0, 0));
+        assert_eq!((mml_word_count(), mml_phrase_count()), (MMLWord::Count as usize, MMLPhrase::Result as usize + 1));
         let mut words = [MMLString::EMPTY; MMLWord::Count as usize];
         let mut before = 7;
         assert!(!tripped!(mml_builtin_words(string("en"), words.as_mut_ptr(), &mut before)));

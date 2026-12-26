@@ -41,6 +41,15 @@ JNI_TYPES = {
     "IntArray": "jintArray", "LongArray": "jlongArray", "FloatArray": "jfloatArray", "DoubleArray": "jdoubleArray",
 }
 
+# What each Kotlin type of an `external` function is in a JNI signature. An `Array` of a type is `[` and
+# that type, and `?` changes nothing.
+JNI_SIGNATURES = {
+    "Unit": "V", "Boolean": "Z", "Byte": "B", "Char": "C", "Short": "S", "Int": "I", "Long": "J", "Float": "F", "Double": "D",
+    "String": "Ljava/lang/String;", "Any": "Ljava/lang/Object;", "ByteBuffer": "Ljava/nio/ByteBuffer;",
+    "BooleanArray": "[Z", "ByteArray": "[B", "CharArray": "[C", "ShortArray": "[S", "IntArray": "[I", "LongArray": "[J",
+    "FloatArray": "[F", "DoubleArray": "[D",
+}
+
 # The functions of the headers that `Native.cs` does not import, because the C# library has no use
 # for them. One that it does import is compared all the same.
 NOT_IN_CSHARP = {
@@ -522,10 +531,32 @@ def in_jni(reader):
     return "jobjectArray" if name == "Array" else JNI_TYPES[name]
 
 
+def in_signature(reader, is_in_array=False):
+    """A type, as what `JNI_SIGNATURES` says it is in a JNI signature."""
+    name = reader.token.text
+    # In an array a number or a truth is an object of its class, which nothing here passes.
+    if name != "Array" and (name not in JNI_SIGNATURES or (is_in_array and len(JNI_SIGNATURES[name]) == 1)):
+        reader.fail("a type of JNI_SIGNATURES")
+    reader.next()
+    if name == "Array":
+        reader.take("<")
+        kind = "[" + in_signature(reader, True)
+        reader.take(">")
+    else:
+        kind = JNI_SIGNATURES[name]
+    reader.accept("?")
+    return kind
+
+
 def kotlin_parameter(reader):
+    """The parameter, with its type as C has it. `signature` is its type in a JNI signature."""
     line, name = reader.line, reader.name()
     reader.take(":")
-    return Member(name, in_jni(reader), line)
+    start = reader.index
+    member = Member(name, in_jni(reader), line)
+    reader.index = start
+    member.signature = in_signature(reader)
+    return member
 
 
 def kotlin_externals(file, text):
@@ -538,10 +569,16 @@ def kotlin_externals(file, text):
         line, name = reader.line, reader.name()
         reader.take("(")
         members = parameters(reader, kotlin_parameter)
-        result = in_jni(reader) if reader.accept(":") else "void"
+        result, returned = "void", "V"
+        if reader.accept(":"):
+            start = reader.index
+            result = in_jni(reader)
+            reader.index = start
+            returned = in_signature(reader)
         if name in functions:
             raise NotUnderstood(f"{file}:{line}: `{name}` is overloaded, which this test does not read")
         functions[name] = Declaration(name, file, line, members, result)
+        functions[name].signature = f"({''.join(member.signature for member in members)}){returned}"
     return functions
 
 
@@ -612,6 +649,22 @@ def jni_functions(file, text):
         reader.take(") {")
         functions.setdefault(name, []).append(Declaration(name, file, token.line, members, result))
     return functions
+
+
+def jni_registrations(file, text):
+    """Every `NATIVE(name, "signature")` of the table that `JNI_OnLoad` registers: the signature of each name, as a member."""
+    reader, members = Reader(file, text), []
+    for index in reader.places("NATIVE ("):
+        reader.index = index + 2
+        line, name = reader.line, reader.name()
+        reader.take(",")
+        signature = reader.next()
+        if not re.fullmatch(r'"[^"\\]*"', signature):
+            reader.index -= 1
+            reader.fail("a signature in quotes")
+        reader.take(")")
+        members.append(Member(name, signature[1:-1], line))
+    return members
 
 
 # Swift
@@ -874,6 +927,29 @@ def compare_jni(externals, definitions, kotlin_file, jni_file):
     return problems
 
 
+def compare_registrations(externals, registrations, definitions, kotlin_file, jni_file):
+    """Each function is registered once, with the signature that Kotlin declares it with, and nothing else is."""
+    fix = advice(jni_file, kotlin_file)
+    problems = []
+    names = [member.name for member in registrations]
+    for name, source in externals.items():
+        if name not in names:
+            problems.append(f"{jni_file}: does not register `{name}`, declared at {source.file}:{source.line}. Add it to the "
+                            f"table of `NATIVE`s with the signature `{source.signature}`.")
+    for place, member in enumerate(registrations):
+        source = externals.get(member.name)
+        if member.name in names[:place]:
+            problems.append(f"{jni_file}:{member.line}: registers `{member.name}` more than once. {fix}")
+        elif not source:
+            problems.append(f"{jni_file}:{member.line}: registers `{member.name}`, which {kotlin_file} does not declare. {fix}")
+        elif member.value != source.signature:
+            problems.append(f"{jni_file}:{member.line}: registers `{member.name}` with the signature `{member.value}`, not "
+                            f"`{source.signature}` as {source.file}:{source.line} declares it. {fix}")
+        if member.name not in definitions:
+            problems.append(f"{jni_file}:{member.line}: registers `{member.name}`, which it does not define. {fix}")
+    return problems
+
+
 class MirrorCase(unittest.TestCase):
     def none(self, problems):
         if problems:
@@ -1029,6 +1105,13 @@ JNIEXPORT jobjectArray JNICALL Java_com_vocaro_mathmotif_Native_parse(JNIEnv *en
                                                                       jboolean is_display, jboolean has_forms) {
 }
 JNIEXPORT void JNICALL Java_com_vocaro_mathmotif_Native_free(JNIEnv *env, jclass type, jlong pointer, jobject source) { }
+#define NATIVE(name, signature) {#name, signature, (void *)Java_com_vocaro_mathmotif_Native_##name}
+static const JNINativeMethod natives[] = {
+    NATIVE(parse, "([BZZ)[Ljava/lang/String;"),
+#ifdef SOMETHING
+    NATIVE(free, "(JLjava/lang/Object;)V"),
+#endif
+};
 """
 
 
@@ -1048,7 +1131,31 @@ class KotlinComparisonTests(MirrorCase):
     def test_an_extra_function_on_either_side(self):
         self.one(self.compare(kotlin=KOTLIN_NATIVE.replace("external fun free", "external fun release")
                               + "@JvmStatic external fun free(pointer: Long, source: Any)"), "does not define `release`")
-        self.one(self.compare(jni=JNI_SOURCE + JNI_SOURCE.splitlines()[-1].replace("_free", "_other")), "defines `other`")
+        free = next(line for line in JNI_SOURCE.splitlines() if "Native_free(" in line)
+        self.one(self.compare(jni=JNI_SOURCE + free.replace("_free", "_other")), "defines `other`")
+
+    def register(self, kotlin=KOTLIN_NATIVE, jni=JNI_SOURCE):
+        return compare_registrations(kotlin_externals("Native.kt", kotlin), jni_registrations("jni.c", jni), jni_functions("jni.c", jni),
+                                     "Native.kt", "jni.c")
+
+    def test_registrations(self):
+        self.none(self.register())
+        self.one(self.register(kotlin=KOTLIN_NATIVE.replace("hasForms: Boolean", "hasForms: Int")), "jni.c:10", "`([BZZ)[Ljava/lang/String;`, not `([BZI)[Ljava/lang/String;`", "Native.kt:4")
+        self.one(self.register(kotlin=KOTLIN_NATIVE.replace("Array<String>?", "Array<Array<String>>")), "not `([BZZ)[[Ljava/lang/String;`")
+        self.one(self.register(kotlin=KOTLIN_NATIVE.replace("pointer: Long, source: Any?", "source: Any?, pointer: Long")), "jni.c:12", "not `(Ljava/lang/Object;J)V`")
+        self.one(self.register(jni=JNI_SOURCE.replace('    NATIVE(free, "(JLjava/lang/Object;)V"),\n', "")), "does not register `free`", "`(JLjava/lang/Object;)V`")
+        for name, parts in (("parse", ("does not register `free`", "jni.c:12: registers `parse` more than once")),
+                            ("other", ("does not register `free`", "Native.kt does not declare", "does not define"))):
+            problems = self.register(jni=JNI_SOURCE.replace("NATIVE(free,", f"NATIVE({name},"))
+            self.assertEqual(len(problems), len(parts), problems)
+            for problem, part in zip(problems, parts):
+                self.assertIn(part, problem)
+        for kotlin, jni, message in (
+            (KOTLIN_NATIVE.replace("Array<String>?", "Array<Int>"), JNI_SOURCE, "Native.kt:4: expected a type of JNI_SIGNATURES, found `Int`"),
+            (KOTLIN_NATIVE, JNI_SOURCE.replace('NATIVE(free, "(JLjava/lang/Object;)V")', "NATIVE(free, SIGNATURE)"), "jni.c:12: expected a signature in quotes"),
+        ):
+            with self.subTest(message), self.assertRaisesRegex(NotUnderstood, message):
+                self.register(kotlin, jni)
 
     def test_what_is_not_understood_fails(self):
         for kotlin, jni, message in (
@@ -1216,7 +1323,9 @@ class RepositoryTests(MirrorCase):
     def test_jni_functions(self):
         externals = kotlin_externals(*self.source(f"{KOTLIN}/Native.kt"))
         self.assertTrue(externals)
-        self.none(compare_jni(externals, jni_functions(*self.source(JNI)), f"{KOTLIN}/Native.kt", JNI))
+        definitions = jni_functions(*self.source(JNI))
+        self.none(compare_jni(externals, definitions, f"{KOTLIN}/Native.kt", JNI)
+                  + compare_registrations(externals, jni_registrations(*self.source(JNI)), definitions, f"{KOTLIN}/Native.kt", JNI))
 
     def test_swift_words_and_positions(self):
         words = SwiftWords(*self.source(f"{SWIFT}/RustCore/RustSpeech.swift"), *self.source(f"{SWIFT}/CoreTypes.swift"))

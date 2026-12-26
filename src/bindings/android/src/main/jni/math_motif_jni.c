@@ -12,6 +12,10 @@
 // variant of UTF-8 without characters past U+FFFF, which mathematics is full of, so the two here are
 // this file's own.
 //
+// Java finds none of these functions by its name: `JNI_OnLoad`, at the end, registers each with the
+// signature that `Native.kt` declares it with, and the package refuses a library that has one that
+// `Native.kt` has not.
+//
 // The core goes on with a stack of its own where a thread has little left (`limits::with_stack`), and
 // may call back from there. ART refuses a call into Java from a stack it does not know as the
 // thread's, so such a call is handed to a thread of this file's and waited for (`call_java`).
@@ -36,24 +40,16 @@ static jmethodID ink_method;
 static jmethodID compose_method;
 static jmethodID decode_method;
 
-JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *loaded, void *reserved) {
-    (void)reserved;
-    machine = loaded;
-    JNIEnv *env;
-    if ((*loaded)->GetEnv(loaded, (void **)&env, JNI_VERSION_1_6) != JNI_OK) return JNI_ERR;
-    jclass native = (*env)->FindClass(env, "com/vocaro/mathmotif/Native");
-    jclass string = (*env)->FindClass(env, "java/lang/String");
-    if (!native || !string) return JNI_ERR;
-    native_class = (*env)->NewGlobalRef(env, native);
-    string_class = (*env)->NewGlobalRef(env, string);
-    failure_method = (*env)->GetStaticMethodID(env, native, "failure", "(ILjava/lang/String;)Ljava/lang/Throwable;");
-    face_for_method = (*env)->GetStaticMethodID(env, native, "faceFor", "(Ljava/lang/Object;I)J");
-    face_named_method = (*env)->GetStaticMethodID(env, native, "faceNamed", "(Ljava/lang/Object;Ljava/lang/String;ZZ)J");
-    ink_method = (*env)->GetStaticMethodID(env, native, "ink", "(Ljava/lang/Object;I)[F");
-    compose_method = (*env)->GetStaticMethodID(env, native, "compose", "(Ljava/lang/Object;I[Ljava/lang/String;JZ)Ljava/lang/String;");
-    decode_method = (*env)->GetStaticMethodID(env, native, "decode", "(Ljava/lang/String;[B)[B");
-    if (!native_class || !string_class || !failure_method || !face_for_method || !face_named_method || !ink_method || !compose_method || !decode_method) return JNI_ERR;
-    return JNI_VERSION_1_6;
+// The function that `JNI_OnLoad` could not register as `Native.kt` declares it, where there is one.
+static const JNINativeMethod *not_registered;
+
+// Its name and its signature, or NULL when every function is registered.
+JNIEXPORT jstring JNICALL Java_com_vocaro_mathmotif_Native_unregistered(JNIEnv *env, jclass type) {
+    (void)type;
+    if (!not_registered) return NULL;
+    char text[512];
+    snprintf(text, sizeof text, "%s%s", not_registered->name, not_registered->signature);
+    return (*env)->NewStringUTF(env, text);
 }
 
 // MARK: Calling Java
@@ -577,6 +573,19 @@ JNIEXPORT jint JNICALL Java_com_vocaro_mathmotif_Native_abiVersion(JNIEnv *env, 
     (void)env;
     (void)type;
     return (jint)mml_abi_version();
+}
+
+// How many words and phrases the library has, which `Native.kt` holds its own to.
+JNIEXPORT jint JNICALL Java_com_vocaro_mathmotif_Native_wordCount(JNIEnv *env, jclass type) {
+    (void)env, (void)type;
+    size_t count = mml_word_count();
+    return count > INT32_MAX ? -1 : (jint)count;
+}
+
+JNIEXPORT jint JNICALL Java_com_vocaro_mathmotif_Native_phraseCount(JNIEnv *env, jclass type) {
+    (void)env, (void)type;
+    size_t count = mml_phrase_count();
+    return count > INT32_MAX ? -1 : (jint)count;
 }
 
 // `Native.kt` tests these bits by number.
@@ -1153,4 +1162,76 @@ JNIEXPORT jobjectArray JNICALL Java_com_vocaro_mathmotif_Native_read(JNIEnv *env
     (*env)->SetObjectArrayElement(env, reading, 0, said);
     (*env)->SetObjectArrayElement(env, reading, 1, spoken);
     return reading;
+}
+
+// MARK: Loading
+
+// Each function above, by the name and the signature that `Native.kt` declares it with.
+// scripts/tests/test_header_mirrors.py compares the two files.
+#define NATIVE(name, signature) {#name, signature, (void *)Java_com_vocaro_mathmotif_Native_##name}
+
+static const JNINativeMethod natives[] = {
+    NATIVE(unregistered, "()Ljava/lang/String;"),
+    NATIVE(abiVersion, "()I"),
+    NATIVE(wordCount, "()I"),
+    NATIVE(phraseCount, "()I"),
+    NATIVE(features, "()I"),
+    NATIVE(limitDepth, "()I"),
+    NATIVE(limitNodes, "()I"),
+    NATIVE(limitMarkupBytes, "()I"),
+    NATIVE(parse, "([B)[B"),
+    NATIVE(parseLatex, "([B)[B"),
+    NATIVE(treeNew, "()J"),
+    NATIVE(treeFree, "(J)V"),
+    NATIVE(treeOpen, "(JLjava/lang/String;)Z"),
+    NATIVE(treeFill, "(J[Ljava/lang/String;Ljava/lang/String;)V"),
+    NATIVE(treeSetTokenTextOffset, "(JJ)V"),
+    NATIVE(treeWantsChild, "(J)Z"),
+    NATIVE(treeClose, "(J)V"),
+    NATIVE(treeIsWhole, "(J)Z"),
+    NATIVE(treeSources, "(J)[Ljava/lang/String;"),
+#ifdef MML_BUILD_NATIVE_XML
+    NATIVE(decodeMarkup, "([B)Ljava/lang/String;"),
+#endif
+    NATIVE(fontIndexNamed, "(Ljava/nio/ByteBuffer;Ljava/lang/String;)I"),
+    NATIVE(faceNew, "(Ljava/nio/ByteBuffer;I[I[DLjava/lang/Object;)J"),
+    NATIVE(faceRelease, "(J)V"),
+    NATIVE(fontsNew, "(JLjava/lang/Object;)J"),
+    NATIVE(fontsFree, "(J)V"),
+    NATIVE(layout, "(JJDIZZD[Ljava/lang/String;[DDD)[B"),
+    NATIVE(catalogNew, "([Ljava/lang/Object;[Ljava/lang/String;[Ljava/lang/String;[I[[Ljava/lang/String;)J"),
+    NATIVE(catalogFree, "(J)V"),
+    NATIVE(builtinVocabulary, "(Ljava/lang/String;)[Ljava/lang/String;"),
+    NATIVE(builtinCompose, "(Ljava/lang/String;I[Ljava/lang/String;JZ)Ljava/lang/String;"),
+    NATIVE(languages, "(J)[Ljava/lang/String;"),
+    NATIVE(read, "(JLjava/lang/String;J)[Ljava/lang/String;"),
+};
+
+JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *loaded, void *reserved) {
+    (void)reserved;
+    machine = loaded;
+    JNIEnv *env;
+    if ((*loaded)->GetEnv(loaded, (void **)&env, JNI_VERSION_1_6) != JNI_OK) return JNI_ERR;
+    jclass native = (*env)->FindClass(env, "com/vocaro/mathmotif/Native");
+    jclass string = (*env)->FindClass(env, "java/lang/String");
+    if (!native || !string) return JNI_ERR;
+    native_class = (*env)->NewGlobalRef(env, native);
+    string_class = (*env)->NewGlobalRef(env, string);
+    failure_method = (*env)->GetStaticMethodID(env, native, "failure", "(ILjava/lang/String;)Ljava/lang/Throwable;");
+    face_for_method = (*env)->GetStaticMethodID(env, native, "faceFor", "(Ljava/lang/Object;I)J");
+    face_named_method = (*env)->GetStaticMethodID(env, native, "faceNamed", "(Ljava/lang/Object;Ljava/lang/String;ZZ)J");
+    ink_method = (*env)->GetStaticMethodID(env, native, "ink", "(Ljava/lang/Object;I)[F");
+    compose_method = (*env)->GetStaticMethodID(env, native, "compose", "(Ljava/lang/Object;I[Ljava/lang/String;JZ)Ljava/lang/String;");
+    decode_method = (*env)->GetStaticMethodID(env, native, "decode", "(Ljava/lang/String;[B)[B");
+    if (!native_class || !string_class || !failure_method || !face_for_method || !face_named_method || !ink_method || !compose_method || !decode_method) return JNI_ERR;
+    // One at a time, to know which one `Native.kt` does not declare so. An error that is returned from
+    // here does not say, so the library loads, and `Native.kt` asks `unregistered` before anything else.
+    for (size_t index = 0; index < sizeof natives / sizeof *natives && !not_registered; index++) {
+        if ((*env)->RegisterNatives(env, native, &natives[index], 1) == JNI_OK) continue;
+        (*env)->ExceptionClear(env);
+        // Without the first there is nothing to ask.
+        if (index == 0) return JNI_ERR;
+        not_registered = &natives[index];
+    }
+    return JNI_VERSION_1_6;
 }

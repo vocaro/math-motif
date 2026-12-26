@@ -36,4 +36,38 @@ public class InterfaceTests
         }
         Check.True(false);
     }
+
+    private static nuint Count(string function) => (nuint)Native.GetMethod(function, BindingFlags.Public | BindingFlags.Static)!.Invoke(null, null)!;
+
+    private static void CheckCounts(nuint words, nuint phrases) =>
+        Native.GetMethod("CheckCounts", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, new object[] { words, phrases });
+
+    [Test]
+    public void TheLoadedLibraryHasTheWordsAndPhrasesOfThisAssembly()
+    {
+        Check.Equal((nuint)Enum.GetValues<MathWord>().Length, Count("mml_word_count"));
+        Check.Equal((nuint)Enum.GetValues<MathPhrase>().Length, Count("mml_phrase_count"));
+        CheckCounts(Count("mml_word_count"), Count("mml_phrase_count"));
+    }
+
+    // With one word more in the library, `mml_builtin_words` would write past what `MathBuiltInVocabulary` allocates.
+    [Test]
+    public void ALibraryWithAnotherNumberOfWordsOrPhrasesIsRefusedByBothNumbers()
+    {
+        nuint words = (nuint)Enum.GetValues<MathWord>().Length, phrases = (nuint)Enum.GetValues<MathPhrase>().Length;
+        foreach ((nuint otherWords, nuint otherPhrases) in new[] { (words + 1, phrases), (words - 1, phrases), (words, phrases + 1) })
+        {
+            try
+            {
+                CheckCounts(otherWords, otherPhrases);
+            }
+            catch (TargetInvocationException failure) when (failure.InnerException is InvalidOperationException refusal)
+            {
+                Check.True(refusal.Message.Contains($"has {otherWords} words and {otherPhrases} phrases")
+                    && refusal.Message.Contains($"has {words} words and {phrases} phrases."));
+                continue;
+            }
+            Check.True(false);
+        }
+    }
 }

@@ -385,8 +385,9 @@ public sealed unsafe class MathVocabularyCatalog
             var vocabulary = (IMathVocabulary)GCHandle.FromIntPtr((IntPtr)context).Target!;
             var said = new string[(int)partCount];
             for (int index = 0; index < said.Length; index++) said[index] = Native.Read(parts[index]);
-            int phrases = Enum.GetValues<MathPhrase>().Length;
-            string composed = vocabulary.Compose((MathPhrase)Math.Clamp(phrase, 0, phrases - 1), said, number, flag != 0);
+            // The library has the phrases of this assembly, which `Native.CheckCounts` holds it to, so another number is a defect.
+            if (!Enum.IsDefined((MathPhrase)phrase)) throw new ArgumentOutOfRangeException(nameof(phrase));
+            string composed = vocabulary.Compose((MathPhrase)phrase, said, number, flag != 0);
             byte[] bytes = Encoding.UTF8.GetBytes(composed ?? "");
             if (bytes.Length == 0) return;
             fixed (byte* data = bytes) Native.mml_text_append(result, new MMLString { Data = data, Length = (nuint)bytes.Length });

@@ -272,6 +272,22 @@ pub struct MMLVocabulary {
     pub release: Option<unsafe extern "C" fn(context: *mut c_void)>,
 }
 
+/// How many words a vocabulary has: the library's `MML_WORD_COUNT`. `mml_builtin_words` writes this
+/// many strings and `mml_catalog_new` reads this many of each vocabulary, so a host that states the
+/// words again, and not from this header, compares its own number with this one before either call.
+#[unsafe(no_mangle)]
+pub extern "C" fn mml_word_count() -> usize {
+    guard!(0, MMLWord::Count as usize)
+}
+
+/// How many phrases a vocabulary composes: one more than the library's last `MMLPhrase`. A host that
+/// states the phrases again, and not from this header, compares its own number with this one before a
+/// vocabulary of its own composes any.
+#[unsafe(no_mangle)]
+pub extern "C" fn mml_phrase_count() -> usize {
+    guard!(0, MMLPhrase::ALL.len())
+}
+
 /// A host's `compose` with the context that it is called with.
 struct Composer {
     compose: unsafe extern "C" fn(*mut c_void, MMLPhrase, *const MMLString, usize, i64, bool, *mut MMLText),
