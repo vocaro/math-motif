@@ -11,6 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = ROOT / '.github' / 'workflows'
+SCRIPTS = ROOT / 'scripts'
 
 
 def block(source, declaration):
@@ -97,6 +98,26 @@ class ReleaseWorkflowTests(unittest.TestCase):
                     self.assertIn("- '.github/actions/android-emulator/**'", paths.splitlines())
         self.assertEqual(users, ['android', 'encoding-backends', 'grapheme-backends', 'maven-central',
                                  'platform-baseline', 'release-artifacts'])
+
+    def test_the_artifact_workflow_assembles_each_package_with_its_script(self):
+        jobs = block(self.release, 'jobs:')
+        version = 'VERSION: ${{ needs.version.outputs.version }}'
+        calls = {'android': ('package-android.sh', [version, 'scripts/package-android.sh "$VERSION"']),
+                 'windows': ('package-windows-sdk.sh', [
+                     'run: scripts/package-windows-sdk.sh "${{ matrix.target }}" "${{ matrix.rid }}"'
+                     ' "${{ needs.version.outputs.version }}"']),
+                 'nuget': ('package-nuget.sh', [version, 'run: scripts/package-nuget.sh "$VERSION" "$PWD/runtimes"'])}
+        paths = block(block(block(self.release, 'on:'), 'push:'), 'paths:').splitlines()
+        for job, (script, lines) in calls.items():
+            with self.subTest(job=job):
+                steps = [line.strip() for line in block(jobs, f'{job}:').splitlines()]
+                for line in lines:
+                    self.assertIn(line, steps)
+                self.assertIn(f"- 'scripts/{script}'", paths)
+        # The runner starts a script by its path.
+        for script in ('package-android.sh', 'package-windows-sdk.sh', 'package-nuget.sh'):
+            with self.subTest(script=script):
+                self.assertTrue(os.access(SCRIPTS / script, os.X_OK))
 
     def test_push_and_versioned_runs_have_separate_concurrency_groups(self):
         concurrency = block(self.release, 'concurrency:')
