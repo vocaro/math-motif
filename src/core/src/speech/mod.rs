@@ -38,7 +38,7 @@ use crate::limits::{self, TEXT_LENGTH};
 use crate::mathml::{GLYPH_MARKER, Node};
 use crate::operator::{self, Flags, Form};
 use crate::semantics::{
-    CarryLocation, Crossout, Fences, LongDivision, StackAlignment, boolean, columns, decimal_point, glyph_alt, has_glyph, is_decimal_point, is_invisible_operator, keep_markers, normalized,
+    CarryLocation, Crossout, Fences, LongDivision, StackAlignment, boolean, columns, decimal_point, glyph_alt, has_glyph, is_decimal_point, is_invisible_operator, is_silent, keep_markers, normalized,
     separators, shown_index, unmarked,
 };
 
@@ -297,7 +297,8 @@ impl<'a> Reader<'a> {
             "mstack" => self.stack(node, depth),
             "mlongdiv" => self.long_division(node, depth),
             "semantics" | "maction" => self.selected(node, depth),
-            "mphantom" | "mspace" | "none" | "mprescripts" | "annotation" | "annotation-xml" => String::new(),
+            "mphantom" | "mspace" => String::new(),
+            name if is_silent(name) => String::new(),
             _ => self.row(&node.children, depth + 1),
         });
         self.decimal_point = outer;
