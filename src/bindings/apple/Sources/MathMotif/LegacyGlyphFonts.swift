@@ -6,14 +6,9 @@ import Foundation
 final class LegacyGlyphFonts {
     private var bases: [String: CTFont?] = [:]
 
+    /// `name` is one font's name as the core hands it over: bounded, without the quotes or the space
+    /// around it, and never a CSS list or an escaped CSS string.
     func font(name: String, bold: Bool, italic: Bool, size: CGFloat) -> CTFont? {
-        // One name only; CSS lists, generic families and escaped CSS strings are unsupported.
-        guard name.utf8.count <= 256 else { return nil }
-        var name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let first = name.first, first == "\"" || first == "'", name.last == first, name.count >= 2 {
-            name.removeFirst(); name.removeLast()
-        }
-        guard !name.isEmpty, !name.contains(","), !name.contains("\\") else { return nil }
         var traits: CTFontSymbolicTraits = []
         if bold { traits.insert(.traitBold) }
         if italic { traits.insert(.traitItalic) }

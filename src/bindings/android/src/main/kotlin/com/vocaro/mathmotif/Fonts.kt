@@ -217,18 +217,15 @@ internal object FontLibrary {
     /**
      * The core's face of the installed font with this exact PostScript, full or family name, for
      * an `mglyph` with `fontfamily` and `index`, or zero. Inherited traits are used only when an
-     * installed face of that family has them. CSS lists, generic families and escapes are unsupported.
+     * installed face of that family has them. `name` is one font's name as the core hands it over:
+     * bounded, without the quotes or the space around it, and never a CSS list or an escaped CSS string.
      */
     fun faceNamed(name: String, bold: Boolean, italic: Boolean): Long {
-        if (name.toByteArray(Charsets.UTF_8).size > 256) return 0
-        var wanted = name.trim()
-        if (wanted.length >= 2 && (wanted[0] == '"' || wanted[0] == '\'') && wanted.last() == wanted[0]) wanted = wanted.substring(1, wanted.length - 1)
-        if (wanted.isEmpty() || ',' in wanted || '\\' in wanted) return 0
-        val key = NamedKey(wanted, bold, italic)
+        val key = NamedKey(name, bold, italic)
         synchronized(lock) {
             if (named.containsKey(key)) return named[key]?.pointer ?: 0
         }
-        val face = selectNamed(wanted, bold, italic)?.font?.let(::face)
+        val face = selectNamed(name, bold, italic)?.font?.let(::face)
         synchronized(lock) {
             if (named.size >= 128) named.clear()
             named[key] = face
