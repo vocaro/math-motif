@@ -5,7 +5,7 @@ Start with [Contributing](../CONTRIBUTING.md) for the review process and [the us
 | Task | Sections |
 | --- | --- |
 | Find the code | [Repository layout](#repository-layout) · [Requirements](#requirements) |
-| Build a binding | [Apple](#apple-builds) · [Android](#android-builds) · [Windows](#windows-builds) |
+| Build a binding | [Apple](#apple-builds) · [Android](#android-builds) · [Windows](#windows-builds) · [Parity](#binding-parity) |
 | Check a change | [Running tests](#running-tests) · [Gate bounds](#gate-bounds) · [Performance](performance.md) |
 | Trace the [Rust core](#rust-core) | [Parser](#parser) · [Operator dictionary](#operator-dictionary) · [Fonts](#font-layer) · [Shaping](#shaping) · [Layout](#layout) · [Display list](#display-list) · [Speech](#speech) |
 | Embed the engine | [C interface](#c-interface) · [Regenerate the header](#regenerating-the-c-header) · [Native backends](#native-backends) |
@@ -265,6 +265,10 @@ Shaping and mathematics-specific metrics stay in the core. The native and Rust i
 The layer is written in Rust, with Microsoft's `windows` crate for the calls, so that it builds with the core into the one library and is checked by the compiler against the same declarations wherever it is built. `src/bindings/windows/native/include/math_motif_windows.h` declares it for C.
 
 Windows native tests run on the GitHub Actions x64 and ARM64 runners. The [Windows workflow](../.github/workflows/windows.yml) tests the SDK and the Rust encoding override, and the [encoding comparison workflow](../.github/workflows/encoding-backends.yml) measures both backends on the same runner. To qualify a topic branch from a Mac checkout, push it and dispatch the Windows workflow with `gh workflow run windows.yml --ref BRANCH`. The results are available in Actions.
+
+## Binding parity
+
+[Binding parity](binding-parity.md) has a row for each capability and a column for each binding: the public names that give the capability in Swift, Kotlin, C++ and C#, or that a binding has none and why. `scripts/tests/test_parity.py`, which the gate runs with the other script tests, reads the public names out of each binding's sources and fails for one that the tables do not list, and for a name in the tables that no source declares. When you add, rename or remove a public name, change the tables in the same commit, and fill in the cell of every binding. The comments in the test say what counts as public in each language, and its readers follow how these sources are written: where one cannot name a declaration, it fails with the file and the line.
 
 ## Rust core
 
