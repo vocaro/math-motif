@@ -75,6 +75,18 @@ jobs:
               ls -l "src/target/$target/release/libmath_motif_c.so"
           done
 
+      # They read the bytes that cross from the core, and need no library and no device.
+      - name: Run the package's host tests
+        run: |
+          gradle -p src/bindings/android testDebugUnitTest
+          python3 - <<'EOF'
+          import glob, sys, xml.etree.ElementTree as ET
+          suites = [ET.parse(path).getroot() for path in glob.glob("src/bindings/android/build/test-results/testDebugUnitTest/*.xml")]
+          ran, failed, errors, skipped = (sum(int(suite.get(name, 0)) for suite in suites) for name in ("tests", "failures", "errors", "skipped"))
+          print(f"{ran} host tests, {failed + errors} failed, {skipped} skipped")
+          sys.exit(0 if ran and not failed + errors + skipped else 1)
+          EOF
+
       - name: Build the package's native library
         run: |
           scripts/build-android.sh

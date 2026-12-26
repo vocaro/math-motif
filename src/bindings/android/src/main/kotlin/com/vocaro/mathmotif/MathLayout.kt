@@ -4,8 +4,6 @@ import android.graphics.Canvas
 import android.graphics.RectF
 import java.lang.ref.Reference
 import java.util.Collections
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 
 /**
  * A laid-out formula. Immutable and thread-safe: lay out off the main thread, draw anywhere.
@@ -144,13 +142,13 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
                 images.keys.toTypedArray(), numbers, maximumWidth.toDouble(), firstRowMaximumWidth?.toDouble() ?: Double.NaN,
             )
         }
-        val input = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-        width = input.double.toFloat()
-        ascent = input.double.toFloat()
-        descent = input.double.toFloat()
-        axisHeight = input.double.toFloat()
-        widestUnbreakableWidth = input.double.toFloat()
-        rows = Collections.unmodifiableList(Drawing(input, fonts, images).rows())
+        val layout = LayoutBytes.read(bytes)
+        width = layout.width.toFloat()
+        ascent = layout.ascent.toFloat()
+        descent = layout.descent.toFloat()
+        axisHeight = layout.axisHeight.toFloat()
+        widestUnbreakableWidth = layout.widestUnbreakableWidth.toFloat()
+        rows = Collections.unmodifiableList(Drawing(layout, fonts, images).rows())
         // The core's fonts are in use until here.
         Reference.reachabilityFence(fonts)
     }

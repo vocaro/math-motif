@@ -5,7 +5,11 @@ import java.nio.ByteOrder
 
 /** A tree on its way to the core and back. */
 internal object Tree {
+    /** The version of the format that [decode] reads: `TREE_FORMAT` in `src/capi/src/bytes.rs`. */
+    const val FORMAT = 1
+
     private const val OPEN: Byte = 1
+    private const val CLOSE: Byte = 2
 
     /** An element that is being handed over, with how many of its children were offered. */
     private class Frame(val node: MathMLNode) {
@@ -63,10 +67,10 @@ internal object Tree {
     }
 
     /**
-     * A tree that the parser made, whose depth it bounds, from the one array it crosses in: each element
-     * opens with its name, its attributes, its text and where it stands in its token's text, in UTF-16
-     * units, and closes after its children. Text is UTF-8 after its length in bytes, and numbers are
-     * little-endian. `put_tree` in the JNI layer is the other end.
+     * A tree that the parser made, whose depth it bounds, from the one array it crosses in.
+     * `src/capi/src/bytes.rs` writes the array and says what its bytes are. Throws an
+     * [IllegalStateException] for an array of another version of the format, and for one that is not
+     * what this version has: a library that is not of this package's sources wrote it.
      */
     fun decode(bytes: ByteArray): MathMLNode {
         class Open(val name: String, val attributes: Map<String, String>, val text: String, val offset: Long) {
@@ -74,32 +78,40 @@ internal object Tree {
         }
 
         val input = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-        fun string(): String {
-            val length = input.int
-            val text = String(bytes, input.position(), length, Charsets.UTF_8)
-            input.position(input.position() + length)
-            return text
-        }
-
-        val open = ArrayList<Open>()
-        while (input.hasRemaining()) {
-            if (input.get() == OPEN) {
-                val name = string()
-                val count = input.int
-                val attributes = LinkedHashMap<String, String>()
-                repeat(count) {
-                    val attribute = string()
-                    attributes[attribute] = string()
+        ByteFormat.expect("tree", FORMAT, input)
+        try {
+            val open = ArrayList<Open>()
+            while (input.hasRemaining()) {
+                when (val mark = input.get()) {
+                    OPEN -> {
+                        val name = ByteFormat.string(input)
+                        val count = input.int
+                        // Each attribute has two counts at the least.
+                        check(count >= 0 && count <= input.remaining() / (2 * Int.SIZE_BYTES)) { "$count attributes with ${input.remaining()} bytes left" }
+                        val attributes = LinkedHashMap<String, String>()
+                        repeat(count) {
+                            val attribute = ByteFormat.string(input)
+                            attributes[attribute] = ByteFormat.string(input)
+                        }
+                        val text = ByteFormat.string(input)
+                        open.add(Open(name, attributes, text, input.long))
+                    }
+                    CLOSE -> {
+                        check(open.isNotEmpty()) { "an element closes that did not open" }
+                        val done = open.removeAt(open.lastIndex)
+                        val node = MathMLNode(done.name, done.attributes, done.children, done.text, if (done.offset >= 0) done.offset.toInt() else null)
+                        if (open.isEmpty()) {
+                            check(!input.hasRemaining()) { "${input.remaining()} bytes follow the tree" }
+                            return node
+                        }
+                        open[open.lastIndex].children.add(node)
+                    }
+                    else -> throw IllegalStateException("$mark neither opens nor closes an element")
                 }
-                val text = string()
-                open.add(Open(name, attributes, text, input.long))
-            } else {
-                val done = open.removeAt(open.lastIndex)
-                val node = MathMLNode(done.name, done.attributes, done.children, done.text, if (done.offset >= 0) done.offset.toInt() else null)
-                if (open.isEmpty()) return node
-                open[open.lastIndex].children.add(node)
             }
+            throw IllegalStateException("the tree does not end")
+        } catch (failure: RuntimeException) {
+            throw ByteFormat.malformed("tree", failure)
         }
-        throw MathLayoutException.InvalidMarkup("internal error")
     }
 }

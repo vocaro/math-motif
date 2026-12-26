@@ -3,10 +3,9 @@
 // with the core into libmath_motif.so.
 //
 // A parsed tree crosses in one array of bytes, and so does a layout: one call for a formula of any
-// size. `Tree.kt` and `Drawing.kt` are the other ends, and say what the bytes are. Numbers are as the
-// processor has them, which on every Android ABI is little-endian. A tree that an app builds crosses
-// the other way an element at a time, into an `MMLTree` of the core's, which says of each element
-// whether it has a use for it.
+// size. The core writes both, in src/capi/src/bytes.rs, which says what the bytes are, and `Tree.kt`
+// and `LayoutBytes.kt` read them. A tree that an app builds crosses the other way an element at a
+// time, into an `MMLTree` of the core's, which says of each element whether it has a use for it.
 //
 // Text is UTF-8 on the core's side and UTF-16 on Java's. JNI's own conversions read and write a
 // variant of UTF-8 without characters past U+FFFF, which mathematics is full of, so the two here are
@@ -290,83 +289,30 @@ static void fail(JNIEnv *env, MMLStatus status, MMLText *detail) {
 
 // MARK: Bytes to Java
 
+// What the core writes for Java, in src/capi/src/bytes.rs: functions of the Android library alone,
+// which no header declares. Each calls `take` once with the bytes, which last until it returns, and
+// returns false, without a call, where there is nothing to write or more than a Java array holds.
+typedef void (*TakeBytes)(void *context, const uint8_t *bytes, size_t length);
+extern bool mml_tree_bytes(const MMLNode *node, void *context, TakeBytes take);
+extern bool mml_layout_bytes(const MMLLayout *layout, void *context, TakeBytes take);
+
 typedef struct {
-    uint8_t *data;
-    size_t length;
-    size_t capacity;
-    bool is_failed;
-} Buffer;
+    JNIEnv *env;
+    jbyteArray array;
+} Taken;
 
-static void put(Buffer *buffer, const void *bytes, size_t count) {
-    if (buffer->is_failed) return;
-    if (count > buffer->capacity - buffer->length) {
-        size_t capacity = buffer->capacity ? buffer->capacity : 4096;
-        while (capacity - buffer->length < count) {
-            if (capacity > SIZE_MAX / 2) {
-                buffer->is_failed = true;
-                return;
-            }
-            capacity *= 2;
-        }
-        uint8_t *grown = realloc(buffer->data, capacity);
-        if (!grown) {
-            buffer->is_failed = true;
-            return;
-        }
-        buffer->data = grown;
-        buffer->capacity = capacity;
-    }
-    if (count) memcpy(buffer->data + buffer->length, bytes, count);
-    buffer->length += count;
+static void take_bytes(void *context, const uint8_t *bytes, size_t length) {
+    Taken *taken = context;
+    JNIEnv *env = taken->env;
+    taken->array = (*env)->NewByteArray(env, (jsize)length);
+    if (taken->array) (*env)->SetByteArrayRegion(env, taken->array, 0, (jsize)length, (const jbyte *)bytes);
 }
 
-static void put_byte(Buffer *buffer, uint8_t value) {
-    put(buffer, &value, 1);
-}
-
-static void put_int(Buffer *buffer, size_t value) {
-    int32_t number = value > INT32_MAX ? INT32_MAX : (int32_t)value;
-    if (value > INT32_MAX) buffer->is_failed = true;
-    put(buffer, &number, sizeof number);
-}
-
-static void put_long(Buffer *buffer, int64_t value) {
-    put(buffer, &value, sizeof value);
-}
-
-static void put_double(Buffer *buffer, double value) {
-    put(buffer, &value, sizeof value);
-}
-
-static void put_string(Buffer *buffer, MMLString string) {
-    put_int(buffer, string.length);
-    put(buffer, string.data, string.length);
-}
-
-static void put_point(Buffer *buffer, MMLPoint point) {
-    put_double(buffer, point.x);
-    put_double(buffer, point.y);
-}
-
-static void put_rect(Buffer *buffer, MMLRect rect) {
-    put_double(buffer, rect.x);
-    put_double(buffer, rect.y);
-    put_double(buffer, rect.width);
-    put_double(buffer, rect.height);
-}
-
-// The buffer's bytes as a Java array, freeing the buffer. Throws `limitExceeded` for one that
-// could not be written or is more than an array holds.
-static jbyteArray array_from(JNIEnv *env, Buffer *buffer) {
-    jbyteArray array = NULL;
-    if (!buffer->is_failed && buffer->length <= INT32_MAX) {
-        array = (*env)->NewByteArray(env, (jsize)buffer->length);
-        if (array) (*env)->SetByteArrayRegion(env, array, 0, (jsize)buffer->length, (const jbyte *)buffer->data);
-    } else {
-        fail(env, MML_STATUS_LIMIT_EXCEEDED, NULL);
-    }
-    free(buffer->data);
-    return array;
+// The array that `is_written` says `taken` has. Throws `limitExceeded` for bytes that were not
+// written, and leaves what Java threw where it could not make the array.
+static jbyteArray array_from(JNIEnv *env, bool is_written, const Taken *taken) {
+    if (!is_written) fail(env, MML_STATUS_LIMIT_EXCEEDED, NULL);
+    return taken->array;
 }
 
 // MARK: Trees
@@ -476,43 +422,6 @@ JNIEXPORT jobjectArray JNICALL Java_com_vocaro_mathmotif_Native_treeSources(JNIE
     return sources;
 }
 
-// What a parsed tree is in bytes, for `Tree.decode`: each element opens with its name, its
-// attributes, its text and where it stands in its token's text, and closes after its children.
-enum { TREE_OPEN = 1, TREE_CLOSE = 2 };
-
-typedef struct {
-    Buffer *buffer;
-    int32_t count;
-} Attributes;
-
-static void put_attribute(void *context, MMLString name, MMLString value) {
-    Attributes *attributes = context;
-    put_string(attributes->buffer, name);
-    put_string(attributes->buffer, value);
-    attributes->count++;
-}
-
-// Writes an element, which stands at `offset` in its token's text, in UTF-16 units, or at none if
-// that is negative. The parser bounds how deep its trees are.
-static void put_tree(Buffer *buffer, const MMLNode *node, int64_t offset, int depth) {
-    put_byte(buffer, TREE_OPEN);
-    put_string(buffer, mml_node_name(node));
-    size_t count_place = buffer->length;
-    put_int(buffer, 0);
-    Attributes attributes = {buffer, 0};
-    mml_node_each_attribute(node, &attributes, put_attribute);
-    if (!buffer->is_failed) memcpy(buffer->data + count_place, &attributes.count, sizeof attributes.count);
-    put_string(buffer, mml_node_text(node));
-    put_long(buffer, offset);
-    size_t children = depth < MML_LIMIT_TREE_DEPTH ? mml_node_child_count(node) : 0;
-    int64_t *offsets = children ? malloc(children * sizeof *offsets) : NULL;
-    if (children && !offsets) buffer->is_failed = true;
-    size_t placed = offsets ? mml_node_child_token_text_offsets_utf16(node, offsets, children) : 0;
-    for (size_t index = 0; index < placed && !buffer->is_failed; index++) put_tree(buffer, mml_node_child(node, index), offsets[index], depth + 1);
-    free(offsets);
-    put_byte(buffer, TREE_CLOSE);
-}
-
 // A document for `Native.decode`, and what came of it.
 typedef struct {
     MMLString encoding;
@@ -563,10 +472,10 @@ static jbyteArray parse_formula(JNIEnv *env, jbyteArray data, bool latex) {
         fail(env, status, detail);
         return NULL;
     }
-    Buffer buffer = {NULL, 0, 0, false};
-    put_tree(&buffer, node, -1, 0);
+    Taken taken = {env, NULL};
+    bool is_written = mml_tree_bytes(node, &taken, take_bytes);
     mml_node_free(node);
-    return array_from(env, &buffer);
+    return array_from(env, is_written, &taken);
 }
 
 JNIEXPORT jint JNICALL Java_com_vocaro_mathmotif_Native_abiVersion(JNIEnv *env, jclass type) {
@@ -739,7 +648,14 @@ JNIEXPORT jlong JNICALL Java_com_vocaro_mathmotif_Native_faceNew(JNIEnv *env, jc
         release_face_keep(keep);
         return 0;
     }
-    MMLFontData data = {bytes, (size_t)length, release_face_keep, measurer ? measure_ink : NULL, keep, NULL};
+    MMLFontData data = {
+        .bytes = bytes,
+        .length = (size_t)length,
+        .release = release_face_keep,
+        .ink = measurer ? measure_ink : NULL,
+        .context = keep,
+        .outline = NULL,
+    };
     return (jlong)(intptr_t)mml_face_new(data, (uint32_t)index, variations, (size_t)count);
 }
 
@@ -794,7 +710,12 @@ JNIEXPORT jlong JNICALL Java_com_vocaro_mathmotif_Native_fontsNew(JNIEnv *env, j
     note_stack();
     jobject source = (*env)->NewGlobalRef(env, fallback);
     if (!source) return 0;
-    MMLFallback host = {source, fallback_face_for, fallback_face_named, release_reference};
+    MMLFallback host = {
+        .context = source,
+        .face_for = fallback_face_for,
+        .face_named = fallback_face_named,
+        .release = release_reference,
+    };
     const MMLFace *faces[1] = {(const MMLFace *)(intptr_t)face};
     return (jlong)(intptr_t)mml_fonts_new(faces, 1, &host);
 }
@@ -806,89 +727,6 @@ JNIEXPORT void JNICALL Java_com_vocaro_mathmotif_Native_fontsFree(JNIEnv *env, j
 }
 
 // MARK: Layout
-
-static void put_command(Buffer *buffer, const MMLCommand *command) {
-    put_int(buffer, (size_t)command->kind);
-    put_point(buffer, command->origin);
-    put_double(buffer, command->color.red);
-    put_double(buffer, command->color.green);
-    put_double(buffer, command->color.blue);
-    put_double(buffer, command->color.alpha);
-    switch (command->kind) {
-    case MML_COMMAND_KIND_GLYPHS: {
-        const MMLGlyphs *run = &command->content.glyphs;
-        put_int(buffer, run->face);
-        put_double(buffer, run->size);
-        put_int(buffer, run->is_reflected);
-        put_double(buffer, run->reflection_width);
-        put_double(buffer, run->transform.a);
-        put_double(buffer, run->transform.b);
-        put_double(buffer, run->transform.c);
-        put_double(buffer, run->transform.d);
-        put_double(buffer, run->transform.tx);
-        put_double(buffer, run->transform.ty);
-        put_rect(buffer, run->ink);
-        put_int(buffer, run->count);
-        for (size_t index = 0; index < run->count; index++) put_int(buffer, run->glyphs[index]);
-        for (size_t index = 0; index < run->count; index++) put_point(buffer, run->positions[index]);
-        break;
-    }
-    case MML_COMMAND_KIND_RECT:
-        put_rect(buffer, command->content.rect);
-        break;
-    case MML_COMMAND_KIND_PATH: {
-        const MMLPath *path = &command->content.path;
-        put_int(buffer, path->is_filled);
-        put_double(buffer, path->line_width);
-        put_int(buffer, path->dash_count);
-        for (size_t index = 0; index < path->dash_count; index++) put_double(buffer, path->dashes[index]);
-        put_int(buffer, path->count);
-        for (size_t index = 0; index < path->count; index++) {
-            put_int(buffer, (size_t)path->elements[index].verb);
-            for (int point = 0; point < 3; point++) put_point(buffer, path->elements[index].points[point]);
-        }
-        break;
-    }
-    case MML_COMMAND_KIND_IMAGE:
-        put_string(buffer, command->content.image.source);
-        put_rect(buffer, command->content.image.rect);
-        break;
-    }
-}
-
-// Writes a layout as `Drawing.kt` reads one: its size, its faces as the core has them, then each
-// row with what to draw for it and where it draws its marked elements.
-static void put_layout(Buffer *buffer, const MMLLayout *layout) {
-    MMLMetrics metrics = mml_layout_metrics(layout);
-    put_double(buffer, metrics.width);
-    put_double(buffer, metrics.ascent);
-    put_double(buffer, metrics.descent);
-    put_double(buffer, metrics.axis_height);
-    put_double(buffer, metrics.widest_unbreakable_width);
-    size_t faces = mml_layout_face_count(layout);
-    put_int(buffer, faces);
-    for (size_t index = 0; index < faces; index++) put_long(buffer, (int64_t)(intptr_t)mml_layout_face(layout, index));
-    size_t rows = mml_layout_row_count(layout);
-    put_int(buffer, rows);
-    for (size_t index = 0; index < rows; index++) {
-        MMLRow row = mml_layout_row(layout, index);
-        put_point(buffer, row.origin);
-        put_double(buffer, row.width);
-        put_double(buffer, row.ascent);
-        put_double(buffer, row.descent);
-        size_t count = 0;
-        const MMLCommand *commands = mml_layout_commands(layout, index, &count);
-        put_int(buffer, count);
-        for (size_t command = 0; command < count; command++) put_command(buffer, &commands[command]);
-        const MMLElement *elements = mml_layout_elements(layout, index, &count);
-        put_int(buffer, count);
-        for (size_t element = 0; element < count; element++) {
-            put_string(buffer, elements[element].id);
-            put_string(buffer, elements[element].href);
-            put_rect(buffer, elements[element].frame);
-        }
-    }
-}
 
 // Lays the `MMLTree` at `tree` out. `sources` names the images that `mglyph`s have, and `images` has five
 // numbers for each: its width, its height, an `MMLStretch`, and its italic correction and its
@@ -944,10 +782,10 @@ JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmotif_Native_layout(JNIEnv *env
         fail(env, status, detail);
         return NULL;
     }
-    Buffer buffer = {NULL, 0, 0, false};
-    put_layout(&buffer, layout);
+    Taken taken = {env, NULL};
+    bool is_written = mml_layout_bytes(layout, &taken, take_bytes);
     mml_layout_free(layout);
-    return array_from(env, &buffer);
+    return array_from(env, is_written, &taken);
 }
 
 // MARK: Speech

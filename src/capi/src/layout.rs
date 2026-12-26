@@ -381,6 +381,11 @@ impl MMLLayout {
         }
         MMLLayout { metrics, rows, fonts: lines.fonts, _items: items, _paths: paths, _elements: elements }
     }
+
+    /// Its size, its faces in the order of their numbers, and each row with its commands and its elements.
+    pub(crate) fn parts(&self) -> (MMLMetrics, &[Arc<Face>], &[(MMLRow, Vec<MMLCommand>, Vec<MMLElement>)]) {
+        (self.metrics, &self.fonts, &self.rows)
+    }
 }
 
 /// `items` without their groups, pointing into them and into what is added to `paths`.

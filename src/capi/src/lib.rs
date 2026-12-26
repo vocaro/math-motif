@@ -7,6 +7,7 @@
 
 #[cfg(all(target_os = "android", feature = "native-xml"))]
 mod android_xml;
+pub mod bytes;
 pub mod common;
 pub mod font;
 pub mod layout;

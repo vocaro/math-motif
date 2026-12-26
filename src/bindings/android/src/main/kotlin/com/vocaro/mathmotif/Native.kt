@@ -108,7 +108,7 @@ internal object Native {
 
     @JvmStatic external fun fontsFree(fonts: Long)
 
-    /** The layout as [Drawing] reads it. Throws a [MathLayoutException]. */
+    /** The layout as [LayoutBytes] reads it. Throws a [MathLayoutException]. */
     @JvmStatic external fun layout(
         tree: Long, fonts: Long, fontSize: Double, color: Int, isDisplay: Boolean, hasScriptForms: Boolean, deviceScale: Double,
         sources: Array<String>, images: DoubleArray, maximumWidth: Double, firstRowMaximumWidth: Double,

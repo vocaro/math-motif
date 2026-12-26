@@ -84,8 +84,9 @@ NUMBER_COPIES = {
 
 # The enumerators that a binding with bare numbers leaves to its `else`, or `_`, on purpose.
 KOTLIN_STATUS_ELSE = {"OK", "INVALID_ARGUMENT", "INTERNAL"}  # Never a failure, or a defect: "internal error".
-KOTLIN_COMMAND_ELSE = {"IMAGE"}
-KOTLIN_VERB_ELSE = {"CLOSE"}
+# The version of each format of bytes that crosses to the Android package: the constant of src/capi/src/bytes.rs
+# that states it, and the file whose `FORMAT` states it again.
+BYTE_FORMATS = {"TREE_FORMAT": f"{KOTLIN}/Tree.kt", "LAYOUT_FORMAT": f"{KOTLIN}/LayoutBytes.kt"}
 STRETCH_ELSE = {"NONE"}
 
 # The words whose names in Swift are not those in `MMLWord`.
@@ -950,6 +951,24 @@ def compare_registrations(externals, registrations, definitions, kotlin_file, jn
     return problems
 
 
+def compare_byte_formats(writer, text, readers, text_of):
+    """`readers` is as BYTE_FORMATS, `text` is the writer's, and `text_of` gives the text of a file."""
+    def stated(file, text, pattern):
+        found = [(text.count("\n", 0, match.start()) + 1, int(match[1])) for match in re.finditer(pattern, text)]
+        if len(found) != 1:
+            raise NotUnderstood(f"{file}: states a version as `{pattern}` {len(found)} times, and not once")
+        return found[0]
+
+    problems = []
+    for name, file in readers.items():
+        line, version = stated(writer, text, rf"\bpub const {name}: u8 = (\d+);")
+        theirs_line, theirs = stated(file, text_of(file), r"\bconst val FORMAT = (\d+)\b")
+        if theirs != version:
+            problems.append(f"{file}:{theirs_line}: reads version {theirs} of its bytes, but `{name}` is {version} at {writer}:{line}. "
+                            f"Change the reader to what {writer} writes, then its `FORMAT`.")
+    return problems
+
+
 class MirrorCase(unittest.TestCase):
     def none(self, problems):
         if problems:
@@ -1190,6 +1209,23 @@ class KotlinComparisonTests(MirrorCase):
                          [("LEFT_TOP", 1), ("DOWN", 2)])
 
 
+class ByteFormatTests(MirrorCase):
+    WRITER = "pub const TREE_FORMAT: u8 = 2;\npub const LAYOUT_FORMAT: u8 = 7;\n"
+
+    def compare(self, writer=WRITER, tree="const val FORMAT = 2", layout="\nconst val FORMAT = 7\nconst val GLYPHS = 0"):
+        return compare_byte_formats("bytes.rs", writer, {"TREE_FORMAT": "Tree.kt", "LAYOUT_FORMAT": "LayoutBytes.kt"},
+                                    {"Tree.kt": tree, "LayoutBytes.kt": layout}.get)
+
+    def test_versions(self):
+        self.none(self.compare())
+        self.one(self.compare(layout="\nconst val FORMAT = 6"), "LayoutBytes.kt:2", "reads version 6", "`LAYOUT_FORMAT` is 7 at bytes.rs:2")
+        self.one(self.compare(writer=self.WRITER.replace("= 2", "= 3")), "Tree.kt:1", "`TREE_FORMAT` is 3 at bytes.rs:1")
+        for writer, tree in ((self.WRITER.replace("TREE_FORMAT: u8", "TREE_FORMAT: u16"), "const val FORMAT = 2"), (self.WRITER, "val FORMAT = 2"),
+                             (self.WRITER, "const val FORMAT = 2\nconst val FORMAT = 2")):
+            with self.subTest(writer=writer, tree=tree), self.assertRaisesRegex(NotUnderstood, "and not once"):
+                self.compare(writer=writer, tree=tree)
+
+
 class StatedNumberTests(MirrorCase):
     HEADERS = (("a.h", HEADER.replace("#include <stdint.h>", "#define MML_ABI_VERSION 3")),)
     COPIES = {"MML_ABI_VERSION": (("Native.kt", "const val INTERFACE_VERSION = "), ("Native.cs", "const uint InterfaceVersion = "))}
@@ -1312,13 +1348,17 @@ class RepositoryTests(MirrorCase):
         self.none(compare_numbers(self.headers.enum("MMLStatus"), file, kotlin_statuses(file, text), KOTLIN_STATUS_ELSE))
 
     def test_kotlin_command_kinds_and_path_verbs(self):
-        file, text = self.source(f"{KOTLIN}/Drawing.kt")
+        file, text = self.source(f"{KOTLIN}/LayoutBytes.kt")
         kinds, verbs = self.headers.enum("MMLCommandKind"), self.headers.enum("MMLPathVerb")
         of_verbs = {member.name for member in verbs.members}
-        constants = kotlin_constants(file, text)
-        # A constant that is neither goes with the kinds, which have no such name either.
-        self.none(compare_numbers(kinds, file, [each for each in constants if each.name not in of_verbs], KOTLIN_COMMAND_ELSE)
-                  + compare_numbers(verbs, file, [each for each in constants if each.name in of_verbs], KOTLIN_VERB_ELSE))
+        constants = [each for each in kotlin_constants(file, text) if each.name != "FORMAT"]
+        # A constant that is neither goes with the kinds, which have no such name either. The reader has no `else` for a number.
+        self.none(compare_numbers(kinds, file, [each for each in constants if each.name not in of_verbs], set())
+                  + compare_numbers(verbs, file, [each for each in constants if each.name in of_verbs], set()))
+
+    def test_kotlin_byte_formats(self):
+        writer, text = self.source("src/capi/src/bytes.rs")
+        self.none(compare_byte_formats(writer, text, BYTE_FORMATS, lambda file: self.source(file)[1]))
 
     def test_jni_functions(self):
         externals = kotlin_externals(*self.source(f"{KOTLIN}/Native.kt"))

@@ -309,12 +309,12 @@ fn every_function_that_c_calls_is_guarded() {
     }
     assert!(bare.is_empty(), "the whole body of a function that C calls is `guard!(…)`, in src/capi/src/common.rs. These have something else:\n  {}", bare.join("\n  "));
 
-    // The scan saw every function that the headers declare, the one that only Android has, and the callbacks.
+    // The scan saw every function that the headers declare, those that only Android has, and the callbacks.
     let mut expected = declared(&read(&workspace().join("capi/include/math_motif.h")));
     let windows = declared(&read(&workspace().join("bindings/windows/native/include/math_motif_windows.h")));
     assert!(expected.len() > 50 && windows.len() == 7, "{expected:?} {windows:?}");
     expected.extend(windows);
-    expected.extend(["mml_markup_decode", "add_elements", "measure_ink", "read_outline", "release_kept", "source_face_for", "source_face_named", "source_release"].map(String::from));
+    expected.extend(["mml_markup_decode", "mml_tree_bytes", "mml_layout_bytes", "add_elements", "measure_ink", "read_outline", "release_kept", "source_face_for", "source_face_named", "source_release"].map(String::from));
     let missed: Vec<_> = expected.difference(&found).collect();
     assert!(missed.is_empty(), "the scan did not find {missed:?}");
     let exported: Vec<_> = found.iter().filter(|name| name.starts_with("mml") && !expected.contains(*name)).collect();
