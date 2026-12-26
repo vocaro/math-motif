@@ -156,6 +156,14 @@ UPDATE_SUPPORTED_ATTRIBUTES=1 cargo test --manifest-path src/Cargo.toml --locked
 - **Deliberate overlaps.** Backgrounds, strikes and crossed-out digits are taken out of the markup before layout. The lines of a long division may meet at their corners.
 - **Reviewed collisions.** The lists at the end of the test name each formula that may collide, with the reason or the issue. A listed formula that no longer collides fails the test: remove its entry.
 
+### Generated files and pinned versions
+
+`scripts/tests/test_generated_files.py` runs the `--check` of each generator in `tools/rust`, which regenerates in memory and fails when the file in the repository differs: the [operator dictionary](#operator-dictionary), the mathvariant mappings, the mirrored characters and the [crate license report](licenses/RUST-CRATES.txt). A check passes only after it compared, so it fails on a machine that lacks what its generator reads:
+
+- The operator dictionary and the mathvariant mappings need the tables of w3c/mathml-core that [mathml-core-pins.json](../tools/rust/mathml-core-pins.json) pins by revision and SHA-256. `python3 tools/rust/mathml_core.py fetch` downloads them into the gate's cache, each checked against its pin.
+- The mirrored characters need a Python whose `unicodedata` has the Unicode version that [bidi_mirrored.py](../tools/rust/bidi_mirrored.py) names. Python 3.14 has it, and the gate's tool environment is one.
+- The license report needs the pinned Rust's `cargo` and Cargo's copies of the crates in `src/Cargo.lock`, which `scripts/build-rust-core.sh --setup` fetches. The check runs Cargo offline.
+
 ### Release gate
 
 Run `qk docs check` for documentation changes. A landing of Markdown alone skips the code gate, except for the documents that `queue.unread.exclude` in [queuekeeper.json](../queuekeeper.json) names, which a test or a build reads. When you add a test that reads a document, add the document there. `scripts/tests/test_gate.py` fails for one that is missing, if the source names it in one string.
@@ -393,13 +401,15 @@ A product is a binary operator under TeX's rule 5, so the minus in `a × −b` i
 
 For vertical bars, `pair_bars` in [`layout/row.rs`](../src/core/src/layout/row.rs) counts the bars in each bracketed group and in the surrounding row. An even count produces unspaced opening and closing pairs, as in `|x| + |y|`. An odd count keeps relation spacing on all bars, including the inner pair in `{x | |x| < 1}` when written as one row. Explicit `form`, `lspace` or `rspace` attributes take precedence.
 
-To regenerate, from the repository root, with a checkout of [w3c/mathml-core](https://github.com/w3c/mathml-core):
+To regenerate, from the repository root, with a checkout of [w3c/mathml-core](https://github.com/w3c/mathml-core) at the [pinned revision](../tools/rust/mathml-core-pins.json) and a Python that has the Unicode version of the mirrored characters:
 
 ```sh
 python3 tools/rust/operator_dictionary.py generate PATH/TO/mathml-core
 python3 tools/rust/math_variants.py PATH/TO/mathml-core
-python3 tools/rust/bidi_mirrored.py
+python3.14 tools/rust/bidi_mirrored.py
 ```
+
+The first two refuse a table that differs from its pin. To move to another revision, run `python3 tools/rust/mathml_core.py pin PATH/TO/mathml-core` first, and name the revision in [the license notice](licenses/W3C-LICENSE.txt) and in the crate's copy of it. Regenerating can change layout: review what it changes. With `--check`, a generator writes nothing and [compares](#generated-files-and-pinned-versions).
 
 ### Layout
 
@@ -1050,6 +1060,6 @@ Configure the [NuGet.org trusted publishing policy](https://learn.microsoft.com/
 
 After the release artifact workflow attaches the validated `.nupkg`, the [registry publication workflow](../.github/workflows/publish-registries.yml) dispatches [Publish MathMotif to NuGet.org](../.github/workflows/nuget-publish.yml) with the release version. It checks the release asset digest, package metadata, licenses, and both DLL architectures, and installs it in fresh Windows x64 and ARM64 console applications. It obtains a short-lived publishing credential via GitHub's identity token and pushes the verified package to NuGet.org. Separate post-publication jobs install the version from NuGet.org once the package is indexed. If indexing takes longer than the validation window, rerun only the failed consumer jobs once the version is available.
 
-After a change to `src/Cargo.lock`, regenerate the crate license report with `python3 tools/rust/crate_licenses.py`. Check the [redistribution instructions](licenses/THIRD_PARTY_NOTICES.md#redistributing-mathmotif) and the reports for each packaged target before publishing.
+After a change to `src/Cargo.lock`, regenerate the crate license report with `python3 tools/rust/crate_licenses.py`. The script tests [fail until it matches](#generated-files-and-pinned-versions). Check the [redistribution instructions](licenses/THIRD_PARTY_NOTICES.md#redistributing-mathmotif) and the reports for each packaged target before publishing.
 
 [Documentation index](../README.md#documentation)

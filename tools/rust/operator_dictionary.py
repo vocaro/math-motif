@@ -1,14 +1,23 @@
 """The Rust core's operator dictionary, generated from MathML Core.
 
-    python3 tools/rust/operator_dictionary.py generate MATHML_CORE_CHECKOUT
+    python3 tools/rust/operator_dictionary.py generate SOURCES
         writes src/core/src/operator/core.rs from tables/operator-dictionary.html.
+    python3 tools/rust/operator_dictionary.py --check [SOURCES]
+        writes nothing, and fails if the file differs from what `generate` writes.
 
-Run it from the repository root.
+SOURCES is a folder with the table as tools/rust/mathml_core.py pins it: a w3c/mathml-core checkout at the
+pinned revision, or the folder that `python3 tools/rust/mathml_core.py fetch` fills, which a check reads when
+none is named. A table that differs from its pin is refused. Run it from the repository root.
 """
-import json, pathlib, re, subprocess, sys
+import re
 from fractions import Fraction
 
+import generated_file
+import mathml_core
+
 FORMS = ("prefix", "infix", "postfix")
+TABLE = "tables/operator-dictionary.html"
+OUTPUT = "src/core/src/operator/core.rs"
 
 def eighteenths(value):
     value = value.strip()
@@ -19,10 +28,10 @@ def eighteenths(value):
         raise ValueError(f"{value} is not a whole number of eighteenths of an em")
     return int(number)
 
-def core(path):
+def core(html):
     """(text, form) -> (lspace, rspace, properties, axis), from tables/operator-dictionary.html."""
     table = {}
-    for row in re.findall(r"<tr[^>]*><td>(.*?)</td></tr>", open(path, encoding="utf-8").read()):
+    for row in re.findall(r"<tr[^>]*><td>(.*?)</td></tr>", html):
         cells = [re.sub(r"<[^>]*>", "", cell) for cell in row.split("</td><td>")]
         content, axis, form, lspace, rspace, properties = cells
         points = re.findall(r"U\+([0-9A-F]{4,6})", content)
@@ -37,10 +46,10 @@ RUST_FORMS = {"prefix": "Prefix", "infix": "Infix", "postfix": "Postfix"}
 def rust_string(text):
     return "".join(ch if 0x20 < ord(ch) < 0x7F and ch not in '"\\' else f"\\u{{{ord(ch):X}}}" for ch in text)
 
-def generate(checkout):
-    checkout = pathlib.Path(checkout)
-    commit = subprocess.run(["git", "-C", str(checkout), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
-    table = core(checkout / "tables" / "operator-dictionary.html")
+def generate(sources=None):
+    """The generated file's text, with the numbers of its entries and of its inline-axis characters."""
+    table = core(mathml_core.table(TABLE, sources))
+    commit = mathml_core.pins()["revision"]
     order = {form: index for index, form in enumerate(FORMS)}
     rows = sorted(table.items(), key=lambda item: (item[0][0].encode(), order[item[0][1]]))
     inline = sorted({text for (text, _), value in table.items() if value[3] == "inline" and len(text) == 1})
@@ -61,11 +70,22 @@ def generate(checkout):
     lines += ["];", "", "/// Characters that stretch along the inline axis, sorted.", f"pub(super) static INLINE_AXIS: [char; {len(inline)}] = ["]
     lines += [f"    '{rust_string(ch)}'," for ch in inline]
     lines += ["];", ""]
-    pathlib.Path("src/core/src/operator/core.rs").write_text("\n".join(lines), encoding="utf-8")
-    print(f"src/core/src/operator/core.rs: {len(rows)} entries, {len(inline)} inline-axis characters, from {commit}")
+    return "\n".join(lines), len(rows), len(inline)
+
+def main():
+    parser = generated_file.options(__doc__, OUTPUT)
+    parser.add_argument("words", nargs="*", metavar="generate SOURCES")
+    arguments = parser.parse_args()
+    named = arguments.words[:1] == ["generate"]
+    folders = arguments.words[named:]
+    # Writing names its sources. A check may leave them out, and then reads the fetched ones.
+    if len(folders) > 1 or not (arguments.check or (named and folders)):
+        parser.exit(2, __doc__)
+    sources = folders[0] if folders else None
+    text, rows, inline = generate(sources)
+    generated_file.settle(arguments.output, text, arguments.check, "python3 tools/rust/operator_dictionary.py generate SOURCES")
+    if not arguments.check:
+        print(f"{arguments.output}: {rows} entries, {inline} inline-axis characters, from {mathml_core.pins()['revision']}")
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["generate"] and len(sys.argv) == 3:
-        generate(sys.argv[2])
-    else:
-        sys.exit(__doc__)
+    generated_file.run(main)

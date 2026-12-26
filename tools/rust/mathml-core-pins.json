@@ -1,0 +1,78 @@
+{
+  "repository": "w3c/mathml-core",
+  "revision": "41fc7bb115190397debcdfe00512759cf9c354b2",
+  "files": [
+    {
+      "path": "tables/mathvariants-bold-fraktur.html",
+      "sha256": "a54c19f6a81536d425e838dde45026e7a9ac28da34277a18173e0ce217bf263f"
+    },
+    {
+      "path": "tables/mathvariants-bold-italic.html",
+      "sha256": "5df18fc93cf6baaf5bf12579aaae9c4755b530e200cc6e867a18a2e44d4d4ce1"
+    },
+    {
+      "path": "tables/mathvariants-bold-sans-serif.html",
+      "sha256": "325c33480d8ad50d71e1ed01d332c96dcb98e0e5ee48fe38d1404c73c183b708"
+    },
+    {
+      "path": "tables/mathvariants-bold-script.html",
+      "sha256": "1db6399fc49a822cdcd056fd500eb7b29529678f1f181b6198cc4050d463c79e"
+    },
+    {
+      "path": "tables/mathvariants-bold.html",
+      "sha256": "fd748a7268c92d0acd8b79061ac0d491986043ecdbab87953855954514bf3440"
+    },
+    {
+      "path": "tables/mathvariants-double-struck.html",
+      "sha256": "3f3faf24edcd15fe7b17226392fbe42242905070b0a6459a3c1cd375c3620339"
+    },
+    {
+      "path": "tables/mathvariants-fraktur.html",
+      "sha256": "5482e33e14df389320564a19f0b303ded762f36f3bb6b22964c915df30fcf953"
+    },
+    {
+      "path": "tables/mathvariants-initial.html",
+      "sha256": "eab0d4749ba9a28543b3e4b31faa3547ab3c08411fdac0c825a1f932ca12f10d"
+    },
+    {
+      "path": "tables/mathvariants-italic.html",
+      "sha256": "58de02cc1b4d2600fd6f54900fd2e672d494b3430e50432240087d70d1ee0597"
+    },
+    {
+      "path": "tables/mathvariants-looped.html",
+      "sha256": "d6673b8bf01cebbef06530e0236157b0905b5ffc083787d9e913386acd6ce908"
+    },
+    {
+      "path": "tables/mathvariants-monospace.html",
+      "sha256": "f2789b81ea615c5cae2a423b3fb42082f8f764f635e9246e8060c96b9155c800"
+    },
+    {
+      "path": "tables/mathvariants-sans-serif-bold-italic.html",
+      "sha256": "c24381dcd07d61e1f97f15f57c2ca00e2e01d9fd56076dfcfef53991b1603f4f"
+    },
+    {
+      "path": "tables/mathvariants-sans-serif-italic.html",
+      "sha256": "1136b82cc36d7271de82c96a3866d7318f9ce226cfb4e0c75e1c457e43231cad"
+    },
+    {
+      "path": "tables/mathvariants-sans-serif.html",
+      "sha256": "e66d485b7592af07338a9e6f836190a7b9a5c6391bceb9d241fc4e56137cc68b"
+    },
+    {
+      "path": "tables/mathvariants-script.html",
+      "sha256": "78b6412364b79b386c021b035154fcc5e5526f41ce925eb115f28daa9a919164"
+    },
+    {
+      "path": "tables/mathvariants-stretched.html",
+      "sha256": "4e9b5c7ba83ad1c7217eb595c7bd065740df95eeaa45da607d67c7ced74b8e87"
+    },
+    {
+      "path": "tables/mathvariants-tailed.html",
+      "sha256": "aacfd826b17042eb8bb7c6c87058ce7091d957b5f49bb21859d2d7d1248baf9a"
+    },
+    {
+      "path": "tables/operator-dictionary.html",
+      "sha256": "7a7d9280c28ff17e97e767464fb11ffebc4025590c23dc43db5fa687fdec840b"
+    }
+  ]
+}
