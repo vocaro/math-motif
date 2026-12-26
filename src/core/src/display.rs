@@ -1,12 +1,13 @@
-//! What a layout draws: the display list the core hands to a renderer.
+//! What a layout draws: the items that a host's renderer draws into its own graphics context.
 //!
-//! The Swift wrapper draws it into a `CGContext`, as `MathBox.draw` does today. Geometry is in
-//! points, y up, relative to each row's baseline origin. Items nest in groups with an offset,
-//! as boxes do in the engine; [`DisplayList::draw_commands`] flattens them for a renderer.
+//! Geometry is in points, y up, relative to each row's baseline origin. Items nest in groups with
+//! an offset, as the boxes of a layout nest; [`flatten`] lists them for a renderer, each with the
+//! origin it is drawn at.
 //!
-//! Glyph runs name their face by index into [`DisplayList::fonts`], so a renderer draws with
-//! exactly the bytes and variations the core shaped with, fallback faces included. Images are
-//! placeholders keyed by the `mglyph` source; the host resolves and draws them.
+//! Glyph runs name their face by index into the fonts of their layout, as
+//! [`Lines::fonts`](crate::layout::Lines::fonts), so a renderer draws with exactly the bytes and
+//! variations the core shaped with, fallback faces included. Images are placeholders keyed by
+//! the `mglyph` source; the host resolves and draws them.
 
 use std::sync::Arc;
 
@@ -17,13 +18,18 @@ use crate::geometry::{Affine, Path, Point, Rect};
 #[derive(Clone, Copy, PartialEq, Debug)]
 #[repr(C)]
 pub struct Color {
+    /// The red component.
     pub red: f64,
+    /// The green component.
     pub green: f64,
+    /// The blue component.
     pub blue: f64,
+    /// The opacity: 0 is transparent and 1 is opaque.
     pub alpha: f64,
 }
 
 impl Color {
+    /// Opaque black.
     pub const BLACK: Color = Color { red: 0.0, green: 0.0, blue: 0.0, alpha: 1.0 };
 
     const NAMES: [(&'static str, u32); 20] = [
@@ -49,8 +55,9 @@ impl Color {
         ("orange", 0xFFA500),
     ];
 
-    /// A MathML color: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `transparent` and the HTML 4
-    /// color keywords, as the Swift engine's `MathColor` reads them.
+    /// The color a MathML attribute names, or `None` when it names none: `#rgb`, `#rgba`,
+    /// `#rrggbb`, `#rrggbbaa`, `transparent`, the HTML 4 color keywords, and `grey`, `magenta`,
+    /// `cyan` and `orange`. Case and the white space around it are ignored.
     pub fn parse(value: &str) -> Option<Color> {
         let text = value.trim().to_ascii_lowercase();
         if text == "transparent" {
@@ -89,13 +96,16 @@ impl Color {
 /// Glyphs of one face at one size and color.
 #[derive(Clone, PartialEq, Debug)]
 pub struct GlyphRun {
-    /// Index into [`DisplayList::fonts`].
+    /// Index into the fonts of the layout the run belongs to, as
+    /// [`Lines::fonts`](crate::layout::Lines::fonts).
     pub font: usize,
     /// Points per em.
     pub size: f64,
+    /// The glyphs' ids in the face, in the order they are drawn.
     pub glyphs: Vec<u16>,
     /// Each glyph's origin, relative to the run's container.
     pub positions: Vec<Point>,
+    /// The color the glyphs are filled with.
     pub color: Color,
     /// Ink bounds, relative to the same origin as the positions.
     pub ink: Rect,
@@ -110,28 +120,64 @@ pub struct GlyphRun {
 /// what it draws. `element` counts the marked elements of the formula in document order.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Frame {
+    /// Which marked element, counted from zero.
     pub element: usize,
+    /// The box, relative to the origin of the group or box that holds the frame.
     pub rect: Rect,
 }
 
 /// One drawing operation. Paths and dashes are stroked with round caps and joins.
 #[derive(Clone, PartialEq, Debug)]
 pub enum Item {
+    /// Glyphs of one face at one size and color.
     Glyphs(GlyphRun),
     /// A filled rectangle.
     Rect(Rect, Color),
     /// Stroked with `line_width`, or filled when `fill` is set.
-    Path { path: Path, line_width: f64, color: Color, fill: bool },
+    Path {
+        /// What is stroked or filled.
+        path: Path,
+        /// The width of the stroke, in points. A filled path does not use it.
+        line_width: f64,
+        /// The color of the stroke or the fill.
+        color: Color,
+        /// Whether the path is filled, not stroked.
+        fill: bool,
+    },
     /// Stroked in dashes of `lengths`, drawn and skipped in turn. The path is whole and the
     /// renderer dashes it: a dashed path would have as many pieces as its length holds dashes.
     /// A pattern with a length that is not finite and positive is drawn solid.
-    Dashes { path: Path, line_width: f64, color: Color, lengths: Vec<f64> },
+    Dashes {
+        /// What is stroked.
+        path: Path,
+        /// The width of the stroke, in points.
+        line_width: f64,
+        /// The color of the stroke.
+        color: Color,
+        /// The lengths, in points, of a dash, the gap after it, the next dash and so on, repeated
+        /// along the path.
+        lengths: Vec<f64>,
+    },
     /// An `mglyph` image scaled to fill `rect`. `color` fills an image mask, which has no color
     /// of its own.
-    Image { source: String, rect: Rect, color: Color },
+    Image {
+        /// The `src` of the `mglyph`, by which the host finds the image.
+        source: String,
+        /// Where the image goes.
+        rect: Rect,
+        /// The color for an image mask.
+        color: Color,
+    },
     /// Nested items, offset by `at`: a box placed in another. `frames` are the marked elements the
     /// box is, offset as its items are.
-    Group { items: Arc<Vec<Item>>, at: Point, frames: Vec<Frame> },
+    Group {
+        /// What the box draws, relative to `at`.
+        items: Arc<Vec<Item>>,
+        /// The origin of the box, relative to the group's container.
+        at: Point,
+        /// The marked elements whose box this is, relative to `at`.
+        frames: Vec<Frame>,
+    },
 }
 
 /// What a box draws: a list that the copies of the box, and the groups it is placed in, share until
@@ -184,29 +230,41 @@ impl std::fmt::Debug for Items {
 pub struct Row {
     /// The baseline origin, relative to the layout's.
     pub origin: Point,
+    /// How wide the row is.
     pub width: f64,
+    /// How far the row reaches above its baseline.
     pub ascent: f64,
+    /// How far the row reaches below its baseline.
     pub descent: f64,
+    /// What the row draws, relative to its origin.
     pub items: Vec<Item>,
 }
 
 /// A laid-out formula, ready to draw.
 #[derive(Clone, Default)]
 pub struct DisplayList {
+    /// How wide the layout is.
     pub width: f64,
+    /// How far the layout reaches above its baseline.
     pub ascent: f64,
+    /// How far the layout reaches below its baseline.
     pub descent: f64,
+    /// How far the math axis is above the baseline.
     pub axis_height: f64,
     /// The widest piece no break can divide.
     pub widest_unbreakable_width: f64,
+    /// The rows, in the order they are drawn.
     pub rows: Vec<Row>,
+    /// The faces that the glyph runs of the rows index.
     pub fonts: Vec<Arc<Face>>,
 }
 
 /// One item with its absolute origin, in drawing order.
 #[derive(Clone, Copy, Debug)]
 pub struct DrawCommand<'a> {
+    /// What to draw: never a group.
     pub item: &'a Item,
+    /// Where the item's own coordinates start from.
     pub origin: Point,
 }
 

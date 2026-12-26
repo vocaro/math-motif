@@ -7,10 +7,10 @@
 //!   relation first, then a sum, then a product (MathML 3, §3.1.7.2; The TeXbook, chapter 18).
 //!   For an infix operator they follow its spacing: thick spaces (5/18 em) for a relation, medium
 //!   (4/18) for a sum, thin (3/18) for a product, and a thin space after for a separator. The
-//!   overlay keeps the Swift engine's class where that rule would change it.
+//!   overlay lists the operators whose class is not the one that rule gives.
 //! - **Accents**, which MathML Core dropped from the dictionary.
-//! - **Operators the Swift engine lists and Core does not**: function names such as `lim`,
-//!   combining accents, and a few symbols, fences and dots.
+//! - **Operators that Core does not list**: function names such as `lim`, combining accents, and
+//!   a few symbols, fences and dots.
 //! - **Inline-axis stretching** for the combining accents.
 //!
 //! It also replaces three of Core's entries, for `:`, `\` and a `|` between operands.
@@ -26,23 +26,35 @@ use std::sync::OnceLock;
 /// An operator's form: its place in an `mrow`, or its `form` attribute.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Form {
+    /// Before its operand, as the minus sign of −x is, and an opening bracket.
     Prefix,
+    /// Between two operands, as the plus sign of a + b is.
     Infix,
+    /// After its operand, as the factorial sign of n! is, and a closing bracket.
     Postfix,
 }
 
-/// An operator's boolean properties, with the Swift engine's `OperatorFlags` bits.
+/// An operator's boolean properties, a bit for each.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct Flags(u8);
 
 impl Flags {
+    /// No property.
     pub const NONE: Flags = Flags(0);
+    /// `stretchy`: the operator grows to the size of what is beside it.
     pub const STRETCHY: Flags = Flags(1);
+    /// `symmetric`: a stretched operator reaches as far above the math axis as below it.
     pub const SYMMETRIC: Flags = Flags(2);
+    /// `fence`: the operator is a bracket or another delimiter.
     pub const FENCE: Flags = Flags(4);
+    /// `separator`: the operator is punctuation between items, as a comma is.
     pub const SEPARATOR: Flags = Flags(8);
+    /// `largeop`: the operator is drawn larger in display style, as a sum or an integral is.
     pub const LARGEOP: Flags = Flags(16);
+    /// `movablelimits`: outside display style, the operator's under- and overscripts are drawn as
+    /// sub- and superscripts.
     pub const MOVABLELIMITS: Flags = Flags(32);
+    /// `accent`: as an under- or overscript, the operator is drawn as an accent, close to its base.
     pub const ACCENT: Flags = Flags(64);
 
     const NAMES: [(Flags, &'static str); 7] = [
@@ -55,18 +67,23 @@ impl Flags {
         (Flags::ACCENT, "accent"),
     ];
 
+    /// The properties as bits: 1 for [`STRETCHY`](Self::STRETCHY), doubling for each constant
+    /// after it, through 64 for [`ACCENT`](Self::ACCENT).
     pub const fn bits(self) -> u8 {
         self.0
     }
 
+    /// Whether every property of `other` is set.
     pub const fn contains(self, other: Flags) -> bool {
         self.0 & other.0 == other.0
     }
 
+    /// Sets the properties of `other`.
     pub fn insert(&mut self, other: Flags) {
         self.0 |= other.0;
     }
 
+    /// Clears the properties of `other`.
     pub fn remove(&mut self, other: Flags) {
         self.0 &= !other.0;
     }
@@ -94,22 +111,32 @@ impl std::fmt::Debug for Flags {
 /// says so, and `Glue` also holds its neighbors together: a function and its argument.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub enum BreakClass {
+    /// No break, unless the operator's `mo` asks for one.
     None,
+    /// A relation, such as `=`: the best place for a break.
     Relation,
+    /// A separator, such as a comma.
     Separator,
+    /// A space, as between the words of a text.
     Space,
+    /// A sum or a difference.
     Additive,
+    /// A product or a quotient: the last place for a break.
     Multiplicative,
+    /// No break here, nor between this operator and its neighbors.
     Glue,
 }
 
 /// One operator's dictionary entry.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Entry {
-    /// Eighteenths of an em.
+    /// The space before the operator, in eighteenths of an em.
     pub lspace: u8,
+    /// The space after the operator, in eighteenths of an em.
     pub rspace: u8,
+    /// The operator's boolean properties.
     pub flags: Flags,
+    /// How willingly a line breaks at the operator.
     pub break_class: BreakClass,
 }
 

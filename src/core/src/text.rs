@@ -1,7 +1,6 @@
 //! Shaping a token's text into positioned glyphs.
 //!
-//! The Swift engine shapes each token as one CoreText line. Here the same steps are done with
-//! established crates:
+//! [`shape`] shapes a text as one line, in three steps:
 //!
 //! 1. The selected bidi implementation resolves the paragraph's embedding levels and orders its runs visually
 //!    (UAX #9), with the base direction given or, when natural, taken from the first strong
@@ -13,11 +12,11 @@
 //!
 //! Math fonts register `ssty` under the OpenType `math` script, and STIX Two Math only there. So
 //! at a script level, Latin, Greek and common text is shaped as `math`; other scripts keep their
-//! own, whose shaping they need. CoreText shapes Latin as `latn`, so the Swift engine's request
-//! for `ssty` has no effect with STIX Two Math.
+//! own, whose shaping they need. A shaper that takes Latin as `latn`, as CoreText does, gets no
+//! `ssty` forms from STIX Two Math.
 //!
 //! Positions are in points, y up, from the line's origin on the baseline. Clusters are UTF-8
-//! byte offsets into the text, one for each character, as CoreText's string indices are.
+//! byte offsets into the text, one for each character.
 
 use std::ops::Range;
 use std::sync::Arc;
@@ -34,21 +33,26 @@ pub enum BaseDirection {
     /// Taken from the first strong character, left to right without one.
     #[default]
     Natural,
+    /// Left to right, whatever the text holds.
     LeftToRight,
+    /// Right to left, whatever the text holds.
     RightToLeft,
 }
 
 /// Glyphs of one face in one direction, in visual order.
 #[derive(Clone)]
 pub struct ShapedRun {
+    /// The face the glyphs are of.
     pub face: Arc<Face>,
     /// Points per em.
     pub size: f64,
+    /// Whether the run's text runs right to left. Its glyphs are in visual order either way.
     pub right_to_left: bool,
     /// An object among the text, which has a place and an advance but no glyphs.
     pub object: bool,
     /// The run's text, as UTF-8 byte offsets.
     pub range: Range<usize>,
+    /// The glyphs' ids in the face, left to right.
     pub glyphs: Vec<u16>,
     /// Each glyph's origin from the line's origin.
     pub positions: Vec<Point>,
@@ -74,10 +78,11 @@ pub(crate) struct Inline {
 /// A shaped line of text.
 #[derive(Clone, Default)]
 pub struct ShapedLine {
-    /// The sum of the advances, trailing white space included, as CoreText measures a line.
+    /// The sum of the advances, trailing white space included.
     pub width: f64,
     /// Runs in visual order, left to right.
     pub runs: Vec<ShapedRun>,
+    /// The union of the runs' ink, from the line's origin; `None` for a line that draws nothing.
     pub ink: Option<Rect>,
 }
 

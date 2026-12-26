@@ -1,4 +1,9 @@
-//! Bounded parser for a subset of LaTeX math, producing the shared presentation tree.
+//! LaTeX math, read into the tree that MathML is read into, so that layout and speech take both.
+//!
+//! [`parse`] reads a subset of what LaTeX has in math mode: fractions, radicals, scripts, matrices
+//! and other environments, scalable delimiters, integrals, math alphabets such as `\mathbf` and
+//! `\mathbb`, text, accents, colors, equation labels with `\tag`, and named symbols. It is bounded
+//! as the MathML parser is.
 
 use crate::{
     Error, limits,
@@ -13,6 +18,26 @@ mod environments;
 mod symbols;
 mod text;
 
+/// Parses a LaTeX math expression from its UTF-8 bytes into a `math` element, the tree that
+/// `mathml::parse` reads MathML into.
+///
+/// The expression is what stands in math mode, without the `$` or `\[` around it and without a
+/// preamble. Whether it is displayed is not part of it: the style of a layout says so.
+///
+/// ```
+/// let formula = math_motif::latex::parse(br"\frac{a}{b}").unwrap();
+/// assert_eq!(formula.name, "math");
+/// assert_eq!(formula.children[0].name, "mfrac");
+/// ```
+///
+/// # Errors
+///
+/// - [`Error::InvalidMarkup`] for bytes that are not UTF-8, and for an expression that does not
+///   parse, such as one with a brace left open.
+/// - [`Error::Unsupported`] for a command, an environment or a use of one that is not read, which
+///   it names.
+/// - [`Error::LimitExceeded`] for more than [`limits::MARKUP_BYTES`] bytes, for nesting deeper
+///   than [`limits::DEPTH`] and for more than [`limits::NODES`] elements.
 pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
     if bytes.len() > limits::MARKUP_BYTES {
         return Err(Error::LimitExceeded);

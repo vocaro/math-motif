@@ -2,7 +2,7 @@
 
 use super::{BreakClass, Flags, Form};
 
-/// Infix operators whose break class is not the one their spacing implies: the Swift engine's.
+/// Infix operators whose break class is not the one their spacing implies.
 /// A division or an intersection breaks as a product, though Core spaces it as a sum; `∶`
 /// breaks as a relation; and the invisible operators keep their own rules.
 pub(super) const BREAK_CLASSES: [(&str, BreakClass); 16] = [
@@ -46,8 +46,7 @@ pub(super) const REPLACEMENTS: [(&str, Form, u8, u8, Flags, BreakClass); 3] = [
     ("|", Form::Infix, 5, 5, FENCE, BreakClass::None),
 ];
 
-/// Entries Core does not have, with the Swift engine's values: (text, form, lspace, rspace,
-/// flags, break class).
+/// Entries Core does not have: (text, form, lspace, rspace, flags, break class).
 pub(super) const ADDITIONS: [(&str, Form, u8, u8, Flags, BreakClass); 56] = [
     // Relations: up tack (perpendicular), therefore, because.
     ("\u{22A5}", Form::Infix, 5, 5, Flags::NONE, BreakClass::Relation),

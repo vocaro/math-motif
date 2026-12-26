@@ -1,4 +1,5 @@
-//! Bounds on untrusted input, as the Swift engine's `MathLimits` sets them.
+//! Bounds on untrusted input. Markup past one is refused with
+//! [`Error::LimitExceeded`](crate::Error::LimitExceeded), and a reading leaves out what is past it.
 
 /// Element nesting. Layout recurses once a level, so this also bounds stack use.
 pub const DEPTH: usize = 64;
@@ -113,5 +114,5 @@ pub const TABLE_WORK: usize = 200_000;
 pub const TEXT_WORK: usize = 2_000_000;
 /// Points a formula's width, ascent or descent may reach.
 pub const EXTENT: f64 = 50_000.0;
-/// Bytes of markup [`crate::mathml::parse`] reads.
+/// Bytes of markup that `mathml::parse` and `latex::parse` read.
 pub const MARKUP_BYTES: usize = 4 * 1024 * 1024;

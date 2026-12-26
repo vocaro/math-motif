@@ -33,9 +33,13 @@ pub(super) use words;
 /// The four corners of an `mmultiscripts` base, whichever is read first.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum ScriptPosition {
+    /// After the base, below.
     RightSubscript,
+    /// After the base, above.
     RightSuperscript,
+    /// Before the base, below.
     LeftSubscript,
+    /// Before the base, above.
     LeftSuperscript,
 }
 
@@ -49,8 +53,11 @@ pub enum ScriptPosition {
 pub trait Vocabulary: Send + Sync {
     /// BCP 47 tag of the language.
     fn language(&self) -> &str;
+    /// The language's names for operators, relations and fences.
     fn symbols(&self) -> &Symbols;
+    /// The language's names for accents, each with the side of its base it is said on.
     fn accents(&self) -> &Accents;
+    /// The language's names for digits, punctuation and places, for elementary math.
     fn spatial(&self) -> &SpatialWords;
     /// The ordinal for a root of `index` ("4", "n"), `None` to read it by [`Vocabulary::root`].
     fn ordinal(&self, index: &str) -> Option<&str>;
@@ -66,21 +73,28 @@ pub trait Vocabulary: Send + Sync {
         }
         result
     }
+    /// `base` with an accent: "x hat".
     fn accent(&self, accent: &Accent, base: &str) -> String {
         accent.reading(base)
     }
+    /// Introduces what stands in column `number` of a stack: "column 2:". Columns count up to the
+    /// right from the alignment column, which is zero.
     fn column(&self, number: i64) -> String {
         let sign = if number < 0 { self.symbols().minus.as_ref() } else { "" };
         self.phrase(&[&self.spatial().column, sign, &number.unsigned_abs().to_string()]) + ":"
     }
+    /// What the lines of a stack line up by: "alignment right".
     fn alignment(&self, alignment: StackAlignment) -> String {
         self.phrase(&[&self.spatial().alignment, self.spatial().stack_alignment(alignment)])
     }
+    /// A root whose index has an `ordinal`: "the fourth root of x end root".
     fn ordinal_root(&self, radicand: &str, ordinal: &str) -> String;
 
     /// `simple` when both parts are single tokens, which speech need not bracket.
     fn fraction(&self, numerator: &str, denominator: &str, simple: bool) -> String;
+    /// `base` to the power of two: "x squared".
     fn squared(&self, base: &str) -> String;
+    /// `base` to the power of three: "x cubed".
     fn cubed(&self, base: &str) -> String;
     /// `count` primes, at least one and at most four for each character read for them.
     fn primed(&self, base: &str, count: usize) -> String {
@@ -90,22 +104,30 @@ pub trait Vocabulary: Send + Sync {
     }
     /// `simple` when the exponent is a single token, so the listener hears where it ends.
     fn power(&self, base: &str, exponent: &str, simple: bool) -> String;
+    /// `base` with a subscript: "x sub 1".
     fn subscripted(&self, base: &str, script: &str) -> String;
     /// `closed` marks the end of a radicand that is more than a single token.
     fn square_root(&self, radicand: &str, closed: bool) -> String;
+    /// A root with the index 3: "the cube root of x end root".
     fn cube_root(&self, radicand: &str) -> String;
+    /// A root whose `index` is read as it is: "the root with index k of x end root".
     fn root(&self, radicand: &str, index: &str) -> String;
+    /// `base` with `script` under it: "x under y".
     fn under(&self, base: &str, script: &str) -> String;
+    /// `base` with `script` over it: "x over y".
     fn over(&self, base: &str, script: &str) -> String;
+    /// A large operator with its limits: "the sum from i equals 1 to n".
     fn limits(&self, base: &str, lower: &str, upper: &str) -> String;
     /// One script at a corner. One that is not `simple` says where it ends.
     fn script(&self, script: &str, position: ScriptPosition, simple: bool) -> String;
+    /// Opens a table of `rows` rows: "table with 2 rows".
     fn table(&self, rows: usize) -> String;
     /// Introduces row `number`, from 1, of a table or a stack.
     fn row(&self, number: usize) -> String;
 
     /// Opens an `mstack` of `rows` digit rows. Its lines and carries are announced but not counted.
     fn stack(&self, rows: usize) -> String;
+    /// Closes an `mstack`: "end stack".
     fn end_stack(&self) -> &str;
     /// An `msline`.
     fn line(&self) -> &str;
@@ -119,9 +141,13 @@ pub trait Vocabulary: Send + Sync {
     fn crossed_out(&self, carry: &str) -> String;
     /// Opens an `mlongdiv` with `rows` digit rows of working under its dividend.
     fn long_division(&self, rows: usize) -> String;
+    /// The divisor of a long division: "divisor: 3".
     fn divisor(&self, divisor: &str) -> String;
+    /// The dividend of a long division: "dividend: 1306".
     fn dividend(&self, dividend: &str) -> String;
+    /// The result of a long division: "result: 435".
     fn result(&self, result: &str) -> String;
+    /// Closes an `mlongdiv`: "end long division".
     fn end_long_division(&self) -> &str;
 }
 
@@ -130,7 +156,12 @@ macro_rules! names {
     ($(#[$meta:meta])* $type:ident, $value:ty, $($field:ident: $($text:literal)|+,)+) => {
         $(#[$meta])*
         #[derive(Clone, Debug)]
-        pub struct $type { $(pub $field: $value),+ }
+        pub struct $type {
+            $(
+                #[doc = concat!("What is said for", $(" `", $text, "`"),+, ".")]
+                pub $field: $value
+            ),+
+        }
 
         impl $type {
             /// The names of the fields, in order.
@@ -198,11 +229,14 @@ impl Accents {
 /// An accent's name and the side of its base it is said on: "x hat", but "vecteur x".
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Accent {
+    /// A name said after the base: "x hat".
     After(Word),
+    /// A name said before the base: "vecteur x".
     Before(Word),
 }
 
 impl Accent {
+    /// `base` with the accent's name on its side of it, or the name alone for an empty base.
     pub fn reading(&self, base: &str) -> String {
         match self {
             Accent::After(name) | Accent::Before(name) if base.is_empty() => name.to_string(),
@@ -217,12 +251,19 @@ impl Accent {
 pub struct SpatialWords {
     /// Zero to nine.
     pub digits: [Word; 10],
+    /// A `.` in a number.
     pub point: Word,
+    /// A `,` in a number.
     pub comma: Word,
+    /// A space in a number.
     pub space: Word,
+    /// A `:` in a number.
     pub colon: Word,
+    /// A `;` in a number.
     pub semicolon: Word,
+    /// Introduces a column's number.
     pub column: Word,
+    /// Introduces what the lines of a stack line up by.
     pub alignment: Word,
     /// Follows an `msline` as wide as its stack.
     pub full_width: Word,
@@ -256,6 +297,7 @@ impl SpatialWords {
         }
     }
 
+    /// The name of a carry's place around its character.
     pub fn location(&self, location: CarryLocation) -> &str {
         let [w, nw, n, ne, e, se, s, sw] = &self.locations;
         match location {
@@ -270,6 +312,7 @@ impl SpatialWords {
         }
     }
 
+    /// The name of a long division's notation.
     pub fn frame(&self, frame: LongDivision) -> &str {
         let [left_top, stacked_right, medium_stacked_right, short_stacked_right, right_top, slash, paren, colon, stacked_left, stacked_left_line_top] = &self.frames;
         match frame {

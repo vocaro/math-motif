@@ -1,4 +1,5 @@
-//! MathML lengths, as the Swift engine's `MathLength` parses them.
+//! MathML lengths: a number with a unit, a named space or an `mpadded` pseudo-unit, and the
+//! boolean attributes.
 //!
 //! Lengths are in the caller's points, which the engine treats as CSS pixels, as Apple platforms
 //! do: `1pt` is 4/3 of a point and `1in` is 96.
@@ -8,22 +9,28 @@
 pub enum Unit {
     /// Already in points.
     Points,
+    /// Of the font size.
     Em,
+    /// Of the font's x-height.
     Ex,
     /// Of a reference value.
     Percent,
     /// A unitless multiple of a reference value (MathML 3).
     Multiple,
-    /// `mpadded` pseudo-units: the content's own dimensions.
+    /// An `mpadded` pseudo-unit: of the content's own width.
     Width,
+    /// An `mpadded` pseudo-unit: of the content's own height above the baseline.
     Height,
+    /// An `mpadded` pseudo-unit: of the content's own depth below the baseline.
     Depth,
 }
 
 /// A parsed MathML length: a number with a unit, a MathML 3 named space or a pseudo-unit.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Length {
+    /// How many of the unit. A percentage is held as a fraction: `50%` is 0.5.
     pub value: f64,
+    /// What `value` counts.
     pub unit: Unit,
     /// A leading `+` or `-`: relative to the current value (`mpadded`).
     pub relative: bool,
@@ -32,8 +39,11 @@ pub struct Length {
 /// The content an `mpadded` pseudo-unit refers to.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Content {
+    /// Its width, in points.
     pub width: f64,
+    /// Its height above the baseline, in points.
     pub height: f64,
+    /// Its depth below the baseline, in points.
     pub depth: f64,
 }
 
@@ -62,11 +72,16 @@ fn named_space(text: &str) -> Option<f64> {
 }
 
 impl Length {
+    /// A length of `value` in `unit`, which is not relative.
     pub const fn new(value: f64, unit: Unit) -> Self {
         Length { value, unit, relative: false }
     }
 
-    /// The length an attribute gives, or `None` when it does not parse.
+    /// The length an attribute gives, or `None` when it does not parse: a number with a unit
+    /// (`em`, `ex`, `px`, `pt`, `pc`, `in`, `cm`, `mm`, `q`, `%`), a number alone, a named space
+    /// such as `thinmathspace` or `negativethickmathspace`, or a number with a pseudo-unit
+    /// (`width`, `height`, `depth`, each also after `%`). Case and the white space around it are
+    /// ignored.
     pub fn parse(attribute: &str) -> Option<Length> {
         let text = attribute.trim().to_lowercase();
         if text.is_empty() || text.chars().count() >= 64 {
@@ -103,7 +118,7 @@ impl Length {
                 if let Some(&(_, scale)) = ABSOLUTE_UNITS.iter().find(|&&(name, _)| name == rest) {
                     return length(value * scale, Unit::Points);
                 }
-                // "% width", with space after the percent sign, as the Swift engine reads it.
+                // "% width", with space after the percent sign, is read as "%width".
                 let pseudo = Length::parse(&format!("{value}{}", rest.strip_prefix('%')?))?;
                 length(pseudo.value / 100.0, pseudo.unit)
             }
@@ -130,8 +145,8 @@ impl Length {
     }
 }
 
-/// A decimal number as Swift's `Double(_:)` reads the digits and dots `parse` collects: at most
-/// one dot, and at least one digit.
+/// The decimal number that the digits and dots `parse` collects spell: at most one dot, and at
+/// least one digit.
 fn parse_number(text: &str) -> Option<f64> {
     if text.is_empty() || text == "." || text.matches('.').count() > 1 {
         return None;
