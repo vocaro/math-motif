@@ -1,8 +1,9 @@
-//! MathML markup as a tree, read with roxmltree.
+//! MathML markup as a tree of [`Node`]s, which layout and speech read and which a host can also
+//! build itself.
 //!
-//! This ports the Swift engine's `MathMLNode.parse(xml:)`. encoding_rs decodes encodings other than
-//! Unicode's, behind the `encodings` feature, and
-//! roxmltree reads the XML; this module keeps the engine's rules on top:
+//! `parse` reads the tree from XML. encoding_rs decodes encodings other than Unicode's, behind
+//! the `encodings` feature, and roxmltree reads the XML, or the system's parser with the
+//! `native-xml` feature; this module keeps the engine's rules on top:
 //!
 //! - Namespaces are resolved and dropped, so a prefixed `<m:math>` reads as `<math>`, and an
 //!   attribute keeps only its local name. Attributes of any namespace but MathML's, XML's and
@@ -68,6 +69,8 @@ pub struct Node {
     pub name: String,
     /// Attributes by local name.
     pub attributes: BTreeMap<String, String>,
+    /// The child elements, in document order. A token keeps its own, such as `mglyph` and
+    /// `malignmark`, without their children.
     pub children: Vec<Node>,
     /// A token's text; empty for other elements.
     pub text: String,
@@ -77,25 +80,30 @@ pub struct Node {
 }
 
 impl Node {
+    /// An element named `name`, with no attributes, children or text.
     pub fn new(name: impl Into<String>) -> Self {
         Node { name: name.into(), attributes: BTreeMap::new(), children: Vec::new(), text: String::new(), token_text_offset: None }
     }
 
+    /// The element with `text` as its text, in place of any it had.
     pub fn with_text(mut self, text: impl Into<String>) -> Self {
         self.text = text.into();
         self
     }
 
+    /// The element with `children` as its children, in place of any it had.
     pub fn with_children(mut self, children: Vec<Node>) -> Self {
         self.children = children;
         self
     }
 
+    /// The element with the attribute `name` set to `value`.
     pub fn with_attribute(mut self, name: impl Into<String>, value: impl Into<String>) -> Self {
         self.attributes.insert(name.into(), value.into());
         self
     }
 
+    /// Whether the element is one of [`TOKENS`], whose text is drawn.
     pub fn is_token(&self) -> bool {
         TOKENS.contains(&self.name.as_str())
     }
@@ -113,6 +121,21 @@ impl Drop for Node {
 
 /// Parses a MathML document or fragment from its bytes: UTF-8, UTF-16 with a byte order mark or
 /// starting with `<`, or the ASCII-compatible encoding its XML declaration names.
+///
+/// Elements are read whatever their names: layout refuses those it does not lay out.
+///
+/// ```
+/// let formula = math_motif::mathml::parse(b"<math><mi>x</mi></math>").unwrap();
+/// assert_eq!(formula.name, "math");
+/// assert_eq!(formula.children[0].text, "x");
+/// ```
+///
+/// # Errors
+///
+/// - [`Error::InvalidMarkup`] for XML that does not parse, for a document type declaration, and
+///   for bytes that are not text in the document's encoding, or whose encoding is not known.
+/// - [`Error::LimitExceeded`] for more than [`limits::MARKUP_BYTES`] bytes, for nesting deeper
+///   than [`limits::DEPTH`] and for more than [`limits::NODES`] elements.
 #[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
 pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
     parse_document(&decode_markup(bytes)?)

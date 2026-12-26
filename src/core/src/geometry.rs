@@ -6,14 +6,18 @@
 
 use std::f64::consts::FRAC_PI_2;
 
+/// A point, or the offset from one point to another.
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 #[repr(C)]
 pub struct Point {
+    /// The horizontal coordinate, which grows to the right.
     pub x: f64,
+    /// The vertical coordinate, which grows upward.
     pub y: f64,
 }
 
 impl Point {
+    /// The point (`x`, `y`).
     pub const fn new(x: f64, y: f64) -> Self {
         Self { x, y }
     }
@@ -23,9 +27,13 @@ impl Point {
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 #[repr(C)]
 pub struct Rect {
+    /// The left edge.
     pub x: f64,
+    /// The bottom edge.
     pub y: f64,
+    /// From the left edge to the right.
     pub width: f64,
+    /// From the bottom edge to the top.
     pub height: f64,
 }
 
@@ -38,14 +46,17 @@ impl Rect {
         Self { x, y, width, height }
     }
 
+    /// The right edge.
     pub fn max_x(&self) -> f64 {
         self.x + self.width
     }
 
+    /// The top edge.
     pub fn max_y(&self) -> f64 {
         self.y + self.height
     }
 
+    /// The rectangle moved by (`dx`, `dy`).
     pub fn offset(&self, dx: f64, dy: f64) -> Self {
         Self { x: self.x + dx, y: self.y + dy, ..*self }
     }
@@ -61,25 +72,35 @@ impl Rect {
 #[derive(Clone, Copy, PartialEq, Debug)]
 #[repr(C)]
 pub struct Affine {
+    /// What a unit of x adds to x.
     pub a: f64,
+    /// What a unit of x adds to y.
     pub b: f64,
+    /// What a unit of y adds to x.
     pub c: f64,
+    /// What a unit of y adds to y.
     pub d: f64,
+    /// What is added to every x.
     pub tx: f64,
+    /// What is added to every y.
     pub ty: f64,
 }
 
 impl Affine {
+    /// The transform that leaves every point where it is.
     pub const IDENTITY: Affine = Affine { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 };
 
+    /// The transform that multiplies x by `sx` and y by `sy`.
     pub const fn scale(sx: f64, sy: f64) -> Self {
         Affine { a: sx, b: 0.0, c: 0.0, d: sy, tx: 0.0, ty: 0.0 }
     }
 
+    /// The transform that moves every point by (`tx`, `ty`).
     pub const fn translation(tx: f64, ty: f64) -> Self {
         Affine { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx, ty }
     }
 
+    /// Where the transform takes `p`.
     pub fn apply(&self, p: Point) -> Point {
         Point::new(self.a * p.x + self.c * p.y + self.tx, self.b * p.x + self.d * p.y + self.ty)
     }
@@ -97,48 +118,63 @@ impl Affine {
     }
 }
 
+/// One step of a path.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum PathElement {
+    /// Starts a subpath at a point.
     MoveTo(Point),
+    /// A straight line to a point.
     LineTo(Point),
+    /// A quadratic Bézier: its control point, then the point it ends at.
     QuadTo(Point, Point),
+    /// A cubic Bézier: its two control points, then the point it ends at.
     CurveTo(Point, Point, Point),
+    /// A straight line back to where the subpath started, which ends the subpath.
     Close,
 }
 
 /// How far a cubic's control points sit along the tangents to approximate a quarter circle.
 const KAPPA: f64 = 0.552_284_749_830_793_4;
 
+/// Subpaths of lines and Bézier curves, to stroke or to fill.
 #[derive(Clone, PartialEq, Debug, Default)]
 pub struct Path {
+    /// The steps, in the order they are drawn.
     pub elements: Vec<PathElement>,
 }
 
 impl Path {
+    /// A path with no elements.
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// Whether the path has no elements.
     pub fn is_empty(&self) -> bool {
         self.elements.is_empty()
     }
 
+    /// Starts a subpath at `p`.
     pub fn move_to(&mut self, p: Point) {
         self.elements.push(PathElement::MoveTo(p));
     }
 
+    /// Adds a straight line to `p`.
     pub fn line_to(&mut self, p: Point) {
         self.elements.push(PathElement::LineTo(p));
     }
 
+    /// Adds a quadratic Bézier to `p`.
     pub fn quad_to(&mut self, control: Point, p: Point) {
         self.elements.push(PathElement::QuadTo(control, p));
     }
 
+    /// Adds a cubic Bézier to `p`.
     pub fn curve_to(&mut self, c0: Point, c1: Point, p: Point) {
         self.elements.push(PathElement::CurveTo(c0, c1, p));
     }
 
+    /// Ends the subpath with a straight line back to where it started.
     pub fn close(&mut self) {
         self.elements.push(PathElement::Close);
     }
@@ -213,6 +249,7 @@ impl Path {
         }
     }
 
+    /// The path with each of its points where `t` takes it.
     pub fn transformed(&self, t: &Affine) -> Path {
         let map = |e: &PathElement| match *e {
             PathElement::MoveTo(p) => PathElement::MoveTo(t.apply(p)),
@@ -261,6 +298,7 @@ pub struct Extent {
 }
 
 impl Extent {
+    /// Includes a point.
     pub fn include(&mut self, p: Point) {
         self.bounds = Some(match self.bounds {
             None => (p.x, p.y, p.x, p.y),
@@ -294,6 +332,7 @@ impl Extent {
         self.include(p);
     }
 
+    /// The smallest rectangle around what was included, or `None` when nothing was.
     pub fn rect(&self) -> Option<Rect> {
         self.bounds.map(|(x0, y0, x1, y1)| Rect::new(x0, y0, x1 - x0, y1 - y0))
     }

@@ -7,9 +7,10 @@ use std::sync::LazyLock;
 use super::vocabulary::{Accents, ScriptPosition, SpatialWords, Symbols, Vocabulary, after, word, words};
 
 /// English, and the reading of every locale without a vocabulary of its own. The phrases follow
-/// doc/user-guide.md#spoken-readings.
+/// the user guide (<https://github.com/vocaro/math-motif/blob/main/doc/user-guide.md#spoken-readings>).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum English {
+    /// `en`: the words of every English locale but those below.
     General,
     /// `en-GB`: round, square and curly brackets, by WJEC's mathematics glossary
     /// (<https://glossary.resources.wjec.co.uk/en/mathematics/brackets>). All else is general.

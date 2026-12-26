@@ -1,4 +1,4 @@
-//! The OpenType `MATH` table, read with read-fonts and our adjustment policy.
+//! The OpenType `MATH` table, read with read-fonts and the engine's adjustment policy.
 //!
 //! read-fonts parses the table. This module adds what the layout engine needs on top:
 //!
@@ -28,13 +28,18 @@ use super::variation::VariationStore;
 /// A glyph's corner, in the order of the offsets in a MathKernInfoRecord.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum MathKernCorner {
+    /// The top right corner, where a superscript goes.
     TopRight = 0,
+    /// The top left corner, where a prescript above the base goes.
     TopLeft = 1,
+    /// The bottom right corner, where a subscript goes.
     BottomRight = 2,
+    /// The bottom left corner, where a prescript below the base goes.
     BottomLeft = 3,
 }
 
 impl MathKernCorner {
+    /// The four corners, in that order.
     pub const ALL: [MathKernCorner; 4] =
         [Self::TopRight, Self::TopLeft, Self::BottomRight, Self::BottomLeft];
 }
@@ -42,17 +47,24 @@ impl MathKernCorner {
 /// One piece of a glyph assembly, in design units.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Part {
+    /// The glyph that draws the piece.
     pub glyph: u16,
+    /// How much of the piece's start, its bottom or left end, may overlap the piece before it.
     pub start_connector: f64,
+    /// How much of the piece's end, its top or right end, may overlap the piece after it.
     pub end_connector: f64,
+    /// The piece's whole size along the stretch axis.
     pub full_advance: f64,
+    /// Whether the piece may be repeated, or left out, to reach a size.
     pub is_extender: bool,
 }
 
 /// A pre-made size variant: its size along the stretch axis, in design units.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Variant {
+    /// The glyph of this size.
     pub glyph: u16,
+    /// The glyph's size along the stretch axis.
     pub advance: f64,
 }
 
@@ -63,11 +75,13 @@ pub struct GlyphConstruction {
     pub variants: Vec<Variant>,
     /// Bottom to top or left to right; empty when there is no assembly.
     pub parts: Vec<Part>,
+    /// The italics correction of the assembled glyph, in design units.
     pub assembly_italics_correction: f64,
 }
 
-/// The most variants and parts read from one construction.
+/// The most variants read from one construction.
 pub const MAX_VARIANTS: usize = 64;
+/// The most parts read from one construction.
 pub const MAX_PARTS: usize = 32;
 /// Corner tables with more heights keep only their variation corrections, without
 /// per-size device decoding.
@@ -129,10 +143,13 @@ impl MathTable {
         Some(table)
     }
 
+    /// The design units in an em that the table was read with.
     pub fn units_per_em(&self) -> f64 {
         self.units_per_em
     }
 
+    /// The output pixels per point that Device corrections apply at, or `None` when they are
+    /// ignored.
     pub fn device_scale(&self) -> Option<f64> {
         self.device_scale
     }

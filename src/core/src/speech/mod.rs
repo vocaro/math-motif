@@ -1,6 +1,10 @@
-//! Formulas read aloud, ported from the Swift engine's `MathSpeech.swift` and `Speech/`: "x squared
-//! plus 1", for assistive technologies when the markup has no `alttext`. `doc/user-guide.md#spoken-readings` describes the
-//! readings.
+//! Formulas read aloud: "x squared plus 1", for assistive technologies when the markup has no
+//! `alttext`. The user guide describes the readings
+//! (<https://github.com/vocaro/math-motif/blob/main/doc/user-guide.md#spoken-readings>).
+//!
+//! [`read`] reads a tree in the vocabulary that a [`Catalog`] has for a locale.
+//! [`Catalog::standard`] has English, French, German, Spanish and Italian, and a host adds a
+//! [`Vocabulary`] of its own with [`Catalog::new`].
 //!
 //! A reading says what layout draws: the same child of a `semantics` or `maction`, the same columns
 //! in a stack. It is bounded as layout is, but leaves out what is past a bound instead of failing.
@@ -34,6 +38,7 @@ use crate::grapheme::graphemes;
 /// A formula's reading and the language it is in.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Reading {
+    /// What is said.
     pub text: String,
     /// The tag of the vocabulary that read it, which need not be the locale asked for, so that a
     /// host can choose a matching voice. The author's own text is never translated.

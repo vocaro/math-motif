@@ -1,8 +1,8 @@
 //! Faces for the characters a formula's own fonts lack.
 //!
-//! The Swift engine leaves this to CoreText's fallback cascade. Here a [`FontStack`] tries its
-//! own faces in order and then asks a [`Fallback`]: [`SystemFonts`] asks the operating system
-//! through fontique, or a host supplies its own.
+//! A [`FontStack`] tries its own faces in order and then asks a [`Fallback`]: `SystemFonts`, with
+//! the `system-fonts` feature, asks the operating system through fontique, or a host supplies its
+//! own.
 
 #[cfg(feature = "system-fonts")]
 use std::collections::HashMap;
@@ -49,10 +49,12 @@ impl FontStack {
         self
     }
 
+    /// The first face, whose MATH table and metrics lay the formula out.
     pub fn primary(&self) -> &Arc<Face> {
         &self.faces[0]
     }
 
+    /// The stack's own faces, in the order they are tried.
     pub fn faces(&self) -> &[Arc<Face>] {
         &self.faces
     }
@@ -106,6 +108,8 @@ const MATH_FAMILIES: [&str; 5] = ["STIX Two Math", "Cambria Math", "Latin Modern
 
 #[cfg(feature = "system-fonts")]
 impl SystemFonts {
+    /// A fallback over the system's fonts. It remembers the faces it has found, so stacks that
+    /// share one find each face once.
     pub fn new() -> Self {
         let collection = fontique::Collection::new(fontique::CollectionOptions { shared: false, system_fonts: true });
         let sources = fontique::SourceCache::new(Default::default());

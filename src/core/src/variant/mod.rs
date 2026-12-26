@@ -5,32 +5,47 @@
 //!
 //! Few fonts have the Arabic symbols, so layout draws a letter as it is written where no font has
 //! the one a variant maps it to.
-//!
-//! The Swift engine's `MathVariant` computes the same Latin, Greek and digit mappings; it leaves
-//! Arabic and the MathML 3 values `initial`, `tailed`, `looped` and `stretched` unchanged.
 
 mod core;
 
 /// A `mathvariant` value.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Variant {
+    /// `normal`: each character as it is written.
     Normal,
+    /// `bold`.
     Bold,
+    /// `italic`.
     Italic,
+    /// `bold-italic`.
     BoldItalic,
+    /// `script`.
     Script,
+    /// `bold-script`.
     BoldScript,
+    /// `fraktur`.
     Fraktur,
+    /// `double-struck`.
     DoubleStruck,
+    /// `bold-fraktur`.
     BoldFraktur,
+    /// `sans-serif`.
     SansSerif,
+    /// `bold-sans-serif`.
     BoldSansSerif,
+    /// `sans-serif-italic`.
     SansSerifItalic,
+    /// `sans-serif-bold-italic`.
     SansSerifBoldItalic,
+    /// `monospace`.
     Monospace,
+    /// `initial`, a form of the Arabic letters.
     Initial,
+    /// `tailed`, a form of the Arabic letters.
     Tailed,
+    /// `looped`, a form of the Arabic letters.
     Looped,
+    /// `stretched`, a form of the Arabic letters.
     Stretched,
 }
 
@@ -62,6 +77,7 @@ impl Variant {
         Variant::NAMES.iter().find(|&&(name, _)| name == value).map(|&(_, variant)| variant)
     }
 
+    /// The variant's `mathvariant` value.
     pub fn name(self) -> &'static str {
         Variant::NAMES.iter().find(|&&(_, variant)| variant == self).map(|&(name, _)| name).unwrap()
     }

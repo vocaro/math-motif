@@ -110,9 +110,13 @@ pub(crate) fn is_decimal_point(text: &str, point: Option<&str>) -> bool {
 /// direction. Column zero is the alignment column, and columns count up to the right.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum StackAlignment {
+    /// `left`: each line starts at the alignment column.
     Left,
+    /// `center`: each line has its middle cell at the alignment column.
     Center,
+    /// `right`: each line ends at the alignment column.
     Right,
+    /// `decimalpoint`, the default: each line has its decimal point at the alignment column.
     DecimalPoint,
 }
 
@@ -145,15 +149,31 @@ impl StackAlignment {
 /// `longdivstyle` (3.6.2.2): where the divisor and the result go around the dividend.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum LongDivision {
+    /// `lefttop`, the default: the divisor, a bracket, then the dividend under a bar that carries
+    /// the result.
     LeftTop,
+    /// `stackedrightright`: the dividend, a vertical line as tall as the work, then the divisor
+    /// over a line over the result.
     StackedRightRight,
+    /// `mediumstackedrightright`: the same, with a vertical line as tall as the divisor and the
+    /// result.
     MediumStackedRightRight,
+    /// `shortstackedrightright`: the same, with a vertical line as tall as the divisor alone.
     ShortStackedRightRight,
+    /// `righttop`: the result over a bar; under the bar the dividend, then the divisor between a
+    /// line before it and a line below it.
     RightTop,
+    /// `left/\right`: on one line, divisor / dividend \ result.
     LeftSlashRight,
+    /// `left)(right`: on one line, divisor ) dividend ( result.
     LeftParenRight,
+    /// `:right=right`: on one line, dividend : divisor = result.
     ColonRightEqualsRight,
+    /// `stackedleftleft`: the divisor over a line over the result, a vertical line, then the
+    /// dividend.
     StackedLeftLeft,
+    /// `stackedleftlinetop`: the divisor, underlined, then the dividend after a line and under a
+    /// bar that carries the result.
     StackedLeftLineTop,
 }
 
@@ -184,13 +204,21 @@ impl LongDivision {
 /// Where a carry goes around the character it annotates (3.6.5.2): a compass point.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum CarryLocation {
+    /// `w`: left of the character.
     W,
+    /// `nw`: above it, to the left.
     NW,
+    /// `n`: above it.
     N,
+    /// `ne`: above it, to the right.
     NE,
+    /// `e`: right of it.
     E,
+    /// `se`: below it, to the right.
     SE,
+    /// `s`: below it.
     S,
+    /// `sw`: below it, to the left.
     SW,
 }
 
