@@ -5,6 +5,7 @@
 //! three.
 
 use crate::grapheme::graphemes;
+use crate::length::flag;
 use crate::mathml::{GLYPH_MARKER, Node};
 
 /// Whether `name` is that of an annotation of a `semantics`: `annotation` or `annotation-xml`.
@@ -125,6 +126,45 @@ pub(crate) fn columns(node: &Node, name: &str) -> i64 {
 /// An element's `decimalpoint` (3.3.4.2), when it names a character.
 pub(crate) fn decimal_point(node: &Node) -> Option<&str> {
     node.attributes.get("decimalpoint").map(|value| value.trim()).filter(|value| !value.is_empty())
+}
+
+/// The `mfenced` attributes that stand for text (MathML 3, 3.3.8), each as written or else its
+/// default: a parenthesis either side, and commas between.
+pub(crate) struct Fences<'a> {
+    pub(crate) open: &'a str,
+    pub(crate) close: &'a str,
+    /// The characters that go between the children, to be told apart by [`separators`].
+    pub(crate) separators: &'a str,
+}
+
+impl<'a> Fences<'a> {
+    pub(crate) fn of(node: &'a Node) -> Self {
+        let text = |name: &str, default: &'static str| node.attributes.get(name).map_or(default, String::as_str);
+        Fences { open: text("open", "("), close: text("close", ")"), separators: text("separators", ",") }
+    }
+}
+
+/// Whether `text` is all that an operator that is neither drawn nor read holds: function application,
+/// invisible times, the invisible separator or invisible plus.
+pub(crate) fn is_invisible_operator(text: &str) -> bool {
+    matches!(text, "\u{2061}" | "\u{2062}" | "\u{2063}" | "\u{2064}")
+}
+
+/// The boolean attribute `name` of `node`, unless it is absent or neither `true` nor `false`.
+pub(crate) fn boolean(node: &Node, name: &str) -> Option<bool> {
+    flag(node.attributes.get(name).map(String::as_str))
+}
+
+/// The `scriptsizemultiplier` of `node`, unless it is absent, no number, or not above 0.1 and at
+/// most 10.
+pub(crate) fn script_size_multiplier(node: &Node) -> Option<f64> {
+    let multiplier = node.attributes.get("scriptsizemultiplier")?.trim().parse::<f64>().ok()?;
+    (multiplier > 0.1 && multiplier <= 10.0).then_some(multiplier)
+}
+
+/// The `alt` of `glyph`, an `mglyph`, as the text that stands for it: empty without one.
+pub(crate) fn glyph_alt(glyph: &Node) -> String {
+    normalized(&unmarked(glyph.attributes.get("alt").map_or("", String::as_str)), true)
 }
 
 /// Whether a cell's text is the decimal point: the `decimalpoint` in effect, else "." (the

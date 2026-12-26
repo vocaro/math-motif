@@ -6,8 +6,8 @@ use super::{Context, Embellishment, Engine, MathBox};
 use crate::display::{Frame, Item};
 use crate::error::Error;
 use crate::geometry::{Affine, Path, PathElement, Point, Rect};
-use crate::length::flag;
 use crate::mathml::Node;
+use crate::semantics::{boolean, keyword};
 use crate::text::BaseDirection;
 
 /// An element with other than `count` children is invalid.
@@ -236,7 +236,7 @@ impl Engine<'_> {
 
     fn assemble_fraction(&mut self, node: &Node, context: &Context, numerator: MathBox, denominator: MathBox) -> MathBox {
         let standard = self.constant(|c| c.fraction_rule_thickness, context);
-        let thickness = match node.attributes.get("linethickness").map(|value| value.trim().to_lowercase()) {
+        let thickness = match keyword(node, "linethickness") {
             None => standard,
             Some(value) => match value.as_str() {
                 "thin" => standard / 2.0,
@@ -245,7 +245,7 @@ impl Engine<'_> {
                 _ => self.length(Some(&value), context, Some(standard)).unwrap_or(standard).max(0.0).min(context.font_size),
             },
         };
-        if flag(node.attributes.get("bevelled").map(String::as_str)) == Some(true) {
+        if boolean(node, "bevelled") == Some(true) {
             return self.beveled(numerator, denominator, context);
         }
         // A little room each side, like TeX's null delimiters, so adjacent bars stay apart.
@@ -292,7 +292,7 @@ impl Engine<'_> {
             }
         }
         let width = numerator.width.max(denominator.width);
-        let offset = |part: &MathBox, attribute: &str| match node.attributes.get(attribute).map(|value| value.trim().to_lowercase()).as_deref() {
+        let offset = |part: &MathBox, attribute: &str| match keyword(node, attribute).as_deref() {
             Some("left") => 0.0,
             Some("right") => width - part.width,
             _ => (width - part.width) / 2.0,

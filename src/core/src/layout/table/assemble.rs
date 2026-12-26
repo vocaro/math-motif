@@ -5,10 +5,10 @@ use std::collections::BTreeMap;
 
 use super::grid::span_width;
 use super::{Cell, Grid, Source, list, pick, sum};
-use crate::display::{Color, Frame, Item};
+use crate::display::{Frame, Item};
 use crate::error::Error;
 use crate::geometry::{Path, Point, Rect};
-use crate::layout::{Context, Engine, MathBox};
+use crate::layout::{Context, Engine, MathBox, background};
 use crate::length::flag;
 use crate::mathml::Node;
 
@@ -191,7 +191,7 @@ impl Engine<'_> {
         let is_row = |row: &&Node| matches!(row.name.as_str(), "mtr" | "mlabeledtr");
         let mut filled = vec![false; row_count];
         for (index, row) in row_nodes.iter().enumerate().filter(|(_, row)| is_row(row)) {
-            let Some(color) = row.attributes.get("mathbackground").and_then(|value| Color::parse(value)) else { continue };
+            let Some(color) = background(row) else { continue };
             result.items.push(Item::Rect(band(index), color));
             filled[index] = true;
         }

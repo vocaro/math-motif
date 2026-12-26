@@ -10,9 +10,9 @@ use crate::display::Item;
 use crate::error::Error;
 use crate::font::MathKernCorner;
 use crate::geometry::Point;
-use crate::length::flag;
 use crate::mathml::Node;
 use crate::operator::{Flags, Form};
+use crate::semantics::boolean;
 
 /// A subscript and a superscript, either of which may be `none`.
 type Pair = (Option<MathBox>, Option<MathBox>);
@@ -258,7 +258,7 @@ impl Engine<'_> {
         let core_flags = self.rows.embellished_core(base_node).map_or(Flags::NONE, |core| operator_flags(core, embellishment.form));
         let is_accent = |script: Option<&Node>, attribute: &str| {
             let Some(script) = script else { return false };
-            flag(node.attributes.get(attribute).map(String::as_str))
+            boolean(node, attribute)
                 .unwrap_or_else(|| self.rows.embellished_core(script).is_some_and(|core| operator_flags(core, Some(Form::Postfix)).contains(Flags::ACCENT)))
         };
         let accent = is_accent(over_node, "accent");

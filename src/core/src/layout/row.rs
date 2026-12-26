@@ -4,12 +4,11 @@ use std::collections::HashMap;
 use std::marker::PhantomData;
 
 use super::align::{alignment_mark, mark_neighbor, takes_right_edge};
-use super::token::{explicit_form, has_glyph, operator_flags, operator_text};
+use super::token::{explicit_form, has_own_spacing, is_stretchy_core, operator_flags, operator_text};
 use super::{Context, Embellishment, Engine, MathBox, OperatorProperties, Stretch, shown_index};
 use crate::error::Error;
 use crate::geometry::Point;
 use crate::limits;
-use crate::length::flag;
 use crate::mathml::Node;
 use crate::operator::{self, Flags, Form};
 
@@ -190,7 +189,7 @@ fn pair_bars(rows: &Rows, children: &[Node], forms: &mut [Form]) {
         let Some(core) = rows.embellished_core(child) else { continue };
         let text = operator_text(core);
         if text == "|" {
-            if explicit_form(core).is_none() && !core.attributes.contains_key("lspace") && !core.attributes.contains_key("rspace") {
+            if explicit_form(core).is_none() && !has_own_spacing(core) {
                 open.last_mut().unwrap().push(index);
             }
         } else if operator::entry(&text, Form::Infix).flags.contains(Flags::FENCE) {
@@ -216,11 +215,7 @@ impl Engine<'_> {
     /// Whether `node` is an embellished operator that stretches along the axis `horizontal` names.
     pub(crate) fn is_stretchy(&self, node: &Node, form: Option<Form>, horizontal: bool) -> bool {
         let Some(core) = self.rows.embellished_core(node) else { return false };
-        // Dictionary geometry cannot override the author's image size; explicit true opts in.
-        if has_glyph(core) && flag(core.attributes.get("stretchy").map(String::as_str)) != Some(true) {
-            return false;
-        }
-        operator_flags(core, form).contains(Flags::STRETCHY) && self.is_horizontal(core) == horizontal
+        is_stretchy_core(core, form) && self.is_horizontal(core) == horizontal
     }
 
     /// An `mrow` or inferred row: operators take their form from their position, and embellished

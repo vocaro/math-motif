@@ -13,16 +13,15 @@ use std::sync::Arc;
 use super::align::AlignmentKind;
 use super::lines::Linebreak;
 use super::token::operator_text;
-use super::{Context, Embellishment, Engine, MathBox, OperatorProperties, Stretch, TEXT_LENGTH};
+use super::{Context, Embellishment, Engine, MathBox, OperatorProperties, Stretch, TEXT_LENGTH, background};
 use crate::display::{Color, Frame, GlyphRun, Item};
 use crate::error::Error;
 use crate::font::Face;
 use crate::geometry::{Affine, Point, Rect};
-use crate::length::flag;
 use crate::limits::EXTENT;
 use crate::mathml::{GLYPH_MARKER, Node};
 use crate::operator::{self, Flags};
-use crate::semantics::{keep_markers, normalized, unmarked};
+use crate::semantics::{boolean, glyph_alt, keep_markers, normalized, unmarked};
 use crate::text::{self, Inline, ShapedLine};
 use crate::variant::Variant;
 
@@ -156,7 +155,7 @@ impl Engine<'_> {
             let attachment = match attachment {
                 Some(content) => Attachment { content, alt: None },
                 None => {
-                    let alt = normalized(&unmarked(glyph.attributes.get("alt").map_or("", String::as_str)), true);
+                    let alt = glyph_alt(glyph);
                     // A host's tree may give every glyph the same long `alt`: bounded as they are added.
                     alt_length += alt.encode_utf16().count();
                     if alt_length > TEXT_LENGTH {
@@ -519,7 +518,7 @@ impl Engine<'_> {
     /// `stretchy="true"` on it change (3.2.1.2.2, 3.2.5.8): the dictionary's defaults do not. The
     /// whole token is then scaled, text and backgrounds too.
     pub(crate) fn image_operator(&self, node: &Node, natural: MathBox, properties: &OperatorProperties, context: &Context, embellishment: Embellishment) -> MathBox {
-        let is_set = |name: &str| flag(node.attributes.get(name).map(String::as_str)) == Some(true);
+        let is_set = |name: &str| boolean(node, name) == Some(true);
         let axis = self.constant(|constants| constants.axis_height, context);
         let (width, height) = (natural.width, natural.height());
         let mut result = natural;
@@ -534,10 +533,8 @@ impl Engine<'_> {
         // The lengths are relative to the author's size, before any display enlargement. An explicit
         // `maxsize` may shrink it, and a `minsize` above that wins, as in MathML Core.
         let size = |requested: f64, reference: f64| {
-            let minimum = self.length(node.attributes.get("minsize"), context, Some(reference)).unwrap_or(reference).max(0.0);
-            let maximum = node.attributes.get("maxsize").filter(|value| value.trim() != "infinity");
-            let limit = maximum.and_then(|_| self.length(maximum, context, Some(reference))).unwrap_or(f64::INFINITY);
-            requested.max(minimum).min(limit.max(minimum)).min(EXTENT)
+            let (minimum, maximum) = self.size_bounds(node, context, reference, reference);
+            requested.max(minimum).min(maximum).min(EXTENT)
         };
         match embellishment.stretch {
             Some(Stretch::Vertical { ascent, descent }) if !properties.horizontal && height > 0.0 => {
@@ -558,10 +555,6 @@ impl Engine<'_> {
             _ => result,
         }
     }
-}
-
-fn background(node: &Node) -> Option<Color> {
-    node.attributes.get("mathbackground").and_then(|value| Color::parse(value))
 }
 
 /// A token's box with everything it draws scaled about its origin.

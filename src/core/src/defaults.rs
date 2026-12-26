@@ -18,7 +18,7 @@ use std::rc::Rc;
 
 use crate::limits;
 use crate::mathml::{Node, PRESENTATION};
-use crate::semantics::{is_markup_annotation, is_presentation_encoding, separators, shown_index};
+use crate::semantics::{Fences, is_markup_annotation, is_presentation_encoding, separators, shown_index};
 
 /// Each attribute passed down, with the elements that take it: what reads an attribute by one of
 /// these names on one of these elements gets the default.
@@ -258,9 +258,8 @@ fn resolved(root: &Node, marking: bool) -> Resolved<'_> {
 
 /// The row that `node`, an `mfenced`, abbreviates (MathML 3, 3.3.8), with `children` as its own.
 fn fenced(node: &Node, children: Vec<Node>) -> Vec<Node> {
-    let open = node.attributes.get("open").map_or("(", String::as_str);
-    let close = node.attributes.get("close").map_or(")", String::as_str);
-    let separators = separators(node.attributes.get("separators").map_or(",", String::as_str));
+    let Fences { open, close, separators: between } = Fences::of(node);
+    let separators = separators(between);
     // The defaults an enclosing `mstyle` sets for operators, under the generated ones' own.
     let operator = |mut operator: Node| {
         for (name, value) in &node.attributes {
