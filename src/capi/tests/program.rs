@@ -5,19 +5,15 @@
 #![cfg(any(all(unix, not(target_os = "android")), windows))]
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Command;
+
+#[cfg(windows)]
+use compiler::cl;
+use compiler::{run, succeed};
+
+mod compiler;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
-
-fn run(command: &mut Command) -> Output {
-    command.output().unwrap_or_else(|error| panic!("{command:?}: {error}"))
-}
-
-fn succeed(command: &mut Command) -> String {
-    let output = run(command);
-    assert!(output.status.success(), "{command:?}\n{}", String::from_utf8_lossy(&output.stderr));
-    String::from_utf8(output.stdout).unwrap()
-}
 
 /// Where Cargo put the dynamic library for this test: beside it, or, in the newer layout of the build
 /// directory, in the `out` of another of the package's units. The newest is this build's.
@@ -38,15 +34,6 @@ fn the_header_reads_as_c_and_cpp() {
         command.args(["-x", language, &format!("-std={standard}"), "-Wall", "-Wextra", "-pedantic", "-Werror", "-fsyntax-only"]);
         succeed(command.arg(Path::new(ROOT).join("tests/header_only.h")));
     }
-}
-
-/// MSVC's `cl`, with the environment Visual Studio gives it, for the target these tests are built for.
-#[cfg(windows)]
-fn cl() -> Command {
-    let target = format!("{}-pc-windows-msvc", std::env::consts::ARCH);
-    let mut command = cc::windows_registry::find(&target, "cl.exe").unwrap_or_else(|| panic!("no cl.exe for {target}"));
-    command.args(["/nologo", "/W4", "/WX"]);
-    command
 }
 
 /// As C at MSVC's oldest and newest standards, and as C++ at its oldest: it has no C99 or C++11.

@@ -38,6 +38,16 @@ pub struct MMLWPicture {
     pub is_mask: bool,
 }
 
+// The structure's size and the place of each field on a 64-bit system, which a host that declares it for
+// itself, as the C# library does, has to match.
+#[cfg(target_pointer_width = "64")]
+const _: () = {
+    use std::mem::{offset_of, size_of};
+    assert!(size_of::<MMLWPicture>() == 40 && align_of::<MMLWPicture>() == 8);
+    assert!(offset_of!(MMLWPicture, source) == 0 && offset_of!(MMLWPicture, pixels) == 16 && offset_of!(MMLWPicture, width) == 24);
+    assert!(offset_of!(MMLWPicture, height) == 28 && offset_of!(MMLWPicture, stride) == 32 && offset_of!(MMLWPicture, is_mask) == 36);
+};
+
 /// # Safety
 /// `data` must be NULL or have `count` values that outlive `'a`.
 unsafe fn slice<'a, T>(data: *const T, count: usize) -> &'a [T] {
