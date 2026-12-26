@@ -1,8 +1,7 @@
 //! Elementary math (MathML 3, 3.6): `mstack` and `mlongdiv` with their `msgroup`, `msrow`,
-//! `mscarries`, `mscarry` and `msline` children, ported from the Swift engine's
-//! `ElementaryMath.swift` and `StackAlignment.swift`.
+//! `mscarries`, `mscarry` and `msline` children.
 //!
-//! MathML Core leaves these out, so the rules are MathML 3's, with the Swift engine's choices
+//! MathML Core leaves these out, so the rules are MathML 3's, with this engine's own choices
 //! where it says nothing: the leading between rows, the room `charspacing`'s keywords give a
 //! carry, and the drawing of each division notation.
 //!
@@ -26,8 +25,8 @@ use crate::mathml::{GLYPH_MARKER, Node};
 use crate::semantics::{CarryLocation, Crossout, LongDivision, StackAlignment, columns, decimal_point, is_decimal_point, keyword, normalized, script_size_multiplier, unmarked};
 use crate::text::BaseDirection;
 
-/// How far down a stack's children count. The Swift engine reaches them through several frames,
-/// and bounds its stack use by depth: the same formulas are refused here.
+/// How many levels down a stack's children count toward [`limits::DEPTH`]: one more than their
+/// place in the tree, so a formula of nested stacks is refused at a smaller depth than another.
 const STACK_DEPTH: usize = 2;
 
 #[derive(Clone)]
@@ -330,7 +329,7 @@ impl Engine<'_> {
     fn stack_style(&mut self, node: &Node, context: &Context) -> StackStyle {
         let em = context.font_size;
         let zero = self.text_box("0", context).0.width;
-        // `charspacing`'s keywords are the Swift engine's: digits that touch, a tenth or a quarter
+        // What `charspacing`'s keywords mean is this engine's choice: digits that touch, a tenth or a quarter
         // of an em apart, each widened by what the widest carry needs. A length is used as is.
         let fixed = |value: &String| self.length(Some(value), context, Some(zero)).map(|length| length.max(0.0));
         let (gap, fits_carries) = match keyword(node, "charspacing") {
@@ -1010,7 +1009,7 @@ impl Engine<'_> {
     /// under it. Where the result goes above the dividend it is a row of that stack, so their digits
     /// share columns; elsewhere it and the divisor are stacks of their own, level with the dividend
     /// or stacked beside it. The specification names ten notations and shows one figure of each
-    /// (3.6.8.3); the proportions here are the Swift engine's, and so is moving a divisor or a
+    /// (3.6.8.3); the proportions here are this engine's own, and so is moving a divisor or a
     /// result that would be drawn over the work, which 3.6.2.1 leaves open.
     fn long_division(&mut self, node: &Node, context: &Context, depth: usize) -> Result<MathBox, Error> {
         if node.children.len() < 2 {

@@ -1,8 +1,7 @@
 //! A font face loaded from its bytes: glyph lookup, metrics, ink bounds and its MATH table.
 //!
-//! skrifa reads the cmap, metrics and outlines, applying the instance's variations. On Apple
-//! platforms the Swift wrapper finds installed fonts with CoreText and passes their bytes;
-//! elsewhere the host supplies them.
+//! skrifa reads the cmap, metrics and outlines, applying the instance's variations. The host
+//! supplies the bytes: a face reads no file and asks the system for no font.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -31,9 +30,13 @@ pub const MAX_VARIATIONS: usize = limits::VARIATIONS;
 /// A rectangle in design units, y up.
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 pub struct Bounds {
+    /// The left edge.
     pub x: f64,
+    /// The bottom edge.
     pub y: f64,
+    /// The extent to the right of `x`.
     pub width: f64,
+    /// The extent above `y`.
     pub height: f64,
 }
 
@@ -178,6 +181,7 @@ impl Face {
         plan
     }
 
+    /// The face's index in its font file or collection.
     pub fn index(&self) -> u32 {
         self.index
     }
@@ -192,6 +196,7 @@ impl Face {
         &self.location
     }
 
+    /// The font's PostScript name, in English where it has one; `None` when it has no such name.
     pub fn postscript_name(&self) -> Option<String> {
         let name = self.font().localized_strings(StringId::POSTSCRIPT_NAME).english_or_first()?;
         Some(name.chars().collect())
@@ -205,10 +210,12 @@ impl Face {
             .any(|id| font.localized_strings(id).any(|known| known.chars().eq(name.chars())))
     }
 
+    /// The design units to the em.
     pub fn units_per_em(&self) -> f64 {
         self.units_per_em
     }
 
+    /// How many glyphs the font has; zero when its `maxp` table cannot be read.
     pub fn glyph_count(&self) -> u32 {
         self.font().maxp().map_or(0, |maxp| maxp.num_glyphs() as u32)
     }

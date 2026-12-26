@@ -1,6 +1,6 @@
 //! Wrapping: a fraction's parts, a radicand or an enclosure's content too wide for the line is
-//! broken into stacked rows inside it, ported from the Swift engine's `LineBreaking`. MathML 3
-//! (3.1.7.1) requires no breaks inside these and allows them, forced ones too.
+//! broken into stacked rows inside it. MathML 3 (3.1.7.1) requires no breaks inside these and
+//! allows them, forced ones too.
 //!
 //! The width they wrap to is a budget the whole formula's fitting sets (`lines`): first the line,
 //! then narrower where what stands beside them still overflows, and each part on its own when

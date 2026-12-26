@@ -1,5 +1,4 @@
-//! What line breaking keeps of a laid-out formula (MathML 3, 3.1.7), ported from the Swift
-//! engine's `LineBreaking`. A formula is first laid out unbroken, so every operator has its form,
+//! What line breaking keeps of a laid-out formula (MathML 3, 3.1.7). A formula is first laid out unbroken, so every operator has its form,
 //! spacing and stretched size. Each row keeps its children apart on its box ([`BreakableRow`]),
 //! and [`super::paragraph::Paragraph`] flattens rows nested in rows into one sequence of units
 //! that never part.
@@ -20,10 +19,15 @@ use crate::operator::{self, BreakClass, Flags, Form};
 /// `linebreak` on an `mo` (MathML 3, 3.2.5.2.2) or an `mspace` (3.2.7.2).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Linebreak {
+    /// A line breaks here where the breaking of the whole formula finds it best.
     Auto,
+    /// A line always breaks here.
     Newline,
+    /// No line breaks here.
     Nobreak,
+    /// A better place to break than `auto` makes it.
     Goodbreak,
+    /// A worse place to break than `auto` makes it.
     Badbreak,
 }
 
@@ -45,8 +49,11 @@ impl Linebreak {
 /// it, to `after` for its three separators and to `before` for everything else.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum LinebreakStyle {
+    /// The operator starts the new line.
     Before,
+    /// The operator ends the line that breaks.
     After,
+    /// The operator ends the line that breaks and starts the new one.
     Duplicate,
 }
 
@@ -64,10 +71,16 @@ impl LinebreakStyle {
 /// `indentalign` (MathML 3, 3.2.5.2.3).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum IndentAlign {
+    /// The engine's own alignment and indentation.
     Auto,
+    /// The line starts at the left edge.
     Left,
+    /// The line is centered.
     Center,
+    /// The line ends at the right edge.
     Right,
+    /// The line starts at the element that `indenttarget` names by its `id`. Where that element is
+    /// on no row above, this is `auto`.
     Id,
 }
 
@@ -88,11 +101,15 @@ impl IndentAlign {
 /// of the line's width, `lineleading="150%"` of the font's leading.
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 pub struct LineLength {
+    /// The fixed part, in points.
     pub points: f64,
+    /// The share of the whole to add to it: 0.1 for `10%`.
     pub fraction: f64,
 }
 
 impl LineLength {
+    /// The length in points when the whole is `whole` points. A whole that is not finite adds
+    /// nothing.
     pub fn resolve(&self, whole: f64) -> f64 {
         self.points + if whole.is_finite() { self.fraction * whole } else { 0.0 }
     }
@@ -104,6 +121,7 @@ impl LineLength {
 /// `linebreak="nobreak"` there keeps what it holds on one line.
 #[derive(Clone, PartialEq, Debug)]
 pub struct LineStyle {
+    /// `linebreak`.
     pub linebreak: Linebreak,
     /// `None` is the default: before an operator, after a separator.
     pub style: Option<LinebreakStyle>,
@@ -113,15 +131,19 @@ pub struct LineStyle {
     pub multiplication: Option<String>,
     /// `lineleading`: the gap under a broken line, by default the font's whole `mathLeading`.
     pub leading: LineLength,
+    /// `indentalign`.
     pub align: IndentAlign,
-    /// `None` is `indentalign`, their default.
+    /// `indentalignfirst`; `None` is `indentalign`, its default.
     pub align_first: Option<IndentAlign>,
+    /// `indentalignlast`; `None` is `indentalign`, its default.
     pub align_last: Option<IndentAlign>,
-    /// `None` is unset: no shift, and under `indentalign="auto"` the engine's own indentation.
+    /// `indentshift`; `None` is unset: no shift, and under `indentalign="auto"` the engine's own indentation.
     pub shift: Option<LineLength>,
-    /// `None` is `indentshift`, their default.
+    /// `indentshiftfirst`; `None` is `indentshift`, its default.
     pub shift_first: Option<LineLength>,
+    /// `indentshiftlast`; `None` is `indentshift`, its default.
     pub shift_last: Option<LineLength>,
+    /// `indenttarget`: the `id` of the element that `indentalign="id"` aligns to.
     pub target: Option<String>,
 }
 
@@ -215,14 +237,21 @@ impl LineStyle {
 /// What line breaking knows about one `mo`, `mspace` or space in an `mtext`.
 #[derive(Clone, PartialEq, Debug)]
 pub struct BreakPoint {
+    /// How willingly a line breaks here.
     pub kind: BreakClass,
+    /// Its `linebreak`.
     pub linebreak: Linebreak,
+    /// Where it goes when a line breaks at it.
     pub position: LinebreakStyle,
+    /// Whether it is U+2062 INVISIBLE TIMES, which `linebreakmultchar` may show where a line breaks.
     pub invisible_times: bool,
-    /// An operator that holds what follows it (an opening fence, a sign, a large operator) or what
-    /// precedes it (a closing fence, a factorial): no line breaks on that side of it.
+    /// An operator that holds what follows it (an opening fence, a sign, a large operator): no
+    /// line breaks after it.
     pub opens: bool,
+    /// An operator that holds what precedes it (a closing fence, a factorial): no line breaks
+    /// before it.
     pub closes: bool,
+    /// The line-breaking and indentation attributes in effect at it.
     pub style: Arc<LineStyle>,
 }
 
@@ -262,10 +291,12 @@ impl BreakPoint {
 /// One child of a [`BreakableRow`], with its place in the row.
 #[derive(Clone, Debug)]
 pub struct RowChild {
+    /// The child as laid out.
     pub content: MathBox,
     /// Distance along the row's progression, after the leading space. Right to left, the child's
     /// physical left edge is the row's width less `x` and its own width.
     pub x: f64,
+    /// What a line may do at the child, when it is an operator or a space.
     pub point: Option<Arc<BreakPoint>>,
     /// A binary operator that is a sign here (TeX's rule 5): no line breaks before a sign.
     pub unary: bool,
@@ -290,8 +321,11 @@ impl RowChild {
 /// with its place in the row.
 #[derive(Clone, Debug)]
 pub struct BreakableRow {
+    /// The children, in the order the row progresses.
     pub children: Vec<RowChild>,
+    /// Whether the row progresses right to left.
     pub right_to_left: bool,
+    /// The width of the unbroken row.
     pub width: f64,
     /// By child index, the visible form of an invisible times whose `linebreakmultchar` asks for one.
     pub visible: BTreeMap<usize, MathBox>,
@@ -308,8 +342,11 @@ pub struct BreakableRow {
     pub forced: bool,
     /// Whether the row is more than one thing, itself or the one row it wraps.
     pub several: bool,
+    /// The font size at the row, in points.
     pub font_size: f64,
+    /// Whether the row is in display style.
     pub display: bool,
+    /// The line-breaking and indentation attributes in effect at the row.
     pub style: Arc<LineStyle>,
     /// A wrapper's recipe: the row is its content, rebuilt around each part on a row of its own.
     pub fragment: Option<Arc<RowFragment>>,
@@ -319,18 +356,33 @@ pub struct BreakableRow {
 /// under- or overscript on a row) is built again around the part of its content on one row.
 #[derive(Clone, Debug)]
 pub struct RowFragment {
-    /// The wrapper's room before and after its content in the unbroken row.
+    /// The wrapper's room before its content in the unbroken row.
     pub leading: f64,
+    /// The wrapper's room after its content in the unbroken row.
     pub trailing: f64,
+    /// Which wrapper it is, with what building it again needs.
     pub kind: FragmentKind,
 }
 
 /// The wrappers a row may break inside.
 #[derive(Clone, Debug)]
 pub enum FragmentKind {
+    /// A `mathbackground` of this color.
     Background(Color),
-    Padded { node: Node, context: Context },
-    Error { stroke: f64, pad: f64 },
+    /// An `mpadded`.
+    Padded {
+        /// The `mpadded` element, for its attributes.
+        node: Node,
+        /// The context it was laid out in.
+        context: Context,
+    },
+    /// An `merror`'s frame.
+    Error {
+        /// The width of the frame's line.
+        stroke: f64,
+        /// The room between the content and the outside of the frame, on each side.
+        pad: f64,
+    },
     /// An under- or overscript on a row: the annotations as laid out, those that stretch laid out
     /// again to each part's width.
     UnderOver(Box<UnderOverParts>),
@@ -340,7 +392,9 @@ pub enum FragmentKind {
 /// direction. They are centered without one.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum FlushSide {
+    /// `align="left"`.
     Left,
+    /// `align="right"`.
     Right,
 }
 
@@ -365,17 +419,27 @@ impl FlushSide {
     }
 }
 
-/// What an under- or overscript keeps to rebuild itself around part of its base.
+/// What an under- or overscript keeps to rebuild itself around part of its base. Each array has the
+/// base first, then the underscript, then the overscript.
 #[derive(Clone, Debug)]
 pub struct UnderOverParts {
+    /// The elements; `None` for a script the element does not have.
     pub nodes: [Option<Node>; 3],
+    /// The context each is laid out in.
     pub contexts: [Context; 3],
+    /// Each as laid out for the whole base.
     pub boxes: [Option<MathBox>; 3],
+    /// Whether each stretches to the width of the others.
     pub stretchy: [bool; 3],
+    /// The context of the element itself.
     pub context: Context,
+    /// The properties of the operator at the core of the base.
     pub core_flags: Flags,
+    /// Whether the overscript is an accent.
     pub accent: bool,
+    /// Whether the underscript is an accent.
     pub accent_under: bool,
+    /// The side `align` sets the three flush on; `None` centers them.
     pub flush: Option<FlushSide>,
 }
 
@@ -408,14 +472,20 @@ impl BreakableRow {
 /// row, it covers that row rather than the whole formula.
 #[derive(Clone, Debug)]
 pub struct FenceLayout {
+    /// The fence's element.
     pub node: Node,
+    /// The context it was laid out in.
     pub context: Context,
+    /// The form its place in its row gave it, if it gave one.
     pub form: Option<Form>,
-    /// The wrapping parts the fence's layout had, their budgets, and the widths it wrapped to,
-    /// so that it wraps again as it did.
+    /// The parts that wrapped while the fence was laid out, by their index among those of the
+    /// layout pass, so that it wraps again as it did.
     pub wrap_parts: std::ops::Range<usize>,
+    /// The budgets that single parts had in place of `wrap_width`, by the same index.
     pub wrap_overrides: std::collections::HashMap<usize, f64>,
+    /// The width lines broke to.
     pub line_width: f64,
+    /// The width a part wrapped its content to stay within.
     pub wrap_width: f64,
 }
 
@@ -423,6 +493,7 @@ pub struct FenceLayout {
 /// starts. Spaces at the text's edges stay with the words beside them.
 #[derive(Clone, Debug)]
 pub struct Words {
+    /// The words, in the order of the text.
     pub words: Vec<Word>,
     /// The token's line style: `linebreak` there may keep it whole.
     pub style: Arc<LineStyle>,
@@ -434,6 +505,7 @@ pub struct Words {
 /// One word of an `mtext`.
 #[derive(Clone, Debug)]
 pub struct Word {
+    /// The word as shaped.
     pub content: MathBox,
     /// From the start of the text.
     pub x: f64,
@@ -608,7 +680,7 @@ impl Engine<'_> {
     }
 
     /// The wrapper of `fragment` around `content`, part of what it wrapped. One that cannot be
-    /// built is wider than any line, as the Swift engine makes it.
+    /// built is wider than any line.
     pub(crate) fn rebuild_fragment(&mut self, fragment: &RowFragment, content: MathBox) -> MathBox {
         match &fragment.kind {
             FragmentKind::Background(color) => {

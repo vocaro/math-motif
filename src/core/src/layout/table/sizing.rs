@@ -1,5 +1,4 @@
-//! The widths an author gives a table and its columns, ported from the Swift engine's
-//! `TableSizing.swift`: `columnwidth`, `width` and `equalcolumns` as the table has them, and the
+//! The widths an author gives a table and its columns: `columnwidth`, `width` and `equalcolumns` as the table has them, and the
 //! room of the table shared among its columns by them.
 
 use std::collections::BTreeMap;

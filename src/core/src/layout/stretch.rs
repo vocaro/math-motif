@@ -1,6 +1,5 @@
 //! Stretchy operators: MATH table size variants and glyph assemblies (MathML Core 3.3.1,
-//! OpenType MathVariants), with drawn shapes for fonts that have neither. Ported from the Swift
-//! engine's `Stretchy.swift`.
+//! OpenType MathVariants), with drawn shapes for fonts that have neither.
 
 use std::collections::HashMap;
 use std::f64::consts::PI;

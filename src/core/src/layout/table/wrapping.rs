@@ -1,5 +1,4 @@
-//! Wrapping a table to the line, ported from `wrapCells` in the Swift engine's
-//! `LineBreaking.swift`: the columns of a table wider than the line are narrowed, and the cells
+//! Wrapping a table to the line: the columns of a table wider than the line are narrowed, and the cells
 //! that no longer fit theirs are broken into stacked rows.
 
 use super::grid::span_width;
