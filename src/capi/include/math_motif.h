@@ -37,7 +37,7 @@
 
 // The number of the interface that this header declares. It differs between any two versions of the
 // interface whose declarations differ, in this header or in math_motif_windows.h.
-#define MML_ABI_VERSION 3
+#define MML_ABI_VERSION 4
 
 // How many elements deep a formula may be. `mml_node_parse` and `mml_layout_new` refuse a deeper
 // one with `MML_STATUS_LIMIT_EXCEEDED`, and a reading leaves out what is deeper.
@@ -163,7 +163,7 @@ typedef enum MMLFeature {
     // `mml_node_parse_latex` reads LaTeX math.
     MML_FEATURE_LATEX = 2,
     // The library decodes the legacy encodings that an XML declaration names. Without it, the host
-    // decodes them, and gives `mml_node_parse` UTF-8 or UTF-16.
+    // decodes them, in the `decode` that it gives `mml_node_parse_with_decoder`.
     MML_FEATURE_ENCODINGS = 4,
     // `mml_fonts_new_with_system_fallback` finds the system's fonts.
     MML_FEATURE_SYSTEM_FONTS = 8,
@@ -656,13 +656,40 @@ void mml_text_append(struct MMLText *text, struct MMLString addition);
 
 void mml_text_free(struct MMLText *text);
 
-// Parses a MathML document or fragment: UTF-8, UTF-16, or the encoding its XML declaration names.
-// On success `*result` is a tree to free with `mml_node_free`; otherwise it is NULL, and
-// `*detail`, unless `detail` is NULL, may be a text to free with `mml_text_free`.
+// Parses a MathML document or fragment: UTF-8, UTF-16, or the encoding its XML declaration names
+// where the library has `MML_FEATURE_ENCODINGS`. On success `*result` is a tree to free with
+// `mml_node_free`; otherwise it is NULL, and `*detail`, unless `detail` is NULL, may be a text to
+// free with `mml_text_free`.
 enum MMLStatus mml_node_parse(const uint8_t *data,
                               size_t length,
                               struct MMLNode **result,
                               struct MMLText **detail);
+
+// `mml_node_parse`, for a host that decodes the encodings that are not Unicode's. The library
+// reads the XML declaration, and calls `decode` with `context`, at most once and before it returns,
+// for a document whose declaration names such an encoding. A library with `MML_FEATURE_ENCODINGS`
+// decodes it with tables of its own and never calls `decode`.
+//
+// `encoding` is the name in the declaration: 1 to 64 ASCII letters, digits and `-`, `_`, `.` or
+// `:`, not beginning with `utf`. `data` has the `length` bytes of the whole document. `decode` adds
+// their text to `decoded` with `mml_text_append`, in one call or in several that each end with a
+// whole character, and returns true. It returns false for a name that the host does not know, and
+// for bytes that are not text in that encoding. `decoded` is the library's: do not keep or free it.
+//
+// The detail of `MML_STATUS_INVALID_MARKUP` is "encoding" for a name that is malformed or not
+// known, for bytes that are not text in the document's encoding, and where `decode` is NULL or
+// returns false. `MML_LIMIT_MARKUP_BYTES` bounds the bytes at `data`, and a longer document is not
+// decoded.
+enum MMLStatus mml_node_parse_with_decoder(const uint8_t *data,
+                                           size_t length,
+                                           void *context,
+                                           bool (*decode)(void *context,
+                                                          struct MMLString encoding,
+                                                          const uint8_t *data,
+                                                          size_t length,
+                                                          struct MMLText *decoded),
+                                           struct MMLNode **result,
+                                           struct MMLText **detail);
 
 // Parses UTF-8 LaTeX math. Returns unsupported when this parser is absent from the build.
 // Ownership and errors are as for `mml_node_parse`.

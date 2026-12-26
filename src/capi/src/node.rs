@@ -4,7 +4,7 @@ use std::ffi::c_void;
 
 use math_motif::mathml::Node;
 #[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
-use math_motif::mathml::parse;
+use math_motif::mathml::parse_with_decoder;
 
 use crate::common::{MMLStatus, MMLString, MMLText, finish, free, internal, own};
 use crate::guard;
@@ -23,18 +23,75 @@ pub(crate) unsafe fn node<'a>(node: *const MMLNode) -> Option<&'a Node> {
     unsafe { node.cast::<Node>().as_ref() }
 }
 
-/// Parses a MathML document or fragment: UTF-8, UTF-16, or the encoding its XML declaration names.
-/// On success `*result` is a tree to free with `mml_node_free`; otherwise it is NULL, and
-/// `*detail`, unless `detail` is NULL, may be a text to free with `mml_text_free`.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn mml_node_parse(data: *const u8, length: usize, result: *mut *mut MMLNode, detail: *mut *mut MMLText) -> MMLStatus {
-    guard!(unsafe { internal(result, detail) }, unsafe {
+/// A host's `decode`, as `mml_node_parse_with_decoder` takes it.
+pub(crate) type Decode = Option<unsafe extern "C" fn(*mut c_void, MMLString, *const u8, usize, *mut MMLText) -> bool>;
+
+/// What a host's `decode` makes of a document, as the core takes a decoder's answer.
+///
+/// # Safety
+/// `decode` must be NULL or a function that may be called with `context`.
+pub(crate) unsafe fn decoded(decode: Decode, context: *mut c_void, name: &str, bytes: &[u8]) -> Option<String> {
+    let mut text = MMLText(String::new());
+    unsafe { decode?(context, MMLString::lend(name), bytes.as_ptr(), bytes.len(), &mut text) }.then_some(text.0)
+}
+
+/// `mml_node_parse_with_decoder` for Rust that adds to this interface, as `src/bindings/windows/native`
+/// does: `decoder` is asked as the core asks one, for the name of an encoding and the document's bytes.
+///
+/// # Safety
+/// As for `mml_node_parse`.
+pub unsafe fn parse(
+    data: *const u8,
+    length: usize,
+    decoder: &mut dyn FnMut(&str, &[u8]) -> Option<String>,
+    result: *mut *mut MMLNode,
+    detail: *mut *mut MMLText,
+) -> MMLStatus {
+    unsafe {
         finish::<Node>(result.cast(), detail, || {
             #[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
-            { parse(slice(data, length)) }
+            { parse_with_decoder(slice(data, length), decoder) }
             #[cfg(not(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows")))))]
-            { let _ = (data, length); Err(math_motif::Error::Unsupported("MathML parser unavailable".into())) }
+            { let _ = (data, length, decoder); Err(math_motif::Error::Unsupported("MathML parser unavailable".into())) }
         })
+    }
+}
+
+/// Parses a MathML document or fragment: UTF-8, UTF-16, or the encoding its XML declaration names
+/// where the library has `MML_FEATURE_ENCODINGS`. On success `*result` is a tree to free with
+/// `mml_node_free`; otherwise it is NULL, and `*detail`, unless `detail` is NULL, may be a text to
+/// free with `mml_text_free`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_node_parse(data: *const u8, length: usize, result: *mut *mut MMLNode, detail: *mut *mut MMLText) -> MMLStatus {
+    guard!(unsafe { internal(result, detail) }, unsafe { parse(data, length, &mut |_, _| None, result, detail) })
+}
+
+/// `mml_node_parse`, for a host that decodes the encodings that are not Unicode's. The library
+/// reads the XML declaration, and calls `decode` with `context`, at most once and before it returns,
+/// for a document whose declaration names such an encoding. A library with `MML_FEATURE_ENCODINGS`
+/// decodes it with tables of its own and never calls `decode`.
+///
+/// `encoding` is the name in the declaration: 1 to 64 ASCII letters, digits and `-`, `_`, `.` or
+/// `:`, not beginning with `utf`. `data` has the `length` bytes of the whole document. `decode` adds
+/// their text to `decoded` with `mml_text_append`, in one call or in several that each end with a
+/// whole character, and returns true. It returns false for a name that the host does not know, and
+/// for bytes that are not text in that encoding. `decoded` is the library's: do not keep or free it.
+///
+/// The detail of `MML_STATUS_INVALID_MARKUP` is "encoding" for a name that is malformed or not
+/// known, for bytes that are not text in the document's encoding, and where `decode` is NULL or
+/// returns false. `MML_LIMIT_MARKUP_BYTES` bounds the bytes at `data`, and a longer document is not
+/// decoded.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_node_parse_with_decoder(
+    data: *const u8,
+    length: usize,
+    context: *mut c_void,
+    decode: Option<unsafe extern "C" fn(context: *mut c_void, encoding: MMLString, data: *const u8, length: usize, decoded: *mut MMLText) -> bool>,
+    result: *mut *mut MMLNode,
+    detail: *mut *mut MMLText,
+) -> MMLStatus {
+    guard!(unsafe { internal(result, detail) }, unsafe {
+        parse(data, length, &mut |name, bytes| decoded(decode, context, name, bytes), result, detail)
     })
 }
 

@@ -94,6 +94,10 @@ fn every_function_returns_from_a_panic() {
         assert!(node.is_null() && detail.is_null());
         assert_eq!(tripped!(mml_node_parse(markup.as_ptr(), markup.len(), null_mut(), null_mut())), MMLStatus::Internal);
         let (mut node, mut detail) = (dangling_mut(), dangling_mut());
+        assert_eq!(tripped!(mml_node_parse_with_decoder(markup.as_ptr(), markup.len(), null_mut(), None, &mut node, &mut detail)), MMLStatus::Internal);
+        assert!(node.is_null() && detail.is_null());
+        assert_eq!(tripped!(mml_node_parse_with_decoder(markup.as_ptr(), markup.len(), null_mut(), None, null_mut(), null_mut())), MMLStatus::Internal);
+        let (mut node, mut detail) = (dangling_mut(), dangling_mut());
         assert_eq!(tripped!(mml_node_parse_latex(markup.as_ptr(), markup.len(), &mut node, &mut detail)), MMLStatus::Internal);
         assert!(node.is_null() && detail.is_null());
         assert_eq!(tripped!(mml_node_parse_latex(markup.as_ptr(), markup.len(), null_mut(), null_mut())), MMLStatus::Internal);

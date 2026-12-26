@@ -243,4 +243,28 @@ fn encodings_are_decoded_by_windows() {
     assert_eq!(parse(&malformed).unwrap_err(), (MMLStatus::InvalidMarkup, "encoding".to_string()));
     assert_eq!(parse(b"<math><mi>x</math>").unwrap_err().0, MMLStatus::InvalidMarkup);
     let _ = NONE;
+
+    // The cases that every binding runs: `%` and two hexadecimal digits are one byte of a document.
+    let file = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../tests/fixtures/ExternalFixtures/layout/shared-encodings.tsv");
+    let file = std::fs::read_to_string(file).unwrap();
+    assert_eq!(file.lines().count(), 27);
+    for line in file.lines() {
+        let fields: Vec<&str> = line.split('\t').collect();
+        let [id, outcome, escaped, expected] = fields[..] else { panic!("{line:?} is not a case") };
+        let (mut document, mut rest) = (Vec::new(), escaped.as_bytes());
+        while let [first, tail @ ..] = rest {
+            match (first, tail) {
+                (b'%', [high, low, tail @ ..]) => {
+                    document.push(u8::from_str_radix(std::str::from_utf8(&[*high, *low]).unwrap(), 16).unwrap());
+                    rest = tail;
+                }
+                _ => {
+                    document.push(*first);
+                    rest = tail;
+                }
+            }
+        }
+        let result = parse(&document).map(first_text);
+        assert_eq!(result, if outcome == "text" { Ok(expected.to_string()) } else { Err((MMLStatus::InvalidMarkup, "encoding".to_string())) }, "{id}");
+    }
 }

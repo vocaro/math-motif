@@ -34,6 +34,7 @@ static jmethodID face_for_method;
 static jmethodID face_named_method;
 static jmethodID ink_method;
 static jmethodID compose_method;
+static jmethodID decode_method;
 
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *loaded, void *reserved) {
     (void)reserved;
@@ -50,7 +51,8 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *loaded, void *reserved) {
     face_named_method = (*env)->GetStaticMethodID(env, native, "faceNamed", "(Ljava/lang/Object;Ljava/lang/String;ZZ)J");
     ink_method = (*env)->GetStaticMethodID(env, native, "ink", "(Ljava/lang/Object;I)[F");
     compose_method = (*env)->GetStaticMethodID(env, native, "compose", "(Ljava/lang/Object;I[Ljava/lang/String;JZ)Ljava/lang/String;");
-    if (!native_class || !string_class || !failure_method || !face_for_method || !face_named_method || !ink_method || !compose_method) return JNI_ERR;
+    decode_method = (*env)->GetStaticMethodID(env, native, "decode", "(Ljava/lang/String;[B)[B");
+    if (!native_class || !string_class || !failure_method || !face_for_method || !face_named_method || !ink_method || !compose_method || !decode_method) return JNI_ERR;
     return JNI_VERSION_1_6;
 }
 
@@ -515,6 +517,42 @@ static void put_tree(Buffer *buffer, const MMLNode *node, int64_t offset, int de
     put_byte(buffer, TREE_CLOSE);
 }
 
+// A document for `Native.decode`, and what came of it.
+typedef struct {
+    MMLString encoding;
+    const uint8_t *data;
+    size_t length;
+    MMLText *decoded;
+    bool is_decoded;
+} DecodeCall;
+
+static void call_decode(JNIEnv *env, void *argument) {
+    DecodeCall *call = argument;
+    jstring name = string_from(env, call->encoding);
+    if (failed(env) || !name) return;
+    jbyteArray document = (*env)->NewByteArray(env, (jsize)call->length);
+    if (failed(env) || !document) return;
+    (*env)->SetByteArrayRegion(env, document, 0, (jsize)call->length, (const jbyte *)call->data);
+    jbyteArray text = (*env)->CallStaticObjectMethod(env, native_class, decode_method, name, document);
+    if (failed(env) || !text) return;
+    jbyte *bytes = (*env)->GetByteArrayElements(env, text, NULL);
+    if (!bytes) return;
+    MMLString decoded = {(const char *)bytes, (size_t)(*env)->GetArrayLength(env, text)};
+    mml_text_append(call->decoded, decoded);
+    (*env)->ReleaseByteArrayElements(env, text, bytes, JNI_ABORT);
+    call->is_decoded = true;
+}
+
+// The `decode` of every document that is parsed: Android has the tables of the legacy encodings.
+static bool decode_markup(void *context, MMLString encoding, const uint8_t *data, size_t length, MMLText *decoded) {
+    (void)context;
+    if (length > INT32_MAX) return false;
+    DecodeCall call = {encoding, data, length, decoded, false};
+    Framed framed_call = {call_decode, &call};
+    call_java(framed, &framed_call);
+    return call.is_decoded;
+}
+
 static jbyteArray parse_formula(JNIEnv *env, jbyteArray data, bool latex) {
     note_stack();
     jsize length = (*env)->GetArrayLength(env, data);
@@ -523,7 +561,7 @@ static jbyteArray parse_formula(JNIEnv *env, jbyteArray data, bool latex) {
     MMLNode *node = NULL;
     MMLText *detail = NULL;
     MMLStatus status = latex ? mml_node_parse_latex((const uint8_t *)bytes, (size_t)length, &node, &detail)
-        : mml_node_parse((const uint8_t *)bytes, (size_t)length, &node, &detail);
+        : mml_node_parse_with_decoder((const uint8_t *)bytes, (size_t)length, NULL, decode_markup, &node, &detail);
     (*env)->ReleaseByteArrayElements(env, data, bytes, JNI_ABORT);
     if (!node) {
         fail(env, status, detail);
@@ -578,7 +616,8 @@ JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmotif_Native_parseLatex(JNIEnv 
 
 #ifdef MML_BUILD_NATIVE_XML
 // Internal entry point for the Android native XML build, from src/capi/src/android_xml.rs.
-extern MMLStatus mml_markup_decode(const uint8_t *, size_t, MMLText **, MMLText **);
+extern MMLStatus mml_markup_decode(const uint8_t *, size_t, void *, bool (*)(void *, MMLString, const uint8_t *, size_t, MMLText *), MMLText **,
+                                   MMLText **);
 
 JNIEXPORT jstring JNICALL Java_com_vocaro_mathmotif_Native_decodeMarkup(JNIEnv *env, jclass type, jbyteArray data) {
     (void)type;
@@ -587,7 +626,7 @@ JNIEXPORT jstring JNICALL Java_com_vocaro_mathmotif_Native_decodeMarkup(JNIEnv *
     if (!bytes) return NULL;
     MMLText *text = NULL;
     MMLText *detail = NULL;
-    MMLStatus status = mml_markup_decode((const uint8_t *)bytes, (size_t)length, &text, &detail);
+    MMLStatus status = mml_markup_decode((const uint8_t *)bytes, (size_t)length, NULL, decode_markup, &text, &detail);
     (*env)->ReleaseByteArrayElements(env, data, bytes, JNI_ABORT);
     if (!text) {
         fail(env, status, detail);

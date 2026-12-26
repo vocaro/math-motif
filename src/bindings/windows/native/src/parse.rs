@@ -1,95 +1,34 @@
-//! Markup in encodings that are not Unicode's, decoded by Windows or the Rust core.
+//! Markup in encodings that are not Unicode's, decoded by Windows where the core leaves them to the host.
 
-#[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
-use math_motif_c::common::clear;
 use math_motif_c::common::{MMLStatus, MMLText, internal};
 use math_motif_c::guard;
-#[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
-use math_motif_c::limits::MML_LIMIT_MARKUP_BYTES;
-use math_motif_c::node::{MMLNode, mml_node_parse};
-#[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
+use math_motif_c::node::{MMLNode, parse};
 use windows::Win32::Foundation::{ERROR_INVALID_FLAGS, ERROR_SUCCESS, GetLastError};
-#[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
 use windows::Win32::Globalization::{MB_ERR_INVALID_CHARS, MULTI_BYTE_TO_WIDE_CHAR_FLAGS, MultiByteToWideChar};
-#[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
 use windows::Win32::System::Registry::{HKEY_CLASSES_ROOT, RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RegGetValueW};
-#[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
 use windows::core::{HSTRING, w};
 
-/// `mml_node_parse`, also for a document whose XML declaration names a legacy encoding.
-/// The build selects Windows code pages or the Rust core's encoding tables.
+/// `mml_node_parse`, also for a document whose XML declaration names a legacy encoding. The library
+/// reads the declaration, and Windows decodes the document by its code pages, unless the library has
+/// `MML_FEATURE_ENCODINGS` and with it tables of its own.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mmlw_node_parse(data: *const u8, length: usize, result: *mut *mut MMLNode, detail: *mut *mut MMLText) -> MMLStatus {
-    guard!(unsafe { internal(result, detail) }, {
-        #[cfg(any(feature = "rust-encodings", not(any(feature = "rust-xml", feature = "native-xml"))))]
-        {
-            unsafe { mml_node_parse(data, length, result, detail) }
-        }
-        #[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
-        {
-            let markup = if data.is_null() { &[][..] } else { unsafe { std::slice::from_raw_parts(data, length) } };
-            match unicode(markup) {
-                Ok(None) => unsafe { mml_node_parse(data, length, result, detail) },
-                Ok(Some(decoded)) => unsafe { mml_node_parse(decoded.as_ptr(), decoded.len(), result, detail) },
-                Err(()) => {
-                    // As `mml_node_parse` leaves them: no tree, and no detail without a place for the tree.
-                    unsafe { clear(result, detail) };
-                    if result.is_null() {
-                        return MMLStatus::InvalidArgument;
-                    }
-                    if !detail.is_null() {
-                        unsafe { detail.write(MMLText::new("encoding".to_string())) };
-                    }
-                    MMLStatus::InvalidMarkup
-                }
-            }
-        }
-    })
+    guard!(unsafe { internal(result, detail) }, unsafe { parse(data, length, &mut unicode, result, detail) })
 }
 
-/// `markup` as UTF-8, if its XML declaration names an encoding that is not Unicode's: `None` for markup
-/// to parse as it is, and an error for an encoding that Windows does not know or bytes that are not in
-/// it. What else is wrong with a document the core finds.
-#[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
-fn unicode(markup: &[u8]) -> Result<Option<Vec<u8>>, ()> {
-    if markup.len() > MML_LIMIT_MARKUP_BYTES || !markup.starts_with(b"<?xml") {
-        return Ok(None);
-    }
-    let Some(end) = markup.windows(2).position(|pair| pair == b"?>") else { return Ok(None) };
-    let Some(name) = encoding(&markup[..end]) else { return Ok(None) };
-    if name.len() >= 3 && name[..3].eq_ignore_ascii_case(b"utf") {
-        return Ok(None);
-    }
-    let page = code_page(name).ok_or(())?;
-    let text = String::from_utf16(&decode(page, markup).ok_or(())?).map_err(|_| ())?;
-    // The declaration was read as ASCII, so in this encoding it must say the same.
-    if !text.starts_with("<?xml") {
-        return Err(());
-    }
-    // A byte order mark goes before what the declaration says.
-    let mut decoded = vec![0xEF, 0xBB, 0xBF];
-    decoded.extend_from_slice(text.as_bytes());
-    Ok(Some(decoded))
-}
-
-/// The name after `encoding=` in an XML declaration, between its quotes.
-#[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
-fn encoding(declaration: &[u8]) -> Option<&[u8]> {
-    let start = declaration.windows(8).position(|word| word == b"encoding")? + 8;
-    let mut rest = declaration[start..].trim_ascii_start();
-    rest = rest.strip_prefix(b"=")?.trim_ascii_start();
-    let quote = *rest.first().filter(|quote| matches!(quote, b'"' | b'\''))?;
-    let length = rest[1..].iter().position(|&byte| byte == quote)?;
-    Some(&rest[1..=length])
+/// `markup` from the character set with this name, or `None` for a name that Windows does not know and
+/// for bytes that are not in it.
+fn unicode(name: &str, markup: &[u8]) -> Option<String> {
+    String::from_utf16(&decode(code_page(name)?, markup)?).ok()
 }
 
 /// The code page for a character set's name, from the names Windows keeps in its registry, where one
 /// name may stand for another.
-#[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
-fn code_page(name: &[u8]) -> Option<u32> {
-    // A name is letters, digits and a few signs: nothing that names another key.
+fn code_page(name: &str) -> Option<u32> {
+    // A name is letters, digits and a few signs: nothing that names another key. The library gives no
+    // other, and the registry's own are held to the same.
     let is_name = |name: &str| !name.is_empty() && name.len() <= 64 && name.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"-_.:".contains(&byte));
-    let mut name = std::str::from_utf8(name).ok()?.to_string();
+    let mut name = name.to_string();
     for _ in 0..4 {
         if !is_name(&name) {
             return None;
@@ -114,7 +53,6 @@ fn code_page(name: &[u8]) -> Option<u32> {
 }
 
 /// `bytes` of a code page as UTF-16, or `None` where they are not characters of it.
-#[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
 fn decode(page: u32, bytes: &[u8]) -> Option<Vec<u16>> {
     if bytes.is_empty() {
         return Some(Vec::new());

@@ -199,3 +199,44 @@ TEST(shared_adversarial_markup) {
   CHECK(refusals >= 12);
   std::cout << "Shared adversarial fixture: " << layouts << " layouts, " << refusals << " typed refusals" << std::endl;
 }
+
+// The cases that every binding runs: the core reads the declaration, so each gives the same answer.
+TEST(shared_encoding_declarations) {
+  std::ifstream file(root + "/tests/fixtures/ExternalFixtures/layout/shared-encodings.tsv", std::ios::binary);
+  CHECK(static_cast<bool>(file));
+  // Windows decodes. Elsewhere only a library that is built with the tables reads a legacy encoding.
+#if defined(_WIN32)
+  const bool decodes = true;
+#else
+  const bool decodes = (mml_features() & MML_FEATURE_ENCODINGS) != 0;
+#endif
+  std::string line;
+  std::size_t cases = 0;
+  while (std::getline(file, line)) {
+    if (!line.empty() && line.back() == '\r') line.pop_back();
+    const auto fields = split_fixture(line, '\t');
+    CHECK_EQ(fields.size(), 4u);
+    if (fields.size() != 4u) continue;
+    cases++;
+    // `%` and two hexadecimal digits are one byte.
+    std::string document;
+    for (std::size_t index = 0; index < fields[2].size(); index++) {
+      if (fields[2][index] == '%' && index + 2 < fields[2].size()) {
+        document += static_cast<char>(std::stoi(fields[2].substr(index + 1, 2), nullptr, 16));
+        index += 2;
+      } else {
+        document += fields[2][index];
+      }
+    }
+    std::string outcome;
+    try {
+      outcome = "text " + Node::parse(document).children.at(0).text;
+    } catch (const InvalidMarkup &refusal) {
+      outcome = refusal.reason();
+    }
+    const std::string expected = fields[1] == "text" && decodes ? "text " + fields[3] : "encoding";
+    if (outcome != expected) std::cout << fields[0] << std::endl;
+    CHECK_EQ(outcome, expected);
+  }
+  CHECK_EQ(cases, 27u);
+}

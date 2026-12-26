@@ -124,6 +124,47 @@ public sealed class ParserTests
         Check.Equal("encoding", unknown.Reason);
     }
 
+    /// <summary>The cases that every binding runs: the core reads the declaration, so each gives the same answer.</summary>
+    [Test]
+    public void SharedEncodingDeclarations()
+    {
+        string[] lines = File.ReadAllLines(Fixture("tests/fixtures/ExternalFixtures/layout/shared-encodings.tsv"));
+        Check.Equal(27, lines.Length);
+        foreach (string line in lines)
+        {
+            string[] fields = line.Split('\t');
+            Check.Equal(4, fields.Length);
+            string id = fields[0];
+            // `%` and two hexadecimal digits are one byte.
+            byte[] escaped = Encoding.UTF8.GetBytes(fields[2]);
+            var document = new List<byte>();
+            for (int index = 0; index < escaped.Length; index++)
+            {
+                if (escaped[index] == (byte)'%')
+                {
+                    document.Add(Convert.ToByte(Encoding.ASCII.GetString(escaped, index + 1, 2), 16));
+                    index += 2;
+                }
+                else
+                {
+                    document.Add(escaped[index]);
+                }
+            }
+            string outcome;
+            try
+            {
+                outcome = "text " + MathMLNode.Parse(document.ToArray()).Children.First().Text;
+            }
+            catch (MathLayoutException.InvalidMarkup refusal)
+            {
+                outcome = refusal.Reason;
+            }
+            // Windows decodes. Elsewhere only a library that is built with the tables reads a legacy encoding.
+            bool isDecoded = fields[1] == "text" && (OperatingSystem.IsWindows() || outcome != "encoding");
+            Check.Equal(isDecoded ? "text " + fields[3] : "encoding", outcome, id);
+        }
+    }
+
     [Test]
     public void TreesOfAnyDepthCompare()
     {

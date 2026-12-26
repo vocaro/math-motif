@@ -3,8 +3,9 @@
 //! no XML has the same one. This file is the XML reader.
 //!
 //! `parse` reads the tree from XML. encoding_rs decodes encodings other than Unicode's, behind
-//! the `encodings` feature, and roxmltree reads the XML, or the system's parser with the
-//! `native-xml` feature; this module keeps the engine's rules on top:
+//! the `encodings` feature, or the host does, through `parse_with_decoder`. roxmltree reads the
+//! XML, or the system's parser with the `native-xml` feature; this module keeps the engine's rules
+//! on top:
 //!
 //! - Namespaces are resolved and dropped, so a prefixed `<m:math>` reads as `<math>`, and an
 //!   attribute keeps only its local name. Attributes of any namespace but MathML's, XML's and
@@ -69,14 +70,48 @@ const ATTRIBUTE_NAMESPACES: [&str; 3] = [
 ///   than [`limits::DEPTH`] and for more than [`limits::NODES`] elements.
 #[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
 pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
-    parse_document(&decode_markup(bytes)?)
+    parse_with_decoder(bytes, &mut |_, _| None)
 }
+
+/// [`parse`], with the host's decoder for the encoding that an XML declaration names. A build with
+/// the `encodings` feature has tables of its own, and does not call it.
+///
+/// ```
+/// let latin = b"<?xml version='1.0' encoding='ISO-8859-1'?><math><mi>\xE9</mi></math>";
+/// let formula = math_motif::mathml::parse_with_decoder(latin, &mut |name, bytes| {
+///     (name == "ISO-8859-1").then(|| bytes.iter().map(|&byte| char::from(byte)).collect())
+/// });
+/// assert_eq!(formula.unwrap().children[0].text, "é");
+/// ```
+///
+/// # Errors
+///
+/// As [`parse`]. An encoding that the decoder returns `None` for is not known.
+#[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
+pub fn parse_with_decoder(bytes: &[u8], decoder: Decoder) -> Result<Node, Error> {
+    parse_document(&decode_markup_with_decoder(bytes, decoder)?)
+}
+
+/// What decodes a document in an encoding that is not Unicode's, where the build leaves the tables
+/// to the host: the name that the XML declaration has, and the bytes of the whole document. The
+/// name is 1 to 64 ASCII letters, digits and `-`, `_`, `.` or `:`, and does not begin with `utf`.
+/// `None` is for a name that the host does not know, and for bytes that are not text in that
+/// encoding.
+#[cfg(any(feature = "rust-xml", feature = "native-xml"))]
+pub type Decoder<'a> = &'a mut dyn FnMut(&str, &[u8]) -> Option<String>;
 
 /// Decodes bounded XML bytes into Unicode for the selected XML parser.
 #[cfg(any(feature = "rust-xml", feature = "native-xml"))]
 pub fn decode_markup(bytes: &[u8]) -> Result<String, Error> {
+    decode_markup_with_decoder(bytes, &mut |_, _| None)
+}
+
+/// [`decode_markup`], with the host's decoder as [`parse_with_decoder`] takes it. The bound is on
+/// the bytes of the document, in whatever encoding, and is checked here for every way in.
+#[cfg(any(feature = "rust-xml", feature = "native-xml"))]
+pub fn decode_markup_with_decoder(bytes: &[u8], decoder: Decoder) -> Result<String, Error> {
     if bytes.len() > limits::MARKUP_BYTES { return Err(Error::LimitExceeded); }
-    decode(bytes)
+    decode(bytes, decoder)
 }
 
 #[cfg(all(feature = "native-xml", target_vendor = "apple"))]
@@ -104,7 +139,7 @@ fn parse_document(text: &str) -> Result<Node, Error> {
 
 /// The document's text, decoded without replacement: malformed bytes are invalid markup.
 #[cfg(any(feature = "rust-xml", feature = "native-xml"))]
-fn decode(bytes: &[u8]) -> Result<String, Error> {
+fn decode(bytes: &[u8], decoder: Decoder) -> Result<String, Error> {
     match bytes {
         [0xEF, 0xBB, 0xBF, rest @ ..] => utf8(rest),
         [0xFE, 0xFF, rest @ ..] => utf16(rest, u16::from_be_bytes),
@@ -113,7 +148,7 @@ fn decode(bytes: &[u8]) -> Result<String, Error> {
         [0, b'<', ..] => utf16(bytes, u16::from_be_bytes),
         [b'<', 0, ..] => utf16(bytes, u16::from_le_bytes),
         _ => match declared_encoding(bytes) {
-            Some(label) if !label.eq_ignore_ascii_case(b"utf-8") && !label.eq_ignore_ascii_case(b"utf8") => declared(bytes, label),
+            Some(label) if !label.eq_ignore_ascii_case(b"utf-8") && !label.eq_ignore_ascii_case(b"utf8") => declared(bytes, label, decoder),
             _ => utf8(bytes),
         },
     }
@@ -135,24 +170,36 @@ fn utf16(bytes: &[u8], unit: fn([u8; 2]) -> u16) -> Result<String, Error> {
     char::decode_utf16(pairs.iter().map(|pair| unit(*pair))).collect::<Result<_, _>>().map_err(|_| unreadable())
 }
 
-/// The text of a document whose declaration, in ASCII, names an encoding.
+/// The text of a document whose declaration, in ASCII, names an encoding other than UTF-8. The
+/// rules on the name and on the text are the same whoever has the tables.
+#[cfg(any(feature = "rust-xml", feature = "native-xml"))]
+fn declared(bytes: &[u8], label: &[u8], decoder: Decoder) -> Result<String, Error> {
+    // A name is letters, digits and a few signs, so a host can look it up as it is.
+    let is_name = !label.is_empty() && label.len() <= 64 && label.iter().all(|byte| byte.is_ascii_alphanumeric() || b"-_.:".contains(byte));
+    // A document that says UTF-16 in ASCII is not UTF-16, and UTF-8 has no other name here.
+    let is_unicode = label.len() >= 3 && label[..3].eq_ignore_ascii_case(b"utf");
+    let name = std::str::from_utf8(label).ok().filter(|_| is_name && !is_unicode).ok_or_else(unreadable)?;
+    // The declaration was read as ASCII, so in this encoding it must say the same.
+    tables(bytes, name, decoder).filter(|text| text.starts_with("<?xml")).ok_or_else(unreadable)
+}
+
+/// `bytes` in the ASCII-compatible encoding with this name, by the tables of encoding_rs.
 #[cfg(all(feature = "encodings", any(feature = "rust-xml", feature = "native-xml")))]
-fn declared(bytes: &[u8], label: &[u8]) -> Result<String, Error> {
-    encoding_rs::Encoding::for_label(label)
-        // A document that says UTF-16 in ASCII is not UTF-16.
+fn tables(bytes: &[u8], name: &str, _: Decoder) -> Option<String> {
+    encoding_rs::Encoding::for_label(name.as_bytes())
         .filter(|encoding| encoding.is_ascii_compatible())
         .and_then(|encoding| encoding.decode_without_bom_handling_and_without_replacement(bytes))
         .map(|text| text.into_owned())
-        .ok_or_else(unreadable)
 }
 
-/// The host decodes these.
+/// The host has the tables.
 #[cfg(all(not(feature = "encodings"), any(feature = "rust-xml", feature = "native-xml")))]
-fn declared(_: &[u8], _: &[u8]) -> Result<String, Error> {
-    Err(unreadable())
+fn tables(bytes: &[u8], name: &str, decoder: Decoder) -> Option<String> {
+    decoder(name, bytes)
 }
 
-/// The `encoding` of an XML declaration at the start of ASCII-compatible bytes.
+/// The `encoding` of an XML declaration at the start of ASCII-compatible bytes. Every binding reads
+/// a declaration through this, so each gives the same answer for one that is malformed.
 #[cfg(any(feature = "rust-xml", feature = "native-xml"))]
 fn declared_encoding(bytes: &[u8]) -> Option<&[u8]> {
     let declaration = bytes.strip_prefix(b"<?xml")?;

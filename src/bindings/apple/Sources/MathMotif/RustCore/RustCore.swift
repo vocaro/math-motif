@@ -6,7 +6,7 @@ import Foundation
 enum RustCore {
     /// The version of the C interface that these sources are written for. It is a number of their own,
     /// and not the header's `MML_ABI_VERSION`: the header comes with the library.
-    static let interfaceVersion: UInt32 = 3
+    static let interfaceVersion: UInt32 = 4
 
     /// Why these sources cannot use a library with `version` of the interface, or nil when they can.
     static func mismatch(_ version: UInt32) -> String? {
@@ -30,48 +30,25 @@ enum RustCore {
 
     static func parse(_ data: Data, latex: Bool = false) throws -> MathMLNode {
         checkInterface()
-        let data = latex || has(MML_FEATURE_ENCODINGS) ? data : try unicode(data)
         var node: OpaquePointer?, detail: OpaquePointer?
         let status = data.withUnsafeBytes {
             latex ? mml_node_parse_latex($0.baseAddress?.assumingMemoryBound(to: UInt8.self), $0.count, &node, &detail)
-                : mml_node_parse($0.baseAddress?.assumingMemoryBound(to: UInt8.self), $0.count, &node, &detail)
+                : mml_node_parse_with_decoder($0.baseAddress?.assumingMemoryBound(to: UInt8.self), $0.count, nil, decode, &node, &detail)
         }
         defer { mml_node_free(node) }
         guard let node else { throw error(status, detail) }
         return tree(node, at: -1)
     }
 
-    /// `data`, as UTF-8 if its XML declaration names an encoding that is not Unicode's. Foundation has the
-    /// tables for those, so the core is built without them. What else is wrong with a document the core finds.
-    private static let xmlStart = Data("<?xml".utf8), xmlEnd = Data("?>".utf8), encodingLabel = Data("encoding".utf8)
-
-    /// XML declarations use ASCII-compatible syntax. Read the encoding label from its bytes to
-    /// avoid constructing a regular expression and a string for every legacy-encoded formula.
-    private static func encodingName(in data: Data) -> String? {
-        guard data.starts(with: xmlStart), let end = data.range(of: xmlEnd)?.lowerBound,
-              var index = data[..<end].range(of: encodingLabel)?.upperBound else { return nil }
-        func whitespace(_ byte: UInt8) -> Bool { byte == 0x20 || (0x09...0x0D).contains(byte) }
-        while index < end && whitespace(data[index]) { index += 1 }
-        guard index < end && data[index] == 0x3D else { return nil }
-        index += 1
-        while index < end && whitespace(data[index]) { index += 1 }
-        guard index < end && (data[index] == 0x22 || data[index] == 0x27) else { return nil }
-        let quote = data[index]
-        index += 1
-        guard let close = data[index..<end].firstIndex(of: quote) else { return nil }
-        return String(decoding: data[index..<close], as: UTF8.self)
-    }
-
-    private static func unicode(_ data: Data) throws -> Data {
-        guard data.count <= Int(MML_LIMIT_MARKUP_BYTES), let name = encodingName(in: data),
-              !name.lowercased().hasPrefix("utf") else { return data }
-        let encoding = CFStringConvertIANACharSetNameToEncoding(String(name) as CFString)
-        guard encoding != kCFStringEncodingInvalidId,
-              let text = String(data: data, encoding: .init(rawValue: CFStringConvertEncodingToNSStringEncoding(encoding))),
-              // The declaration was read as ASCII, so in this encoding it must say the same.
-              text.hasPrefix("<?xml") else { throw MathLayoutError.invalidMarkup("encoding") }
-        // A byte order mark goes before what the declaration says.
-        return Data([0xEF, 0xBB, 0xBF]) + Data(text.utf8)
+    /// Decodes a document in the encoding that its XML declaration names, which the core reads. Foundation
+    /// has the tables for the encodings that are not Unicode's, so a core that is built without them asks here.
+    private static let decode: @convention(c) (UnsafeMutableRawPointer?, MMLString, UnsafePointer<UInt8>?, Int, OpaquePointer?) -> Bool = { _, name, bytes, count, decoded in
+        let encoding = CFStringConvertIANACharSetNameToEncoding(RustCore.string(name) as CFString)
+        guard encoding != kCFStringEncodingInvalidId, let bytes else { return false }
+        let data = Data(bytesNoCopy: UnsafeMutableRawPointer(mutating: bytes), count: count, deallocator: .none)
+        guard let text = String(data: data, encoding: .init(rawValue: CFStringConvertEncodingToNSStringEncoding(encoding))) else { return false }
+        RustCore.with(text) { mml_text_append(decoded, $0) }
+        return true
     }
 
     /// The error for `status`, freeing `detail`.
