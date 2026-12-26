@@ -20,11 +20,11 @@ Android and Windows bindings build or test. scripts/tests/test_lanes.py holds th
 files and to the steps here.
 
 It passes only when every step passed: each Swift suite with at least one test and none skipped
-or failed; the validation-tool tests, the native-renderer and Chromium integration
+or failed; the validation-tool tests, the native-renderer integration
 included, with none skipped; the corpus matching its pinned regeneration; the documentation,
 and path-case checks; and the gate's own tests. No test holds a wall-clock limit that a
 busy host can break, and a step that gives no result within its hang bound is unmeasured, as is one
-whose prerequisite is missing, such as Playwright's Chromium, or whose simulator does not finish
+whose prerequisite is missing, such as a pinned corpus source, or whose simulator does not finish
 booting within its limit; the gate then exits 3, never 0. `--setup` prepares those prerequisites and
 is the only part that downloads anything. It fills gaps only, and is queuekeeper.json's provision
 lane, which runs in the checkout before every other lane.
@@ -371,22 +371,9 @@ def ios_suite():
     return result
 
 
-def chromium():
-    """Node and the pinned Playwright's Chromium, which the reference integration test drives."""
-    node = shutil.which("node")
-    if not node:
-        raise Unmeasured("Node 20+ is not installed; install Node and pnpm, then run `" + SETUP + "`")
-    if not (VALIDATION / "node_modules/playwright/package.json").exists():
-        raise Unmeasured(f"Playwright is not installed in this checkout; run `{SETUP}`")
-    probe = subprocess.run([node, "-e", "const p = require('playwright').chromium.executablePath();"
-                            "process.exit(require('fs').existsSync(p) ? 0 : 1)"], cwd=VALIDATION, timeout=60)
-    if probe.returncode:
-        raise Unmeasured(f"Playwright's Chromium is not installed; run `{SETUP}`")
-    return node
-
-
 def tool_tests():
-    node = chromium()
+    """The validation tools' tests, which start no browser: browser_reference_test.py, which drives
+    one, runs on request."""
     python = inspected(TOOLS)
     if run(["swift", "build", "--product", "MathMLExternalRender", "--jobs", JOBS, "--scratch-path", BUILD / "debug"],
            timeout=3600)[0]:
@@ -394,8 +381,7 @@ def tool_tests():
     binaries = subprocess.run(["swift", "build", "--show-bin-path", "--scratch-path", BUILD / "debug"],
                               cwd=ROOT, capture_output=True, text=True, timeout=300, check=True).stdout.strip()
     return unittest_result(*run([python, "-m", "unittest", "discover", "-s", VALIDATION, "-p", "test_*.py", "-v"],
-                                timeout=1800, env={"MATHML_NATIVE_RENDERER": f"{binaries}/MathMLExternalRender",
-                                                   "MATHML_BROWSER_NODE": node}))
+                                timeout=1800, env={"MATHML_NATIVE_RENDERER": f"{binaries}/MathMLExternalRender"}))
 
 
 def corpus():
@@ -598,11 +584,11 @@ class SetupStopped(Exception):
     """A setup step failed; the message names it."""
 
 
-def prepare(command, cwd=ROOT):
+def prepare(command):
     """Run one setup step, streaming its output. A failure stops setup, naming the step."""
     command = [str(part) for part in command]
     print("$ " + " ".join(command), flush=True)
-    status = subprocess.run(command, cwd=cwd).returncode
+    status = subprocess.run(command, cwd=ROOT).returncode
     if status:
         raise SetupStopped(f"`{' '.join(command)}` exited {status}")
 
@@ -616,7 +602,7 @@ def pinned_sources():
 
 @contextlib.contextmanager
 def setup_lock():
-    """One setup at a time on a machine: every checkout there shares CACHE and Playwright's browsers."""
+    """One setup at a time on a machine: every checkout there shares CACHE."""
     CACHE.mkdir(parents=True, exist_ok=True)
     with open(CACHE / "setup.lock", "a") as lock:
         try:
@@ -630,13 +616,12 @@ def setup_lock():
 def setup():
     """Prepare what the gate reads but never fetches: two Python environments, the corpus sources,
     the MathML Core tables that the generators in tools/rust read,
-    Playwright's Chromium, and the Rust core's toolchain and crates. Pinned versions come from the repository; this is the only step that downloads.
+    and the Rust core's toolchain and crates. Pinned versions come from the repository; this is the only step that downloads.
 
     It is queuekeeper.json's provision lane, which runs in the checkout before every
     other lane, so it fills gaps only and changes nothing that is already prepared: it creates
-    an environment that has no Python, installs only what differs from the pins, fetches only missing
-    corpus sources, and leaves the checkout's Playwright and its Chromium to pnpm and Playwright, which
-    change only what is missing or differs from the lockfile. A present source whose bytes differ
+    an environment that has no Python, installs only what differs from the pins, and fetches only missing
+    corpus sources. A present source whose bytes differ
     from its pin stops setup and is kept as it is. A step that fails stops setup, which names it and
     exits nonzero."""
     uv = shutil.which("uv")
@@ -679,12 +664,6 @@ def setup():
             # The tables that scripts/tests/test_generated_files.py regenerates from. This fetches the
             # missing ones and checks every one against its pin; one that differs stops setup and is kept.
             prepare([sys.executable, ROOT / "tools/rust/mathml_core.py", "fetch"])
-            pnpm = shutil.which("pnpm")
-            if not (shutil.which("node") and pnpm):
-                print("Install Node 20+ and pnpm, then run setup again for Playwright's Chromium.")
-                return 3
-            prepare([pnpm, "install", "--frozen-lockfile"], cwd=VALIDATION)
-            prepare([pnpm, "exec", "playwright", "install", "chromium"], cwd=VALIDATION)
             if not shutil.which("rustup"):
                 print("Install rustup (https://rustup.rs), then run setup again for the Rust core.")
                 return 3

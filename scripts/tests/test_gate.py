@@ -162,7 +162,6 @@ class CoverageTests(unittest.TestCase):
                 discovered.append((gate.ROOT / options["-s"], options.get("-p", "test*.py")))
             return 0, "Ran 13 tests in 1.0s\n\nOK\n"
         with mock.patch.object(gate, "run", side_effect=run), \
-                mock.patch.object(gate, "chromium", return_value="node"), \
                 mock.patch.object(gate, "inspected", return_value=Path("/nonexistent/python")), \
                 mock.patch.object(gate.subprocess, "run", return_value=mock.Mock(stdout="/nonexistent/bin\n")):
             gate.own_tests()
@@ -171,6 +170,15 @@ class CoverageTests(unittest.TestCase):
         self.assertTrue(modules)
         self.assertEqual([str(module) for module in modules
                           if not any(module.parent == folder and module.match(pattern) for folder, pattern in discovered)], [])
+
+    def test_no_test_that_the_gate_discovers_starts_a_browser(self):
+        # browser_reference_test.py drives the reference adapter's browser, on request: the gate's
+        # discovery does not match its name, so setup downloads no browser.
+        adapter = gate.VALIDATION / "references.cjs"
+        self.assertTrue(adapter.is_file())
+        for path in tracked("tools/externalvalidation/test_*.py"):
+            self.assertNotIn(adapter.name, (gate.ROOT / path).read_text(), path)
+        self.assertIn(adapter.name, (gate.VALIDATION / "browser_reference_test.py").read_text())
 
     def test_the_gate_requires_the_fonts_that_the_hosted_workflows_do(self):
         for name in ("android", "linux", "windows"):
@@ -181,10 +189,17 @@ class CoverageTests(unittest.TestCase):
 
 
 class PrerequisiteTests(unittest.TestCase):
-    def test_missing_node_leaves_the_tool_tests_unmeasured(self):
-        with mock.patch.object(gate.shutil, "which", return_value=None):
-            with self.assertRaisesRegex(gate.Unmeasured, "Node 20\\+ is not installed"):
-                gate.tool_tests()
+    def test_the_tool_tests_need_no_node_and_are_given_no_browser(self):
+        environments = []
+        def run(command, env=None, **_):
+            environments.append(env or {})
+            return 0, "Ran 13 tests in 1.0s\n\nOK\n"
+        with mock.patch.object(gate.shutil, "which", return_value=None), \
+                mock.patch.object(gate, "run", side_effect=run), \
+                mock.patch.object(gate, "inspected", return_value=Path("/nonexistent/python")), \
+                mock.patch.object(gate.subprocess, "run", return_value=mock.Mock(stdout="/nonexistent/bin\n")):
+            self.assertEqual(gate.tool_tests(), "13 tests passed, none skipped")
+        self.assertEqual(environments[-1], {"MATHML_NATIVE_RENDERER": "/nonexistent/bin/MathMLExternalRender"})
 
     def test_a_missing_environment_or_source_cache_is_unmeasured(self):
         with mock.patch.object(gate, "CORPUS", Path("/nonexistent/corpus-venv")):
@@ -250,7 +265,6 @@ class SetupTests(unittest.TestCase):
         status, commands, _, _ = self.setup()
         self.assertEqual(status, 0)
         self.assertEqual(commands, [["uv", "pip", "install"], ["uv", "pip", "install"], self.TABLES,
-                                    ["pnpm", "install", "--frozen-lockfile"], ["pnpm", "exec", "playwright"],
                                     [str(gate.RUST_CORE), "--setup"], self.TEST_FONTS])
 
     def test_a_new_machine_gets_both_environments_and_the_missing_sources(self):
@@ -260,7 +274,6 @@ class SetupTests(unittest.TestCase):
                                     ["uv", "venv", "--python"], ["uv", "pip", "install"],
                                     [str(self.cache / "corpus-venv/bin/python"), str(gate.VALIDATION / "bundle_corpora.py"),
                                      "--cache"], self.TABLES,
-                                    ["pnpm", "install", "--frozen-lockfile"], ["pnpm", "exec", "playwright"],
                                     [str(gate.RUST_CORE), "--setup"], self.TEST_FONTS])
         self.assertEqual(full_commands[0][3:], ["3.14", "--allow-existing", str(self.cache / "tools-venv-py314")])
         self.assertEqual(full_commands[2][3:], ["3.12", "--allow-existing", str(self.cache / "corpus-venv")])
@@ -283,25 +296,28 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertIn("1 corpus sources differ from their pins", output)
         self.assertEqual(self.sources[1][0].read_bytes(), b"changed")
-        self.assertNotIn("pnpm", [command[0] for command in commands])
+        self.assertNotIn(self.TABLES, commands)
 
     def test_a_failed_step_stops_setup_and_names_it(self):
         self.prepared()
-        status, commands, _, output = self.setup(failing=["pnpm", "install"])
+        status, commands, _, output = self.setup(failing=self.TABLES)
         self.assertEqual(status, 1)
-        self.assertEqual(commands[-1], ["pnpm", "install", "--frozen-lockfile"])
-        self.assertIn("Setup stopped: `pnpm install --frozen-lockfile` exited 1", output)
+        self.assertEqual(commands[-1], self.TABLES)
+        self.assertIn(f"Setup stopped: `{' '.join(self.TABLES)}` exited 1", output)
 
-    def test_missing_node_uv_or_rustup_stops_setup(self):
+    def test_missing_uv_or_rustup_stops_setup(self):
         self.prepared()
         status, _, _, output = self.setup(which=lambda name: None if name == "rustup" else name)
         self.assertEqual(status, 3)
         self.assertIn("Install rustup", output)
-        status, _, _, output = self.setup(which=lambda name: None if name == "node" else name)
-        self.assertEqual(status, 3)
-        self.assertIn("Install Node 20+ and pnpm", output)
         status, commands, _, _ = self.setup(which=lambda name: None)
         self.assertEqual((status, commands), (2, []))
+
+    def test_setup_needs_neither_node_nor_a_browser(self):
+        self.prepared()
+        status, _, commands, _ = self.setup(which=lambda name: None if name in ("node", "pnpm") else name)
+        self.assertEqual(status, 0)
+        self.assertEqual([command for command in commands if {"pnpm", "playwright", "node"} & set(command)], [])
 
 
 class ParallelismTests(unittest.TestCase):
@@ -321,7 +337,6 @@ class ParallelismTests(unittest.TestCase):
                 mock.patch.object(gate, "simulator_identities", return_value=(runtime, {"identifier": "type"})), \
                 mock.patch.object(gate, "verify_runtime"), \
                 mock.patch.object(gate.pool, "member", return_value=contextlib.nullcontext(device)), \
-                mock.patch.object(gate, "chromium", return_value="node"), \
                 mock.patch.object(gate, "inspected", return_value=Path("/nonexistent/python")), \
                 mock.patch.object(gate.subprocess, "run", return_value=mock.Mock(stdout="/nonexistent/bin\n")), \
                 contextlib.redirect_stdout(io.StringIO()):
@@ -796,8 +811,8 @@ class OutcomeTests(unittest.TestCase):
 
     def test_only_a_run_of_passed_steps_exits_0(self):
         self.assertEqual(self.outcome("passed", "passed"), 0)
-        self.assertEqual(self.outcome("passed", gate.Unmeasured("no Chromium")), 3)
-        self.assertEqual(self.outcome(gate.Unmeasured("no Chromium"), gate.Failed("1 failed")), 1)
+        self.assertEqual(self.outcome("passed", gate.Unmeasured("no simulator")), 3)
+        self.assertEqual(self.outcome(gate.Unmeasured("no simulator"), gate.Failed("1 failed")), 1)
 
     def test_a_step_that_outlasts_its_hang_bound_is_unmeasured(self):
         hung = subprocess.TimeoutExpired(["xcrun", "simctl", "list"], 120)
