@@ -7,8 +7,9 @@ use math_motif::font::Face;
 use math_motif::geometry::{Affine, Path, PathElement, Point, Rect};
 use math_motif::layout::{Image, Images, PlacedElement, StretchDirection, Style, lines};
 
-use crate::common::{MMLStatus, MMLString, MMLText, finish, free, slice};
+use crate::common::{MMLStatus, MMLString, MMLText, clear, finish, free, internal, lend_slice, numbered, slice};
 use crate::font::{MMLFace, MMLFonts};
+use crate::guard;
 use crate::node::{MMLNode, node};
 
 #[repr(C)]
@@ -105,10 +106,13 @@ pub struct MMLImage {
     pub top_accent_attachment: f64,
 }
 
+const NO_IMAGE: MMLImage =
+    MMLImage { source: MMLString::EMPTY, width: 0.0, height: 0.0, stretch: MMLStretch::None as u32, italic_correction: f64::NAN, top_accent_attachment: f64::NAN };
+
 /// An image that does not stretch, without corrections.
 #[unsafe(no_mangle)]
 pub extern "C" fn mml_image(source: MMLString, width: f64, height: f64) -> MMLImage {
-    MMLImage { source, width, height, stretch: MMLStretch::None as u32, italic_correction: f64::NAN, top_accent_attachment: f64::NAN }
+    guard!(NO_IMAGE, MMLImage { source, width, height, ..NO_IMAGE })
 }
 
 /// What a host asks of a formula. Start from `mml_style`.
@@ -130,11 +134,23 @@ pub struct MMLStyle {
     pub image_count: usize,
 }
 
+const NO_STYLE: MMLStyle = MMLStyle {
+    font_size: 0.0,
+    color: MMLColor { red: 0.0, green: 0.0, blue: 0.0, alpha: 0.0 },
+    display: false,
+    script_forms: false,
+    device_scale: 0.0,
+    images: std::ptr::null(),
+    image_count: 0,
+};
+
 /// Black inline math at `font_size` points, with script forms, without images.
 #[unsafe(no_mangle)]
 pub extern "C" fn mml_style(font_size: f64) -> MMLStyle {
-    let style = Style::new(font_size);
-    MMLStyle { font_size, color: style.color.into(), display: style.display, script_forms: style.script_forms, device_scale: 0.0, images: std::ptr::null(), image_count: 0 }
+    guard!(NO_STYLE, {
+        let style = Style::new(font_size);
+        MMLStyle { font_size, color: style.color.into(), display: style.display, script_forms: style.script_forms, ..NO_STYLE }
+    })
 }
 
 /// A formula laid out in rows, with what to draw for each. It never changes.
@@ -208,6 +224,7 @@ pub struct MMLGlyphs {
     pub ink: MMLRect,
 }
 
+/// What an element of a path does: the number in `MMLPathElement.verb`.
 #[repr(C)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum MMLPathVerb {
@@ -223,10 +240,13 @@ pub enum MMLPathVerb {
     Close,
 }
 
+numbered!(MMLPathVerb: Move, Line, Quad, Curve, Close);
+
 #[repr(C)]
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct MMLPathElement {
-    pub verb: MMLPathVerb,
+    /// An `MMLPathVerb`. The paths of a layout have no other number here.
+    pub verb: u32,
     /// Those the verb does not name are zero.
     pub points: [MMLPoint; 3],
 }
@@ -300,27 +320,28 @@ pub unsafe extern "C" fn mml_layout_new(
     result: *mut *mut MMLLayout,
     detail: *mut *mut MMLText,
 ) -> MMLStatus {
-    let (Some(root), Some(fonts), Some(style)) = (unsafe { self::node(node) }, unsafe { fonts.as_ref() }, unsafe { style.as_ref() }) else {
-        // Without work to do, the results are NULL.
-        unsafe { finish(result, detail, || Err(math_motif::Error::LimitExceeded)) };
-        return MMLStatus::InvalidArgument;
-    };
-    unsafe {
-        finish(result, detail, || {
-            let images: Images = slice(style.images, style.image_count).iter().map(|image| (image.source.text().into_owned(), core_image(image))).collect();
-            let MMLColor { red, green, blue, alpha } = style.color;
-            let style = Style {
-                font_size: style.font_size,
-                color: Color { red, green, blue, alpha },
-                display: style.display,
-                script_forms: style.script_forms,
-                images: Some(&images),
-                device_scale: Some(style.device_scale),
-            };
-            let first = (!first_row_maximum_width.is_nan()).then_some(first_row_maximum_width);
-            lines(root, &fonts.0, &style, maximum_width, first).map(MMLLayout::new)
-        })
-    }
+    guard!(unsafe { internal(result, detail) }, {
+        let (Some(root), Some(fonts), Some(style)) = (unsafe { self::node(node) }, unsafe { fonts.as_ref() }, unsafe { style.as_ref() }) else {
+            unsafe { clear(result, detail) };
+            return MMLStatus::InvalidArgument;
+        };
+        unsafe {
+            finish(result, detail, || {
+                let images: Images = slice(style.images, style.image_count).iter().map(|image| (image.source.text().into_owned(), core_image(image))).collect();
+                let MMLColor { red, green, blue, alpha } = style.color;
+                let style = Style {
+                    font_size: style.font_size,
+                    color: Color { red, green, blue, alpha },
+                    display: style.display,
+                    script_forms: style.script_forms,
+                    images: Some(&images),
+                    device_scale: Some(style.device_scale),
+                };
+                let first = (!first_row_maximum_width.is_nan()).then_some(first_row_maximum_width);
+                lines(root, &fonts.0, &style, maximum_width, first).map(MMLLayout::new)
+            })
+        }
+    })
 }
 
 fn core_image(image: &MMLImage) -> Image {
@@ -413,52 +434,55 @@ fn path_element(element: &PathElement) -> MMLPathElement {
         PathElement::CurveTo(c0, c1, p) => (MMLPathVerb::Curve, [c0, c1, p]),
         PathElement::Close => (MMLPathVerb::Close, [zero; 3]),
     };
-    MMLPathElement { verb, points: points.map(MMLPoint::from) }
+    MMLPathElement { verb: verb as u32, points: points.map(MMLPoint::from) }
 }
 
-/// The reverse of [`path_element`].
-pub(crate) fn add_path_element(path: &mut Path, element: &MMLPathElement) {
+/// The reverse of [`path_element`], for an element that a host wrote: false, and nothing added, where its
+/// verb is none.
+pub(crate) fn add_path_element(path: &mut Path, element: &MMLPathElement) -> bool {
     let [a, b, c] = element.points.map(|point| Point::new(point.x, point.y));
-    match element.verb {
-        MMLPathVerb::Move => path.move_to(a),
-        MMLPathVerb::Line => path.line_to(a),
-        MMLPathVerb::Quad => path.quad_to(a, b),
-        MMLPathVerb::Curve => path.curve_to(a, b, c),
-        MMLPathVerb::Close => path.close(),
+    match MMLPathVerb::numbered(element.verb) {
+        Some(MMLPathVerb::Move) => path.move_to(a),
+        Some(MMLPathVerb::Line) => path.line_to(a),
+        Some(MMLPathVerb::Quad) => path.quad_to(a, b),
+        Some(MMLPathVerb::Curve) => path.curve_to(a, b, c),
+        Some(MMLPathVerb::Close) => path.close(),
+        None => return false,
     }
+    true
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_layout_free(layout: *mut MMLLayout) {
-    unsafe { free(layout) }
+    guard!((), unsafe { free(layout) })
 }
+
+const NO_METRICS: MMLMetrics = MMLMetrics { width: 0.0, ascent: 0.0, descent: 0.0, axis_height: 0.0, widest_unbreakable_width: 0.0 };
+const NO_ROW: MMLRow = MMLRow { origin: MMLPoint { x: 0.0, y: 0.0 }, width: 0.0, ascent: 0.0, descent: 0.0 };
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_layout_metrics(layout: *const MMLLayout) -> MMLMetrics {
-    const NONE: MMLMetrics = MMLMetrics { width: 0.0, ascent: 0.0, descent: 0.0, axis_height: 0.0, widest_unbreakable_width: 0.0 };
-    unsafe { layout.as_ref() }.map_or(NONE, |layout| layout.metrics)
+    guard!(NO_METRICS, unsafe { layout.as_ref() }.map_or(NO_METRICS, |layout| layout.metrics))
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_layout_row_count(layout: *const MMLLayout) -> usize {
-    unsafe { layout.as_ref() }.map_or(0, |layout| layout.rows.len())
+    guard!(0, unsafe { layout.as_ref() }.map_or(0, |layout| layout.rows.len()))
 }
 
 /// The row at `index`, zero past the last.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_layout_row(layout: *const MMLLayout, index: usize) -> MMLRow {
-    const NONE: MMLRow = MMLRow { origin: MMLPoint { x: 0.0, y: 0.0 }, width: 0.0, ascent: 0.0, descent: 0.0 };
-    unsafe { layout.as_ref() }.and_then(|layout| layout.rows.get(index)).map_or(NONE, |(row, ..)| *row)
+    guard!(NO_ROW, unsafe { layout.as_ref() }.and_then(|layout| layout.rows.get(index)).map_or(NO_ROW, |(row, ..)| *row))
 }
 
 /// What to draw for the row at `index`, in order, and in `*count` how many there are.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_layout_commands(layout: *const MMLLayout, index: usize, count: *mut usize) -> *const MMLCommand {
-    let commands = unsafe { layout.as_ref() }.and_then(|layout| layout.rows.get(index)).map_or(&[][..], |(_, commands, _)| commands);
-    if let Some(count) = unsafe { count.as_mut() } {
-        *count = commands.len();
-    }
-    if commands.is_empty() { std::ptr::null() } else { commands.as_ptr() }
+    guard!(unsafe { lend_slice(&[], count) }, {
+        let commands = unsafe { layout.as_ref() }.and_then(|layout| layout.rows.get(index)).map_or(&[][..], |(_, commands, _)| commands);
+        unsafe { lend_slice(commands, count) }
+    })
 }
 
 /// Where the row at `index` draws the marked elements, those with an `id` or an `href`, in document
@@ -468,26 +492,26 @@ pub unsafe extern "C" fn mml_layout_commands(layout: *const MMLLayout, index: us
 /// that the row does not draw has none.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_layout_elements(layout: *const MMLLayout, index: usize, count: *mut usize) -> *const MMLElement {
-    let elements = unsafe { layout.as_ref() }.and_then(|layout| layout.rows.get(index)).map_or(&[][..], |(_, _, elements)| elements);
-    if let Some(count) = unsafe { count.as_mut() } {
-        *count = elements.len();
-    }
-    if elements.is_empty() { std::ptr::null() } else { elements.as_ptr() }
+    guard!(unsafe { lend_slice(&[], count) }, {
+        let elements = unsafe { layout.as_ref() }.and_then(|layout| layout.rows.get(index)).map_or(&[][..], |(_, _, elements)| elements);
+        unsafe { lend_slice(elements, count) }
+    })
 }
 
 /// How many faces the layout's glyphs are of.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_layout_face_count(layout: *const MMLLayout) -> usize {
-    unsafe { layout.as_ref() }.map_or(0, |layout| layout.fonts.len())
+    guard!(0, unsafe { layout.as_ref() }.map_or(0, |layout| layout.fonts.len()))
 }
 
 /// The face that `MMLGlyphs.face` numbers, NULL past the last: the very one the host made, where it
 /// did. It belongs to the layout, unless retained.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_layout_face(layout: *const MMLLayout, index: usize) -> *const MMLFace {
-    unsafe { layout.as_ref() }.and_then(|layout| layout.fonts.get(index)).map_or(std::ptr::null(), |face| Arc::as_ptr(face).cast())
+    guard!(std::ptr::null(), unsafe { layout.as_ref() }.and_then(|layout| layout.fonts.get(index)).map_or(std::ptr::null(), |face| Arc::as_ptr(face).cast()))
 }
 
-// A layout is read by several threads at once.
+// What an object of the interface is made of, each of which several threads read at once: a layout, a
+// tree, fonts and a catalog.
 const fn shared<T: Send + Sync>() {}
-const _: () = shared::<(Vec<Items>, Vec<Arc<Face>>)>();
+const _: () = shared::<(Vec<Items>, Vec<Arc<Face>>, Vec<PlacedElement>, math_motif::mathml::Node, math_motif::font::FontStack, math_motif::speech::Catalog)>();

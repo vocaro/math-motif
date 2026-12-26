@@ -147,10 +147,10 @@ extension RustCore {
                 func point(_ point: MMLPoint) -> CGPoint { CGPoint(x: point.x + origin.x, y: point.y + origin.y) }
                 let points = element.points
                 switch element.verb {
-                case MML_PATH_VERB_MOVE: shape.move(to: point(points.0))
-                case MML_PATH_VERB_LINE: shape.addLine(to: point(points.0))
-                case MML_PATH_VERB_QUAD: shape.addQuadCurve(to: point(points.1), control: point(points.0))
-                case MML_PATH_VERB_CURVE: shape.addCurve(to: point(points.2), control1: point(points.0), control2: point(points.1))
+                case MML_PATH_VERB_MOVE.rawValue: shape.move(to: point(points.0))
+                case MML_PATH_VERB_LINE.rawValue: shape.addLine(to: point(points.0))
+                case MML_PATH_VERB_QUAD.rawValue: shape.addQuadCurve(to: point(points.1), control: point(points.0))
+                case MML_PATH_VERB_CURVE.rawValue: shape.addCurve(to: point(points.2), control1: point(points.0), control2: point(points.1))
                 default: shape.closeSubpath()
                 }
             }

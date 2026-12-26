@@ -24,14 +24,24 @@ header = """
 // long as that does, or until that is changed: `mml_node_set_text`, `mml_node_set_attribute`,
 // `mml_node_add_child` and `mml_text_append` may replace or move what was lent before.
 //
-// Objects may be used from several threads at once, except an MMLNode that is being changed. No
-// function keeps what it is given after it returns, except as it says. A callback must return: it may
-// not throw or jump past its caller.
+// Where the library takes the number of an enum's value from a host, in an argument or in a
+// structure that the host fills, any number is safe: the place says what comes of one that is none
+// of the values.
+//
+// Objects may be used from several threads at once, except an MMLNode that is being changed and an
+// MMLText that is being added to. No function keeps what it is given after it returns, except as it
+// says. A callback must return: it may not throw or jump past its caller. It may call this library,
+// but may not change or free what the function that called it was given.
+//
+// A defect in the library that the library catches does not end the process. The function returns
+// MML_STATUS_INTERNAL where it returns a status, and elsewhere what it returns when it has nothing:
+// NULL, zero, false, an empty string, or -1 for an offset or an index. What it hands out through
+// its arguments is NULL or zero then, and the library can still be used.
 """
 
 [export]
 # Enums that the interface takes as numbers.
-include = ["MMLFeature", "MMLScriptPosition", "MMLStretch", "MMLWord"]
+include = ["MMLFeature", "MMLPathVerb", "MMLScriptPosition", "MMLStretch", "MMLWord"]
 
 [enum]
 rename_variants = "QualifiedScreamingSnakeCase"

@@ -1,6 +1,9 @@
 //! Markup in encodings that are not Unicode's, decoded by Windows or the Rust core.
 
-use math_motif_c::common::{MMLStatus, MMLText};
+#[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
+use math_motif_c::common::clear;
+use math_motif_c::common::{MMLStatus, MMLText, internal};
+use math_motif_c::guard;
 use math_motif_c::node::{MMLNode, mml_node_parse};
 #[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
 use windows::Win32::Foundation::{ERROR_INVALID_FLAGS, ERROR_SUCCESS, GetLastError};
@@ -19,31 +22,31 @@ const MARKUP_BYTES: usize = 4 * 1024 * 1024;
 /// The build selects Windows code pages or the Rust core's encoding tables.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mmlw_node_parse(data: *const u8, length: usize, result: *mut *mut MMLNode, detail: *mut *mut MMLText) -> MMLStatus {
-    #[cfg(any(feature = "rust-encodings", not(any(feature = "rust-xml", feature = "native-xml"))))]
-    {
-        unsafe { mml_node_parse(data, length, result, detail) }
-    }
-    #[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
-    {
-        let markup = if data.is_null() { &[][..] } else { unsafe { std::slice::from_raw_parts(data, length) } };
-        match std::panic::catch_unwind(|| unicode(markup)) {
-            Ok(Ok(None)) => unsafe { mml_node_parse(data, length, result, detail) },
-            Ok(Ok(Some(decoded))) => unsafe { mml_node_parse(decoded.as_ptr(), decoded.len(), result, detail) },
-            Ok(Err(())) => {
-                if result.is_null() {
-                    return MMLStatus::InvalidArgument;
-                }
-                unsafe {
-                    result.write(std::ptr::null_mut());
-                    if !detail.is_null() {
-                        detail.write(MMLText::new("encoding".to_string()));
-                    }
-                }
-                MMLStatus::InvalidMarkup
-            }
-            Err(_) => MMLStatus::Internal,
+    guard!(unsafe { internal(result, detail) }, {
+        #[cfg(any(feature = "rust-encodings", not(any(feature = "rust-xml", feature = "native-xml"))))]
+        {
+            unsafe { mml_node_parse(data, length, result, detail) }
         }
-    }
+        #[cfg(all(not(feature = "rust-encodings"), any(feature = "rust-xml", feature = "native-xml")))]
+        {
+            let markup = if data.is_null() { &[][..] } else { unsafe { std::slice::from_raw_parts(data, length) } };
+            match unicode(markup) {
+                Ok(None) => unsafe { mml_node_parse(data, length, result, detail) },
+                Ok(Some(decoded)) => unsafe { mml_node_parse(decoded.as_ptr(), decoded.len(), result, detail) },
+                Err(()) => {
+                    // As `mml_node_parse` leaves them: no tree, and no detail without a place for the tree.
+                    unsafe { clear(result, detail) };
+                    if result.is_null() {
+                        return MMLStatus::InvalidArgument;
+                    }
+                    if !detail.is_null() {
+                        unsafe { detail.write(MMLText::new("encoding".to_string())) };
+                    }
+                    MMLStatus::InvalidMarkup
+                }
+            }
+        }
+    })
 }
 
 /// `markup` as UTF-8, if its XML declaration names an encoding that is not Unicode's: `None` for markup

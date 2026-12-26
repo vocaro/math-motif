@@ -6,8 +6,8 @@ use math_motif::mathml::Node;
 #[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
 use math_motif::mathml::parse;
 
-use crate::common::{MMLString, free, own};
-use crate::common::{MMLStatus, MMLText, finish};
+use crate::common::{MMLStatus, MMLString, MMLText, finish, free, internal, own};
+use crate::guard;
 #[cfg(any(feature = "latex", feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
 use crate::common::slice;
 
@@ -27,94 +27,107 @@ pub(crate) unsafe fn node<'a>(node: *const MMLNode) -> Option<&'a Node> {
 /// `*detail`, unless `detail` is NULL, may be a text to free with `mml_text_free`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_node_parse(data: *const u8, length: usize, result: *mut *mut MMLNode, detail: *mut *mut MMLText) -> MMLStatus {
-    unsafe { finish::<Node>(result.cast(), detail, || {
-        #[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
-        { parse(slice(data, length)) }
-        #[cfg(not(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows")))))]
-        { let _ = (data, length); Err(math_motif::Error::Unsupported("MathML parser unavailable".into())) }
-    }) }
+    guard!(unsafe { internal(result, detail) }, unsafe {
+        finish::<Node>(result.cast(), detail, || {
+            #[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
+            { parse(slice(data, length)) }
+            #[cfg(not(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows")))))]
+            { let _ = (data, length); Err(math_motif::Error::Unsupported("MathML parser unavailable".into())) }
+        })
+    })
 }
 
 /// Parses UTF-8 LaTeX math. Returns unsupported when this parser is absent from the build.
 /// Ownership and errors are as for `mml_node_parse`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_node_parse_latex(data: *const u8, length: usize, result: *mut *mut MMLNode, detail: *mut *mut MMLText) -> MMLStatus {
-    unsafe { finish::<Node>(result.cast(), detail, || {
-        #[cfg(feature = "latex")]
-        { math_motif::latex::parse(slice(data, length)) }
-        #[cfg(not(feature = "latex"))]
-        { let _ = (data, length); Err(math_motif::Error::Unsupported("LaTeX parser unavailable".into())) }
-    }) }
+    guard!(unsafe { internal(result, detail) }, unsafe {
+        finish::<Node>(result.cast(), detail, || {
+            #[cfg(feature = "latex")]
+            { math_motif::latex::parse(slice(data, length)) }
+            #[cfg(not(feature = "latex"))]
+            { let _ = (data, length); Err(math_motif::Error::Unsupported("LaTeX parser unavailable".into())) }
+        })
+    })
 }
 
 /// An element without attributes, text or children, such as `mfrac`. Free it with `mml_node_free`,
 /// or give it to `mml_node_add_child`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_node_new(name: MMLString) -> *mut MMLNode {
-    own(Some(Node::new(unsafe { name.text() }))).cast()
+    guard!(std::ptr::null_mut(), own(Some(Node::new(unsafe { name.text() }))).cast())
 }
 
 /// Frees an element and its descendants. Never free a child: it belongs to its parent.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_node_free(node: *mut MMLNode) {
-    unsafe { free(node.cast::<Node>()) }
+    guard!((), unsafe { free(node.cast::<Node>()) })
 }
 
 /// Sets the attribute with this local name.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_node_set_attribute(node: *mut MMLNode, name: MMLString, value: MMLString) {
-    if let Some(node) = unsafe { node.cast::<Node>().as_mut() } {
-        node.attributes.insert(unsafe { name.text() }.into_owned(), unsafe { value.text() }.into_owned());
-    }
+    guard!((), {
+        if let Some(node) = unsafe { node.cast::<Node>().as_mut() } {
+            node.attributes.insert(unsafe { name.text() }.into_owned(), unsafe { value.text() }.into_owned());
+        }
+    })
 }
 
 /// Sets the text of a token (`mi`, `mn`, `mo`, `mtext` or `ms`). U+FFFC marks where each `mglyph`
 /// child stands in it; children without one follow the text.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_node_set_text(node: *mut MMLNode, text: MMLString) {
-    if let Some(node) = unsafe { node.cast::<Node>().as_mut() } {
-        node.text = unsafe { text.text() }.into_owned();
-    }
+    guard!((), {
+        if let Some(node) = unsafe { node.cast::<Node>().as_mut() } {
+            node.text = unsafe { text.text() }.into_owned();
+        }
+    })
 }
 
 /// Places an `malignmark` in the text of the token it is a child of, in bytes of UTF-8 from its
 /// start. A negative offset, as without this call, places it after the text.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_node_set_token_text_offset(node: *mut MMLNode, offset: i64) {
-    if let Some(node) = unsafe { node.cast::<Node>().as_mut() } {
-        node.token_text_offset = usize::try_from(offset).ok();
-    }
+    guard!((), {
+        if let Some(node) = unsafe { node.cast::<Node>().as_mut() } {
+            node.token_text_offset = usize::try_from(offset).ok();
+        }
+    })
 }
 
-/// Adds `child` after the children `parent` has, and takes it: do not use or free it afterward.
-/// Without a parent, `child` is freed.
+/// Adds `child`, a tree that the caller owns, after the children `parent` has, and takes it: do not use
+/// or free it afterward. Without a parent, `child` is freed. A node is not added to itself, and stays
+/// the caller's.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_node_add_child(parent: *mut MMLNode, child: *mut MMLNode) {
-    if child.is_null() || child == parent {
-        return;
-    }
-    let child = *unsafe { Box::from_raw(child.cast::<Node>()) };
-    if let Some(parent) = unsafe { parent.cast::<Node>().as_mut() } {
-        parent.children.push(child);
-    }
+    guard!((), {
+        if child.is_null() || child == parent {
+            return;
+        }
+        let child = *unsafe { Box::from_raw(child.cast::<Node>()) };
+        if let Some(parent) = unsafe { parent.cast::<Node>().as_mut() } {
+            parent.children.push(child);
+        }
+    })
 }
 
 /// The element's local name.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_node_name(node: *const MMLNode) -> MMLString {
-    unsafe { self::node(node) }.map_or(MMLString::EMPTY, |node| MMLString::lend(&node.name))
+    guard!(MMLString::EMPTY, unsafe { self::node(node) }.map_or(MMLString::EMPTY, |node| MMLString::lend(&node.name)))
 }
 
 /// A token's text, with U+FFFC where each `mglyph` stands.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_node_text(node: *const MMLNode) -> MMLString {
-    unsafe { self::node(node) }.map_or(MMLString::EMPTY, |node| MMLString::lend(&node.text))
+    guard!(MMLString::EMPTY, unsafe { self::node(node) }.map_or(MMLString::EMPTY, |node| MMLString::lend(&node.text)))
 }
 
 /// Where an `malignmark` stands in its token's text, in bytes of UTF-8, or -1.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_node_token_text_offset(node: *const MMLNode) -> i64 {
-    unsafe { self::node(node) }.and_then(|node| node.token_text_offset).map_or(-1, |offset| offset as i64)
+    guard!(-1, unsafe { self::node(node) }.and_then(|node| node.token_text_offset).map_or(-1, |offset| offset as i64))
 }
 
 /// Calls `visit` with each attribute's local name and value, in the order of their names.
@@ -124,20 +137,22 @@ pub unsafe extern "C" fn mml_node_each_attribute(
     context: *mut c_void,
     visit: Option<unsafe extern "C" fn(context: *mut c_void, name: MMLString, value: MMLString)>,
 ) {
-    if let (Some(node), Some(visit)) = (unsafe { self::node(node) }, visit) {
-        for (name, value) in &node.attributes {
-            unsafe { visit(context, MMLString::lend(name), MMLString::lend(value)) };
+    guard!((), {
+        if let (Some(node), Some(visit)) = (unsafe { self::node(node) }, visit) {
+            for (name, value) in &node.attributes {
+                unsafe { visit(context, MMLString::lend(name), MMLString::lend(value)) };
+            }
         }
-    }
+    })
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_node_child_count(node: *const MMLNode) -> usize {
-    unsafe { self::node(node) }.map_or(0, |node| node.children.len())
+    guard!(0, unsafe { self::node(node) }.map_or(0, |node| node.children.len()))
 }
 
 /// The child at `index`, NULL past the last. It belongs to `node`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_node_child(node: *const MMLNode, index: usize) -> *const MMLNode {
-    unsafe { self::node(node) }.and_then(|node| node.children.get(index)).map_or(std::ptr::null(), |child| std::ptr::from_ref(child).cast())
+    guard!(std::ptr::null(), unsafe { self::node(node) }.and_then(|node| node.children.get(index)).map_or(std::ptr::null(), |child| std::ptr::from_ref(child).cast()))
 }

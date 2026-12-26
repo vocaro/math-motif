@@ -159,7 +159,7 @@ internal static unsafe class Native
     private const string Library = "math_motif_windows";
 
     /// <summary>The version of the C interface that these declarations are written for: the header's MML_ABI_VERSION.</summary>
-    private const uint InterfaceVersion = 1;
+    private const uint InterfaceVersion = 2;
 
     /// <summary>
     /// Runs once, before the first of these functions is called. With a library of another interface that
@@ -278,7 +278,7 @@ internal static unsafe class Native
     public static extern MMLOrdinal mml_builtin_ordinal(MMLString language, nuint index);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    public static extern MMLText* mml_builtin_compose(MMLString language, int phrase, MMLString* parts, nuint count, long number, byte flag);
+    public static extern MMLText* mml_builtin_compose(MMLString language, uint phrase, MMLString* parts, nuint count, long number, byte flag);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern void mml_catalog_free(MMLCatalog* catalog);

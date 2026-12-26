@@ -67,7 +67,7 @@ MMLStatus mmlw_node_parse(const uint8_t *data, size_t length, MMLNode **result, 
 // at (`x`, `y`), into `render_target`, an `ID2D1RenderTarget *`, between its BeginDraw and EndDraw.
 // The target's transform and other state are as they were afterward. An `mglyph` whose image is not
 // among `pictures` draws nothing. Returns an HRESULT: S_OK, E_INVALIDARG for a NULL or a row past the
-// last, or what Direct2D or DirectWrite failed with.
+// last, what Direct2D or DirectWrite failed with, or E_UNEXPECTED for a defect in this library.
 int32_t mmlw_layout_draw_row(const MMLLayout *layout,
                              const struct MMLWFonts *fonts,
                              size_t index,

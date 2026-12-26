@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use math_motif_c::common::MMLString;
 use math_motif_c::font::{MMLFace, MMLFallback, MMLFontData, MMLFonts, MMLVariation, mml_face_new, mml_face_release, mml_face_retain, mml_fonts_free, mml_fonts_new};
+use math_motif_c::guard;
 use math_motif_c::layout::{MMLPathElement, MMLPathVerb, MMLPoint, MMLRect};
 
 use windows::Win32::Graphics::Direct2D::Common::*;
@@ -75,27 +76,31 @@ struct Kept {
 }
 
 unsafe extern "C" fn release_kept(context: *mut c_void) {
-    let kept = unsafe { Box::from_raw(context.cast::<Kept>()) };
-    unsafe { kept.stream.ReleaseFileFragment(kept.fragment) };
+    guard!((), {
+        let kept = unsafe { Box::from_raw(context.cast::<Kept>()) };
+        unsafe { kept.stream.ReleaseFileFragment(kept.fragment) };
+    })
 }
 
 /// What a glyph covers, from DirectWrite's metrics of it, in design units with y up.
 unsafe extern "C" fn measure_ink(context: *mut c_void, glyph: u16, ink: *mut MMLRect) -> bool {
-    let kept = unsafe { &*context.cast::<Kept>() };
-    let mut metrics = DWRITE_GLYPH_METRICS::default();
-    if unsafe { kept.direct.GetDesignGlyphMetrics(&glyph, 1, &mut metrics, false) }.is_err() {
-        return false;
-    }
-    let width = metrics.advanceWidth as f64 - metrics.leftSideBearing as f64 - metrics.rightSideBearing as f64;
-    let top = metrics.verticalOriginY as f64 - metrics.topSideBearing as f64;
-    let bottom = metrics.verticalOriginY as f64 - metrics.advanceHeight as f64 + metrics.bottomSideBearing as f64;
-    if !(width > 0.0 && top > bottom) {
-        if !cfg!(feature = "native-ink") { return false; }
-        unsafe { ink.write(MMLRect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }) };
-        return true;
-    }
-    unsafe { ink.write(MMLRect { x: metrics.leftSideBearing as f64, y: bottom, width, height: top - bottom }) };
-    true
+    guard!(false, {
+        let kept = unsafe { &*context.cast::<Kept>() };
+        let mut metrics = DWRITE_GLYPH_METRICS::default();
+        if unsafe { kept.direct.GetDesignGlyphMetrics(&glyph, 1, &mut metrics, false) }.is_err() {
+            return false;
+        }
+        let width = metrics.advanceWidth as f64 - metrics.leftSideBearing as f64 - metrics.rightSideBearing as f64;
+        let top = metrics.verticalOriginY as f64 - metrics.topSideBearing as f64;
+        let bottom = metrics.verticalOriginY as f64 - metrics.advanceHeight as f64 + metrics.bottomSideBearing as f64;
+        if !(width > 0.0 && top > bottom) {
+            if !cfg!(feature = "native-ink") { return false; }
+            unsafe { ink.write(MMLRect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }) };
+            return true;
+        }
+        unsafe { ink.write(MMLRect { x: metrics.leftSideBearing as f64, y: bottom, width, height: top - bottom }) };
+        true
+    })
 }
 
 /// Hands an outline to the core as DirectWrite draws it. The core's y goes up and DirectWrite's down.
@@ -108,7 +113,7 @@ struct Outline {
 impl Outline {
     fn element(&self, verb: MMLPathVerb, points: [Vector2; 3]) {
         let points = points.map(|point| MMLPoint { x: point.X as f64, y: -point.Y as f64 });
-        unsafe { (self.add)(self.path, &MMLPathElement { verb, points }, 1) };
+        unsafe { (self.add)(self.path, &MMLPathElement { verb: verb as u32, points }, 1) };
     }
 }
 
@@ -145,11 +150,13 @@ impl ID2D1SimplifiedGeometrySink_Impl for Outline_Impl {
 
 /// A glyph's outline from DirectWrite, in design units.
 unsafe extern "C" fn read_outline(context: *mut c_void, glyph: u16, path: *mut c_void, add: unsafe extern "C" fn(*mut c_void, *const MMLPathElement, usize)) -> bool {
-    let kept = unsafe { &*context.cast::<Kept>() };
-    let mut metrics = DWRITE_FONT_METRICS::default();
-    unsafe { kept.direct.GetMetrics(&mut metrics) };
-    let sink: ID2D1SimplifiedGeometrySink = Outline { path, add }.into();
-    unsafe { kept.direct.GetGlyphRunOutline(metrics.designUnitsPerEm as f32, &glyph, None, None, 1, false, false, &sink) }.is_ok()
+    guard!(false, {
+        let kept = unsafe { &*context.cast::<Kept>() };
+        let mut metrics = DWRITE_FONT_METRICS::default();
+        unsafe { kept.direct.GetMetrics(&mut metrics) };
+        let sink: ID2D1SimplifiedGeometrySink = Outline { path, add }.into();
+        unsafe { kept.direct.GetGlyphRunOutline(metrics.designUnitsPerEm as f32, &glyph, None, None, 1, false, false, &sink) }.is_ok()
+    })
 }
 
 impl Face {
@@ -401,21 +408,23 @@ fn identity(font: &IDWriteFontFace) -> String {
 }
 
 unsafe extern "C" fn source_face_for(context: *mut c_void, character: u32) -> *const MMLFace {
-    let source = unsafe { &*context.cast::<Source>() };
-    let face = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| source.face_for(character))).ok().flatten();
-    face.map_or(std::ptr::null(), |face| unsafe { mml_face_retain(face.core) })
+    guard!(std::ptr::null(), {
+        let source = unsafe { &*context.cast::<Source>() };
+        source.face_for(character).map_or(std::ptr::null(), |face| unsafe { mml_face_retain(face.core) })
+    })
 }
 
 unsafe extern "C" fn source_face_named(context: *mut c_void, name: MMLString, bold: bool, italic: bool) -> *const MMLFace {
-    let source = unsafe { &*context.cast::<Source>() };
-    let name = if name.data.is_null() { &[][..] } else { unsafe { std::slice::from_raw_parts(name.data.cast::<u8>(), name.length) } };
-    let name = String::from_utf8_lossy(name);
-    let face = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| source.face_named(&name, bold, italic))).ok().flatten();
-    face.map_or(std::ptr::null(), |face| unsafe { mml_face_retain(face.core) })
+    guard!(std::ptr::null(), {
+        let source = unsafe { &*context.cast::<Source>() };
+        let name = if name.data.is_null() { &[][..] } else { unsafe { std::slice::from_raw_parts(name.data.cast::<u8>(), name.length) } };
+        let name = String::from_utf8_lossy(name);
+        source.face_named(&name, bold, italic).map_or(std::ptr::null(), |face| unsafe { mml_face_retain(face.core) })
+    })
 }
 
 unsafe extern "C" fn source_release(context: *mut c_void) {
-    drop(unsafe { Arc::from_raw(context.cast::<Source>()) });
+    guard!((), drop(unsafe { Arc::from_raw(context.cast::<Source>()) }))
 }
 
 /// The fonts a formula is laid out and drawn with: a math font, and the fonts DirectWrite falls back
@@ -449,8 +458,8 @@ fn fonts(factory: &IDWriteFactory3, font: IDWriteFontFace) -> Option<MMLWFonts> 
     (!fonts.is_null()).then_some(MMLWFonts { fonts, source })
 }
 
-fn guarded(work: impl FnOnce() -> Option<MMLWFonts>) -> *mut MMLWFonts {
-    let fonts = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).ok().flatten();
+/// Fonts for C to own, or NULL for none.
+fn own(fonts: Option<MMLWFonts>) -> *mut MMLWFonts {
     fonts.map_or(std::ptr::null_mut(), |fonts| Box::into_raw(Box::new(fonts)))
 }
 
@@ -468,44 +477,56 @@ unsafe fn arguments<'a>(text: MMLString, variations: *const MMLVariation, variat
 /// serif. NULL only where DirectWrite gives no font at all. Free it with `mmlw_fonts_free`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mmlw_fonts_new(name: MMLString, variations: *const MMLVariation, variation_count: usize) -> *mut MMLWFonts {
-    let (name, variations) = unsafe { arguments(name, variations, variation_count) };
-    guarded(|| {
-        let factory = factory()?;
-        let names = (!name.is_empty()).then_some(name.as_str()).into_iter().chain(DEFAULT_NAMES).chain([FALLBACK_NAME]);
-        // A font that the core cannot read is as one that is not installed.
-        names.filter_map(|name| installed(factory, DWRITE_FONT_PROPERTY_ID_POSTSCRIPT_NAME, name)).find_map(|font| fonts(factory, varied(font, variations)))
+    guard!(std::ptr::null_mut(), {
+        let (name, variations) = unsafe { arguments(name, variations, variation_count) };
+        own(named_fonts(&name, variations))
     })
+}
+
+/// Fonts whose math font is the installed font with this PostScript name, or the first of the defaults.
+fn named_fonts(name: &str, variations: &[MMLVariation]) -> Option<MMLWFonts> {
+    let factory = factory()?;
+    let names = (!name.is_empty()).then_some(name).into_iter().chain(DEFAULT_NAMES).chain([FALLBACK_NAME]);
+    // A font that the core cannot read is as one that is not installed.
+    names.filter_map(|name| installed(factory, DWRITE_FONT_PROPERTY_ID_POSTSCRIPT_NAME, name)).find_map(|font| fonts(factory, varied(font, variations)))
 }
 
 /// Fonts whose math font is the face at `index` of the font file at `path`, which need not be
 /// installed. NULL when it is no font file.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mmlw_fonts_new_from_file(path: MMLString, index: u32, variations: *const MMLVariation, variation_count: usize) -> *mut MMLWFonts {
-    let (path, variations) = unsafe { arguments(path, variations, variation_count) };
-    guarded(|| {
-        let factory = factory()?;
-        let font = unsafe {
-            let file = factory.CreateFontFileReference(&HSTRING::from(path.as_str()), None).ok()?;
-            let (mut is_supported, mut file_type, mut face_type, mut count) = (BOOL(0), DWRITE_FONT_FILE_TYPE_UNKNOWN, DWRITE_FONT_FACE_TYPE_UNKNOWN, 0);
-            file.Analyze(&mut is_supported, &mut file_type, Some(&mut face_type), &mut count).ok()?;
-            if !is_supported.as_bool() || index >= count {
-                return None;
-            }
-            factory.CreateFontFace(face_type, &[Some(file)], index, DWRITE_FONT_SIMULATIONS_NONE).ok()?
-        };
-        fonts(factory, varied(font, variations))
+    guard!(std::ptr::null_mut(), {
+        let (path, variations) = unsafe { arguments(path, variations, variation_count) };
+        own(file_fonts(&path, index, variations))
     })
+}
+
+/// Fonts whose math font is the face at `index` of the font file at `path`, if it is one.
+fn file_fonts(path: &str, index: u32, variations: &[MMLVariation]) -> Option<MMLWFonts> {
+    let factory = factory()?;
+    let font = unsafe {
+        let file = factory.CreateFontFileReference(&HSTRING::from(path), None).ok()?;
+        let (mut is_supported, mut file_type, mut face_type, mut count) = (BOOL(0), DWRITE_FONT_FILE_TYPE_UNKNOWN, DWRITE_FONT_FACE_TYPE_UNKNOWN, 0);
+        file.Analyze(&mut is_supported, &mut file_type, Some(&mut face_type), &mut count).ok()?;
+        if !is_supported.as_bool() || index >= count {
+            return None;
+        }
+        factory.CreateFontFace(face_type, &[Some(file)], index, DWRITE_FONT_SIMULATIONS_NONE).ok()?
+    };
+    fonts(factory, varied(font, variations))
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mmlw_fonts_free(fonts: *mut MMLWFonts) {
-    if !fonts.is_null() {
-        drop(unsafe { Box::from_raw(fonts) });
-    }
+    guard!((), {
+        if !fonts.is_null() {
+            drop(unsafe { Box::from_raw(fonts) });
+        }
+    })
 }
 
 /// The fonts as `mml_layout_new` takes them. They belong to `fonts`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mmlw_fonts_core(fonts: *const MMLWFonts) -> *const MMLFonts {
-    unsafe { fonts.as_ref() }.map_or(std::ptr::null(), |fonts| fonts.fonts.cast_const())
+    guard!(std::ptr::null(), unsafe { fonts.as_ref() }.map_or(std::ptr::null(), |fonts| fonts.fonts.cast_const()))
 }

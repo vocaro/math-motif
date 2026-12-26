@@ -5,6 +5,7 @@ use std::ffi::c_void;
 use std::mem::ManuallyDrop;
 
 use math_motif_c::common::MMLString;
+use math_motif_c::guard;
 use math_motif_c::layout::{
     MMLColor, MMLCommand, MMLCommandKind, MMLGlyphs, MMLImagePlace, MMLLayout, MMLPath, MMLPathVerb, MMLPoint, MMLRect, mml_layout_commands, mml_layout_face,
     mml_layout_row, mml_layout_row_count,
@@ -208,21 +209,23 @@ impl Row<'_> {
             let mut is_open = false;
             for element in slice(path.elements, path.count) {
                 let points = element.points.map(|point| self.point(origin, point));
-                if element.verb == MMLPathVerb::Close {
+                // A layout's paths have no number that is not a verb.
+                let Some(verb) = MMLPathVerb::numbered(element.verb) else { continue };
+                if verb == MMLPathVerb::Close {
                     if is_open {
                         sink.EndFigure(D2D1_FIGURE_END_CLOSED);
                     }
                     is_open = false;
                     continue;
                 }
-                if element.verb == MMLPathVerb::Move || !is_open {
+                if verb == MMLPathVerb::Move || !is_open {
                     if is_open {
                         sink.EndFigure(D2D1_FIGURE_END_OPEN);
                     }
                     sink.BeginFigure(points[0], begin);
                     is_open = true;
                 }
-                match element.verb {
+                match verb {
                     MMLPathVerb::Line => sink.AddLine(points[0]),
                     MMLPathVerb::Quad => sink.AddQuadraticBezier(&D2D1_QUADRATIC_BEZIER_SEGMENT { point1: points[0], point2: points[1] }),
                     MMLPathVerb::Curve => sink.AddBezier(&D2D1_BEZIER_SEGMENT { point1: points[0], point2: points[1], point3: points[2] }),
@@ -292,20 +295,16 @@ unsafe fn draw_row(layout: *const MMLLayout, fonts: &MMLWFonts, index: usize, ta
     }
 }
 
-/// The HRESULT of `work`, with a panic kept from crossing into C.
-fn status(work: impl FnOnce() -> Result<()>) -> i32 {
-    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)) {
-        Ok(Ok(())) => 0,
-        Ok(Err(error)) => error.code().0,
-        Err(_) => E_UNEXPECTED.0,
-    }
+/// The HRESULT of what was drawn.
+fn status(drawn: Result<()>) -> i32 {
+    drawn.map_or_else(|error| error.code().0, |()| 0)
 }
 
 /// Draws the row at `index` of a layout that was made with `fonts`, with the left end of its baseline
 /// at (`x`, `y`), into `render_target`, an `ID2D1RenderTarget *`, between its BeginDraw and EndDraw.
 /// The target's transform and other state are as they were afterward. An `mglyph` whose image is not
 /// among `pictures` draws nothing. Returns an HRESULT: S_OK, E_INVALIDARG for a NULL or a row past the
-/// last, or what Direct2D or DirectWrite failed with.
+/// last, what Direct2D or DirectWrite failed with, or E_UNEXPECTED for a defect in this library.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mmlw_layout_draw_row(
     layout: *const MMLLayout,
@@ -317,13 +316,12 @@ pub unsafe extern "C" fn mmlw_layout_draw_row(
     pictures: *const MMLWPicture,
     picture_count: usize,
 ) -> i32 {
-    status(|| unsafe {
-        let (Some(fonts), Some(target)) = (fonts.as_ref(), ID2D1RenderTarget::from_raw_borrowed(&render_target)) else { return Err(Error::from(E_INVALIDARG)) };
-        if layout.is_null() || index >= mml_layout_row_count(layout) {
-            return Err(Error::from(E_INVALIDARG));
+    guard!(E_UNEXPECTED.0, status(unsafe {
+        match (fonts.as_ref(), ID2D1RenderTarget::from_raw_borrowed(&render_target)) {
+            (Some(fonts), Some(target)) if !layout.is_null() && index < mml_layout_row_count(layout) => draw_row(layout, fonts, index, target, x, y, slice(pictures, picture_count)),
+            _ => Err(Error::from(E_INVALIDARG)),
         }
-        draw_row(layout, fonts, index, target, x, y, slice(pictures, picture_count))
-    })
+    }))
 }
 
 /// Draws every row of a layout into `pixels`, for a host without a render target: `height` rows of
@@ -344,21 +342,21 @@ pub unsafe extern "C" fn mmlw_layout_render(
     picture_count: usize,
     pixels: *mut u8,
 ) -> i32 {
-    status(|| unsafe {
-        let Some(fonts) = fonts.as_ref() else { return Err(Error::from(E_INVALIDARG)) };
+    guard!(E_UNEXPECTED.0, unsafe {
+        let Some(fonts) = fonts.as_ref() else { return E_INVALIDARG.0 };
         if layout.is_null() || pixels.is_null() || width == 0 || height == 0 || !(scale > 0.0) {
-            return Err(Error::from(E_INVALIDARG));
+            return E_INVALIDARG.0;
         }
         // The imaging component needs COM on this thread. A thread that has it another way keeps it so.
         let started = CoInitializeEx(None, COINIT_MULTITHREADED);
         if started.is_err() && started != RPC_E_CHANGED_MODE {
-            return Err(Error::from(started));
+            return started.0;
         }
         let rendered = render(layout, fonts, width, height, x, y, scale, background, slice(pictures, picture_count), pixels);
         if started.is_ok() {
             CoUninitialize();
         }
-        rendered
+        status(rendered)
     })
 }
 

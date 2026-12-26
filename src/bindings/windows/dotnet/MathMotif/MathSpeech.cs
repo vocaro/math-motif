@@ -248,7 +248,7 @@ public sealed unsafe class MathBuiltInVocabulary : IMathVocabulary
         using var arena = new Arena();
         MMLString* texts = arena.Allocate<MMLString>(parts.Count);
         for (int index = 0; index < parts.Count; index++) texts[index] = arena.Add(parts[index]);
-        MMLText* result = Native.mml_builtin_compose(arena.Add(Language), (int)phrase, texts, (nuint)parts.Count, number, flag ? (byte)1 : (byte)0);
+        MMLText* result = Native.mml_builtin_compose(arena.Add(Language), (uint)phrase, texts, (nuint)parts.Count, number, flag ? (byte)1 : (byte)0);
         try { return Native.Read(Native.mml_text_string(result)); }
         finally { Native.mml_text_free(result); }
     }

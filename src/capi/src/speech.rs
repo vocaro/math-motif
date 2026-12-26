@@ -6,7 +6,8 @@ use std::sync::Arc;
 use math_motif::layout::StackAlignment;
 use math_motif::speech::{Accent, Accents, Catalog, ScriptPosition, SpatialWords, Symbols, Vocabulary, Word, read};
 
-use crate::common::{Context, MMLString, MMLText, free, give, guarded, own, slice};
+use crate::common::{Context, MMLString, MMLText, free, give, numbered, own, slice};
+use crate::guard;
 use crate::node::{MMLNode, node};
 
 /// The words a vocabulary has one by one: an index into `MMLVocabulary.words`.
@@ -145,7 +146,7 @@ pub enum MMLWord {
 
 /// The phrases a vocabulary composes: the parts that each is given, already read, then what `number`
 /// and `flag` are. They are zero and false for the others. A part is empty where the formula leaves
-/// it out or the bounds do.
+/// it out or the bounds do. `mml_builtin_compose` takes one as a number.
 #[repr(C)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum MMLPhrase {
@@ -197,6 +198,11 @@ pub enum MMLPhrase {
     Dividend,
     Result,
 }
+
+numbered!(
+    MMLPhrase: Join, Accent, Column, Alignment, OrdinalRoot, Fraction, Squared, Cubed, Primed, Power, Subscripted, SquareRoot, CubeRoot, Root, Under, Over, Limits, Script, Table, Row, Stack,
+    Carries, CrossedOut, LongDivision, Divisor, Dividend, Result
+);
 
 /// The corner of an `mmultiscripts` base that a script is at.
 #[repr(C)]
@@ -256,9 +262,8 @@ impl HostVocabulary {
     /// `None` without words or a way to compose them, which releases the context.
     ///
     /// # Safety
-    /// `host` must be as `MMLVocabulary` describes.
-    unsafe fn new(host: &MMLVocabulary) -> Option<Self> {
-        let context = Context { pointer: host.context, release: host.release };
+    /// `host` must be as `MMLVocabulary` describes, and `context` its own.
+    unsafe fn new(host: &MMLVocabulary, context: Context) -> Option<Self> {
         let compose = host.compose?;
         let mut words = unsafe { slice(host.words, if host.words.is_null() { 0 } else { MMLWord::Count as usize }) }.iter().map(|word| Word::Owned(unsafe { word.text() }.into_owned()));
         if words.len() == 0 {
@@ -429,14 +434,19 @@ pub struct MMLCatalog(Catalog);
 /// `mml_catalog_free`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_catalog_new(vocabularies: *const MMLVocabulary, count: usize) -> *mut MMLCatalog {
-    let hosts: Vec<Arc<dyn Vocabulary>> =
-        unsafe { slice(vocabularies, count) }.iter().filter_map(|host| unsafe { HostVocabulary::new(host) }).map(|words| Arc::new(words) as Arc<dyn Vocabulary>).collect();
-    own(guarded(|| MMLCatalog(Catalog::new(hosts))))
+    guard!(std::ptr::null_mut(), {
+        let hosts = unsafe { slice(vocabularies, count) };
+        // Every context first, so that whatever comes of the rest releases each of them once.
+        let contexts: Vec<Context> = hosts.iter().map(|host| Context { pointer: host.context, release: host.release }).collect();
+        let known = hosts.iter().zip(contexts).filter_map(|(host, context)| unsafe { HostVocabulary::new(host, context) });
+        let known: Vec<Arc<dyn Vocabulary>> = known.map(|words| Arc::new(words) as Arc<dyn Vocabulary>).collect();
+        own(Some(MMLCatalog(Catalog::new(known))))
+    })
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_catalog_free(catalog: *mut MMLCatalog) {
-    unsafe { free(catalog) }
+    guard!((), unsafe { free(catalog) })
 }
 
 /// # Safety
@@ -448,13 +458,13 @@ unsafe fn catalog<'a>(catalog: *const MMLCatalog) -> &'a Catalog {
 /// How many vocabularies a catalog has; NULL is the built-in ones.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_catalog_language_count(catalog: *const MMLCatalog) -> usize {
-    unsafe { self::catalog(catalog) }.languages().count()
+    guard!(0, unsafe { self::catalog(catalog) }.languages().count())
 }
 
 /// The tag of the vocabulary at `index`, empty past the last.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_catalog_language(catalog: *const MMLCatalog, index: usize) -> MMLString {
-    unsafe { self::catalog(catalog) }.languages().nth(index).map_or(MMLString::EMPTY, MMLString::lend)
+    guard!(MMLString::EMPTY, unsafe { self::catalog(catalog) }.languages().nth(index).map_or(MMLString::EMPTY, MMLString::lend))
 }
 
 /// Reads a formula aloud in the vocabulary for `locale`, a BCP 47 tag or a POSIX or ICU identifier:
@@ -464,179 +474,196 @@ pub unsafe extern "C" fn mml_catalog_language(catalog: *const MMLCatalog, index:
 /// on untrusted input is left out.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_node_read(node: *const MMLNode, locale: MMLString, catalog: *const MMLCatalog, language: *mut *mut MMLText) -> *mut MMLText {
-    unsafe { give(language, None) };
-    let Some(root) = (unsafe { self::node(node) }) else { return std::ptr::null_mut() };
-    let reading = guarded(|| read(root, &unsafe { locale.text() }, unsafe { self::catalog(catalog) }));
-    own(reading.map(|reading| {
+    guard!(unsafe { none(language) }, {
+        let Some(root) = (unsafe { self::node(node) }) else { return unsafe { none(language) } };
+        let reading = read(root, &unsafe { locale.text() }, unsafe { self::catalog(catalog) });
         unsafe { give(language, Some(MMLText(reading.language))) };
-        MMLText(reading.text)
-    }))
+        own(Some(MMLText(reading.text)))
+    })
+}
+
+/// No reading, and no language in `*language` unless that is NULL.
+///
+/// # Safety
+/// `language` must be NULL or writable.
+unsafe fn none(language: *mut *mut MMLText) -> *mut MMLText {
+    unsafe { give(language, None) };
+    std::ptr::null_mut()
 }
 
 /// Supplies the words of an exact built-in language tag, with accent placement. The returned
 /// strings are borrowed from the built-in vocabulary. `words` has room for MML_WORD_COUNT
-/// strings. Returns false for an unknown tag.
+/// strings. Returns false, and writes nothing, for an unknown tag.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_builtin_words(
     language: MMLString,
     words: *mut MMLString,
     accents_before: *mut u32,
 ) -> bool {
-    let Some(vocabulary) = Catalog::standard().exact(&unsafe { language.text() }) else {
-        return false;
-    };
-    if words.is_null() || accents_before.is_null() {
-        return false;
-    }
-    let mut names: Vec<&str> = vocabulary.symbols().all().map(Word::as_ref).collect();
-    let mut before = 0;
-    for (bit, accent) in vocabulary.accents().all().enumerate() {
-        match accent {
-            Accent::Before(name) => {
-                before |= 1 << bit;
-                names.push(name);
-            }
-            Accent::After(name) => names.push(name),
+    guard!(false, {
+        let Some(vocabulary) = Catalog::standard().exact(&unsafe { language.text() }) else {
+            return false;
+        };
+        if words.is_null() || accents_before.is_null() {
+            return false;
         }
-    }
-    let spatial = vocabulary.spatial();
-    names.extend(spatial.digits.iter().map(Word::as_ref));
-    names.extend(
-        [
-            &spatial.point,
-            &spatial.comma,
-            &spatial.space,
-            &spatial.colon,
-            &spatial.semicolon,
-            &spatial.column,
-            &spatial.alignment,
-            &spatial.full_width,
-            &spatial.carries_or_borrows,
-        ]
-        .into_iter()
-        .map(Word::as_ref),
-    );
-    for group in [
-        &spatial.alignments[..],
-        &spatial.locations,
-        &spatial.strikes,
-        &spatial.frames,
-    ] {
-        names.extend(group.iter().map(Word::as_ref));
-    }
-    names.extend([
-        vocabulary.end_stack(),
-        vocabulary.line(),
-        vocabulary.blank(),
-        vocabulary.end_long_division(),
-    ]);
-    debug_assert_eq!(names.len(), MMLWord::Count as usize);
-    for (index, name) in names.into_iter().enumerate() {
-        unsafe { words.add(index).write(MMLString::lend(name)) };
-    }
-    unsafe { accents_before.write(before) };
-    true
+        let mut names: Vec<&str> = vocabulary.symbols().all().map(Word::as_ref).collect();
+        let mut before = 0;
+        for (bit, accent) in vocabulary.accents().all().enumerate() {
+            match accent {
+                Accent::Before(name) => {
+                    before |= 1 << bit;
+                    names.push(name);
+                }
+                Accent::After(name) => names.push(name),
+            }
+        }
+        let spatial = vocabulary.spatial();
+        names.extend(spatial.digits.iter().map(Word::as_ref));
+        names.extend(
+            [
+                &spatial.point,
+                &spatial.comma,
+                &spatial.space,
+                &spatial.colon,
+                &spatial.semicolon,
+                &spatial.column,
+                &spatial.alignment,
+                &spatial.full_width,
+                &spatial.carries_or_borrows,
+            ]
+            .into_iter()
+            .map(Word::as_ref),
+        );
+        for group in [
+            &spatial.alignments[..],
+            &spatial.locations,
+            &spatial.strikes,
+            &spatial.frames,
+        ] {
+            names.extend(group.iter().map(Word::as_ref));
+        }
+        names.extend([
+            vocabulary.end_stack(),
+            vocabulary.line(),
+            vocabulary.blank(),
+            vocabulary.end_long_division(),
+        ]);
+        // The caller's room is for exactly this many.
+        if names.len() != MMLWord::Count as usize {
+            return false;
+        }
+        for (index, name) in names.into_iter().enumerate() {
+            unsafe { words.add(index).write(MMLString::lend(name)) };
+        }
+        unsafe { accents_before.write(before) };
+        true
+    })
 }
+
+const NO_ORDINAL: MMLOrdinal = MMLOrdinal { index: MMLString::EMPTY, name: MMLString::EMPTY };
 
 /// An ordinal of the exact built-in language tag, with an empty index past the last.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_builtin_ordinal(language: MMLString, index: usize) -> MMLOrdinal {
-    const INDICES: [&str; 9] = ["1", "4", "5", "6", "7", "8", "9", "10", "n"];
-    let known = Catalog::standard().exact(&unsafe { language.text() });
-    known
-        .and_then(|vocabulary| {
-            INDICES
-                .into_iter()
-                .filter_map(|key| vocabulary.ordinal(key).map(|name| (key, name)))
-                .nth(index)
-        })
-        .map_or(
-            MMLOrdinal {
-                index: MMLString::EMPTY,
-                name: MMLString::EMPTY,
-            },
-            |(key, name)| MMLOrdinal {
+    guard!(NO_ORDINAL, {
+        const INDICES: [&str; 9] = ["1", "4", "5", "6", "7", "8", "9", "10", "n"];
+        let known = Catalog::standard().exact(&unsafe { language.text() });
+        known
+            .and_then(|vocabulary| {
+                INDICES
+                    .into_iter()
+                    .filter_map(|key| vocabulary.ordinal(key).map(|name| (key, name)))
+                    .nth(index)
+            })
+            .map_or(NO_ORDINAL, |(key, name)| MMLOrdinal {
                 index: MMLString::lend(key),
                 name: MMLString::lend(name),
-            },
-        )
+            })
+    })
 }
 
-/// Composes already-read parts with an exact built-in language's rules. Free the result with
-/// mml_text_free. Returns NULL for an unknown language, and empty text for mismatched phrase arguments.
+/// Composes already-read parts with an exact built-in language's rules. `phrase` is an `MMLPhrase`.
+/// Free the result with mml_text_free. Returns NULL for an unknown language or a `phrase` that is no
+/// `MMLPhrase`, and empty text for parts or a `number` that the phrase does not take.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_builtin_compose(
     language: MMLString,
-    phrase: MMLPhrase,
+    phrase: u32,
     parts: *const MMLString,
     part_count: usize,
     number: i64,
     flag: bool,
 ) -> *mut MMLText {
-    let Some(v) = Catalog::standard().exact(&unsafe { language.text() }) else {
-        return std::ptr::null_mut();
-    };
-    let parts: Vec<_> = unsafe { slice(parts, part_count) }
-        .iter()
-        .map(|part| unsafe { part.text() })
-        .collect();
-    let parts: Vec<&str> = parts.iter().map(|part| part.as_ref()).collect();
-    let n = || usize::try_from(number).unwrap_or_default();
-    use MMLPhrase::*;
-    let said = guarded(|| match (phrase, parts.as_slice()) {
-        (Join, parts) => v.phrase(parts),
-        (Accent, [name, base]) => v.accent(
-            &if flag {
-                math_motif::speech::Accent::Before((*name).to_owned().into())
-            } else {
-                math_motif::speech::Accent::After((*name).to_owned().into())
-            },
-            base,
-        ),
-        (Column, []) => v.column(number),
-        (Alignment, [_]) if (0..4).contains(&number) => v.alignment(
-            [
-                StackAlignment::Left,
-                StackAlignment::Center,
-                StackAlignment::Right,
-                StackAlignment::DecimalPoint,
-            ][n()],
-        ),
-        (OrdinalRoot, [a, b]) => v.ordinal_root(a, b),
-        (Fraction, [a, b]) => v.fraction(a, b, flag),
-        (Squared, [a]) => v.squared(a),
-        (Cubed, [a]) => v.cubed(a),
-        (Primed, [a]) if (1..=4 * math_motif::layout::TEXT_LENGTH as i64).contains(&number) => {
-            v.primed(a, n())
-        }
-        (Power, [a, b]) => v.power(a, b, flag),
-        (Subscripted, [a, b]) => v.subscripted(a, b),
-        (SquareRoot, [a]) => v.square_root(a, flag),
-        (CubeRoot, [a]) => v.cube_root(a),
-        (Root, [a, b]) => v.root(a, b),
-        (Under, [a, b]) => v.under(a, b),
-        (Over, [a, b]) => v.over(a, b),
-        (Limits, [a, b, c]) => v.limits(a, b, c),
-        (Script, [a]) if (0..4).contains(&number) => v.script(
-            a,
-            [
-                ScriptPosition::RightSubscript,
-                ScriptPosition::RightSuperscript,
-                ScriptPosition::LeftSubscript,
-                ScriptPosition::LeftSuperscript,
-            ][n()],
-            flag,
-        ),
-        (Table, []) => v.table(n()),
-        (Row, []) => v.row(n()),
-        (Stack, []) => v.stack(n()),
-        (Carries, [a]) => v.carries(a),
-        (CrossedOut, [a]) => v.crossed_out(a),
-        (LongDivision, []) => v.long_division(n()),
-        (Divisor, [a]) => v.divisor(a),
-        (Dividend, [a]) => v.dividend(a),
-        (Result, [a]) => v.result(a),
-        _ => String::new(),
-    });
-    own(said.map(MMLText))
+    guard!(std::ptr::null_mut(), {
+        let Some(v) = Catalog::standard().exact(&unsafe { language.text() }) else {
+            return std::ptr::null_mut();
+        };
+        let Some(phrase) = MMLPhrase::numbered(phrase) else {
+            return std::ptr::null_mut();
+        };
+        let parts: Vec<_> = unsafe { slice(parts, part_count) }
+            .iter()
+            .map(|part| unsafe { part.text() })
+            .collect();
+        let parts: Vec<&str> = parts.iter().map(|part| part.as_ref()).collect();
+        let n = || usize::try_from(number).unwrap_or_default();
+        use MMLPhrase::*;
+        let said = match (phrase, parts.as_slice()) {
+            (Join, parts) => v.phrase(parts),
+            (Accent, [name, base]) => v.accent(
+                &if flag {
+                    math_motif::speech::Accent::Before((*name).to_owned().into())
+                } else {
+                    math_motif::speech::Accent::After((*name).to_owned().into())
+                },
+                base,
+            ),
+            (Column, []) => v.column(number),
+            (Alignment, [_]) if (0..4).contains(&number) => v.alignment(
+                [
+                    StackAlignment::Left,
+                    StackAlignment::Center,
+                    StackAlignment::Right,
+                    StackAlignment::DecimalPoint,
+                ][n()],
+            ),
+            (OrdinalRoot, [a, b]) => v.ordinal_root(a, b),
+            (Fraction, [a, b]) => v.fraction(a, b, flag),
+            (Squared, [a]) => v.squared(a),
+            (Cubed, [a]) => v.cubed(a),
+            (Primed, [a]) if (1..=4 * math_motif::layout::TEXT_LENGTH as i64).contains(&number) => {
+                v.primed(a, n())
+            }
+            (Power, [a, b]) => v.power(a, b, flag),
+            (Subscripted, [a, b]) => v.subscripted(a, b),
+            (SquareRoot, [a]) => v.square_root(a, flag),
+            (CubeRoot, [a]) => v.cube_root(a),
+            (Root, [a, b]) => v.root(a, b),
+            (Under, [a, b]) => v.under(a, b),
+            (Over, [a, b]) => v.over(a, b),
+            (Limits, [a, b, c]) => v.limits(a, b, c),
+            (Script, [a]) if (0..4).contains(&number) => v.script(
+                a,
+                [
+                    ScriptPosition::RightSubscript,
+                    ScriptPosition::RightSuperscript,
+                    ScriptPosition::LeftSubscript,
+                    ScriptPosition::LeftSuperscript,
+                ][n()],
+                flag,
+            ),
+            (Table, []) => v.table(n()),
+            (Row, []) => v.row(n()),
+            (Stack, []) => v.stack(n()),
+            (Carries, [a]) => v.carries(a),
+            (CrossedOut, [a]) => v.crossed_out(a),
+            (LongDivision, []) => v.long_division(n()),
+            (Divisor, [a]) => v.divisor(a),
+            (Dividend, [a]) => v.dividend(a),
+            (Result, [a]) => v.result(a),
+            _ => String::new(),
+        };
+        own(Some(MMLText(said)))
+    })
 }

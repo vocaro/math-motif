@@ -1197,7 +1197,7 @@ class BuiltInVocabulary final : public Vocabulary {
     texts.reserve(parts.size());
     for (const auto &part : parts) texts.push_back(detail::view(part));
     const std::unique_ptr<MMLText, decltype(&mml_text_free)> result(
-        mml_builtin_compose(detail::view(language_), static_cast<MMLPhrase>(phrase), texts.data(), texts.size(), number, flag), &mml_text_free);
+        mml_builtin_compose(detail::view(language_), static_cast<std::uint32_t>(phrase), texts.data(), texts.size(), number, flag), &mml_text_free);
     return detail::to_string(mml_text_string(result.get()));
   }
 

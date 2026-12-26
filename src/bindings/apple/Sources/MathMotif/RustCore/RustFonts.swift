@@ -136,11 +136,11 @@ final class RustFace: @unchecked Sendable {
         func point(_ index: Int) -> MMLPoint { MMLPoint(x: element.points[index].x, y: element.points[index].y) }
         let none = MMLPoint(x: 0, y: 0)
         switch element.type {
-        case .moveToPoint: return MMLPathElement(verb: MML_PATH_VERB_MOVE, points: (point(0), none, none))
-        case .addLineToPoint: return MMLPathElement(verb: MML_PATH_VERB_LINE, points: (point(0), none, none))
-        case .addQuadCurveToPoint: return MMLPathElement(verb: MML_PATH_VERB_QUAD, points: (point(0), point(1), none))
-        case .addCurveToPoint: return MMLPathElement(verb: MML_PATH_VERB_CURVE, points: (point(0), point(1), point(2)))
-        default: return MMLPathElement(verb: MML_PATH_VERB_CLOSE, points: (none, none, none))
+        case .moveToPoint: return MMLPathElement(verb: MML_PATH_VERB_MOVE.rawValue, points: (point(0), none, none))
+        case .addLineToPoint: return MMLPathElement(verb: MML_PATH_VERB_LINE.rawValue, points: (point(0), none, none))
+        case .addQuadCurveToPoint: return MMLPathElement(verb: MML_PATH_VERB_QUAD.rawValue, points: (point(0), point(1), none))
+        case .addCurveToPoint: return MMLPathElement(verb: MML_PATH_VERB_CURVE.rawValue, points: (point(0), point(1), point(2)))
+        default: return MMLPathElement(verb: MML_PATH_VERB_CLOSE.rawValue, points: (none, none, none))
         }
     }
 }
