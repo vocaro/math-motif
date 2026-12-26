@@ -1,10 +1,11 @@
 //! The C interface against the core it wraps, on the formulas of the core's speech fixture, and what
-//! it adds: ownership, callbacks, errors, NULLs and numbers that are no value.
+//! it adds: ownership, callbacks, errors, NULLs, numbers that are no value, and use by several threads.
 
 use std::ffi::c_void;
 use std::ptr::{null, null_mut};
-use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicUsize, Ordering};
+use std::sync::{Arc, Barrier};
+use std::time::Duration;
 
 use math_motif::display::{Item, flatten};
 use math_motif::font::{Face, FontStack};
@@ -522,6 +523,71 @@ fn a_hosts_vocabulary_reads_as_a_built_in_one() {
     }
 }
 
+/// Each built-in vocabulary handed back as a host's, as a binding does that lets an app change one: its
+/// words, its ordinals and its phrases all come from `mml_builtin_*`, and it reads as the built-in one.
+#[test]
+fn a_built_in_vocabulary_goes_out_and_comes_back() {
+    struct BuiltIn {
+        language: String,
+        composed: AtomicUsize,
+    }
+    unsafe extern "C" fn compose(context: *mut c_void, phrase: MMLPhrase, parts: *const MMLString, count: usize, number: i64, flag: bool, result: *mut MMLText) {
+        unsafe {
+            let own = &*context.cast::<BuiltIn>();
+            own.composed.fetch_add(1, Ordering::SeqCst);
+            let composed = mml_builtin_compose(string(&own.language), phrase as u32, parts, count, number, flag);
+            mml_text_append(result, mml_text_string(composed));
+            mml_text_free(composed);
+        }
+    }
+    let formulas = formulas();
+    unsafe {
+        let languages: Vec<String> = (0..mml_catalog_language_count(null())).map(|index| text(mml_catalog_language(null(), index))).collect();
+        assert!(["en", "fr", "de", "es", "it", "en-GB"].iter().all(|&language| languages.iter().any(|known| known == language)), "{languages:?}");
+        for language in &languages {
+            let mut words = [string(""); MMLWord::Count as usize];
+            let mut accents_before = u32::MAX;
+            assert!(mml_builtin_words(string(language), words.as_mut_ptr(), &mut accents_before));
+            assert!(words.iter().all(|word| word.length > 0) && accents_before < 1 << Accents::NAMES.len());
+            let ordinals: Vec<MMLOrdinal> = (0..).map(|index| mml_builtin_ordinal(string(language), index)).take_while(|ordinal| ordinal.index.length > 0).collect();
+            assert!(!ordinals.is_empty() && ordinals.iter().all(|ordinal| ordinal.name.length > 0));
+
+            let own = BuiltIn { language: language.clone(), composed: AtomicUsize::new(0) };
+            let vocabulary = MMLVocabulary {
+                language: string(language),
+                words: words.as_ptr(),
+                accents_before,
+                ordinals: ordinals.as_ptr(),
+                ordinal_count: ordinals.len(),
+                context: (&raw const own).cast_mut().cast(),
+                compose: Some(compose),
+                release: None,
+            };
+            let catalog = mml_catalog_new(&vocabulary, 1);
+            assert_eq!(mml_catalog_language_count(catalog), languages.len(), "the host's is in the built-in one's place");
+            for formula in &formulas {
+                let node = built(formula);
+                let theirs = taken(mml_node_read(node, string(language), null(), null_mut()));
+                let mut tag = null_mut();
+                assert_eq!(taken(mml_node_read(node, string(language), catalog, &mut tag)), theirs, "{language}: {formula:?}");
+                assert_eq!(taken(tag), *language);
+                mml_node_free(node);
+            }
+            assert!(own.composed.load(Ordering::SeqCst) > formulas.len(), "the host's was the one that read");
+            mml_catalog_free(catalog);
+        }
+
+        // A tag that is not built in has nothing, and nothing is written for it.
+        let mut words = [string(""); MMLWord::Count as usize];
+        let mut accents_before = 7;
+        assert!(!mml_builtin_words(string("eo"), words.as_mut_ptr(), &mut accents_before));
+        assert!(!mml_builtin_words(string("en"), null_mut(), &mut accents_before) && !mml_builtin_words(string("en"), words.as_mut_ptr(), null_mut()));
+        assert!(accents_before == 7 && words.iter().all(|word| word.length == 0));
+        assert_eq!(mml_builtin_ordinal(string("eo"), 0).index.length + mml_builtin_ordinal(string("en"), 1000).index.length, 0);
+        assert!(mml_builtin_compose(string("eo"), MMLPhrase::Join as u32, null(), 0, 0, false).is_null());
+    }
+}
+
 /// `mml_builtin_compose` takes its phrase as a number, and any number: one that is no phrase composes nothing.
 #[test]
 fn a_number_that_is_no_phrase_composes_nothing() {
@@ -724,4 +790,236 @@ fn a_host_reads_the_outline_of_a_root_sign() {
             mml_face_release(face);
         }
     }
+}
+
+/// A host's callbacks may lay out with the face that they are asked about: the library holds no lock of
+/// its own while it calls one. With a lock held, the layout inside would wait for the one outside.
+#[test]
+fn a_callback_lays_out_with_its_own_face() {
+    #[derive(Default)]
+    struct Nesting {
+        fonts: AtomicPtr<MMLFonts>,
+        node: AtomicPtr<MMLNode>,
+        /// For `ink` and for `outline`: whether a layout that it makes is under way, how many it has made, and
+        /// how many of all have failed.
+        is_inside: [AtomicBool; 2],
+        made: [AtomicUsize; 2],
+        failed: AtomicUsize,
+    }
+    /// Lays the formula out with the fonts of the face that is asked about, unless this callback is inside
+    /// such a layout of its own. The layout that `ink` makes asks `outline`, which makes another.
+    unsafe fn nest(context: *mut c_void, callback: usize) {
+        let host = unsafe { &*context.cast::<Nesting>() };
+        if host.is_inside[callback].swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let mut layout = null_mut();
+        let status = unsafe { mml_layout_new(host.node.load(Ordering::SeqCst), host.fonts.load(Ordering::SeqCst), &mml_style(20.0), f64::INFINITY, f64::NAN, &mut layout, null_mut()) };
+        let counter = if status == MMLStatus::Ok && unsafe { mml_layout_row_count(layout) } == 1 { &host.made[callback] } else { &host.failed };
+        counter.fetch_add(1, Ordering::SeqCst);
+        unsafe { mml_layout_free(layout) };
+        host.is_inside[callback].store(false, Ordering::SeqCst);
+    }
+    unsafe extern "C" fn ink(context: *mut c_void, _: u16, ink: *mut MMLRect) -> bool {
+        unsafe {
+            nest(context, 0);
+            *ink = MMLRect { x: 0.0, y: -200.0, width: 500.0, height: 900.0 };
+        }
+        true
+    }
+    unsafe extern "C" fn outline(context: *mut c_void, _: u16, path: *mut c_void, add: Add) -> bool {
+        unsafe {
+            nest(context, 1);
+            add_square(path, add, MMLPathVerb::Close as u32);
+        }
+        true
+    }
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        // A font with a MATH table, for the sign of a root to have an outline.
+        let bytes = std::fs::read(common::repository().join("tests/fixtures/ExternalFixtures/fonts/radical-rulethickness8000.otf")).unwrap();
+        let host = Nesting::default();
+        let data = MMLFontData { bytes: bytes.as_ptr(), length: bytes.len(), release: None, ink: Some(ink), outline: Some(outline), context: (&raw const host).cast_mut().cast() };
+        unsafe {
+            let face = mml_face_new(data, 0, null(), 0);
+            let fonts = mml_fonts_new(&face, 1, null());
+            let node = parsed("<math><msqrt><mi>A</mi><mspace width='1em' height='1em'/></msqrt></math>");
+            host.fonts.store(fonts, Ordering::SeqCst);
+            host.node.store(node, Ordering::SeqCst);
+            let mut layout = null_mut();
+            let status = mml_layout_new(node, fonts, &mml_style(20.0), f64::INFINITY, f64::NAN, &mut layout, null_mut());
+            let mut count = 0;
+            let commands = array(mml_layout_commands(layout, 0, &mut count), count);
+            let has_outline = commands.iter().any(|command| command.kind == MMLCommandKind::Path);
+            mml_layout_free(layout);
+            mml_node_free(node);
+            mml_fonts_free(fonts);
+            mml_face_release(face);
+            let made = host.made.each_ref().map(|made| made.load(Ordering::SeqCst));
+            sender.send((status, has_outline, made, host.failed.load(Ordering::SeqCst))).unwrap();
+        }
+    });
+    let (status, has_outline, made, failed) = receiver.recv_timeout(Duration::from_secs(60)).expect("a callback that lays out with its face returns");
+    assert_eq!((status, has_outline, failed), (MMLStatus::Ok, true, 0));
+    assert!(made[0] > 0 && made[1] > 0, "a layout inside each callback: {made:?}");
+}
+
+/// What the header lets several threads use at once, for them to share.
+struct Shared<T>(T);
+
+unsafe impl<T> Send for Shared<T> {}
+unsafe impl<T> Sync for Shared<T> {}
+
+impl<T> Shared<T> {
+    fn get(&self) -> &T {
+        &self.0
+    }
+}
+
+/// The numbers of a layout, to compare it with another of the same formula.
+fn described(layout: *const MMLLayout) -> String {
+    use std::fmt::Write;
+    let mut text = String::new();
+    unsafe {
+        write!(text, "{:?}", mml_layout_metrics(layout)).unwrap();
+        for index in 0..mml_layout_row_count(layout) {
+            let mut count = 0;
+            write!(text, " {:?}", mml_layout_row(layout, index)).unwrap();
+            for command in array(mml_layout_commands(layout, index, &mut count), count) {
+                write!(text, " {:?} {:?}", command.kind, command.origin).unwrap();
+            }
+            mml_layout_elements(layout, index, &mut count);
+            write!(text, " {count}").unwrap();
+        }
+    }
+    text
+}
+
+/// Fonts, a catalog, trees and a layout are for any number of threads at once, as the header says, and so
+/// are a host's callbacks: every thread sees what one thread alone sees, and each object is released once.
+#[test]
+fn several_threads_use_the_same_objects() {
+    #[derive(Default)]
+    struct Calls {
+        other: AtomicPtr<MMLFace>,
+        measured: AtomicUsize,
+        outlined: AtomicUsize,
+        asked: AtomicUsize,
+        composed: AtomicUsize,
+        released: AtomicUsize,
+    }
+    fn calls<'a>(context: *mut c_void, count: impl Fn(&Calls) -> &AtomicUsize) -> &'a Calls {
+        let calls = unsafe { &*context.cast::<Calls>() };
+        count(calls).fetch_add(1, Ordering::SeqCst);
+        calls
+    }
+    unsafe extern "C" fn ink(context: *mut c_void, glyph: u16, ink: *mut MMLRect) -> bool {
+        calls(context, |calls| &calls.measured);
+        unsafe { *ink = MMLRect { x: 0.0, y: -200.0, width: 400.0 + f64::from(glyph % 7), height: 900.0 } };
+        true
+    }
+    unsafe extern "C" fn outline(context: *mut c_void, _: u16, path: *mut c_void, add: Add) -> bool {
+        calls(context, |calls| &calls.outlined);
+        unsafe { add_square(path, add, MMLPathVerb::Close as u32) };
+        true
+    }
+    unsafe extern "C" fn face_for(context: *mut c_void, _: u32) -> *const MMLFace {
+        unsafe { mml_face_retain(calls(context, |calls| &calls.asked).other.load(Ordering::SeqCst)) }
+    }
+    unsafe extern "C" fn compose(context: *mut c_void, phrase: MMLPhrase, parts: *const MMLString, count: usize, number: i64, flag: bool, result: *mut MMLText) {
+        calls(context, |calls| &calls.composed);
+        unsafe {
+            let composed = mml_builtin_compose(string("en"), phrase as u32, parts, count, number, flag);
+            mml_text_append(result, mml_text_string(composed));
+            mml_text_free(composed);
+        }
+    }
+    unsafe extern "C" fn release(context: *mut c_void) {
+        calls(context, |calls| &calls.released);
+    }
+
+    // A math font that the host measures and outlines, another of its faces for what that one lacks, and
+    // its vocabulary: English's, with the built-in phrases.
+    let math = std::fs::read(common::repository().join("tests/fixtures/ExternalFixtures/fonts/radical-rulethickness8000.otf")).unwrap();
+    let mut words = [string(""); MMLWord::Count as usize];
+    let mut accents_before = 0;
+    assert!(unsafe { mml_builtin_words(string("en"), words.as_mut_ptr(), &mut accents_before) });
+    let objects = |host: &Calls| unsafe {
+        let context = (&raw const *host).cast_mut().cast::<c_void>();
+        host.other.store(face(&font()).unwrap().cast_mut(), Ordering::SeqCst);
+        let data = MMLFontData { bytes: math.as_ptr(), length: math.len(), release: Some(release), ink: Some(ink), outline: Some(outline), context };
+        let primary = mml_face_new(data, 0, null(), 0);
+        let fallback = MMLFallback { context, face_for: Some(face_for), face_named: None, release: Some(release) };
+        let fonts = mml_fonts_new(&primary, 1, &fallback);
+        mml_face_release(primary);
+        let vocabulary =
+            MMLVocabulary { language: string("eo"), words: words.as_ptr(), accents_before, ordinals: null(), ordinal_count: 0, context, compose: Some(compose), release: Some(release) };
+        (fonts, mml_catalog_new(&vocabulary, 1))
+    };
+    let free = |host: &Calls, fonts: *mut MMLFonts, catalog: *mut MMLCatalog| unsafe {
+        mml_fonts_free(fonts);
+        mml_catalog_free(catalog);
+        mml_face_release(host.other.load(Ordering::SeqCst));
+        assert_eq!(host.released.load(Ordering::SeqCst), 3, "the font's bytes, the fallback and the vocabulary");
+    };
+    // What a host sees of a formula: its layout, with each face taken and given back, and its reading.
+    let seen = |node: *const MMLNode, fonts: *const MMLFonts, catalog: *const MMLCatalog| unsafe {
+        let mut layout = null_mut();
+        let status = mml_layout_new(node, fonts, &mml_style(20.0), 150.0, f64::NAN, &mut layout, null_mut());
+        let drawn = described(layout);
+        for index in 0..mml_layout_face_count(layout) {
+            mml_face_release(mml_face_retain(mml_layout_face(layout, index)));
+        }
+        mml_layout_free(layout);
+        let mut language = null_mut();
+        let reading = taken(mml_node_read(node, string("eo-XX"), catalog, &mut language));
+        format!("{status:?} {drawn} {reading} {} {:?}", taken(language), copied(node))
+    };
+
+    let mut formulas: Vec<Node> = formulas().into_iter().step_by(12).collect();
+    formulas.extend(
+        [
+            "<math><msqrt><mi>x</mi><mo>+</mo><mn>1</mn></msqrt><mo>=</mo><mroot><mi>y</mi><mn>3</mn></mroot></math>",
+            "<math><mtext>\u{5D0}\u{5D1} \u{4E00}</mtext><mfrac><mi>a</mi><mi>b</mi></mfrac><msup><mi>c</mi><mn>2</mn></msup></math>",
+            "<math><munderover><mo>\u{2211}</mo><mi>i</mi><mi>n</mi></munderover><msub><mi id='a' href='#a'>a</mi><mi>i</mi></msub></math>",
+        ]
+        .map(|markup| parse(markup.as_bytes()).unwrap()),
+    );
+    let nodes: Vec<*mut MMLNode> = formulas.iter().map(built).collect();
+
+    // One thread alone, with objects of its own.
+    let alone = Calls::default();
+    let (fonts, catalog) = objects(&alone);
+    let expected: Vec<String> = nodes.iter().map(|&node| seen(node, fonts, catalog)).collect();
+    free(&alone, fonts, catalog);
+    assert!(expected.iter().filter(|seen| seen.starts_with("Ok ")).count() > nodes.len() / 2);
+    let counted = |calls: &Calls| [&calls.measured, &calls.outlined, &calls.asked, &calls.composed].map(|count| count.load(Ordering::SeqCst));
+    assert!(counted(&alone).iter().all(|&count| count > 0), "{:?}", counted(&alone));
+
+    // Several, with the same objects, which none of them has used yet.
+    const THREADS: usize = 8;
+    let together = Calls::default();
+    let (fonts, catalog) = objects(&together);
+    let shared = Shared((nodes, fonts.cast_const(), catalog.cast_const()));
+    let start = Barrier::new(THREADS);
+    std::thread::scope(|scope| {
+        for thread in 0..THREADS {
+            let (shared, start, expected) = (&shared, &start, &expected);
+            scope.spawn(move || {
+                let (nodes, fonts, catalog) = shared.get();
+                start.wait();
+                for pass in 0..3 {
+                    // Each thread starts elsewhere, so that no formula is always the same thread's first.
+                    for step in 0..nodes.len() {
+                        let index = (step + thread * 5 + pass) % nodes.len();
+                        assert_eq!(seen(nodes[index], *fonts, *catalog), expected[index], "thread {thread}, formula {index}");
+                    }
+                }
+            });
+        }
+    });
+    let (nodes, ..) = shared.0;
+    assert!(counted(&together).iter().zip(counted(&alone)).all(|(&together, alone)| together >= alone), "{:?}", counted(&together));
+    nodes.iter().for_each(|&node| unsafe { mml_node_free(node) });
+    free(&together, fonts, catalog);
 }
