@@ -7,6 +7,9 @@ use math_motif_c::font::*;
 use math_motif_c::node::{MMLNode, mml_node_free, mml_node_parse, mml_node_parse_latex};
 use math_motif_c::version::*;
 
+#[path = "../../core/tests/common/mod.rs"]
+mod common;
+
 type Parse = unsafe extern "C" fn(*const u8, usize, *mut *mut MMLNode, *mut *mut MMLText) -> MMLStatus;
 
 fn has(feature: MMLFeature) -> bool {
@@ -41,8 +44,7 @@ fn the_parsers_are_those_the_features_name() {
 
 #[test]
 fn the_font_services_are_those_the_features_name() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/fixtures/ExternalFixtures/fonts/MathMLBidiTest.ttf");
-    let bytes = std::fs::read(path).unwrap();
+    let bytes = std::fs::read(common::repository().join("tests/fixtures/ExternalFixtures/fonts/MathMLBidiTest.ttf")).unwrap();
     unsafe extern "C" fn ink(_: *mut std::ffi::c_void, _: u16, _: *mut math_motif_c::layout::MMLRect) -> bool {
         false
     }
