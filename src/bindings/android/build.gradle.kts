@@ -22,6 +22,23 @@ val stageNotices = tasks.register<Sync>("stageNotices") {
 // not have.
 val nativeLibraries: File = file("../../target/android/jni")
 
+// Gradle packs whatever is there, also nothing, into a package that then fails at its first use. This
+// fails the build that would pack it instead.
+val checkNativeLibraries = tasks.register("checkNativeLibraries") {
+    val libraries = fileTree(nativeLibraries) { include("*/libmath_motif.so") }
+    val directory = nativeLibraries.path
+    inputs.files(libraries)
+    doLast {
+        if (libraries.isEmpty) {
+            throw GradleException("No libmath_motif.so is under $directory. Run scripts/build-android.sh, which builds the library for each ABI, before Gradle packages it.")
+        }
+    }
+}
+tasks.matching { Regex("merge.*JniLibFolders").matches(it.name) }.configureEach { dependsOn(checkNativeLibraries) }
+
+// The arrays of bytes that the host tests in src/test read: what src/capi/tests/bytes.rs holds the core's writers to.
+val byteFixtures: File = repositoryDirectory.resolve("tests/fixtures/android")
+
 android {
     namespace = "com.vocaro.mathmotif"
     compileSdk = 36
@@ -47,6 +64,13 @@ android {
         singleVariant("release") { withSourcesJar() }
     }
 
+    testOptions {
+        unitTests.all {
+            it.inputs.dir(byteFixtures)
+            it.systemProperty("mathMotifByteFixtures", byteFixtures.path)
+        }
+    }
+
     sourceSets {
         getByName("main") {
             jniLibs.srcDirs(nativeLibraries)
@@ -61,6 +85,8 @@ android {
 }
 
 dependencies {
+    // The host tests, which need no device and no native library: `gradle testDebugUnitTest`.
+    testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:runner:1.7.0")
 }
 

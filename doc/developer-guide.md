@@ -197,7 +197,17 @@ gradle -p src/bindings/android assembleRelease
 
 The release AAR is `src/bindings/android/build/outputs/aar/math-motif-release.aar`. It works with whichever [backends](#native-backends) the native libraries were built with.
 
-To test, on a device or emulator that `adb` reaches:
+Gradle fails a build that would package no native library, and says to run the script.
+
+A parsed tree and a layout cross from the core to Kotlin in one array of bytes each. [`bytes.rs`](../src/capi/src/bytes.rs) in the C crate writes both and says what the bytes are, and `Tree.kt` and `LayoutBytes.kt` read them. Each array starts with the version of its format, and a reader throws an `IllegalStateException` for a version it does not know. To change a format, change the writer and raise its version there, write the fixtures in `tests/fixtures/android` again as [`tests/bytes.rs`](../src/capi/tests/bytes.rs) says, then change the reader, its `FORMAT` and the host test. The Rust test fails for a writer that the fixtures do not match, the host tests for a reader that does not read them, and `test_header_mirrors.py` for versions that differ.
+
+The host tests need no library and no device:
+
+```sh
+gradle -p src/bindings/android testDebugUnitTest
+```
+
+The other tests run on a device or emulator that `adb` reaches:
 
 ```sh
 ANDROID_NDK_HOME=/path/to/ndk scripts/build-android.sh arm64-v8a

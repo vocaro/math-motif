@@ -229,6 +229,12 @@ def android_tests():
     CACHE.mkdir(parents=True, exist_ok=True)
     with (CACHE / 'android-gate.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        # The package's host tests first: they read the bytes that cross from the core without a library or a device.
+        host = ANDROID / 'build/test-results/testDebugUnitTest'
+        shutil.rmtree(host, ignore_errors=True)
+        required([gradle, '--offline', '--no-daemon', '-p', ANDROID, 'testDebugUnitTest'], env,
+                 failure='the Android host tests failed')
+        host_count = android_count(host)
         required([ROOT / 'scripts/build-android.sh', 'arm64-v8a'], env)
         # Before the emulator starts: tests that do not build for Android need none. An item that only
         # tests left out there use is unused in this build, which is an error.
@@ -251,8 +257,9 @@ def android_tests():
                      {**env, 'ANDROID_SERIAL': serial})
             count = android_count(result, serial)
     # Queuekeeper counts the Rust tests from the lines that each test binary printed above.
-    print(f'Executed {count} tests')
-    return f'{rust_count} Rust tests and {count} Android instrumentation tests passed, none ignored or skipped'
+    print(f'Executed {host_count + count} tests')
+    return (f'{rust_count} Rust tests, {host_count} Android host tests and {count} Android instrumentation tests passed, '
+            'none ignored or skipped')
 
 
 if __name__ == '__main__':
