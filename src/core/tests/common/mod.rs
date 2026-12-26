@@ -9,6 +9,8 @@
 
 use std::path::PathBuf;
 
+pub mod drawn;
+
 const SYSTEM_DIRECTORY: &str = "/System/Library/Fonts";
 
 /// The system font at `relative` to macOS's font folder, as `Supplemental/STIXTwoMath.otf`, or
