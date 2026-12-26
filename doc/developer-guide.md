@@ -740,6 +740,12 @@ node tools/externalvalidation/references.cjs \
 
 Use `firefox` or `webkit` as the final argument after installing those Playwright engines. The published reference results cover Chromium only. The tool loads every fixture font explicitly before measuring, parses input as XML into an isolated DOM, and reports anything the adapter cannot reproduce as a per-case reference error rather than a library failure; its allowlist admits only MathML presentation elements and attributes.
 
+The adapter and its browser serve the gallery and comparisons made on request. No gate lane starts a browser, and `gate.py --setup` installs neither Playwright nor Chromium. After a change to the adapter or its pins, run its test, which draws six cases in Chromium:
+
+```sh
+python3 tools/externalvalidation/browser_reference_test.py
+```
+
 Use a Python 3.14 virtual environment for the gallery, which imports the shared toolkit.
 
 ```sh
@@ -990,12 +996,11 @@ Obtain a WPT checkout at the exact manifest revision, including the selected `ma
 
 The importer and converter reject source/font hash mismatches using `wpt-pins.json`. Changing the WPT revision and pins is the explicit source review. Review `reviewed-outcomes.json` independently of imports; a review may change only an entry's classification, issue reference and observed value, never the expectation.
 
-Run tooling regressions with the pinned dependencies. The optional integration tests exercise per-case renderer errors and PNG origins; without these environment variables they skip:
+Run tooling regressions with the pinned dependencies. The optional integration test exercises the native renderer's per-case errors and PNG origins; without its environment variable it skips:
 
 ```sh
 swift build --product MathMLExternalRender
 MATHML_NATIVE_RENDERER="$(swift build --show-bin-path)/MathMLExternalRender" \
-  MATHML_BROWSER_NODE="$(command -v node)" \
   /tmp/mathml-validation-venv/bin/python -m unittest discover \
   -s tools/externalvalidation -p 'test_*.py'
 ```
@@ -1023,8 +1028,8 @@ The gate selects one iOS runtime deliberately (iOS 27.2, not the seeds that shar
 - **The `gate-checks` lane, 60 s.** The checks took 5 to 8 s on a quiet machine. Queuekeeper's rule for a timeout is twice the slowest passing run, and at least 60 s.
 - **The `gate-platform` lane, 3000 s.** This is a separate backstop for Windows cross-checking and portable tests followed by an Android native build, the build of the Rust tests for Android, an emulator boot, those tests on the emulator and the instrumentation run. The lane took about 290 s from cold builds beside other builds on the machine, and about 50 s from warm builds on a quiet one. Of that, the Rust tests took 33 to 56 s to build for Android from cold and under a second once built, and 21 to 43 s to run, in which Cargo's runner copies the fixtures, the fonts and each test binary to the emulator. The lane also waits for another checkout's Android run on the same Mac to end. Each of its commands has 1200 s, and the emulator 600 s to boot.
 - **The platform gate's Rust tests without debug information.** With it their build for Android took 6.4 GB of `src/target`, each of the 55 test binaries was about 110 MB, and they took 7 s longer to build and 17 s longer to run. Without it the build takes 1.4 GB and a test binary is about 19 MB.
-- **The `gate-corpus` lane, 310 s.** A cold pass over the pinned 100 OpenStax and 296 SRE cases took about 150 s on the slower machine; warm runs take a few seconds. The lane reads cached sources; downloads and first-time Chromium setup belong to `provision`.
-- **The `provision` lane, 40 s.** From empty caches it measured about 15 to 20 s: it creates the virtual environments, fetches the 17 pinned corpus source files and the locked packages, and downloads Chromium. Fetching the 18 pinned MathML Core tables adds about 5 s.
+- **The `gate-corpus` lane, 310 s.** A cold pass over the pinned 100 OpenStax and 296 SRE cases took about 150 s on the slower machine; warm runs take a few seconds. The lane reads cached sources; downloads belong to `provision`.
+- **The `provision` lane, 40 s.** From empty caches it measured 9 to 10 s on a busy machine that had the Rust toolchain: it creates the virtual environments with their pinned packages, and fetches the 17 pinned corpus source files, the 18 pinned MathML Core tables and the test fonts.
 - **The gate's 8-minute warning budget.** With warm build products the gate occupies the machine for 250 to 430 s in the measured runs. Eight minutes rounds above the slowest warm run. These times exclude waiting for admission, provisioning and transfer.
 - **Parallelism.** The gate group runs its lanes at once, with two jobs for every build, one test process per suite, one test at a time, and no parallel testing on iOS.
 - **External-validation lanes.** The `external-debug` and `external-release` filter selects six tests, and both lanes run at once.
