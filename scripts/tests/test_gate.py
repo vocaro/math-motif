@@ -191,6 +191,8 @@ class SetupTests(unittest.TestCase):
 
     # Setup's last step: the fonts that the Rust tests read and macOS lacks.
     TEST_FONTS = [str(gate.ROOT / "scripts/fetch-test-fonts.sh"), str(gate.ROOT / "src/target/test-fonts")]
+    # The step that fetches the MathML Core tables the generators in tools/rust read.
+    TABLES = [sys.executable, str(gate.ROOT / "tools/rust/mathml_core.py"), "fetch"]
 
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
@@ -241,7 +243,7 @@ class SetupTests(unittest.TestCase):
         self.prepared()
         status, commands, _, _ = self.setup()
         self.assertEqual(status, 0)
-        self.assertEqual(commands, [["uv", "pip", "install"], ["uv", "pip", "install"],
+        self.assertEqual(commands, [["uv", "pip", "install"], ["uv", "pip", "install"], self.TABLES,
                                     ["pnpm", "install", "--frozen-lockfile"], ["pnpm", "exec", "playwright"],
                                     [str(gate.RUST_CORE), "--setup"], self.TEST_FONTS])
 
@@ -251,7 +253,7 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(commands, [["uv", "venv", "--python"], ["uv", "pip", "install"],
                                     ["uv", "venv", "--python"], ["uv", "pip", "install"],
                                     [str(self.cache / "corpus-venv/bin/python"), str(gate.VALIDATION / "bundle_corpora.py"),
-                                     "--cache"],
+                                     "--cache"], self.TABLES,
                                     ["pnpm", "install", "--frozen-lockfile"], ["pnpm", "exec", "playwright"],
                                     [str(gate.RUST_CORE), "--setup"], self.TEST_FONTS])
         self.assertEqual(full_commands[0][3:], ["3.14", "--allow-existing", str(self.cache / "tools-venv-py314")])
