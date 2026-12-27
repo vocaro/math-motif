@@ -1,7 +1,5 @@
 package com.vocaro.mathmotif
 
-import java.lang.ref.PhantomReference
-import java.lang.ref.ReferenceQueue
 import java.nio.ByteBuffer
 
 /**
@@ -114,6 +112,7 @@ internal object Native {
         sources: Array<String>, images: DoubleArray, maximumWidth: Double, firstRowMaximumWidth: Double,
     ): ByteArray
 
+    /** A catalog that has only weak references to `vocabularies`: hold them while [read] uses it. */
     @JvmStatic external fun catalogNew(
         vocabularies: Array<Any>, languages: Array<String>, words: Array<String>, accentsBefore: IntArray, ordinals: Array<Array<String>>,
     ): Long
@@ -128,7 +127,8 @@ internal object Native {
     /** The reading, then the tag of the vocabulary it is in. */
     @JvmStatic external fun read(tree: Long, locale: String, catalog: Long): Array<String>?
 
-    // What the JNI layer calls. Any thread may, and several at once.
+    // What the JNI layer calls. Any thread may, and several at once. An exception from one ends the call
+    // that led to it, `parse`, `layout` or `read`, which throws it.
 
     /** The exception for an `MMLStatus`. */
     @JvmStatic
@@ -158,24 +158,4 @@ internal object Native {
         val known = MathPhrase.entries.getOrNull(phrase) ?: throw IllegalArgumentException("No MathPhrase has the number $phrase")
         return (vocabulary as MathVocabulary).compose(known, parts.asList(), number, flag)
     }
-
-    /**
-     * Frees what the core made for `owner` once nothing refers to `owner` any more. `free` must not refer
-     * to it. Nothing here has a thread: what is owed is freed when the next owner comes.
-     */
-    fun own(owner: Any, free: () -> Unit) {
-        synchronized(owed) {
-            while (true) {
-                val gone = queue.poll() as Owed? ?: break
-                owed.remove(gone)
-                gone.free()
-            }
-            owed.add(Owed(owner, free))
-        }
-    }
-
-    private class Owed(owner: Any, val free: () -> Unit) : PhantomReference<Any>(owner, queue)
-
-    private val queue = ReferenceQueue<Any>()
-    private val owed = HashSet<Owed>()
 }

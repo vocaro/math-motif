@@ -1,5 +1,6 @@
 package com.vocaro.mathmotif
 
+import java.io.Closeable
 import java.lang.ref.Reference
 import java.util.Collections
 
@@ -169,8 +170,16 @@ interface MathVocabulary {
         get() = emptyMap()
 
     /**
-     * Composes a phrase of parts that are already read, as long in proportion as they are. Any thread
-     * may call it, and several at once. It must not read the formula again or translate author text.
+     * Composes a phrase of parts that are already read, as long in proportion as they are. It must not
+     * read the formula again or translate author text. Several threads may call it at once.
+     *
+     * It is called before the reading returns, on the thread that reads or, for a deep formula on a thread
+     * with little stack left, on a thread of the package's while that one waits. So it must not wait for a
+     * lock that the reading thread holds, nor for another thread that parses, lays out or reads, and it
+     * finds no thread-local value of the reading thread's.
+     *
+     * An exception that it throws ends the reading, which throws it to its caller. No other phrase of
+     * that reading is composed.
      */
     fun compose(phrase: MathPhrase, parts: List<String>, number: Long, flag: Boolean): String
 }
@@ -205,6 +214,35 @@ class MathBuiltInVocabulary(override val language: String) : MathVocabulary {
         Native.builtinCompose(language, phrase.ordinal, parts.toTypedArray(), number, flag)
 }
 
+/** The core's catalog at `pointer`, and how many readings are using it. */
+internal class CatalogHandle(private val pointer: Long) {
+    private var readings = 0
+    private var isClosed = false
+
+    /** Calls `body` with the core's catalog, which is not freed before it returns. */
+    fun <Result> read(body: (Long) -> Result): Result {
+        synchronized(this) {
+            check(!isClosed) { "The vocabulary catalog is closed" }
+            readings++
+        }
+        try {
+            return body(pointer)
+        } finally {
+            val isLast = synchronized(this) { --readings == 0 && isClosed }
+            if (isLast) Native.catalogFree(pointer)
+        }
+    }
+
+    /** Frees the core's catalog, now or once the last reading that uses it returns. Called once. */
+    fun close() {
+        val isUnused = synchronized(this) {
+            isClosed = true
+            readings == 0
+        }
+        if (isUnused) Native.catalogFree(pointer)
+    }
+}
+
 /**
  * Immutable, per-call vocabulary selection. Custom entries precede the built-ins; the first complete
  * entry for a canonical tag wins. There is no mutable process-wide registration. Vocabularies are
@@ -213,10 +251,17 @@ class MathBuiltInVocabulary(override val language: String) : MathVocabulary {
  * Invalid tags and incomplete vocabularies are ignored, allowing selection to fall back before the
  * tree is read. Tags support language, optional script and region, and BCP 47 variants. Extensions
  * are voice preferences, not independent vocabularies; they are stripped from requested locales.
+ *
+ * A catalog with vocabularies of a host's owns native memory. [close] frees it at once. Without that,
+ * it is freed soon after the garbage collector finds the catalog unused, so closing one is optional.
  */
-class MathVocabularyCatalog(vocabularies: List<MathVocabulary>) {
-    /** The core's catalog, freed after this object is. Zero for the built-in vocabularies alone. */
-    internal val pointer: Long
+class MathVocabularyCatalog(vocabularies: List<MathVocabulary>) : Closeable {
+    /** Kept for the core's catalog, which has only weak references to them. */
+    private val held: Array<Any> = vocabularies.toTypedArray()
+
+    /** `null` for the built-in vocabularies alone, which own nothing. */
+    private val handle: CatalogHandle?
+    private val owned: Owned?
 
     /** Actual voice tags of the selectable complete vocabularies, in registration order. */
     val languages: List<String>
@@ -224,8 +269,8 @@ class MathVocabularyCatalog(vocabularies: List<MathVocabulary>) {
     init {
         val all = MathWord.entries
         val accents = all.subList(MathWord.ACCENT_HAT.ordinal, MathWord.ACCENT_UNDERBRACE.ordinal + 1)
-        pointer = if (vocabularies.isEmpty()) 0 else Native.catalogNew(
-            Array<Any>(vocabularies.size) { vocabularies[it] },
+        val pointer = if (vocabularies.isEmpty()) 0 else Native.catalogNew(
+            held,
             Array(vocabularies.size) { vocabularies[it].language },
             Array(vocabularies.size * all.size) { vocabularies[it / all.size].words[all[it % all.size]] ?: "" },
             IntArray(vocabularies.size) { index ->
@@ -234,9 +279,31 @@ class MathVocabularyCatalog(vocabularies: List<MathVocabulary>) {
             },
             Array(vocabularies.size) { index -> vocabularies[index].ordinalRoots.flatMap { listOf(it.key, it.value) }.toTypedArray() },
         )
-        val catalog = pointer
-        if (catalog != 0L) Native.own(this) { Native.catalogFree(catalog) }
-        languages = Collections.unmodifiableList(Native.languages(catalog)?.asList() ?: emptyList())
+        val made = if (pointer == 0L) null else CatalogHandle(pointer)
+        handle = made
+        owned = made?.let { Owned.by(this) { it.close() } }
+        languages = Collections.unmodifiableList(Native.languages(pointer)?.asList() ?: emptyList())
+    }
+
+    /** Calls `body` with the core's catalog, or zero for the built-in vocabularies alone. */
+    internal fun <Result> read(body: (Long) -> Result): Result {
+        try {
+            return if (handle == null) body(0) else handle.read(body)
+        } finally {
+            // The core's catalog and the vocabularies are in use until here.
+            Reference.reachabilityFence(held)
+            Reference.reachabilityFence(this)
+        }
+    }
+
+    /**
+     * Frees the native memory now, or once the readings that are using the catalog have returned. A
+     * reading that begins later throws an [IllegalStateException]. [languages] stays. Closing a catalog
+     * again does nothing, nor does closing one of the built-in vocabularies alone, such as [standard],
+     * which can still be read with.
+     */
+    override fun close() {
+        owned?.free()
     }
 
     companion object {
@@ -248,9 +315,7 @@ class MathVocabularyCatalog(vocabularies: List<MathVocabulary>) {
 
 internal object MathSpeech {
     fun read(node: MathMLNode, locale: String, vocabularies: MathVocabularyCatalog): MathReading {
-        val reading = Tree.handed(node) { Native.read(it, locale, vocabularies.pointer) }
-        // The core's catalog is in use until here.
-        Reference.reachabilityFence(vocabularies)
+        val reading = vocabularies.read { catalog -> Tree.handed(node) { Native.read(it, locale, catalog) } }
         return if (reading == null) MathReading("", "en") else MathReading(reading[0], reading[1])
     }
 }

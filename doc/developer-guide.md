@@ -715,7 +715,7 @@ The shaping engine needs per-glyph source clusters, explicit direction and scrip
 
 Layout and speech recurse once per level of markup. When the calling thread has less than 256 KB of stack left, `limits::with_stack` can continue on a 2 MB segment. On Android and Apple platforms the core first checks the thread’s own stack. This avoids allocating a new segment for every formula on systems where `stacker` cannot find the stack bounds.
 
-Android's runtime refuses calls into Java from a stack outside the thread's own stack. If a callback starts on a separate segment, the JNI layer makes the call on another thread.
+Android's runtime refuses calls into Java from a stack outside the thread's own stack. If a callback starts on a separate segment, the JNI layer makes the call on another thread. An exception from a callback cannot cross the core: the JNI layer keeps the first one and throws it from the call of `parse`, `layout` or `read` that led to it, once the core has returned.
 
 `WorkerDepthTests` asserts these 64-level shapes on an **exactly 512 KB** worker in debug and release, against an 8 MB reference worker. Leaves are `mi` containing `x`; structural siblings are `mn` containing `1`. Fixtures use the default math font, 12-point style, default attributes, no images and unconstrained width. Geometry, drawing-item counts, ink bounds, a 128×128-pixel rendering and all five base-language readings are compared with the reference and repeated runs.
 

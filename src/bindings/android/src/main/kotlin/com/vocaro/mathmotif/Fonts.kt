@@ -289,7 +289,7 @@ internal class Fonts private constructor(private val primary: Face, val pointer:
                 return null
             }
             val fonts = Fonts(primary, pointer)
-            Native.own(fonts) {
+            Owned.by(fonts) {
                 Native.fontsFree(pointer)
                 Native.faceRelease(face)
             }

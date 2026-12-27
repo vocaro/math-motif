@@ -65,8 +65,8 @@ In every binding:
 
 - **Text offsets.** `tokenTextOffset` places a `malignmark` in the text of its parent. An offset past the end means the end, and one inside a surrogate pair or a UTF-8 sequence means the start of that character.
 - **Threads.** A layout does not change after it is made. Any thread may make one, and several may draw the same one at once, each into its own context, canvas or render target. Do not change a C++ node or style on one thread while another reads it.
-- **Callbacks.** An image provider is called on the thread that lays out, at most once for each distinct `src`, before layout begins. A [vocabulary](#custom-vocabularies) may be called on any thread. Both may be called by several threads at once when the host lays out or reads on several.
-- **Errors.** There are three. *Unsupported* names an element or a LaTeX command that the core does not know, or a parser that the build leaves out: show the formula's `alttext`. *Limit exceeded* is a formula past the [bounds](#bounds). *Invalid markup* is input that does not parse, or an element with the wrong number of children; its detail is `font` when no font can be read and `internal error` for a defect in the library. A reading reports no errors and leaves out content past the bounds.
+- **Callbacks.** An image provider is called on the thread that lays out, at most once for each distinct `src`, before layout begins. A [vocabulary](#custom-vocabularies) is called before the reading returns, though not always on the thread that reads: [where a vocabulary runs](#where-a-vocabulary-runs) has the thread and the stack for each binding. Both may be called by several threads at once when the host lays out or reads on several.
+- **Errors.** There are three. *Unsupported* names an element or a LaTeX command that the core does not know, or a parser that the build leaves out: show the formula's `alttext`. *Limit exceeded* is a formula past the [bounds](#bounds). *Invalid markup* is input that does not parse, or an element with the wrong number of children; its detail is `font` when no font can be read and `internal error` for a defect in the library. A reading reports no errors of its own and leaves out content past the bounds. What comes of an exception from a host's vocabulary is under [where a vocabulary runs](#where-a-vocabulary-runs).
 - **Limits.** The [bounds](#bounds) are the same. A style's font size is kept within 1 through 1,000.
 
 ## Apple
@@ -188,6 +188,20 @@ A `MathImageProvider` answers an `mglyph`'s `src` with a `MathImage`: an `androi
 `accessibilityDescription` reads in English, and `accessibilityDescription(locale)` in the vocabulary for a `java.util.Locale`, as [the speech guide](#spoken-readings) describes. `MathReading.language` is the vocabulary that was used, for a host to choose a voice by.
 
 A host's own vocabulary implements `MathVocabulary` and goes into a `MathVocabularyCatalog`, under the [extension contract](#custom-vocabularies). Where the Swift protocol has a property for each word and a function for each phrase, the Kotlin interface has the core's own shape: `words`, a map from `MathWord`, and one `compose` that is given a `MathPhrase` with its parts. A `MathRegionalVocabulary` inherits a complete existing or built-in vocabulary and forwards any composition that it does not override.
+
+An exception that `compose` throws ends the reading, and `accessibilityDescription` throws it to its caller, with the stack trace of where it was thrown. In the same way, an exception from a `MathImageProvider` reaches the caller of `MathLayout`.
+
+### Android native memory
+
+`MathVocabularyCatalog` is the one class of the package that an app can close. A catalog with an app's vocabularies owns memory outside the Java heap. `close()` frees it at once, or when the readings that are using the catalog return, and a reading that begins later with that catalog throws an `IllegalStateException`. Closing is optional: a catalog that nothing refers to any more is freed soon after the garbage collector finds it, by a daemon thread of the package's named `MathMotif release`. A vocabulary may refer to its own catalog, and both are still collected. An app normally makes one catalog, keeps it and never closes it.
+
+```kotlin
+MathVocabularyCatalog(listOf(regional)).use { catalog ->
+    val reading = node.accessibilityDescription(Locale.forLanguageTag("en-AU"), catalog)
+}
+```
+
+Nodes, styles, layouts, rows and images own no native memory, and have nothing to close. The package keeps up to 16 math fonts for reuse, and the system's fallback fonts for as long as the process runs. A leak detector may report the `Font` objects and font buffers of those as held by native code. Reuse one `Font` for each math font, rather than building a new one for each layout.
 
 ## Windows
 
@@ -802,6 +816,19 @@ Every structural composition is a protocol requirement: fractions, powers and sc
 `phrase([String])` joins already-read parts. Its default removes empty operands and separates nonempty parts with spaces. It is a protocol requirement, so custom joining dispatches through the selected provider even in nested rows. `accent(_:on:)`, `column(_:)`, and `alignment(_:)` also dispatch through the provider; their defaults use only that provider's terminology. Construct functions can implement their own joining policy and explicit endings. Prime sequences use `primed(_:count:)` in one call, allowing language-specific order without quadratic rebuilding; `primed(_:)` is the one-prime convenience. Carry/borrow groups dispatch through `carries(_:)`, whose built-in implementations retain the existing combined carry-or-borrow introduction. An omitted operand is an empty string and must not trigger a fresh source traversal.
 
 Composers are trusted application code. They must return finite output proportional to the bounded operands, must not read the source tree or do automatic translation, and should remove dangling labels where operands are empty. The engine retains its source node/depth/UTF-16-text and thread-stack budgets; it cannot sandbox arbitrary user-supplied Swift functions. Composition must stay bounded: a depth limit alone does not bound stack use or total work.
+
+### Where a vocabulary runs
+
+A vocabulary is called while the reading's caller waits. A formula nested deeply can need more stack than the calling thread has left, and the core then goes on with a stack of its own. What that means for a vocabulary, and what comes of an exception from it, depends on the binding:
+
+| Binding | Thread and stack | An exception from a composition |
+| --- | --- | --- |
+| Swift | The thread that reads. A deep formula on a thread with less than 256 KB of stack left runs on a separate stack of 2 MB. | The protocol's functions do not throw. |
+| Kotlin | The thread that reads. A deep formula on a thread with less than 256 KB of stack left is composed on a thread of the package's, which all such readings share. | Ends the reading, which throws it to its caller. |
+| C++ | The thread that reads. A deep formula on a thread with less than 256 KB of stack left runs on a separate stack of 2 MB. | Leaves its phrase out of the reading. |
+| C# | A thread of the library's with 16 MB of stack, for every reading with a host's vocabularies. | Leaves its phrase out of the reading. |
+
+So a composition must not wait for a lock that the caller of the reading holds, and must not depend on thread-local values of the calling thread. It must not wait for another thread that parses, lays out or reads, either: in Kotlin that thread may need the one the composition runs on.
 
 ### Explicit regional inheritance
 

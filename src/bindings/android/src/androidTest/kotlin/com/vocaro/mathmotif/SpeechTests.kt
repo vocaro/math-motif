@@ -3,6 +3,8 @@ package com.vocaro.mathmotif
 import com.vocaro.mathmotif.Support.math
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
@@ -128,16 +130,92 @@ class SpeechTests {
         assertTrue(results.all { it == expected })
     }
 
-    @Test
-    fun aVocabularyThatThrowsLeavesItsPhraseOut() {
-        val failing = object : MathVocabulary by Named("tlh") {
-            override fun compose(phrase: MathPhrase, parts: List<String>, number: Long, flag: Boolean): String =
-                if (phrase == MathPhrase.SQUARED) throw IllegalStateException("no") else parts.joinToString(" ")
+    /** Composes as [Named] does, except where `work` says otherwise. */
+    private fun vocabulary(work: (MathPhrase) -> Unit): MathVocabulary = object : MathVocabulary by Named("tlh") {
+        override fun compose(phrase: MathPhrase, parts: List<String>, number: Long, flag: Boolean): String {
+            work(phrase)
+            return parts.joinToString(" ")
         }
-        val reading = math("<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></math>")
-            .accessibilityDescription(Locale.forLanguageTag("tlh"), MathVocabularyCatalog(listOf(failing)))
-        assertEquals("tlh", reading.language)
-        assertTrue(reading.text, reading.text.endsWith("plus 1"))
+    }
+
+    private val klingon = Locale.forLanguageTag("tlh")
+
+    @Test
+    fun aVocabularyThatThrowsEndsTheReadingWithItsException() {
+        val formula = math("<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup></math>")
+        var isFailing = true
+        var thrown: Exception? = null
+        var calls = 0
+        val catalog = MathVocabularyCatalog(listOf(vocabulary {
+            if (isFailing) {
+                calls++
+                if (it == MathPhrase.SQUARED) throw IllegalStateException("no words").also { failure -> thrown = failure }
+            }
+        }))
+        val failure = Support.refused<IllegalStateException> { formula.accessibilityDescription(klingon, catalog) }
+        assertSame(thrown, failure)
+        assertTrue(failure.stackTraceToString(), failure.stackTrace.any { it.className.startsWith(SpeechTests::class.java.name) && it.methodName == "compose" })
+        // The first is the one, and nothing is composed after it.
+        assertEquals(1, calls)
+        // The catalog and the thread read as before.
+        isFailing = false
+        assertEquals("x plus y", formula.accessibilityDescription(klingon, catalog).text)
+    }
+
+    /** Runs `work` with this many frames of this function below it. */
+    private fun <Result> under(frames: Int, work: () -> Result): Result = if (frames == 0) work() else under(frames - 1, work)
+
+    /** What `work` returns or throws on a new thread with little stack, `frames` of it used before the call. */
+    private fun <Result> onLittleStack(frames: Int, work: () -> Result): kotlin.Result<Result> {
+        var result: kotlin.Result<Result>? = null
+        val thread = Thread(null, { result = runCatching { under(frames, work) } }, "little stack", 128L shl 10)
+        thread.start()
+        thread.join(60_000)
+        return checkNotNull(result) { "the reading did not return" }
+    }
+
+    /**
+     * Where the reading thread has little stack left, the core goes on with a stack of its own, and the
+     * package composes on another thread. How many frames that takes is ART's to say, so more are tried
+     * until it is so.
+     */
+    @Test
+    fun anExceptionReachesTheReaderFromAnotherThreadThanItsOwn() {
+        val square = math("<math><msup><mi>x</mi><mn>2</mn></msup></math>")
+        var composer: Thread? = null
+        val failing = MathVocabularyCatalog(listOf(vocabulary {
+            if (it == MathPhrase.SQUARED) {
+                composer = Thread.currentThread()
+                throw NoSuchElementException("no words")
+            }
+        }))
+        val frames = (0..40_000 step 250).firstOrNull { frames ->
+            var reader: Thread? = null
+            val result = onLittleStack(frames) {
+                reader = Thread.currentThread()
+                square.accessibilityDescription(klingon, failing)
+            }
+            assertEquals("$frames frames", "java.util.NoSuchElementException: no words", result.exceptionOrNull().toString())
+            composer !== reader
+        }
+        assertNotNull("every phrase was composed on the reading thread", frames)
+        // The package's thread composes the next reading's phrases.
+        val working = MathVocabularyCatalog(listOf(vocabulary { }))
+        assertEquals(MathReading("x", "tlh"), onLittleStack(frames!!) { square.accessibilityDescription(klingon, working) }.getOrThrow())
+    }
+
+    @Test
+    fun aVocabularyMayReadAnotherFormulaAndCatchItsException() {
+        val inner = MathVocabularyCatalog(listOf(vocabulary { throw UnsupportedOperationException("inner") }))
+        val square = math("<math><msup><mi>x</mi><mn>2</mn></msup></math>")
+        var caught = 0
+        val outer = MathVocabularyCatalog(listOf(vocabulary {
+            if (it != MathPhrase.SQUARED) return@vocabulary
+            Support.refused<UnsupportedOperationException> { square.accessibilityDescription(klingon, inner) }
+            caught++
+        }))
+        assertEquals("x", square.accessibilityDescription(klingon, outer).text)
+        assertEquals(1, caught)
     }
 
     @Test

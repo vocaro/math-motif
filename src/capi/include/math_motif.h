@@ -22,6 +22,16 @@
 // or jump past its caller. It may call this library, but may not change or free what the function
 // that called it was given.
 //
+// The library calls a callback before the function that needs it returns, on the thread that called
+// that function, and starts no thread of its own. The exception is a `release`: it runs on whichever
+// thread gives up the last reference. Where "any thread" may call a callback, any thread of the host's
+// that uses the library may, and several at once. The stack may be another than the thread's own: a
+// function that parses, lays out or reads goes on with a stack of 2 MB that it allocates where the
+// thread has less than 256 KB left, or where the system does not say how much it has, and calls back
+// from there. A host whose runtime runs only on a thread's own stack, as Java's and .NET's do, hands
+// such a callback to another thread and waits for it, or calls the library on a thread with 16 MB of
+// stack. A callback that waits for another thread must not hold what that thread needs.
+//
 // A defect in the library that the library catches does not end the process. The function returns
 // MML_STATUS_INTERNAL where it returns a status, and elsewhere what it returns when it has nothing:
 // NULL, zero, false, an empty string, or -1 for an offset or an index. What it hands out through
