@@ -244,26 +244,47 @@ Replace `VERSION` with the intended numeric release version. The script builds t
 
 #### Testing the 32-bit library before a release
 
-The platform gate runs the package's tests with the `arm64-v8a` library, and the hosted workflows run them with `x86_64`. No emulator on the maintainer Mac or in a hosted workflow runs `armeabi-v7a`, so run them on a phone before you publish a release:
+The platform gate runs the Rust tests and the package's tests for `arm64-v8a`, and the hosted workflows run them for `x86_64`. No emulator on the maintainer Mac or in a hosted workflow runs `armeabi-v7a`, so run both on a phone before you publish a release. The Rust tests cover the core and the C interface, and install nothing. The package's tests cover Kotlin and the JNI layer too, and need a phone that lets `adb` install an app.
 
-1. Turn on USB debugging in the phone's developer options, connect the phone, and find its serial number with `adb devices`. Phones from Xiaomi also need **Install via USB** in those options, and may ask on the screen before each install.
-2. Check that the phone runs 32-bit apps. The first command must print `armeabi-v7a`. Many phones run 64-bit apps alone and print nothing: use another one. The second command must print 31 or more.
+Turn on USB debugging in the phone's developer options, connect the phone, and find its serial number with `adb devices`. Then check that it runs 32-bit apps:
+
+```sh
+export ANDROID_SERIAL=SERIAL
+adb shell getprop ro.product.cpu.abilist32
+adb shell getprop ro.build.version.sdk
+```
+
+The first command must print `armeabi-v7a`. Many phones run 64-bit apps alone and print nothing: use another one. The second must print 31 or more for the package's tests.
+
+To run the Rust tests, with the NDK named in `ANDROID_NDK_HOME`:
+
+1. Fetch the fonts that the tests read, and run the tests. Cargo copies each test program to the phone and runs it there. Allow 20 minutes on a phone.
 
    ```sh
-   export ANDROID_SERIAL=SERIAL
-   adb shell getprop ro.product.cpu.abilist32
-   adb shell getprop ro.build.version.sdk
+   scripts/fetch-test-fonts.sh src/target/test-fonts
+   MATHML_FONT_DIRECTORY="$PWD/src/target/test-fonts" scripts/android-cargo.sh test \
+     --manifest-path src/Cargo.toml --locked --target armv7-linux-androideabi --no-fail-fast
    ```
 
-3. Build the release and its tests with `scripts/package-android.sh VERSION`, as above.
-4. Install the tests as a 32-bit app. The second command must print `primaryCpuAbi=armeabi-v7a`. Without `--abi` the phone takes the 64-bit library.
+2. For a test that fails, run the same command with `--target aarch64-linux-android`. A failure in that run too is not about 32 bits. `shaping_matches_coretext` fails in both on a phone where the core finds no system font for a Chinese character.
+3. Remove what Cargo copied:
+
+   ```sh
+   adb shell rm -rf /data/local/tmp/math-motif
+   ```
+
+To run the package's tests:
+
+1. On a phone from Xiaomi, turn on **Install via USB** in the developer options, which the phone allows only with mobile data. It may also ask on the screen before each install.
+2. Build the release and its tests with `scripts/package-android.sh VERSION`, as above.
+3. Install the tests as a 32-bit app. The second command must print `primaryCpuAbi=armeabi-v7a`. Without `--abi` the phone takes the 64-bit library.
 
    ```sh
    adb install -r --abi armeabi-v7a src/bindings/android/build/outputs/apk/androidTest/release/math-motif-release-androidTest.apk
    adb shell dumpsys package com.vocaro.mathmotif.test | grep primaryCpuAbi
    ```
 
-5. Run the tests, then remove them from the phone. The run must end in `OK` and the number of tests. Do not publish the release after `FAILURES!!!` or a process that crashed: `adb logcat -d` has the details.
+4. Run the tests, then remove them from the phone. The run must end in `OK` and the number of tests. Do not publish the release after `FAILURES!!!` or a process that crashed: `adb logcat -d` has the details.
 
    ```sh
    adb shell am instrument -w -e requireFonts true com.vocaro.mathmotif.test/androidx.test.runner.AndroidJUnitRunner
