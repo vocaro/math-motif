@@ -63,7 +63,7 @@ static ALLOCATOR: Reusing = Reusing;
 
 fn stix() -> Option<FontStack> {
     let data = common::read_system_font("Supplemental/STIXTwoMath.otf")?;
-    Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[])?)))
+    Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[]).ok()?)))
 }
 
 fn lay_out(fonts: &FontStack, markup: &str, width: f64) -> DisplayList {

@@ -18,7 +18,7 @@ mod common;
 
 fn stix() -> Option<FontStack> {
     let data = common::read_system_font("Supplemental/STIXTwoMath.otf")?;
-    let face = Arc::new(Face::new(Arc::from(data), 0, &[])?);
+    let face = Arc::new(Face::new(Arc::from(data), 0, &[]).ok()?);
     Some(FontStack::new(face))
 }
 
@@ -41,7 +41,7 @@ fn sans() -> Option<Sans> {
         Some(data) => (data, "Arial", "ArialMT"),
         None => (common::read_system_font("LiberationSans-Regular.ttf")?, "Liberation Sans", "LiberationSans"),
     };
-    let fonts = FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[])?));
+    let fonts = FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[]).ok()?));
     Some(Sans { fonts, family, regular })
 }
 

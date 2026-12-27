@@ -106,7 +106,11 @@ class MathMLNode @JvmOverloads constructor(
     }
 }
 
-/** Why a formula was not parsed or laid out. */
+/**
+ * Why a formula was not parsed or laid out. [Unsupported], [LimitExceeded] and [InvalidMarkup] are about
+ * the markup. The others are not: the same markup may be laid out once the device's fonts, the package
+ * or its build is another, so an app reports them as its own faults and not as the author's.
+ */
 sealed class MathLayoutException(message: String) : Exception(message) {
     /** An element the engine does not lay out; callers show `alttext` instead. */
     class Unsupported(val element: String) : MathLayoutException("unsupported element: $element")
@@ -119,6 +123,17 @@ sealed class MathLayoutException(message: String) : Exception(message) {
      * XML that does not parse.
      */
     class InvalidMarkup(val reason: String) : MathLayoutException("invalid markup: $reason")
+
+    /**
+     * No font to lay out with: the engine cannot read the style's font or any math font of the system.
+     */
+    class FontUnavailable : MathLayoutException("font unavailable")
+
+    /** A defect in the package. Nothing was laid out, and the package can still be used. */
+    class Internal : MathLayoutException("internal error")
+
+    /** The package was built without the parser for this input, which [format] names: "MathML" or "LaTeX". */
+    class ParserUnavailable(val format: String) : MathLayoutException("the package was built without the $format parser")
 }
 
 /** The core's bounds on untrusted input, as its header has them. */

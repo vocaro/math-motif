@@ -17,7 +17,7 @@ mod common;
 
 fn stix() -> Option<FontStack> {
     let data = common::read_system_font("Supplemental/STIXTwoMath.otf")?;
-    Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[])?)))
+    Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[]).ok()?)))
 }
 
 /// The left edge, height and ink width of each run of glyphs or outline.

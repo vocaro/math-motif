@@ -12,6 +12,12 @@ pub enum Fault {
     LimitExceeded,
     /// [`Error::InvalidMarkup`].
     InvalidMarkup(String),
+    /// [`Error::FontUnavailable`].
+    FontUnavailable,
+    /// [`Error::Internal`].
+    Internal,
+    /// [`Error::ParserUnavailable`].
+    ParserUnavailable(String),
 }
 
 impl From<Error> for Fault {
@@ -20,6 +26,9 @@ impl From<Error> for Fault {
             Error::Unsupported(name) => Fault::Unsupported(name),
             Error::LimitExceeded => Fault::LimitExceeded,
             Error::InvalidMarkup(reason) => Fault::InvalidMarkup(reason),
+            Error::FontUnavailable => Fault::FontUnavailable,
+            Error::Internal => Fault::Internal,
+            Error::ParserUnavailable(format) => Fault::ParserUnavailable(format),
         }
     }
 }

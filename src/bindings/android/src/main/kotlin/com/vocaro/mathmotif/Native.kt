@@ -8,7 +8,7 @@ import java.nio.ByteBuffer
  */
 internal object Native {
     /** The version of the core's C interface that this package is written for: the header's `MML_ABI_VERSION`. */
-    const val INTERFACE_VERSION = 6
+    const val INTERFACE_VERSION = 7
 
     init {
         System.loadLibrary("math_motif")
@@ -116,13 +116,18 @@ internal object Native {
     // What the JNI layer calls. Any thread may, and several at once. An exception from one ends the call
     // that led to it, `parse`, `layout` or `read`, which throws it.
 
-    /** The exception for an `MMLStatus`. */
+    /**
+     * The exception for an `MMLStatus` that came without a result. A status that the core does not answer
+     * this package with, such as that of a missing argument, is a defect.
+     */
     @JvmStatic
     fun failure(status: Int, detail: String?): Throwable = when (status) {
         1 -> MathLayoutException.Unsupported(detail ?: "")
         2 -> MathLayoutException.LimitExceeded()
         3 -> MathLayoutException.InvalidMarkup(detail ?: "")
-        else -> MathLayoutException.InvalidMarkup("internal error")
+        6 -> MathLayoutException.FontUnavailable()
+        7 -> MathLayoutException.ParserUnavailable(detail ?: "")
+        else -> MathLayoutException.Internal()
     }
 
     /** The document `data` as UTF-8, from the legacy encoding that its XML declaration names, or null. */

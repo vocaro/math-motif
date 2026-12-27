@@ -108,7 +108,9 @@ characters a stack's faces lack in the fonts of the operating system. Pass it to
 
 `Error`, `Style`, `Image`, `Node`, `Reading`, `GlyphRun` and the types of a layout's result can gain
 cases and fields in a minor version. Match an `Error` with a wildcard arm, and make a `Style`, an
-`Image` or a `Node` with its `new` and `with_` functions:
+`Image` or a `Node` with its `new` and `with_` functions. The first three cases of `Error` are about
+the markup. `Face::new` returns `Error::FontUnavailable` for bytes that are no font it can use, and
+the C interface answers with the statuses of `Error::Internal` and `Error::ParserUnavailable`:
 
 ```rust
 use math_motif::Error;
@@ -129,6 +131,9 @@ fn explain(error: &Error) -> &'static str {
     match error {
         Error::Unsupported(_) => "show the alternative text",
         Error::LimitExceeded => "the formula is too large",
+        Error::InvalidMarkup(_) => "the formula is not valid",
+        // The font, the library or its build, and not the markup.
+        Error::FontUnavailable | Error::Internal | Error::ParserUnavailable(_) => "a fault of the app",
         _ => "the formula cannot be shown",
     }
 }

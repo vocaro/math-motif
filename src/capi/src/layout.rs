@@ -308,7 +308,9 @@ pub struct MMLCommand {
 /// Lays out a formula, usually a `math` element, and breaks it into rows no wider than
 /// `maximum_width` (INFINITY for no limit), the first no wider than `first_row_maximum_width` (NaN
 /// for the same). On success `*result` is a layout to free with `mml_layout_free`; otherwise it is
-/// NULL, and `*detail`, unless `detail` is NULL, may be a text to free with `mml_text_free`.
+/// NULL, and `*detail`, unless `detail` is NULL, may be a text to free with `mml_text_free`. Without
+/// `fonts`, which `mml_fonts_new` does not return for a face that is no font, the status is
+/// `MML_STATUS_FONT_UNAVAILABLE`, whatever the formula is.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_layout_new(
     node: *const MMLNode,
@@ -320,9 +322,13 @@ pub unsafe extern "C" fn mml_layout_new(
     detail: *mut *mut MMLText,
 ) -> MMLStatus {
     guard!(unsafe { internal(result, detail) }, {
-        let (Some(root), Some(fonts), Some(style)) = (unsafe { self::node(node) }, unsafe { fonts.as_ref() }, unsafe { style.as_ref() }) else {
+        let (Some(root), Some(style)) = (unsafe { self::node(node) }, unsafe { style.as_ref() }) else {
             unsafe { clear(result, detail) };
             return MMLStatus::InvalidArgument;
+        };
+        let Some(fonts) = (unsafe { fonts.as_ref() }) else {
+            unsafe { clear(result, detail) };
+            return if result.is_null() { MMLStatus::InvalidArgument } else { MMLStatus::FontUnavailable };
         };
         unsafe {
             finish(result, detail, || {

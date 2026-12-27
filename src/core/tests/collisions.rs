@@ -288,7 +288,7 @@ const SCHEMATA: [(&str, usize, &str); 17] = [
 /// Every collision of the generated formulas in the math font `file`, by the formula's name.
 fn generated(file: &str) -> Option<(usize, Found)> {
     let data = common::read_system_font(file)?;
-    let face = Arc::new(Face::new(Arc::from(data), 0, &[])?);
+    let face = Arc::new(Face::new(Arc::from(data), 0, &[]).ok()?);
     // A thread for each direction, for time.
     let parts = std::thread::scope(|scope| {
         let started = ["ltr", "rtl"].map(|dir| scope.spawn({
@@ -326,9 +326,9 @@ fn generated_in(dir: &str, fonts: &FontStack) -> (usize, Found) {
 
 /// The collisions of the other fixtures' formulas, in STIX Two Math.
 fn recorded() -> Option<(usize, Found)> {
-    let stix = FontStack::new(Arc::new(Face::new(Arc::from(common::read_system_font("Supplemental/STIXTwoMath.otf")?), 0, &[])?));
+    let stix = FontStack::new(Arc::new(Face::new(Arc::from(common::read_system_font("Supplemental/STIXTwoMath.otf")?), 0, &[]).ok()?));
     let own = std::fs::read(common::repository().join("tests/fixtures/fonts/MathMLBidiTest.ttf")).unwrap();
-    let own = FontStack::new(Arc::new(Face::new(Arc::from(own), 0, &[])?));
+    let own = FontStack::new(Arc::new(Face::new(Arc::from(own), 0, &[]).ok()?));
     let (mut count, mut found) = (0, Found::new());
     let mut add = |name: String, markup: &str, fonts: &FontStack, images: &Images, width: Option<f64>| {
         let markup = if markup.trim_start().starts_with("<math") { markup.to_string() } else { format!("<math>{markup}</math>") };

@@ -50,7 +50,7 @@ internal sealed unsafe class Tree : IDisposable
     public static Tree From(MathMLNode source)
     {
         MMLTree* tree = Native.mml_tree_new();
-        if (tree == null) throw new MathLayoutException.InvalidMarkup("internal error");
+        if (tree == null) throw new MathLayoutException.Internal();
         var result = new Tree(tree);
         var names = new Scratch();
         var values = new Scratch();
@@ -146,7 +146,7 @@ internal sealed unsafe class Tree : IDisposable
         {
             if (Native.mml_node_child_token_text_offsets_utf16(node, first, (nuint)offsets.Length) != (nuint)offsets.Length)
             {
-                throw new MathLayoutException.InvalidMarkup("internal error");
+                throw new MathLayoutException.Internal();
             }
         }
         return new Pending
@@ -171,7 +171,7 @@ internal sealed unsafe class Tree : IDisposable
             {
                 long place = last.Offsets[last.Next];
                 MMLNode* child = Native.mml_node_child(last.Node, last.Next++);
-                if (child == null) throw new MathLayoutException.InvalidMarkup("internal error");
+                if (child == null) throw new MathLayoutException.Internal();
                 open.Add(Begin(child, place));
                 continue;
             }

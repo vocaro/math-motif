@@ -36,7 +36,7 @@ fn load_at(font: &str, variations: &[(Tag, f64)]) -> Option<Arc<Face>> {
         Some(name) => common::read_system_font(name)?,
         None => std::fs::read(path(font)).ok()?,
     };
-    Face::new(Arc::from(data), 0, variations).map(Arc::new)
+    Face::new(Arc::from(data), 0, variations).ok().map(Arc::new)
 }
 
 #[cfg(feature = "system-fonts")]

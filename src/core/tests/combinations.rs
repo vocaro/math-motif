@@ -15,7 +15,7 @@ mod common;
 
 fn stix() -> Option<FontStack> {
     let data = common::read_system_font("Supplemental/STIXTwoMath.otf")?;
-    Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[])?)))
+    Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[]).ok()?)))
 }
 
 fn lay_out_at(fonts: &FontStack, size: f64, markup: &str) -> DisplayList {
@@ -320,7 +320,7 @@ fn right_to_left_reflects_nothing_else() {
 /// its left side for a subscript there to keep clear of, as in a real mirrored integral.
 fn stix_with_a_mirrored_integral() -> Option<FontStack> {
     let mut data = common::read_system_font("Supplemental/STIXTwoMath.otf")?;
-    let face = Face::new(Arc::from(data.clone()), 0, &[])?;
+    let face = Face::new(Arc::from(data.clone()), 0, &[]).ok()?;
     let (from, to) = (face.glyph('∫')?, face.glyph('𝑉')?);
     let mut table: Vec<u8> = Vec::new();
     let mut add = |values: &[u16]| table.extend(values.iter().flat_map(|value| value.to_be_bytes()));
@@ -339,7 +339,7 @@ fn stix_with_a_mirrored_integral() -> Option<FontStack> {
     data[record + 8..record + 12].copy_from_slice(&place[0].to_be_bytes());
     data[record + 12..record + 16].copy_from_slice(&place[1].to_be_bytes());
     data.extend(table);
-    Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[])?)))
+    Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[]).ok()?)))
 }
 
 /// A font's own glyph for right-to-left text is drawn rather than a reflection (Core 5.3.2). It leans the

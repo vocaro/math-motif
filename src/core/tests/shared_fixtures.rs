@@ -137,7 +137,7 @@ fn repository_font(name: &str, weight: Option<f64>) -> FontStack {
     let path = common::repository().join("tests/fixtures/fonts").join(name);
     let data = std::fs::read(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
     let variations: Vec<_> = weight.map(|weight| (Tag::new(b"wght"), weight)).into_iter().collect();
-    FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &variations).unwrap_or_else(|| panic!("{name} is not a font"))))
+    FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &variations).unwrap_or_else(|_| panic!("{name} is not a font"))))
 }
 
 /// What the formula draws, from the left end of its first row's baseline, y up.

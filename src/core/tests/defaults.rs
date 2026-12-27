@@ -14,7 +14,7 @@ mod common;
 
 fn stix() -> Option<FontStack> {
     let data = common::read_system_font("Supplemental/STIXTwoMath.otf")?;
-    Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[])?)))
+    Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[]).ok()?)))
 }
 
 /// Every item `items` draw with its place, however they are grouped.

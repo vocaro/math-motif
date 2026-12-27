@@ -6,7 +6,7 @@ import Foundation
 enum RustCore {
     /// The version of the C interface that these sources are written for. It is a number of their own,
     /// and not the header's `MML_ABI_VERSION`: the header comes with the library.
-    static let interfaceVersion: UInt32 = 6
+    static let interfaceVersion: UInt32 = 7
 
     /// Why these sources cannot use a library with `version` of the interface, or nil when they can.
     static func mismatch(_ version: UInt32) -> String? {
@@ -53,12 +53,19 @@ enum RustCore {
 
     /// The error for `status`, freeing `detail`.
     static func error(_ status: MMLStatus, _ detail: OpaquePointer?) -> MathLayoutError {
-        let reason = text(taking: detail)
+        error(status, text(taking: detail))
+    }
+
+    /// The error for a `status` that came without a result, and the detail that came with it. A status
+    /// that the core does not answer this package with, such as that of a missing argument, is a defect.
+    static func error(_ status: MMLStatus, _ detail: String) -> MathLayoutError {
         switch status {
-        case MML_STATUS_UNSUPPORTED: return .unsupported(reason)
+        case MML_STATUS_UNSUPPORTED: return .unsupported(detail)
         case MML_STATUS_LIMIT_EXCEEDED: return .limitExceeded
-        case MML_STATUS_INVALID_MARKUP: return .invalidMarkup(reason)
-        default: return .invalidMarkup("internal error")
+        case MML_STATUS_INVALID_MARKUP: return .invalidMarkup(detail)
+        case MML_STATUS_FONT_UNAVAILABLE: return .fontUnavailable
+        case MML_STATUS_PARSER_UNAVAILABLE: return .parserUnavailable(detail)
+        default: return .internalError
         }
     }
 

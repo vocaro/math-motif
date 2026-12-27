@@ -173,6 +173,12 @@ pub enum MMLStatus {
     InvalidArgument,
     /// A defect in this library. Nothing was returned, and the library can still be used.
     Internal,
+    /// No font to lay out with: `fonts` is NULL, as `mml_fonts_new` returns it for a face that
+    /// `mml_face_new` could not read. The markup is not at fault.
+    FontUnavailable,
+    /// The library was built without the parser for this input, which the detail names: "MathML"
+    /// or "LaTeX". The markup is not at fault.
+    ParserUnavailable,
 }
 
 /// Runs `work`, and hands its result or why there is none to the caller. A panic of `work` leaves both
@@ -193,6 +199,9 @@ pub(crate) unsafe fn finish<T>(result: *mut *mut T, detail: *mut *mut MMLText, w
         Err(Fault::Unsupported(name)) => (MMLStatus::Unsupported, name),
         Err(Fault::LimitExceeded) => return MMLStatus::LimitExceeded,
         Err(Fault::InvalidMarkup(reason)) => (MMLStatus::InvalidMarkup, reason),
+        Err(Fault::FontUnavailable) => return MMLStatus::FontUnavailable,
+        Err(Fault::Internal) => return MMLStatus::Internal,
+        Err(Fault::ParserUnavailable(format)) => (MMLStatus::ParserUnavailable, format),
     };
     unsafe { give(detail, Some(MMLText(reason))) };
     status
@@ -256,5 +265,28 @@ impl Drop for Context {
         if let Some(release) = self.release {
             unsafe { release(self.pointer) }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The status and the detail that come of `error`.
+    fn answered(error: Error) -> (MMLStatus, Option<String>) {
+        let (mut result, mut detail) = (std::ptr::dangling_mut::<u8>(), std::ptr::null_mut());
+        let status = unsafe { finish(&mut result, &mut detail, || Err(error)) };
+        assert!(result.is_null());
+        (status, (!detail.is_null()).then(|| unsafe { Box::from_raw(detail) }.0))
+    }
+
+    #[test]
+    fn each_error_of_the_core_has_its_status() {
+        assert_eq!(answered(Error::Unsupported("video".into())), (MMLStatus::Unsupported, Some("video".into())));
+        assert_eq!(answered(Error::LimitExceeded), (MMLStatus::LimitExceeded, None));
+        assert_eq!(answered(Error::InvalidMarkup("mfrac".into())), (MMLStatus::InvalidMarkup, Some("mfrac".into())));
+        assert_eq!(answered(Error::FontUnavailable), (MMLStatus::FontUnavailable, None));
+        assert_eq!(answered(Error::Internal), (MMLStatus::Internal, None));
+        assert_eq!(answered(Error::ParserUnavailable("LaTeX".into())), (MMLStatus::ParserUnavailable, Some("LaTeX".into())));
     }
 }

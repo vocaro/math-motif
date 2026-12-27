@@ -31,7 +31,7 @@ fn stix() -> Option<FontStack> {
 
 fn font(file: &str) -> Option<FontStack> {
     let data = common::read_system_font(file)?;
-    Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[])?)))
+    Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[]).ok()?)))
 }
 
 /// The ink of the red `mo` over or under a base, and the base's box, both from the base's left edge.

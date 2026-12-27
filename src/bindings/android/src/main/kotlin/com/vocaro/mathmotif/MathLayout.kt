@@ -117,7 +117,7 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
 
     init {
         // A font that the core cannot read is as one that is not there.
-        val fonts = style.font?.let(Fonts::with) ?: Fonts.with(null) ?: throw MathLayoutException.InvalidMarkup("font")
+        val fonts = style.font?.let(Fonts::with) ?: Fonts.with(null) ?: throw MathLayoutException.FontUnavailable()
         val images = LinkedHashMap<String, MathImage>()
         val bytes = Tree.handed(root) { tree ->
             if (!Native.treeIsWhole(tree)) throw MathLayoutException.LimitExceeded()

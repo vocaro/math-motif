@@ -194,7 +194,12 @@ public sealed class MathMLNode : IEquatable<MathMLNode>
     }
 }
 
-/// <summary>Why a formula was not parsed or laid out.</summary>
+/// <summary>
+/// Why a formula was not parsed or laid out. <see cref="Unsupported"/>, <see cref="LimitExceeded"/> and
+/// <see cref="InvalidMarkup"/> are about the markup. The others are not: the same markup may be laid out
+/// once the installation, the library or its build is another, so an app reports them as its own faults
+/// and not as the author's.
+/// </summary>
 public abstract class MathLayoutException : Exception
 {
     private MathLayoutException(string message) : base(message)
@@ -226,5 +231,33 @@ public abstract class MathLayoutException : Exception
         public InvalidMarkup(string reason) : base($"invalid markup: {reason}") => Reason = reason;
 
         public string Reason { get; }
+    }
+
+    /// <summary>
+    /// No font to lay out with: the style's font file cannot be read, is no font that the core reads, or
+    /// has no face at the style's index, or Windows has no font for the style.
+    /// </summary>
+    public sealed class FontUnavailable : MathLayoutException
+    {
+        public FontUnavailable() : base("font unavailable")
+        {
+        }
+    }
+
+    /// <summary>A defect in the library. Nothing was laid out, and the library can still be used.</summary>
+    public sealed class Internal : MathLayoutException
+    {
+        public Internal() : base("internal error")
+        {
+        }
+    }
+
+    /// <summary>The library was built without the parser for this input.</summary>
+    public sealed class ParserUnavailable : MathLayoutException
+    {
+        public ParserUnavailable(string format) : base($"the library was built without the {format} parser") => Format = format;
+
+        /// <summary>The input that is not parsed: "MathML" or "LaTeX".</summary>
+        public string Format { get; }
     }
 }

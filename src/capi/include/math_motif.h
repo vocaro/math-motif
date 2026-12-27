@@ -7,10 +7,11 @@
 // Every `mml_*_free` and `mml_face_release` accepts NULL. Other functions given NULL for an object
 // do nothing, and return zero, NULL or MML_STATUS_INVALID_ARGUMENT, except that
 // `mml_node_add_child` without a parent frees the child, `mml_node_token_text_offset` returns -1,
-// and NULL for a catalog is the built-in vocabularies. What a function returns as a `const` pointer
-// or an MMLString, other than a face to release, belongs to the object it came from. It lasts as
-// long as that does, or until that is changed: `mml_node_set_text`, `mml_node_set_attribute`,
-// `mml_node_add_child` and `mml_text_append` may replace or move what was lent before.
+// `mml_layout_new` without fonts returns MML_STATUS_FONT_UNAVAILABLE, and NULL for a catalog is
+// the built-in vocabularies. What a function returns as a `const` pointer or an MMLString, other
+// than a face to release, belongs to the object it came from. It lasts as long as that does, or
+// until that is changed: `mml_node_set_text`, `mml_node_set_attribute`, `mml_node_add_child` and
+// `mml_text_append` may replace or move what was lent before.
 //
 // Where the library takes the number of an enum's value from a host, in an argument or in a
 // structure that the host fills, any number is safe: the place says what comes of one that is none
@@ -47,7 +48,7 @@
 
 // The number of the interface that this header declares. It differs between any two versions of the
 // interface whose declarations differ, in this header or in math_motif_windows.h.
-#define MML_ABI_VERSION 6
+#define MML_ABI_VERSION 7
 
 // How many elements deep a formula may be. `mml_node_parse` and `mml_layout_new` refuse a deeper
 // one with `MML_STATUS_LIMIT_EXCEEDED`, and a reading leaves out what is deeper.
@@ -102,6 +103,12 @@ typedef enum MMLStatus {
     MML_STATUS_INVALID_ARGUMENT,
     // A defect in this library. Nothing was returned, and the library can still be used.
     MML_STATUS_INTERNAL,
+    // No font to lay out with: `fonts` is NULL, as `mml_fonts_new` returns it for a face that
+    // `mml_face_new` could not read. The markup is not at fault.
+    MML_STATUS_FONT_UNAVAILABLE,
+    // The library was built without the parser for this input, which the detail names: "MathML"
+    // or "LaTeX". The markup is not at fault.
+    MML_STATUS_PARSER_UNAVAILABLE,
 } MMLStatus;
 
 // Which member of `MMLContent` a command has.
@@ -696,7 +703,8 @@ enum MMLStatus mml_node_parse_with_decoder(const uint8_t *data,
                                            struct MMLNode **result,
                                            struct MMLText **detail);
 
-// Parses UTF-8 LaTeX math. Returns unsupported when this parser is absent from the build.
+// Parses UTF-8 LaTeX math. Returns `MML_STATUS_PARSER_UNAVAILABLE` when this parser is absent from
+// the build.
 // Ownership and errors are as for `mml_node_parse`.
 enum MMLStatus mml_node_parse_latex(const uint8_t *data,
                                     size_t length,
@@ -861,7 +869,9 @@ struct MMLStyle mml_style(double font_size);
 // Lays out a formula, usually a `math` element, and breaks it into rows no wider than
 // `maximum_width` (INFINITY for no limit), the first no wider than `first_row_maximum_width` (NaN
 // for the same). On success `*result` is a layout to free with `mml_layout_free`; otherwise it is
-// NULL, and `*detail`, unless `detail` is NULL, may be a text to free with `mml_text_free`.
+// NULL, and `*detail`, unless `detail` is NULL, may be a text to free with `mml_text_free`. Without
+// `fonts`, which `mml_fonts_new` does not return for a face that is no font, the status is
+// `MML_STATUS_FONT_UNAVAILABLE`, whatever the formula is.
 enum MMLStatus mml_layout_new(const struct MMLNode *node,
                               const struct MMLFonts *fonts,
                               const struct MMLStyle *style,

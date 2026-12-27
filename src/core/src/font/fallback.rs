@@ -136,7 +136,7 @@ impl SystemState {
         let face = self.collection.family(id).and_then(|family| {
             let font = family.default_font()?.clone();
             let blob = font.load(Some(&mut self.sources))?;
-            Face::from_bytes(Arc::new(blob), font.index(), &[]).map(Arc::new)
+            Face::from_bytes(Arc::new(blob), font.index(), &[]).ok().map(Arc::new)
         });
         self.families.insert(id, face.clone());
         face
@@ -152,7 +152,7 @@ impl SystemState {
         let blob = font.load(Some(&mut self.sources))?;
         let synthesis = font.synthesis(width, style, weight);
         let variations: Vec<_> = synthesis.variation_settings().iter().map(|&(tag, value)| (super::Tag::new(&tag.into_bytes()), f64::from(value))).collect();
-        Face::from_bytes(Arc::new(blob), font.index(), &variations).map(Arc::new)
+        Face::from_bytes(Arc::new(blob), font.index(), &variations).ok().map(Arc::new)
     }
 
     fn find(&mut self, character: char) -> Option<Arc<Face>> {

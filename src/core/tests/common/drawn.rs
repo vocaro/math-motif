@@ -139,7 +139,7 @@ pub fn assert_covers_ink(formula: &Formula, tolerance: f64, what: &str) {
 }
 
 fn face(file: &str) -> Option<Arc<Face>> {
-    Some(Arc::new(Face::new(Arc::from(super::read_system_font(file)?), 0, &[])?))
+    Some(Arc::new(Face::new(Arc::from(super::read_system_font(file)?), 0, &[]).ok()?))
 }
 
 /// A table of a font file by its tag.

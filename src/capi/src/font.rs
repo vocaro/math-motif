@@ -131,7 +131,7 @@ pub unsafe extern "C" fn mml_face_new(data: MMLFontData, index: u32, variations:
                 is_drawn.then_some(Bounds { x: ink.x, y: ink.y, width: ink.width, height: ink.height })
             })
         });
-        let face = Face::from_bytes_with_ink(bytes, index, &variations, host_ink);
+        let face = Face::from_bytes_with_ink(bytes, index, &variations, host_ink).ok();
         let face = match host_outline {
             Some(read) => face.map(|face| face.with_outline(read)),
             None => face,
