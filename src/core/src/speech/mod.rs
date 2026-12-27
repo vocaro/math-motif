@@ -7,7 +7,7 @@
 //! [`Vocabulary`] of its own with [`Catalog::new`].
 //!
 //! A vocabulary also has a flat form, for a host that is not written in Rust: its words by
-//! [`WordId`], and every [`Phrase`] composed by one function. [`Vocabulary::word`] and
+//! [`Word`], and every [`Phrase`] composed by one function. [`Vocabulary::word`] and
 //! [`Vocabulary::compose`] give any vocabulary in that form, and a [`FlatVocabulary`] is a vocabulary
 //! that is given in it.
 //!
@@ -26,12 +26,12 @@ mod vocabulary;
 
 pub use catalog::Catalog;
 pub use english::English;
-pub use flat::{FlatVocabulary, Phrase, WordId};
+pub use flat::{FlatVocabulary, Phrase, Word};
 pub use french::French;
 pub use german::German;
 pub use italian::Italian;
 pub use spanish::Spanish;
-pub use vocabulary::{Accent, Accents, ScriptPosition, SpatialWords, Symbols, Vocabulary, Word};
+pub use vocabulary::{Accent, Accents, ScriptPosition, SpatialWords, Spoken, Symbols, Vocabulary};
 
 use crate::defaults;
 use crate::length::flag;

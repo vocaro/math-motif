@@ -8,7 +8,7 @@ use std::sync::Arc;
 use math_motif::layout::{CarryLocation, LongDivision, StackAlignment, TEXT_LENGTH};
 use math_motif::limits::{DEPTH, NODES};
 use math_motif::mathml::{Node, parse};
-use math_motif::speech::{Accent, Accents, Catalog, English, FlatVocabulary, French, Phrase, ScriptPosition, SpatialWords, Symbols, Vocabulary, WordId, read};
+use math_motif::speech::{Accent, Accents, Catalog, English, FlatVocabulary, French, Phrase, ScriptPosition, SpatialWords, Symbols, Vocabulary, Word, read};
 use serde_json::Value;
 
 mod common;
@@ -315,13 +315,13 @@ fn flat(words: &dyn Vocabulary, compose: impl Fn(Phrase, &[&str], i64, bool) -> 
     FlatVocabulary::new(words.language(), |word| words.word(word).to_string().into(), |accent| words.is_before(accent), ordinals, compose)
 }
 
-/// A vocabulary whose every word is the name of its `WordId` has each word where the name says, so a
+/// A vocabulary whose every word is the name of its `Word` has each word where the name says, so a
 /// word's number is that of one place and of no other.
 #[test]
 fn each_word_has_a_number_and_a_place() {
-    assert_eq!(WordId::ALL.len(), 116);
-    assert!(WordId::ALL.iter().enumerate().all(|(number, &word)| word as usize == number));
-    let named = FlatVocabulary::new("qaa", |word| format!("{word:?}").into(), |accent| accent == WordId::AccentVector, Vec::new(), |_, _, _, _| String::new());
+    assert_eq!(Word::ALL.len(), 116);
+    assert!(Word::ALL.iter().enumerate().all(|(number, &word)| word as usize == number));
+    let named = FlatVocabulary::new("qaa", |word| format!("{word:?}").into(), |accent| accent == Word::AccentVector, Vec::new(), |_, _, _, _| String::new());
     let camel = |name: &str| name.split('_').map(|part| part[..1].to_uppercase() + &part[1..]).collect::<String>();
     for (name, word) in Symbols::NAMES.iter().zip(named.symbols().all()) {
         assert_eq!(*word, camel(name));
@@ -362,14 +362,14 @@ fn each_word_has_a_number_and_a_place() {
     let lists = lists.chain([&spatial.carries_or_borrows]).chain(&spatial.alignments).chain(&spatial.locations).chain(&spatial.strikes).chain(&spatial.frames);
     places.extend(lists.map(|word| &**word));
     places.extend([named.end_stack(), named.line(), named.blank(), named.end_long_division()]);
-    assert_eq!(places, WordId::ALL.iter().map(|word| format!("{word:?}")).collect::<Vec<_>>());
-    for &word in WordId::ALL {
-        assert_eq!((named.word(word), named.is_before(word)), (format!("{word:?}").as_str(), word == WordId::AccentVector));
+    assert_eq!(places, Word::ALL.iter().map(|word| format!("{word:?}")).collect::<Vec<_>>());
+    for &word in Word::ALL {
+        assert_eq!((named.word(word), named.is_before(word)), (format!("{word:?}").as_str(), word == Word::AccentVector));
     }
     // A vocabulary that is written out has the same words by the same numbers.
     let marked = Marked::new("qaa");
-    assert_eq!([WordId::Plus, WordId::Column, WordId::EndStack, WordId::AccentVector, WordId::AccentHat].map(|word| marked.word(word)), ["PLUS", "COLUMN", "END", "vecteur", "accent circonflexe"]);
-    assert_eq!([WordId::AccentVector, WordId::AccentHat, WordId::Plus].map(|word| marked.is_before(word)), [true, false, false]);
+    assert_eq!([Word::Plus, Word::Column, Word::EndStack, Word::AccentVector, Word::AccentHat].map(|word| marked.word(word)), ["PLUS", "COLUMN", "END", "vecteur", "accent circonflexe"]);
+    assert_eq!([Word::AccentVector, Word::AccentHat, Word::Plus].map(|word| marked.is_before(word)), [true, false, false]);
 }
 
 /// What `Phrase` says each phrase is given is what its function is called with.
