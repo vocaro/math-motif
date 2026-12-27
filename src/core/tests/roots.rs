@@ -123,19 +123,20 @@ fn an_index_is_as_close_to_the_tail_at_every_size() {
     }
 }
 
-/// Whatever the shape of the index's last character, it is a bar's thickness from the upstroke where the
-/// two are closest.
+/// An index is as far from the end of the tail as from the upstroke where the two are closest, whatever the
+/// shape of its last character, or a bar's thickness from the upstroke in a gap too narrow for that.
 #[test]
-fn every_index_is_as_close_to_the_upstroke() {
+fn every_index_is_in_the_middle_of_the_gap() {
     let data = common::read_system_font("Supplemental/STIXTwoMath.otf");
     let (Some(fonts), Some(data)) = (stix(), data) else { return };
     let face = Face::new(Arc::from(data), 0, &[]).unwrap();
+    let mut centered = 0;
     for radicand in RADICANDS {
         for index in ["<mn>2</mn>", "<mn>3</mn>", "<mn>4</mn>", "<mn>7</mn>", "<mi>n</mi>", "<mi>k</mi>"] {
             let formula = lay_out(&fonts, &format!("<math><mroot>{radicand}{index}</mroot></math>"));
             let mut commands: Vec<DrawCommand> = Vec::new();
             flatten(&formula.root.items, Point::new(0.0, 0.0), &mut commands);
-            let (sign, _) = sign_and_index(&formula);
+            let (sign, ink) = sign_and_index(&formula);
             let command = &commands[0];
             let Item::Glyphs(run) = command.item else { panic!("the index is drawn first") };
             let scale = run.size / face.units_per_em();
@@ -148,9 +149,19 @@ fn every_index_is_as_close_to_the_upstroke() {
                 let at = Point::new(command.origin.x + run.positions[0].x + p.x * scale, command.origin.y + run.positions[0].y + p.y * scale);
                 (0..2000).map(|step| step as f64 * 0.05).find(|across| is_filled(&sign, Point::new(at.x + across, at.y)))
             }).fold(f64::MAX, f64::min);
-            assert!((closest - 6.8).abs() < 1.0, "{index} {radicand}: {closest}");
+            let below: Vec<Point> = points(&sign).into_iter().filter(|p| p.x < ink.max_x() && p.y <= ink.y).collect();
+            let top = below.iter().map(|p| p.y).fold(f64::MIN, f64::max);
+            let end = below.iter().filter(|p| (p.y - top).abs() < 0.001).map(|p| p.x).fold(f64::MIN, f64::max);
+            let from_tail = ink.x - end;
+            if from_tail > 6.8 {
+                centered += 1;
+                assert!((closest - from_tail).abs() < 1.0, "{index} {radicand}: {closest} from the upstroke, {from_tail} from the tail");
+            } else {
+                assert!((closest - 6.8).abs() < 1.0, "{index} {radicand}: {closest}");
+            }
         }
     }
+    assert!(centered >= 12, "{centered}");
 }
 
 #[test]

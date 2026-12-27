@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw
 
 import compare
 import contact_sheet
-from contact_sheet_formulas import FORMULAS, formula
+from contact_sheet_formulas import FORMULAS, PAIRS, formula
 
 
 def picture(box, baseline, color='#777777'):
@@ -21,7 +21,12 @@ class ContactSheetTests(unittest.TestCase):
         self.assertEqual(len({c['id'] for c in FORMULAS}), len(FORMULAS))
         for case in FORMULAS:
             compare.document(case, case['markup'])
-        self.assertTrue(any(c['readme'] for c in FORMULAS))
+
+    def test_the_readme_pairs_a_known_renderer_with_a_known_formula(self):
+        self.assertEqual(len(set(PAIRS)), len(PAIRS))
+        for renderer, identifier in PAIRS:
+            self.assertIn(renderer, contact_sheet.RENDERERS[1:])
+            self.assertIn(identifier, {c['id'] for c in FORMULAS})
 
     def test_a_formula_has_tex_or_a_reason_that_it_has_none(self):
         with self.assertRaises(ValueError):
@@ -76,6 +81,21 @@ class ContactSheetTests(unittest.TestCase):
         self.assertEqual((len(first), len(second)), (40, 50))
         self.assertEqual(first[-1] + 20, second[-1])
         self.assertTrue(result.crop((2 * column, 140, 3 * column, result.height)).getcolors(1 << 20)[1:])
+
+    def test_a_pair_shares_a_baseline_and_a_missing_drawing_is_marked(self):
+        case = formula('x', 'X', '<menclose><mi>x</mi></menclose>', 'x')
+        drawn = {'Math Motif': {'x': picture((50, 60, 89, 99), 100)}, 'Firefox': {'x': picture((10, 170, 49, 219), 200)},
+                 'Chrome': {}}
+        versions = {name: {'version': '1'} for name in drawn}
+        result = contact_sheet.pair_sheet([('Firefox', case), ('Chrome', case)], drawn, versions)
+        column = result.width // 2
+        rows = lambda left: [y for y in range(result.height)
+                             if result.getpixel((left + contact_sheet.PAD + 20, y)) == (0x77, 0x77, 0x77)]
+        peer, native = rows(0), rows(column)
+        self.assertEqual((len(peer), len(native)), (50, 80))   # Math Motif is in both rows
+        self.assertEqual(native[39] + 20, peer[-1])
+        below = result.crop((0, native[40] - 5, column - 2, result.height))
+        self.assertTrue(below.getcolors(1 << 20)[1:])
 
 
 if __name__ == '__main__':

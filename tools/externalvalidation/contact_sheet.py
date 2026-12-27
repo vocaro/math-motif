@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Draw selected formulas with Math Motif and other renderers side by side in one picture.
 
-Without `--all` it draws the README's formulas and replaces the README's picture. With `--all` it
-draws every formula, for review by eye, and leaves the README alone. See doc/developer-guide.md.
+Without `--all` it draws the README's pairs, each a formula by another renderer and by Math Motif, and
+replaces the README's picture. With `--all` it draws every formula with every renderer, for review by
+eye, and leaves the README alone. See doc/developer-guide.md.
 """
 import argparse
 import base64
@@ -18,7 +19,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont
 import browser_page
 import compare
 import peers
-from contact_sheet_formulas import FORMULAS
+from contact_sheet_formulas import FORMULAS, PAIRS
 
 ROOT = compare.ROOT
 SIZE = 20                      # points; compare.SCALE pixels to the point
@@ -32,7 +33,6 @@ ROWS = 15                      # formulas in one picture; many viewers refuse a 
 LABEL_FONT = '/System/Library/Fonts/Helvetica.ttc'
 SAFARI = Path('/Applications/Safari.app')
 RENDERERS = ['Math Motif', 'LuaTeX', 'XeTeX', 'MathJax', 'KaTeX', 'SwiftMath', 'Safari', 'Firefox', 'Chrome']
-README_RENDERERS = ['Math Motif', 'LuaTeX', 'MathJax', 'KaTeX', 'SwiftMath', 'Safari', 'Firefox', 'Chrome']
 TEX = {'LuaTeX': 'lualatex', 'XeTeX': 'xelatex'}
 # Libraries that make HTML or SVG, with the packages of peer-pins.json that each needs. Firefox runs them and
 # draws what they make: MathJax's mml3 extension needs a browser with XSLT, which Chrome does not have.
@@ -177,6 +177,8 @@ def web_page(engine):
 
 def draw_web(renderer, cases, output):
     """The library makes its markup in a page of Firefox, which then draws a page of all of it."""
+    if not cases:
+        return {}
     engine = renderer.lower()
     # KaTeX reads only LaTeX. MathJax gets it too, its authors' usual input, and MathML where there is no LaTeX.
     formulas = [{'id': c['id'], 'display': c['display'], 'tex': c['tex'], 'markup': c['native']} for c in cases]
@@ -316,6 +318,42 @@ def sheet(cases, renderers, drawn, versions, footer):
     return result
 
 
+def pair_sheet(pairs, drawn, versions):
+    """A row for each pair of a renderer and a formula, with Math Motif's drawing at the right on the same
+    baseline. The pixels are the renderers' own."""
+    label = ImageFont.truetype(LABEL_FONT, 30)
+    rows, widest = [], 0
+    for renderer, case in pairs:
+        pictures = [drawn[name].get(case['id'], {}) for name in (renderer, 'Math Motif')]
+        boxes = [ink(p['image']) if 'image' in p else None for p in pictures]
+        if boxes[1] is None or ('image' in pictures[0] and boxes[0] is None):
+            raise RendererError(f'{renderer} or Math Motif drew nothing for {case["id"]}')
+        extents = [(p['baseline'], box) for p, box in zip(pictures, boxes) if box]
+        above = max(baseline - box[1] for baseline, box in extents)
+        below = max(box[3] - baseline for baseline, box in extents)
+        widest = max([widest, *(box[2] - box[0] for _, box in extents)])
+        rows.append((renderer, case, pictures, boxes, above, below))
+    column, title, gap = widest + 2 * PAD, 56, 32
+    result = Image.new('RGB', (2 * column, sum(title + above + below + 2 * gap for *_, above, below in rows)), 'white')
+    pen, top = ImageDraw.Draw(result), 0
+    for renderer, case, pictures, boxes, above, below in rows:
+        pen.rectangle((0, top, 2 * column, top + title - 1), fill='#f0f0f0')
+        pen.text((PAD, top + 11), f'{renderer} {versions[renderer]["version"]}', fill='black', font=label)
+        pen.text((column + PAD, top + 11), 'Math Motif', fill='black', font=label)
+        baseline = top + title + gap + above
+        for left, picture, box in zip((PAD, column + PAD), pictures, boxes):
+            if box:
+                result.paste(picture['image'].crop(box), (left, baseline - picture['baseline'] + box[1]))
+            else:
+                reason = unsupported(renderer, case) or picture.get('unsupported')
+                pen.text((left, top + title + gap + (above + below) // 2), 'not supported' if reason else 'error',
+                         fill='#666666' if reason else 'red', font=label, anchor='lm')
+        bottom = baseline + below + gap
+        pen.line((column, top + title, column, bottom - 1), fill='#dddddd', width=2)
+        top = bottom
+    return result
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--all', action='store_true', help="draw every formula with every renderer, and leave the README's picture alone")
@@ -326,24 +364,26 @@ def main(argv=None):
     if not compare.FONT.exists():
         raise SystemExit(f'{compare.FONT} not found')
     cases = [{**c, 'native': compare.ET.tostring(compare.document(c, c['markup']), encoding='unicode')}
-             for c in FORMULAS if args.all or c['readme']]
+             for c in FORMULAS if args.all or c['id'] in {formula for _, formula in PAIRS}]
+    # Whether the sheet shows a renderer's drawing of a formula.
+    shown = lambda r, c: args.all or r == 'Math Motif' or (r, c['id']) in PAIRS
     for case in cases:
         case['reference'] = case['native']
     args.output.mkdir(parents=True, exist_ok=True)
     renderers, absent, drawn, versions = [], {}, {}, {}
-    for renderer in RENDERERS if args.all else README_RENDERERS:
+    for renderer in [r for r in RENDERERS if any(shown(r, c) for c in cases)]:
         reason = missing(renderer)
         if reason:
             absent[renderer] = reason
             continue
         renderers.append(renderer)
         drawn[renderer], versions[renderer] = draw(
-            renderer, [c for c in cases if not unsupported(renderer, c)], args.output, args.native)
+            renderer, [c for c in cases if shown(renderer, c) and not unsupported(renderer, c)], args.output, args.native)
         print(f'{renderer}: {json.dumps(versions[renderer])}')
 
     font = compare.font_record()
-    others = [r for r in renderers if r in OTHER_FONTS]
-    footer = [f'STIX Two Math {font.get("version", "").lower()} at {SIZE} points in every column{" but these" if others else ""}, '
+    others = [r for r in renderers if r in OTHER_FONTS and any('image' in p for p in drawn[r].values())]
+    footer = [f'STIX Two Math {font.get("version", "").lower()} at {SIZE} points in every drawing{" but these" if others else ""}, '
               f'{compare.SCALE} pixels to the point.']
     footer += [f'{r}, also at {SIZE} points: {OTHER_FONTS[r][0]}, {OTHER_FONTS[r][1]}.' for r in others]
     if 'MathJax' in renderers and any(experimental(c) for c in cases):
@@ -352,7 +392,11 @@ def main(argv=None):
         footer.append(f'STIX Two Math has no Arabic letters; those are from {compare.FALLBACK}, or in MathJax from the browser.')
     footer += [f'Left out: {name} ({reason}).' for name, reason in absent.items()]
     pictures = {}
-    for part in range(0, len(cases), ROWS):
+    if not args.all:
+        by_id = {c['id']: c for c in cases}
+        pictures['sheet.png'] = pair_sheet([(r, by_id[f]) for r, f in PAIRS if r in renderers], drawn, versions)
+        pictures['sheet.png'].save(args.output / 'sheet.png', optimize=True)
+    for part in range(0, len(cases) if args.all else 0, ROWS):
         name = 'sheet.png' if len(cases) <= ROWS else f'sheet-{part // ROWS + 1}.png'
         pictures[name] = sheet(cases[part:part + ROWS], renderers, drawn, versions, footer)
         pictures[name].save(args.output / name, optimize=True)
@@ -362,7 +406,8 @@ def main(argv=None):
               'otherFonts': {r: OTHER_FONTS[r][0] for r in renderers if r in OTHER_FONTS},
               'font': font, 'fallbackFont': compare.FALLBACK, 'fontSize': SIZE, 'pixelsPerPoint': compare.SCALE,
               'formulas': [{'id': c['id'], 'title': c['title'], 'markup': c['native'], 'tex': c['tex'],
-                            'notSupported': {r: reason for r in renderers
+                            'drawnBy': [r for r in renderers if shown(r, c)],
+                            'notSupported': {r: reason for r in renderers if shown(r, c)
                                              if (reason := unsupported(r, c) or drawn[r].get(c['id'], {}).get('unsupported'))}}
                            for c in cases],
               'errors': errors}

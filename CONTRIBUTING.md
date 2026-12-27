@@ -6,7 +6,7 @@ Use the [developer guide](doc/developer-guide.md) for the repository layout and 
 
 ## Pull requests
 
-Open an issue first for anything larger than a small fix, so that we can agree on the change before you spend time on it. Then open a pull request as usual, having run the relevant checks.
+Open an issue first for anything larger than a small fix, so that the change can be agreed on before you spend time on it. Then open a pull request as usual, having run the relevant checks.
 
 This repository lands on `main` through Queuekeeper's merge queue, not by merging pull requests. Once a pull request is accepted, a maintainer lands its commits through the queue, with your authorship kept, and closes the pull request. On each pull request, GitHub's runners test the Rust core on Linux, on an Android emulator and on Windows, with the Android and Windows packages, and build it for WebAssembly. They do not have the macOS and Xcode versions the Swift suites need, so the gate tests your commits on the maintainer's Macs when they land.
 

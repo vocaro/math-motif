@@ -54,7 +54,7 @@ fn reflected_items(items: &[Item], width: f64) -> Vec<Item> {
     items.iter().map(reflected).collect()
 }
 
-/// Where a root's index fits: over the tail of an unreflected sign, up against its upstroke.
+/// Where a root's index fits: from the end of the tail of an unreflected sign to its upstroke.
 struct Notch {
     /// The right end of the top of the tail.
     peak: Point,
@@ -418,18 +418,23 @@ impl Engine<'_> {
             let raise = self.fonts.constants.radical_degree_bottom_raise_percent / 100.0;
             let mut index_shift = sign_shift - sign.descent + raise * sign.height() + index.descent;
             // The font's place for the index can be on the tail of a small sign, and is far from the tail
-            // and the upstroke of a tall one. The index goes as close to both at every size instead: as
-            // far from the upstroke where the two are closest, whatever the shape of its last character.
+            // and the upstroke of a tall one. The index goes in the middle of the gap instead: as far from
+            // the end of the tail as from the upstroke where the two are closest, whatever the shape of its
+            // last character. In a gap too narrow for that it is a rule's thickness from the upstroke.
             if let Some(notch) = notch.filter(|_| index.width > 0.0) {
                 index_shift = sign_shift + notch.peak.y + thickness / 2.0 + index.descent;
                 let mut corners = Vec::new();
                 self.corners(&index.items, Point::default(), &mut corners);
+                if context.right_to_left {
+                    corners.iter_mut().for_each(|corner| corner.x = index.width - corner.x);
+                }
+                let start = corners.iter().map(|corner| corner.x).fold(f64::MAX, f64::min);
                 let room = corners.iter().filter_map(|corner| {
-                    let x = if context.right_to_left { index.width - corner.x } else { corner.x };
-                    notch.upstroke(corner.y + index_shift - sign_shift).map(|upstroke| upstroke - x)
+                    notch.upstroke(corner.y + index_shift - sign_shift).map(|upstroke| upstroke - corner.x)
                 });
                 if let Some(room) = room.reduce(f64::min) {
-                    after = thickness - room - index.width;
+                    let free = room + start - notch.peak.x;
+                    after = thickness.max(free / 2.0) - room - index.width;
                 }
             }
             x = (before + index.width + after).max(0.0);

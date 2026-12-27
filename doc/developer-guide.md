@@ -842,7 +842,7 @@ python3 tools/externalvalidation/test_compare.py
 
 ### Contact sheet
 
-`contact_sheet.py` draws the formulas of [`contact_sheet_formulas.py`](../tools/externalvalidation/contact_sheet_formulas.py) with Math Motif and other renderers and puts them side by side in one picture, a row for each formula and a column for each renderer. It makes a picture for readers and judges nothing; [`compare.py`](#comparison-with-a-browser) measures differences.
+`contact_sheet.py` draws the formulas of [`contact_sheet_formulas.py`](../tools/externalvalidation/contact_sheet_formulas.py) with Math Motif and other renderers and puts the drawings side by side in one picture. It makes a picture for readers and judges nothing; [`compare.py`](#comparison-with-a-browser) measures differences.
 
 ```sh
 scripts/build-rust-core.sh macos
@@ -852,9 +852,9 @@ python3 tools/externalvalidation/contact_sheet.py
 
 `peers.py` fetches MathJax and KaTeX from the npm registry, checks them against the hashes in [`peer-pins.json`](../tools/externalvalidation/peer-pins.json) and keeps them in `~/Library/Caches/MathMotif/peers`. SwiftPM fetches SwiftMath at the commit pinned in [its comparison package](../tools/layoutperformance/swiftmath/macos/Package.swift). Run it once in each checkout.
 
-This draws the formulas marked `readme`, and replaces [`contact-sheet.png`](renderings/contact-sheet.png) and [`contact-sheet.json`](renderings/contact-sheet.json), the README's picture and its record of each renderer's version, the font and the markup. Read the README's caption again after a run, since it names versions and faults.
+This draws the pairs listed in `PAIRS`, each a formula by one other renderer at the left and by Math Motif at the right, and replaces [`contact-sheet.png`](renderings/contact-sheet.png) and [`contact-sheet.json`](renderings/contact-sheet.json), the README's picture and its record of each renderer's version, the font and the markup. Read the README's caption again after a run, since it names faults that another version may not have. Choose a pair by its drawings: the fault should be plain at the README's size, and the caption should say when other markup for the same formula avoids it.
 
-To review the renderings by eye, draw every formula, with XeTeX as well. The README's picture stays as it is:
+To review the renderings by eye, draw every formula, with a column for each renderer, LuaTeX and XeTeX among them. The README's picture stays as it is:
 
 ```sh
 python3 tools/externalvalidation/contact_sheet.py --all --output .build/contact-sheet-all
@@ -870,9 +870,9 @@ Both write `sheet.png` (`sheet-1.png` and so on for more than 15 formulas), `rep
 | Safari | nothing more; `webkit_snapshot.swift` draws with the system's WebKit |
 | Firefox, Chrome | the browser in `/Applications`, run headless with a new temporary profile |
 
-- **Missing renderers.** The tool names a renderer that it cannot run, leaves its column out, fails, and does not replace the README's picture.
+- **Missing renderers.** The tool names a renderer that it cannot run, leaves its column or rows out, fails, and does not replace the README's picture.
 - **Input.** The browsers get the MathML that Math Motif gets. TeX, KaTeX and SwiftMath get the LaTeX beside it, and so does MathJax, or the MathML where a formula has no LaTeX.
-- **Font and size.** Every column is at 20 points and four pixels to the point. All have the system's STIX Two Math, with Geeza Pro for the Arabic letters it lacks, except these, which the sheet names:
+- **Font and size.** Every drawing is at 20 points and four pixels to the point. All have the system's STIX Two Math, with Geeza Pro for the Arabic letters it lacks, except these, which the `--all` sheets name and the README's caption has to:
   - MathJax has its own build of STIX Two, which can differ from the system's version.
   - KaTeX has its own fonts, the only ones for which its layout has measurements. The tool undoes its enlargement of 1.21, so its em is that of the other columns.
   - SwiftMath has Latin Modern Math, its default. Its converter for other fonts fails on STIX Two Math, and with XITS Math, its nearest relative, SwiftMath draws a missing-glyph box for `\overrightarrow`.
