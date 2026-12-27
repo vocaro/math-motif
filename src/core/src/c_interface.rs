@@ -2,6 +2,7 @@
 //! the crate's API: any version may change or remove it.
 
 use crate::Error;
+use crate::display::Item;
 
 /// An [`Error`] whose cases another crate can match without a wildcard, so that the C interface does
 /// not compile until it has a status for each.
@@ -29,6 +30,36 @@ impl From<Error> for Fault {
             Error::FontUnavailable => Fault::FontUnavailable,
             Error::Internal => Fault::Internal,
             Error::ParserUnavailable(format) => Fault::ParserUnavailable(format),
+        }
+    }
+}
+
+/// Which case an [`Item`] is, in a type another crate can match without a wildcard, so that the C
+/// interface does not compile until it has decided what to do with each.
+pub enum ItemKind {
+    /// [`Item::Glyphs`].
+    Glyphs,
+    /// [`Item::Rect`].
+    Rect,
+    /// [`Item::Path`].
+    Path,
+    /// [`Item::Dashes`].
+    Dashes,
+    /// [`Item::Image`].
+    Image,
+    /// [`Item::Group`].
+    Group,
+}
+
+impl From<&Item> for ItemKind {
+    fn from(item: &Item) -> Self {
+        match item {
+            Item::Glyphs(..) => ItemKind::Glyphs,
+            Item::Rect(..) => ItemKind::Rect,
+            Item::Path { .. } => ItemKind::Path,
+            Item::Dashes { .. } => ItemKind::Dashes,
+            Item::Image { .. } => ItemKind::Image,
+            Item::Group { .. } => ItemKind::Group,
         }
     }
 }

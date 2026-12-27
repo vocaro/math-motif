@@ -78,6 +78,8 @@ for command in &commands {
         Item::Path { .. } | Item::Dashes { .. } | Item::Image { .. } => {}
         // `draw_commands` lists what a group holds in the group's place.
         Item::Group { .. } => unreachable!(),
+        // A later version of the crate can add an item.
+        _ => {}
     }
 }
 assert!(glyphs >= 13 && bars >= 1);

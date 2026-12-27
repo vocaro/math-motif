@@ -11,7 +11,8 @@ use math_motif::c_interface::Fault;
 use math_motif::display::{Item, flatten};
 use math_motif::font::{Face, FontStack};
 use math_motif::geometry::{Affine, PathElement, Point};
-use math_motif::layout::{Image, Images, StackAlignment, StretchDirection, Style, lines};
+use math_motif::layout::{Image, Images, StretchDirection, Style, lines};
+use math_motif::semantics::StackAlignment;
 use math_motif::mathml::{Node, parse};
 use math_motif::speech::{Accent, Accents, Catalog, English, Phrase, ScriptPosition, Vocabulary, Word, read};
 use math_motif_c::common::*;
@@ -148,6 +149,7 @@ fn assert_same(command: &MMLCommand, theirs: &Item, at: Point) {
         Item::Glyphs(run) => run.color,
         Item::Rect(_, color) | Item::Path { color, .. } | Item::Dashes { color, .. } | Item::Image { color, .. } => *color,
         Item::Group { .. } => panic!("a group is not drawn"),
+        other => panic!("an item this test does not know: {other:?}"),
     };
     assert_eq!(command.color, color.into());
     assert!(same_point(command.origin, at));
@@ -190,6 +192,7 @@ fn assert_same(command: &MMLCommand, theirs: &Item, at: Point) {
             assert_eq!((text(ours.source), ours.rect), (source.clone(), (*rect).into()));
         }
         Item::Group { .. } => unreachable!(),
+        other => panic!("an item this test does not know: {other:?}"),
     }
 }
 

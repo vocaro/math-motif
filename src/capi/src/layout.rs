@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use math_motif::c_interface::ItemKind;
 use math_motif::display::{Color, DisplayList, Item, Row, flatten};
 use math_motif::font::Face;
 use math_motif::geometry::{Affine, Path, PathElement, Point, Rect};
@@ -399,6 +400,11 @@ fn commands(items: &[Item], paths: &mut Vec<Vec<MMLPathElement>>) -> Vec<MMLComm
     drawn
         .into_iter()
         .filter_map(|command| {
+            // The match below needs a wildcard, since a later version of the core can add an item. This
+            // one has none, so a new item does not compile here until it has a command of its own.
+            match ItemKind::from(command.item) {
+                ItemKind::Glyphs | ItemKind::Rect | ItemKind::Path | ItemKind::Dashes | ItemKind::Image | ItemKind::Group => {}
+            }
             let (color, (kind, content)) = match command.item {
                 Item::Glyphs(run) => {
                     let glyphs = MMLGlyphs {
@@ -421,7 +427,7 @@ fn commands(items: &[Item], paths: &mut Vec<Vec<MMLPathElement>>) -> Vec<MMLComm
                     (*color, path(shape, *line_width, false, if is_pattern { lengths } else { &[] }))
                 }
                 Item::Image { source, rect, color } => (*color, (MMLCommandKind::Image, MMLContent { image: MMLImagePlace { source: MMLString::lend(source), rect: (*rect).into() } })),
-                Item::Group { .. } => return None,
+                _ => return None,
             };
             Some(MMLCommand { origin: command.origin.into(), color: color.into(), kind, content })
         })

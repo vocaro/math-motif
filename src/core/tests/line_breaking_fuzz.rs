@@ -630,6 +630,7 @@ fn marks(layout: &DisplayList) -> Vec<Mark> {
                 }
                 Item::Image { rect, .. } => marks.push(Mark::other(-3, rect.y.min(rect.max_y()) + origin.y)),
                 Item::Group { .. } => {}
+                other => panic!("an item this test does not know: {other:?}"),
             }
         }
     }
@@ -786,6 +787,7 @@ fn ink(commands: &[DrawCommand]) -> Option<Rect> {
                 None => continue,
             },
             Item::Group { .. } => continue,
+            other => panic!("an item this test does not know: {other:?}"),
         };
         let rect = rect.offset(command.origin.x, command.origin.y);
         ink = Some(ink.map_or(rect, |ink| ink.union(&rect)));
@@ -1213,6 +1215,7 @@ fn rendered(fonts: &[Arc<Face>], commands: &[DrawCommand]) -> Option<Rect> {
                 }
             }
             Item::Group { .. } => {}
+            other => panic!("an item this test does not know: {other:?}"),
         }
     }
     ink
