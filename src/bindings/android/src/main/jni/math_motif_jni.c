@@ -18,6 +18,9 @@
 // The core goes on with a stack of its own where a thread has little left (`limits::with_stack`), and
 // may call back from there. ART refuses a call into Java from a stack it does not know as the
 // thread's, so such a call is handed to a thread of this file's and waited for (`call_java`).
+//
+// An exception that a callback throws cannot cross the core. The call from Java that led to it keeps
+// it (`Entry`) and throws it once the core has returned.
 
 #include <jni.h>
 #include <pthread.h>
@@ -79,18 +82,12 @@ static JNIEnv *environment(void) {
     return status == JNI_OK ? env : NULL;
 }
 
-// Clears an exception that Java left, and says whether there was one: a callback must return.
-static bool failed(JNIEnv *env) {
-    if (!(*env)->ExceptionCheck(env)) return false;
-    (*env)->ExceptionClear(env);
-    return true;
-}
-
 typedef void (*JavaCall)(JNIEnv *env, void *argument);
 
 typedef struct {
     JavaCall call;
     void *argument;
+    bool is_run;
     bool is_done;
 } Job;
 
@@ -111,6 +108,7 @@ static void *help(void *unused) {
         Job *current = job;
         pthread_mutex_unlock(&job_lock);
         if (env) current->call(env, current->argument);
+        current->is_run = env != NULL;
         pthread_mutex_lock(&job_lock);
         job = NULL;
         current->is_done = true;
@@ -120,15 +118,16 @@ static void *help(void *unused) {
 }
 
 // Runs `call` where it may call Java: here, on the thread's own stack, and otherwise on the helper
-// thread while this one waits. Where no thread can be had, `call` does not run, and `argument`
-// keeps the answer it came with. A call that makes local references goes in a `Framed`.
-static void call_java(JavaCall call, void *argument) {
+// thread while this one waits. Where no thread can be had, `call` does not run, `argument` keeps the
+// answer it came with, and this returns false. A call that runs an app's code, or makes local
+// references, goes through `call_back`.
+static bool call_java(JavaCall call, void *argument) {
     note_stack();
     uintptr_t here = (uintptr_t)__builtin_frame_address(0);
     if (here >= stack_low && here < stack_high) {
         JNIEnv *env = environment();
         if (env) call(env, argument);
-        return;
+        return env != NULL;
     }
     pthread_mutex_lock(&helper_turn);
     pthread_mutex_lock(&job_lock);
@@ -137,14 +136,53 @@ static void call_java(JavaCall call, void *argument) {
         is_helper_started = pthread_create(&thread, NULL, help, NULL) == 0;
         if (is_helper_started) pthread_detach(thread);
     }
+    Job posted = {call, argument, false, false};
     if (is_helper_started) {
-        Job posted = {call, argument, false};
         job = &posted;
         pthread_cond_signal(&job_posted);
         while (!posted.is_done) pthread_cond_wait(&job_done, &job_lock);
     }
     pthread_mutex_unlock(&job_lock);
     pthread_mutex_unlock(&helper_turn);
+    return posted.is_run;
+}
+
+// Throws an `OutOfMemoryError` that says for what.
+static void throw_out_of_memory(JNIEnv *env, const char *purpose) {
+    jclass error = (*env)->FindClass(env, "java/lang/OutOfMemoryError");
+    if (error) (*env)->ThrowNew(env, error, purpose);
+}
+
+// A call from Java into the core that may call back: what came of its callbacks. The thread's innermost
+// is `entry`, since a callback may call this library. The core calls back on the thread that called
+// it, whatever stack it is on by then, so that thread finds its own.
+typedef struct Entry {
+    struct Entry *outer;
+    // The first exception that a callback threw, as a global reference.
+    jthrowable failure;
+    // Whether a callback did not run, for want of a thread.
+    bool is_unserved;
+} Entry;
+
+static __thread Entry *entry;
+
+static void enter(Entry *made) {
+    note_stack();
+    *made = (Entry){entry, NULL, false};
+    entry = made;
+}
+
+// Ends what `enter` began, once the core has returned. Throws what a callback threw, and returns
+// whether it did: the core's answer is then to be freed and not used.
+static bool leave(JNIEnv *env, Entry *made) {
+    entry = made->outer;
+    if (made->failure) {
+        (*env)->Throw(env, made->failure);
+        (*env)->DeleteGlobalRef(env, made->failure);
+    } else if (made->is_unserved) {
+        throw_out_of_memory(env, "a thread for a callback");
+    }
+    return made->failure || made->is_unserved;
 }
 
 // A call in a frame of local references of its own, which are freed when it returns: a layout makes
@@ -152,16 +190,27 @@ static void call_java(JavaCall call, void *argument) {
 typedef struct {
     JavaCall call;
     void *argument;
+    // What it threw, as a global reference.
+    jthrowable failure;
 } Framed;
 
 static void framed(JNIEnv *env, void *argument) {
     Framed *inner = argument;
-    if ((*env)->PushLocalFrame(env, 16) != JNI_OK) {
-        failed(env);
-        return;
+    bool is_framed = (*env)->PushLocalFrame(env, 16) == JNI_OK;
+    if (is_framed) inner->call(env, inner->argument);
+    jthrowable thrown = (*env)->ExceptionOccurred(env);
+    if (thrown) {
+        (*env)->ExceptionClear(env);
+        inner->failure = (*env)->NewGlobalRef(env, thrown);
+        (*env)->DeleteLocalRef(env, thrown);
     }
-    inner->call(env, inner->argument);
-    (*env)->PopLocalFrame(env, NULL);
+    if (is_framed) (*env)->PopLocalFrame(env, NULL);
+}
+
+static void describe(JNIEnv *env, void *failure) {
+    (*env)->Throw(env, failure);
+    (*env)->ExceptionDescribe(env);
+    (*env)->ExceptionClear(env);
 }
 
 static void drop_reference(JNIEnv *env, void *reference) {
@@ -171,6 +220,29 @@ static void drop_reference(JNIEnv *env, void *reference) {
 // Gives up a global reference, from any thread and any stack.
 static void release_reference(void *reference) {
     if (reference) call_java(drop_reference, reference);
+}
+
+static void drop_weak_reference(JNIEnv *env, void *reference) {
+    (*env)->DeleteWeakGlobalRef(env, reference);
+}
+
+static void release_weak_reference(void *reference) {
+    if (reference) call_java(drop_weak_reference, reference);
+}
+
+// Runs a callback of the core's, which returns to it in every case. The thread's `entry` keeps the first
+// exception for its caller. Without an entry, the log has it.
+static void call_back(JavaCall call, void *argument) {
+    Framed inner = {call, argument, NULL};
+    bool is_run = call_java(framed, &inner);
+    if (entry && !is_run) entry->is_unserved = true;
+    if (!inner.failure) return;
+    if (entry && !entry->failure) {
+        entry->failure = inner.failure;
+        return;
+    }
+    if (!entry) call_java(describe, inner.failure);
+    release_reference(inner.failure);
 }
 
 // MARK: Text
@@ -220,11 +292,14 @@ static jsize utf16(MMLString text, jchar *units) {
     return count;
 }
 
-// A Java string of `text`, or NULL when memory runs out.
+// A Java string of `text`, or NULL, with an `OutOfMemoryError` thrown, when memory runs out.
 static jstring string_from(JNIEnv *env, MMLString text) {
     jchar few[256];
     jchar *units = text.length <= 256 ? few : malloc(text.length * sizeof(jchar));
-    if (!units) return NULL;
+    if (!units) {
+        throw_out_of_memory(env, "text of the core's");
+        return NULL;
+    }
     jstring string = (*env)->NewString(env, units, utf16(text, units));
     if (units != few) free(units);
     return string;
@@ -282,7 +357,10 @@ static jobjectArray strings_of(JNIEnv *env, jsize count) {
 static void fail(JNIEnv *env, MMLStatus status, MMLText *detail) {
     jstring reason = string_from(env, mml_text_string(detail));
     mml_text_free(detail);
-    if (failed(env)) reason = NULL;
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+        reason = NULL;
+    }
     jthrowable failure = (*env)->CallStaticObjectMethod(env, native_class, failure_method, (jint)status, reason);
     if (failure && !(*env)->ExceptionCheck(env)) (*env)->Throw(env, failure);
 }
@@ -322,10 +400,7 @@ static jbyteArray array_from(JNIEnv *env, bool is_written, const Taken *taken) {
 static bool tree_text(JNIEnv *env, jstring string, char **owned, MMLString *text) {
     *text = utf8_from(env, string, owned);
     if (!string || *owned) return true;
-    if (!(*env)->ExceptionCheck(env)) {
-        jclass error = (*env)->FindClass(env, "java/lang/OutOfMemoryError");
-        if (error) (*env)->ThrowNew(env, error, "the text of a formula");
-    }
+    if (!(*env)->ExceptionCheck(env)) throw_out_of_memory(env, "the text of a formula");
     return false;
 }
 
@@ -434,12 +509,12 @@ typedef struct {
 static void call_decode(JNIEnv *env, void *argument) {
     DecodeCall *call = argument;
     jstring name = string_from(env, call->encoding);
-    if (failed(env) || !name) return;
+    if ((*env)->ExceptionCheck(env) || !name) return;
     jbyteArray document = (*env)->NewByteArray(env, (jsize)call->length);
-    if (failed(env) || !document) return;
+    if ((*env)->ExceptionCheck(env) || !document) return;
     (*env)->SetByteArrayRegion(env, document, 0, (jsize)call->length, (const jbyte *)call->data);
     jbyteArray text = (*env)->CallStaticObjectMethod(env, native_class, decode_method, name, document);
-    if (failed(env) || !text) return;
+    if ((*env)->ExceptionCheck(env) || !text) return;
     jbyte *bytes = (*env)->GetByteArrayElements(env, text, NULL);
     if (!bytes) return;
     MMLString decoded = {(const char *)bytes, (size_t)(*env)->GetArrayLength(env, text)};
@@ -453,21 +528,27 @@ static bool decode_markup(void *context, MMLString encoding, const uint8_t *data
     (void)context;
     if (length > INT32_MAX) return false;
     DecodeCall call = {encoding, data, length, decoded, false};
-    Framed framed_call = {call_decode, &call};
-    call_java(framed, &framed_call);
+    call_back(call_decode, &call);
     return call.is_decoded;
 }
 
 static jbyteArray parse_formula(JNIEnv *env, jbyteArray data, bool latex) {
-    note_stack();
     jsize length = (*env)->GetArrayLength(env, data);
     jbyte *bytes = (*env)->GetByteArrayElements(env, data, NULL);
     if (!bytes) return NULL;
     MMLNode *node = NULL;
     MMLText *detail = NULL;
+    Entry made;
+    enter(&made);
     MMLStatus status = latex ? mml_node_parse_latex((const uint8_t *)bytes, (size_t)length, &node, &detail)
         : mml_node_parse_with_decoder((const uint8_t *)bytes, (size_t)length, NULL, decode_markup, &node, &detail);
+    bool has_failed = leave(env, &made);
     (*env)->ReleaseByteArrayElements(env, data, bytes, JNI_ABORT);
+    if (has_failed) {
+        mml_node_free(node);
+        mml_text_free(detail);
+        return NULL;
+    }
     if (!node) {
         fail(env, status, detail);
         return NULL;
@@ -585,7 +666,7 @@ typedef struct {
 static void call_ink(JNIEnv *env, void *argument) {
     InkCall *call = argument;
     jfloatArray result = (*env)->CallStaticObjectMethod(env, native_class, ink_method, call->measurer, (jint)call->glyph);
-    if (failed(env) || !result || (*env)->GetArrayLength(env, result) < 4) return;
+    if ((*env)->ExceptionCheck(env) || !result || (*env)->GetArrayLength(env, result) < 4) return;
     jfloat values[4];
     (*env)->GetFloatArrayRegion(env, result, 0, 4, values);
     call->ink->x = values[0];
@@ -597,8 +678,7 @@ static void call_ink(JNIEnv *env, void *argument) {
 
 static bool measure_ink(void *context, uint16_t glyph, MMLRect *ink) {
     InkCall call = {((FaceKeep *)context)->measurer, glyph, ink, false};
-    Framed framed_call = {call_ink, &call};
-    call_java(framed, &framed_call);
+    call_back(call_ink, &call);
     return call.is_found;
 }
 
@@ -677,30 +757,28 @@ typedef struct {
 static void call_face_for(JNIEnv *env, void *argument) {
     FaceCall *call = argument;
     jlong face = (*env)->CallStaticLongMethod(env, native_class, face_for_method, call->source, (jint)call->character);
-    if (!failed(env)) call->face = (const MMLFace *)(intptr_t)face;
+    if (!(*env)->ExceptionCheck(env)) call->face = (const MMLFace *)(intptr_t)face;
 }
 
 static void call_face_named(JNIEnv *env, void *argument) {
     FaceCall *call = argument;
     jstring name = string_from(env, call->name);
-    if (failed(env) || !name) return;
+    if ((*env)->ExceptionCheck(env) || !name) return;
     jlong face = (*env)->CallStaticLongMethod(env, native_class, face_named_method, call->source, name, (jboolean)call->is_bold,
                                               (jboolean)call->is_italic);
-    if (!failed(env)) call->face = (const MMLFace *)(intptr_t)face;
+    if (!(*env)->ExceptionCheck(env)) call->face = (const MMLFace *)(intptr_t)face;
 }
 
 // Java keeps its own reference to each face it answers with, so layout's is added here.
 static const MMLFace *fallback_face_for(void *context, uint32_t character) {
     FaceCall call = {context, character, {NULL, 0}, false, false, NULL};
-    Framed framed_call = {call_face_for, &call};
-    call_java(framed, &framed_call);
+    call_back(call_face_for, &call);
     return mml_face_retain(call.face);
 }
 
 static const MMLFace *fallback_face_named(void *context, MMLString name, bool is_bold, bool is_italic) {
     FaceCall call = {context, 0, name, is_bold, is_italic, NULL};
-    Framed framed_call = {call_face_named, &call};
-    call_java(framed, &framed_call);
+    call_back(call_face_named, &call);
     return mml_face_retain(call.face);
 }
 
@@ -774,10 +852,18 @@ JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmotif_Native_layout(JNIEnv *env
 
     MMLLayout *layout = NULL;
     MMLText *detail = NULL;
+    Entry made;
+    enter(&made);
     MMLStatus status = mml_layout_new(node, (const MMLFonts *)(intptr_t)fonts, &style, maximum_width, first_row_maximum_width, &layout, &detail);
+    bool has_failed = leave(env, &made);
     for (jsize index = 0; index < image_count; index++) free(names[index]);
     free(names);
     free(placed);
+    if (has_failed) {
+        mml_layout_free(layout);
+        mml_text_free(detail);
+        return NULL;
+    }
     if (!layout) {
         fail(env, status, detail);
         return NULL;
@@ -791,7 +877,8 @@ JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmotif_Native_layout(JNIEnv *env
 // MARK: Speech
 
 typedef struct {
-    jobject vocabulary;
+    // Weak: `MathVocabularyCatalog` holds its vocabularies while it is read with.
+    jweak vocabulary;
     MMLPhrase phrase;
     const MMLString *parts;
     size_t part_count;
@@ -804,31 +891,36 @@ static void call_compose(JNIEnv *env, void *argument) {
     ComposeCall *call = argument;
     if (call->part_count > INT32_MAX) return;
     jobjectArray parts = (*env)->NewObjectArray(env, (jsize)call->part_count, string_class, NULL);
-    if (failed(env) || !parts) return;
+    if ((*env)->ExceptionCheck(env) || !parts) return;
     for (size_t index = 0; index < call->part_count; index++) {
         jstring part = string_from(env, call->parts[index]);
-        if (failed(env) || !part) return;
+        if ((*env)->ExceptionCheck(env) || !part) return;
         (*env)->SetObjectArrayElement(env, parts, (jsize)index, part);
         (*env)->DeleteLocalRef(env, part);
     }
-    jstring phrase = (*env)->CallStaticObjectMethod(env, native_class, compose_method, call->vocabulary, (jint)call->phrase, parts,
+    // NULL for one that is gone, which `Native.compose` refuses with an exception.
+    jobject vocabulary = (*env)->NewLocalRef(env, call->vocabulary);
+    jstring phrase = (*env)->CallStaticObjectMethod(env, native_class, compose_method, vocabulary, (jint)call->phrase, parts,
                                                     (jlong)call->number, (jboolean)call->flag);
-    if (failed(env) || !phrase) return;
+    if ((*env)->ExceptionCheck(env) || !phrase) return;
     char *owned;
-    mml_text_append(call->result, utf8_from(env, phrase, &owned));
+    MMLString text;
+    if (tree_text(env, phrase, &owned, &text)) mml_text_append(call->result, text);
     free(owned);
 }
 
 static void compose(void *context, MMLPhrase phrase, const MMLString *parts, size_t part_count, int64_t number, bool flag, MMLText *result) {
+    // The reading ends in the exception of an earlier phrase.
+    if (entry && entry->failure) return;
     ComposeCall call = {context, phrase, parts, part_count, number, flag, result};
-    Framed framed_call = {call_compose, &call};
-    call_java(framed, &framed_call);
+    call_back(call_compose, &call);
 }
 
-// A catalog of the host's `vocabularies`, each called through `Native.compose`. `languages` has
-// each one's tag, `words` its `MML_WORD_COUNT` words after the one before's, `accents_before` its
-// accents that are said first, and `ordinals` its indices and their names in turn. Zero when
-// something is missing.
+// A catalog of the host's `vocabularies`, each called through `Native.compose`. It has weak references to
+// them, so the caller must hold them while the catalog is read with: a vocabulary that refers to its
+// own catalog would otherwise never be collected. `languages` has each one's tag, `words` its
+// `MML_WORD_COUNT` words after the one before's, `accents_before` its accents that are said first, and
+// `ordinals` its indices and their names in turn. Zero when something is missing.
 JNIEXPORT jlong JNICALL Java_com_vocaro_mathmotif_Native_catalogNew(JNIEnv *env, jclass type, jobjectArray vocabularies, jobjectArray languages,
                                                                       jobjectArray words, jintArray accents_before, jobjectArray ordinals) {
     (void)type;
@@ -880,11 +972,11 @@ JNIEXPORT jlong JNICALL Java_com_vocaro_mathmotif_Native_catalogNew(JNIEnv *env,
             }
             (*env)->DeleteLocalRef(env, pairs);
             jobject vocabulary = (*env)->GetObjectArrayElement(env, vocabularies, index);
-            made[index].context = vocabulary ? (*env)->NewGlobalRef(env, vocabulary) : NULL;
+            made[index].context = vocabulary ? (*env)->NewWeakGlobalRef(env, vocabulary) : NULL;
             (*env)->DeleteLocalRef(env, vocabulary);
             // Without its object a vocabulary has no `compose`, and the core leaves it out.
             made[index].compose = made[index].context ? compose : NULL;
-            made[index].release = release_reference;
+            made[index].release = release_weak_reference;
         }
         catalog = mml_catalog_new(made, (size_t)count);
     }
@@ -989,9 +1081,12 @@ JNIEXPORT jobjectArray JNICALL Java_com_vocaro_mathmotif_Native_read(JNIEnv *env
     char *owned;
     MMLString tag = utf8_from(env, locale, &owned);
     MMLText *language = NULL;
+    Entry made;
+    enter(&made);
     MMLText *text = mml_node_read(node, tag, (const MMLCatalog *)(intptr_t)catalog, &language);
+    bool has_failed = leave(env, &made);
     free(owned);
-    jobjectArray reading = strings_of(env, 2);
+    jobjectArray reading = has_failed ? NULL : strings_of(env, 2);
     jstring said = reading ? string_from(env, mml_text_string(text)) : NULL;
     jstring spoken = said ? string_from(env, mml_text_string(language)) : NULL;
     mml_text_free(text);
