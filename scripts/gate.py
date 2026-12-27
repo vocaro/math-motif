@@ -63,7 +63,8 @@ JOBS = "2"
 # Each iOS test has a time limit, so that a hung test fails by itself, named, with a spindump, and
 # the rest of the suite goes on: XCTest's own default allowance, 600 s, which qk apple
 # simulator-tests passes too. The whole gate, one lane at a time, took 848 s (doc/developer-guide.md#gate-bounds),
-# so no test comes near it. Every Swift Testing suite sets the same limit, `.timeLimit(.minutes(10))`, on every platform.
+# so no test comes near it. Every Swift Testing suite sets the same limit, `.timeLimit(.minutes(10))`, on every platform:
+# scripts/tests/test_swift_tests.py holds them to it.
 # Method: https://github.com/vocaro/queuekeeper/blob/main/doc/user_guide.md#time-limits-and-the-gates-budget
 TEST_ALLOWANCE = ["-test-timeouts-enabled", "YES", "-default-test-execution-time-allowance", "600"]
 GROUP = "gate-suites"

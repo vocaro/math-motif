@@ -47,7 +47,7 @@ private func block(width: Int, height: Int) -> CGImage? {
     return context?.makeImage()
 }
 
-@Test func attributePairsDrawTheirPixelsAsTheTableSays() throws {
+@Test(.timeLimit(.minutes(10))) @MainActor func attributePairsDrawTheirPixelsAsTheTableSays() throws {
     let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .appendingPathComponent("../fixtures/core/mathml3-attributes.json").standardized
     let table = try JSONDecoder().decode(AttributeTable.self, from: Data(contentsOf: file))

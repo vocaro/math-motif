@@ -216,7 +216,7 @@ import Testing
         #expect(error == nil)
     }
 
-    @Test("testChildrenAreValues") func testChildrenAreValues() {
+    @Test("testChildrenAreValues") @MainActor func testChildrenAreValues() {
         let original = MathMLNode(name: "mrow", children: [mi("a"), MathMLNode(name: "mrow", children: [mi("b")])])
         var copy = original
         copy.children[1].children[0].text = "c"

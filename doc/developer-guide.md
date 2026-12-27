@@ -1135,6 +1135,8 @@ The lanes, their commands and timeouts are in [queuekeeper.json](../queuekeeper.
 
 Every test runs on the main thread's 8 MB stack, as under XCTest. On a 512 KB cooperative thread, where Swift Testing otherwise runs it, freeing the deepest test trees can overflow the stack.
 
+Swift Testing sets a time limit only for a suite or a test, and the compiler's default isolation would also put the helpers that work on other threads on the main actor. So each test says `@MainActor` and each suite `@Suite(.timeLimit(.minutes(10)))`. The gate's checks fail for one that does not (`scripts/tests/test_swift_tests.py`).
+
 ### The iOS runtime pin
 
 The gate selects one iOS runtime deliberately (iOS 27.2, not the seeds that share its version number) so that every run uses the same simulator. The package's iOS deployment target is 17.0. The iOS lane runs the Swift suite and the Rust core's stack-limit unit tests on the same pool simulator. The latter check that a thread with enough stack stays on its own stack even on iOS, where stacker cannot find its bounds. Run `scripts/build-rust-core.sh --test-ios-limits UDID` to repeat these tests on an already booted simulator.
