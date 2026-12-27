@@ -5,8 +5,8 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
-use math_motif::layout::{CarryLocation, LongDivision, StackAlignment, TEXT_LENGTH};
-use math_motif::limits::{DEPTH, NODES};
+use math_motif::layout::{CarryLocation, LongDivision, StackAlignment};
+use math_motif::limits::{DEPTH, NODES, TEXT_LENGTH};
 use math_motif::mathml::{Node, parse};
 use math_motif::speech::{Accent, Accents, Catalog, English, FlatVocabulary, French, Phrase, ScriptPosition, SpatialWords, Symbols, Vocabulary, Word, read};
 use serde_json::Value;

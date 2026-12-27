@@ -41,7 +41,7 @@ use crate::display::{Color, DisplayList, Frame, Item, Items, PlacedElement, Row}
 use crate::error::Error;
 use crate::font::{Face, FontStack, MathConstants, MathTable};
 use crate::geometry::{Point, Rect};
-use crate::limits;
+use crate::limits::{self, TEXT_LENGTH};
 use crate::mathml::Node;
 use crate::operator::{Flags, Form};
 use crate::semantics::{is_silent, shown_index};
@@ -51,11 +51,12 @@ pub(crate) use context::Context;
 pub use image::{Image, Images, StretchDirection};
 pub(crate) use lines::{BreakPoint, BreakableRow, FenceLayout, FragmentKind, IndentAlign, Words};
 pub use paragraph::lines;
-pub use crate::limits::TEXT_LENGTH;
 pub use crate::semantics::{CarryLocation, LongDivision, StackAlignment};
 
-/// What the host asks of a formula.
+/// What the host asks of a formula. Make one with [`Style::new`] and the `with_` functions, or set its
+/// fields.
 #[derive(Clone, Copy, PartialEq, Debug)]
+#[non_exhaustive]
 pub struct Style<'a> {
     /// Points; layout keeps it within 1 through 1000.
     pub font_size: f64,
@@ -73,11 +74,41 @@ pub struct Style<'a> {
     pub device_scale: Option<f64>,
 }
 
-impl Style<'_> {
+impl<'a> Style<'a> {
     /// Black text at `font_size` points in inline style, with script forms, no images and no
     /// device corrections.
     pub fn new(font_size: f64) -> Self {
         Style { font_size, color: Color::BLACK, display: false, script_forms: true, images: None, device_scale: None }
+    }
+
+    /// The style with everything that has no `mathcolor` of its own in `color`.
+    pub fn with_color(mut self, color: Color) -> Self {
+        self.color = color;
+        self
+    }
+
+    /// The style in display style, or in inline style.
+    pub fn with_display(mut self, display: bool) -> Self {
+        self.display = display;
+        self
+    }
+
+    /// The style with or without the font's script forms.
+    pub fn with_script_forms(mut self, script_forms: bool) -> Self {
+        self.script_forms = script_forms;
+        self
+    }
+
+    /// The style with the images that `mglyph`s ask for.
+    pub fn with_images(mut self, images: &'a Images) -> Self {
+        self.images = Some(images);
+        self
+    }
+
+    /// The style for `scale` output pixels per point.
+    pub fn with_device_scale(mut self, scale: f64) -> Self {
+        self.device_scale = Some(scale);
+        self
     }
 }
 

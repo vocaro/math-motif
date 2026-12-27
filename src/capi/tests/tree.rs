@@ -187,7 +187,9 @@ fn used(node: &Node) -> Node {
         Some(shown) => node.children[..=shown].iter().chain(node.children[shown + 1..].iter().find(|child| is_presentation(child))).map(used).collect(),
         None => node.children.iter().map(used).collect(),
     };
-    Node { name: node.name.clone(), attributes: node.attributes.clone(), text: node.text.clone(), token_text_offset: node.token_text_offset, children }
+    let mut result = Node::new(&node.name).with_text(&node.text).with_children(children);
+    (result.attributes, result.token_text_offset) = (node.attributes.clone(), node.token_text_offset);
+    result
 }
 
 /// The formulas of the core's speech fixture, and some with what the fixture's do not have.

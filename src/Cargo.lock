@@ -315,6 +315,7 @@ dependencies = [
  "fontique",
  "harfrust",
  "libc",
+ "math-motif",
  "read-fonts 0.47.0",
  "roxmltree",
  "serde",

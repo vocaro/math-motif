@@ -95,6 +95,7 @@ impl Color {
 
 /// Glyphs of one face at one size and color.
 #[derive(Clone, PartialEq, Debug)]
+#[non_exhaustive]
 pub struct GlyphRun {
     /// Index into the [`DisplayList::fonts`] of the layout the run belongs to.
     pub font: usize,
@@ -113,6 +114,27 @@ pub struct GlyphRun {
     pub reflection_width: Option<f64>,
     /// A transform applied to each glyph about its origin, for scaled image-like tokens.
     pub glyph_transform: Option<Affine>,
+}
+
+impl GlyphRun {
+    /// `glyphs` of the face at the index `font`, at `size` points per em, each at its place in
+    /// `positions`, in `color`, with `ink` for their bounds. The run is neither mirrored nor
+    /// transformed.
+    pub fn new(font: usize, size: f64, glyphs: Vec<u16>, positions: Vec<Point>, color: Color, ink: Rect) -> Self {
+        GlyphRun { font, size, glyphs, positions, color, ink, reflection_width: None, glyph_transform: None }
+    }
+
+    /// The run drawn mirrored, each x becoming `width` less x. Its ink is to be reflected already.
+    pub fn with_reflection_width(mut self, width: f64) -> Self {
+        self.reflection_width = Some(width);
+        self
+    }
+
+    /// The run with `transform` applied to each glyph about its origin.
+    pub fn with_glyph_transform(mut self, transform: Affine) -> Self {
+        self.glyph_transform = Some(transform);
+        self
+    }
 }
 
 /// The box of a marked element, one with an `id` or an `href`: its layout box, made larger to cover

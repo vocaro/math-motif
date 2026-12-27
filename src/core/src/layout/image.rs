@@ -37,8 +37,10 @@ pub enum StretchDirection {
     Vertical,
 }
 
-/// What layout needs to know of an `mglyph`'s image, in points at its own size.
+/// What layout needs to know of an `mglyph`'s image, in points at its own size. Make one with
+/// [`Image::new`] and the `with_` functions, or set its fields.
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
+#[non_exhaustive]
 pub struct Image {
     /// The image's width. An image whose width or height is not finite and positive takes no
     /// space and is not drawn.
@@ -58,6 +60,24 @@ impl Image {
     /// An image of this size that does not stretch and has no italic correction or accent place.
     pub fn new(width: f64, height: f64) -> Self {
         Image { width, height, ..Image::default() }
+    }
+
+    /// The image, stretching along `direction` where it is the whole of an `mo`.
+    pub fn with_stretch_direction(mut self, direction: StretchDirection) -> Self {
+        self.stretch_direction = Some(direction);
+        self
+    }
+
+    /// The image with `correction` after it.
+    pub fn with_italic_correction(mut self, correction: f64) -> Self {
+        self.italic_correction = Some(correction);
+        self
+    }
+
+    /// The image with accents centered `x` from its left edge.
+    pub fn with_top_accent_attachment(mut self, x: f64) -> Self {
+        self.top_accent_attachment = Some(x);
+        self
     }
 
     fn within(&self, value: Option<f64>) -> Option<f64> {

@@ -38,6 +38,7 @@ pub enum MathKernCorner {
     BottomLeft = 3,
 }
 
+#[cfg(feature = "internals")]
 impl MathKernCorner {
     /// The four corners, in that order.
     pub const ALL: [MathKernCorner; 4] =
@@ -80,12 +81,12 @@ pub struct GlyphConstruction {
 }
 
 /// The most variants read from one construction.
-pub const MAX_VARIANTS: usize = 64;
+const MAX_VARIANTS: usize = 64;
 /// The most parts read from one construction.
-pub const MAX_PARTS: usize = 32;
+const MAX_PARTS: usize = 32;
 /// Corner tables with more heights keep only their variation corrections, without
 /// per-size device decoding.
-pub const MAX_DEVICE_KERN_HEIGHTS: usize = 1024;
+const MAX_DEVICE_KERN_HEIGHTS: usize = 1024;
 /// Per-size device decodings retained for one corner table.
 const KERN_SIZE_CACHE: usize = 4;
 
@@ -144,12 +145,14 @@ impl MathTable {
     }
 
     /// The design units in an em that the table was read with.
+    #[cfg(feature = "internals")]
     pub fn units_per_em(&self) -> f64 {
         self.units_per_em
     }
 
     /// The output pixels per point that Device corrections apply at, or `None` when they are
     /// ignored.
+    #[cfg(any(test, feature = "internals"))]
     pub fn device_scale(&self) -> Option<f64> {
         self.device_scale
     }
@@ -323,6 +326,7 @@ impl MathTable {
     }
 
     /// Whether the font marks a glyph as an extended shape.
+    #[cfg(feature = "internals")]
     pub fn is_extended_shape(&self, glyph: u16) -> bool {
         self.glyph_info()
             .and_then(|info| info.extended_shape_coverage()?.ok())

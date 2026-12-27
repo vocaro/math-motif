@@ -8,7 +8,8 @@ use std::thread;
 
 mod common;
 
-use math_motif::font::{Face, FontStack, MathKernCorner::TopRight, MathTable, VariationStore};
+use math_motif::font::{Face, FontStack};
+use math_motif::internals::font::{MathKernCorner::TopRight, MathTable, VariationStore};
 use math_motif::layout::{Style, lines};
 use math_motif::mathml::parse;
 
@@ -341,7 +342,8 @@ fn layout_takes_the_hosts_device_scale() {
     let fonts = FontStack::new(font_with(&f.bytes));
     let node = parse(b"<math><mfrac><mi>A</mi><mi>B</mi></mfrac></math>").unwrap();
     let axis = |size: f64, device_scale: Option<f64>| {
-        let style = Style { device_scale, ..Style::new(size) };
+        let mut style = Style::new(size);
+        style.device_scale = device_scale;
         lines(&node, &fonts, &style, f64::INFINITY, None).unwrap().axis_height
     };
     assert_eq!(axis(20.0, None), 5.0);

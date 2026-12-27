@@ -206,12 +206,14 @@ fn segments(text: &str, range: Range<usize>, fonts: &FontStack) -> Vec<(Range<us
 
 /// Shapes `text` at `size` points with `fonts`. A `script_level` of 1 or 2 turns on the
 /// OpenType `ssty` feature at that level, as for scripts and nested scripts.
+#[cfg(feature = "internals")]
 pub fn shape(text: &str, fonts: &FontStack, size: f64, direction: BaseDirection, script_level: u8) -> ShapedLine {
     shape_around(text, &[], fonts, size, direction, script_level)
 }
 
-/// [`shape`] with `inlines`, in order, as parts of their own. The paragraph's direction orders an
-/// object as it does the U+FFFC that stands for it in the text.
+/// Shapes `text` at `size` points with `fonts`, with `inlines`, in order, as parts of their own. A
+/// `script_level` of 1 or 2 turns on the OpenType `ssty` feature at that level, as for scripts and
+/// nested scripts. The paragraph's direction orders an object as it does the U+FFFC that stands for it in the text.
 pub(crate) fn shape_around(text: &str, inlines: &[Inline], fonts: &FontStack, size: f64, direction: BaseDirection, script_level: u8) -> ShapedLine {
     Paragraph::new(text, inlines, fonts, size, direction, script_level).line(0..text.len())
 }

@@ -293,7 +293,7 @@ impl Path {
 
 /// The running extent of points and the turning points of curves.
 #[derive(Default, Clone, Copy)]
-pub struct Extent {
+pub(crate) struct Extent {
     bounds: Option<(f64, f64, f64, f64)>,
 }
 

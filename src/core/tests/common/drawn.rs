@@ -403,7 +403,8 @@ impl Setting {
 
     /// `root` in rows no wider than `width`.
     pub fn lay_out(&self, root: &Node, width: f64) -> Result<Formula, Error> {
-        let style = Style { display: self.display, images: self.images.as_ref(), ..Style::new(self.size) };
+        let mut style = Style::new(self.size).with_display(self.display);
+        style.images = self.images.as_ref();
         lines(root, &self.fonts, &style, width, None).map(|lines| Formula::new(&lines))
     }
 

@@ -356,7 +356,7 @@ impl Fixture {
 
     /// A style with the images.
     fn style(&self, size: f64) -> Style<'_> {
-        Style { images: Some(&self.images), ..Style::new(size) }
+        Style::new(size).with_images(&self.images)
     }
 
     /// Lays out one tree, lists what it draws and reads it, and adds to `problems` what does not
@@ -377,7 +377,7 @@ impl Fixture {
                     std::hint::black_box(&commands);
                 }
             }
-            Err(Error::Unsupported(_) | Error::InvalidMarkup(_) | Error::LimitExceeded) => {}
+            Err(_) => {}
         }
         // A reading says each node at most once, in a few words.
         let bound = 200 * (size(tree) + 1);
@@ -418,7 +418,8 @@ impl Fixture {
             let font_size = if fuzzer.random.chance(80) { 20.0 } else { fuzzer.random.pick(&[1.0, 0.5, 7.0, 100.0, 1000.0, 0.0, -3.0]) };
             let display = fuzzer.random.chance(30);
             let images = fuzzer.random.chance(70).then_some(&self.images);
-            let style = Style { display, images, ..Style::new(font_size) };
+            let mut style = Style::new(font_size).with_display(display);
+            style.images = images;
             let start = std::time::Instant::now();
             if self.exercise(&tree, &style, &format!("seed {seed}"), &mut problems) {
                 laid_out += 1;
@@ -663,7 +664,7 @@ fn alt_text_is_bounded_as_it_grows() {
     let Some(fixture) = Fixture::new() else { return };
     let alt = "a".repeat(1_000);
     let glyphs = (0..5_000).map(|index| n("mglyph", &[("src", &index.to_string()), ("alt", &alt)], vec![])).collect();
-    fixture.assert_limit(&n("mtext", &[], glyphs), &Style { images: Some(&Images::new()), ..Style::new(20.0) }, "alt");
+    fixture.assert_limit(&n("mtext", &[], glyphs), &Style::new(20.0).with_images(&Images::new()), "alt");
 }
 
 /// What a document type declares is refused in any encoding, not only where the bytes spell

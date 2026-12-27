@@ -50,8 +50,14 @@ rust-xml = ["dep:roxmltree"]
 native-xml = ["dep:windows"]
 # Use host-provided ink bounds and omit the outline-measuring code.
 native-ink = []
+# `math_motif::internals`, for this crate's own tests. It is no part of the crate's API: any version may
+# change or remove what it has.
+internals = []
 
 [dev-dependencies]
+# The crate itself, so that its tests have the `internals` feature in every build of them. Cargo leaves a
+# dependency without a version out of the package it publishes.
+math-motif = { path = ".", default-features = false, features = ["internals"] }
 serde = "1"
 serde_json = { version = "1", features = ["unbounded_depth"] }
 # For the STIX oracle check, which no tool every system has can make: Windows lacks shasum and sha256sum.

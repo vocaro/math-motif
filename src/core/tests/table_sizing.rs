@@ -242,7 +242,7 @@ fn authored_sizing_retains_occupancy_and_stretch_work_limits() {
 #[test]
 fn horizontal_image_minimum_produces_a_feasible_reported_table_minimum() {
     let Some(setting) = Setting::stix() else { return };
-    let image = Image { stretch_direction: Some(StretchDirection::Horizontal), ..Image::new(20.0, 8.0) };
+    let image = Image::new(20.0, 8.0).with_stretch_direction(StretchDirection::Horizontal);
     let setting = setting.with_images(Images::from([("bar".to_string(), image)]));
     let operator_cell = "<mtd><mo stretchy='true' minsize='100px' lspace='0px' rspace='0px'><mglyph src='bar'/></mo></mtd>";
     for direction in ["ltr", "rtl"] {

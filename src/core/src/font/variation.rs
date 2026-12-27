@@ -12,21 +12,23 @@ use read_fonts::tables::avar::Avar;
 use read_fonts::tables::fvar::Fvar;
 use read_fonts::tables::gdef::Gdef;
 use read_fonts::tables::variations::{DeltaSetIndex, ItemVariationStore};
-use read_fonts::types::{F2Dot14, Fixed, MajorMinor, Tag};
+use read_fonts::types::{F2Dot14, Fixed, MajorMinor};
 use read_fonts::{FontData, FontRead};
 
+use super::Tag;
+
 /// The most axes an instance may have.
-pub const MAX_AXES: usize = 64;
+const MAX_AXES: usize = 64;
 /// The most variation regions, and the most item variation data subtables, in a store.
-pub const MAX_REGIONS: usize = 4096;
+const MAX_REGIONS: usize = 4096;
 /// The most region indices across all item variation data subtables.
-pub const MAX_REGION_INDICES: usize = 65_536;
+const MAX_REGION_INDICES: usize = 65_536;
 /// The most delta rows, and the most delta cells, across all subtables.
-pub const MAX_ROWS: usize = 1_000_000;
+const MAX_ROWS: usize = 1_000_000;
 /// The most delta cells across all subtables.
-pub const MAX_CELLS: usize = 1_000_000;
+const MAX_CELLS: usize = 1_000_000;
 /// The most `avar` segment-map pairs across all axes.
-pub const MAX_AVAR_PAIRS: usize = 65_536;
+const MAX_AVAR_PAIRS: usize = 65_536;
 
 /// GDEF variation deltas in design units, for one font instance.
 ///
@@ -177,7 +179,7 @@ pub fn normalized_coordinates(fvar: &[u8], avar: Option<&[u8]>, coordinates: &[(
         if axis.min_value() > axis.default_value() || axis.default_value() > axis.max_value() {
             return None;
         }
-        let requested = match coordinates.iter().rev().find(|(t, _)| *t == tag) {
+        let requested = match coordinates.iter().rev().find(|(t, _)| t.for_tables() == tag) {
             Some(&(_, value)) if !value.is_finite() => return None,
             Some(&(_, value)) => Fixed::from_f64(value),
             None => axis.default_value(),

@@ -11,22 +11,26 @@
 #![warn(missing_docs)]
 
 mod bidi;
+#[doc(hidden)]
+pub mod c_interface;
 mod defaults;
 pub mod display;
 pub mod error;
 pub mod font;
 pub mod geometry;
 mod grapheme;
+#[cfg(feature = "internals")]
+pub mod internals;
 #[cfg(feature = "latex")]
 pub mod latex;
 pub mod layout;
-pub mod length;
+mod length;
 pub mod limits;
 pub mod mathml;
-pub mod operator;
+mod operator;
 pub mod semantics;
 pub mod speech;
-pub mod text;
-pub mod variant;
+mod text;
+mod variant;
 
 pub use error::Error;

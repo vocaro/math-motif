@@ -5,9 +5,8 @@ use std::sync::Arc;
 
 #[cfg(feature = "system-fonts")]
 use math_motif::font::SystemFonts;
-use math_motif::font::{MeasureInk, ReadOutline, Bounds, Face, Fallback, FontBytes, FontStack};
+use math_motif::font::{MeasureInk, ReadOutline, Bounds, Face, Fallback, FontBytes, FontStack, Tag};
 use math_motif::geometry::Path;
-use read_fonts::types::Tag;
 
 use crate::common::{Context, MMLString, free, lend_slice, own, slice};
 use crate::guard;
@@ -191,7 +190,7 @@ const NO_VARIATION: MMLVariation = MMLVariation { tag: 0, value: 0.0 };
 pub unsafe extern "C" fn mml_face_variation(face: *const MMLFace, index: usize) -> MMLVariation {
     guard!(NO_VARIATION, {
         let setting = unsafe { face.cast::<Face>().as_ref() }.and_then(|face| face.variations().get(index));
-        setting.map_or(NO_VARIATION, |&(tag, value)| MMLVariation { tag: u32::from_be_bytes(tag.to_be_bytes()), value })
+        setting.map_or(NO_VARIATION, |&(tag, value)| MMLVariation { tag: tag.to_u32(), value })
     })
 }
 

@@ -9,9 +9,8 @@
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 
-use math_motif::font::{Face, Fallback, FontStack};
-use math_motif::text::{BaseDirection, shape};
-use read_fonts::types::Tag;
+use math_motif::font::{Face, Fallback, FontStack, Tag};
+use math_motif::internals::text::{BaseDirection, shape};
 use serde_json::Value;
 
 /// Positions within a hundredth of a design unit: CoreText reports them as floating point.
@@ -96,7 +95,7 @@ fn shaping_matches_coretext() {
             continue;
         }
         let variations: Vec<(Tag, f64)> = case["variation"].as_object().unwrap().iter()
-            .map(|(tag, value)| (Tag::new_checked(tag.as_bytes()).unwrap(), value.as_f64().unwrap()))
+            .map(|(tag, value)| (Tag::new(tag.as_bytes().try_into().unwrap()), value.as_f64().unwrap()))
             .collect();
         let Some(face) = load_at(font, &variations) else {
             assert!(font.starts_with("system:"), "{label}: a project font must load");

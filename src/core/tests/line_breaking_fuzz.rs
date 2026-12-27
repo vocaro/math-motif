@@ -755,7 +755,7 @@ impl Facts {
 static IMAGES: LazyLock<Images> = LazyLock::new(|| images(&[("image", 6.0, 4.0)]));
 
 fn style(size: f64, display: bool) -> Style<'static> {
-    Style { display, images: Some(&IMAGES), ..Style::new(size) }
+    Style::new(size).with_display(display).with_images(&IMAGES)
 }
 
 /// The numbers of a result, for comparing two of them.

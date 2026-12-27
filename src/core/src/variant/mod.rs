@@ -77,11 +77,6 @@ impl Variant {
         Variant::NAMES.iter().find(|&&(name, _)| name == value).map(|&(_, variant)| variant)
     }
 
-    /// The variant's `mathvariant` value.
-    pub fn name(self) -> &'static str {
-        Variant::NAMES.iter().find(|&&(_, variant)| variant == self).map(|&(name, _)| name).unwrap()
-    }
-
     /// The character in this style, or the character itself when the style has none for it.
     pub fn apply_char(self, character: char) -> char {
         let index = self as usize;
@@ -93,6 +88,7 @@ impl Variant {
     }
 
     /// The text in this style.
+    #[cfg(feature = "internals")]
     pub fn apply(self, text: &str) -> String {
         if self == Variant::Normal {
             return text.to_string();
@@ -100,7 +96,7 @@ impl Variant {
         text.chars().map(|character| self.apply_char(character)).collect()
     }
 
-    /// [`apply`](Self::apply), but for each Arabic letter whose mathematical form `has` rejects,
+    /// The text in this style, but for each Arabic letter whose mathematical form `has` rejects,
     /// which stays as it is.
     pub(crate) fn apply_drawable(self, text: &str, has: impl Fn(char) -> bool) -> String {
         let styled = |character| {
