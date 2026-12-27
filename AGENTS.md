@@ -12,8 +12,6 @@ The reasons behind the gate's bounds are in [the developer guide](doc/developer-
 
 The pool's simulators are `--device iPhone-17-Pro --runtime iOS-27-2`.
 
-Push directly to `main` only when the owner explicitly instructs you to do so.
-
 The core is also packaged for Android (`src/bindings/android/`, Kotlin, with a JNI layer that `scripts/build-android.sh` builds) and for Windows (`src/bindings/windows/native`, the library apps load, with a C++ header and a C# library in `src/bindings/windows/`). [Android builds](doc/developer-guide.md#android-builds) and [Windows builds](doc/developer-guide.md#windows-builds) say how to build and test them. A change to what the Swift package offers belongs in all of them.
 
 ## Layout decisions
