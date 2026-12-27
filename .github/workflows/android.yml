@@ -1,7 +1,7 @@
-# Builds the Rust core and its C interface for the four Android targets with the NDK, and runs the
+# Builds the Rust core and its C interface for the three Android targets with the NDK, and runs the
 # core's tests on an x86_64 Android emulator, with the STIX Two fonts the tests take from macOS
 # fetched at a pinned release and required. The tests that compile C or check the header against
-# the sources do not run there. Then the Android package: its native library for the four ABIs, its
+# the sources do not run there. Then the Android package: its native library for the three ABIs, its
 # tests on the same emulator, and the library that an app adds.
 name: Android
 
@@ -54,7 +54,7 @@ jobs:
       - name: Install Rust
         run: |
           rustup toolchain install "$TOOLCHAIN" --profile minimal \
-              --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
+              --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
           rustup default "$TOOLCHAIN"
 
       # The package's build downloads no part of the SDK itself (src/bindings/android/gradle.properties).
@@ -70,7 +70,7 @@ jobs:
 
       - name: Build for each target
         run: |
-          for target in aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android; do
+          for target in aarch64-linux-android armv7-linux-androideabi x86_64-linux-android; do
               scripts/android-cargo.sh build --manifest-path src/Cargo.toml --locked --workspace --release --target "$target"
               ls -l "src/target/$target/release/libmath_motif_c.so"
           done

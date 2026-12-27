@@ -202,7 +202,7 @@ Prepare the platform gate Mac with Homebrew LLVM, CMake, .NET 10, Gradle 9.9.1, 
 
 ## Android builds
 
-The Android package needs the pinned Rust toolchain with the four Android targets, the NDK, Gradle 9 and the SDK packages `platforms;android-36` and `build-tools;36.0.0`. `scripts/build-android.sh` links the core and [JNI layer](../src/bindings/android/src/main/jni) into `libmath_motif.so` for each ABI under `src/target/android/jni`. Gradle packages the results.
+The Android package needs the pinned Rust toolchain with the three Android targets `aarch64-linux-android`, `armv7-linux-androideabi` and `x86_64-linux-android`, the NDK, Gradle 9 and the SDK packages `platforms;android-36` and `build-tools;36.0.0`. `scripts/build-android.sh` links the core and [JNI layer](../src/bindings/android/src/main/jni) into `libmath_motif.so` for each ABI under `src/target/android/jni`. Gradle packages the results.
 
 ```sh
 ANDROID_NDK_HOME=/path/to/ndk scripts/build-android.sh
@@ -232,7 +232,7 @@ The tests lay out in the fonts of the Swift package's tests and read the core's 
 
 ### Android Maven publication
 
-The Android Maven coordinates are `com.vocaro:math-motif:VERSION`. The `com.vocaro` namespace corresponds to the publisher's verified vocaro.com domain. The release artifact workflow stages the `release` variant in the Gradle Maven repository, checks the AAR, POM, Kotlin sources, documentation and licenses, and builds and tests the native gallery through that versioned Maven dependency. The published AAR uses the normal Android backend defaults and all four native ABIs.
+The Android Maven coordinates are `com.vocaro:math-motif:VERSION`. The `com.vocaro` namespace corresponds to the publisher's verified vocaro.com domain. The release artifact workflow stages the `release` variant in the Gradle Maven repository, checks the AAR, POM, Kotlin sources, documentation and licenses, and builds and tests the native gallery through that versioned Maven dependency. The published AAR uses the normal Android backend defaults and all three native ABIs.
 
 To reproduce the staging build locally, run the script that the release artifact workflow runs, with the NDK named in `ANDROID_NDK_HOME`:
 
@@ -240,7 +240,7 @@ To reproduce the staging build locally, run the script that the release artifact
 scripts/package-android.sh VERSION
 ```
 
-Replace `VERSION` with the intended numeric release version. The script builds the four ABIs with the default backends and both parsers, generates the matching Rust dependency notices, stages and checks both Maven publications, and writes the archive that a release carries to `dist/math-motif-android.zip`. The separate STIX companion project verifies the pinned font hash and stages an asset-only AAR, including its copyright, license and changelog. Its staging repository is shared with the main publication. To build the native gallery against this local repository, give Gradle the same `-PmathMotifVersion=VERSION` and `-PmathMotifRepository` with the absolute path to `src/bindings/android/build/maven-staging`. Add `-PmathMotifStixCompanion=true` to resolve and draw with the companion.
+Replace `VERSION` with the intended numeric release version. The script builds the three ABIs with the default backends and both parsers, generates the matching Rust dependency notices, stages and checks both Maven publications, and writes the archive that a release carries to `dist/math-motif-android.zip`. The separate STIX companion project verifies the pinned font hash and stages an asset-only AAR, including its copyright, license and changelog. Its staging repository is shared with the main publication. To build the native gallery against this local repository, give Gradle the same `-PmathMotifVersion=VERSION` and `-PmathMotifRepository` with the absolute path to `src/bindings/android/build/maven-staging`. Add `-PmathMotifStixCompanion=true` to resolve and draw with the companion.
 
 For publication, register a [Central Portal namespace](https://central.sonatype.org/register/namespace/) for `com.vocaro`, create a [Central Portal API user token](https://central.sonatype.org/publish/publish-portal-api/), and generate a GPG signing key with its public key available as [Sonatype requires](https://central.sonatype.org/publish/requirements/gpg/). Configure the repository's `maven-central` GitHub environment for the `main` branch with these secrets:
 
