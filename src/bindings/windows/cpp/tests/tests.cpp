@@ -746,7 +746,8 @@ std::string word_text(Word word) {
 /// A vocabulary whose words are their names, and whose phrases show what they were given.
 class Named : public Vocabulary {
  public:
-  explicit Named(std::string tag, bool misses_plus = false) : tag_(std::move(tag)), misses_plus_(misses_plus) {}
+  explicit Named(std::string tag, bool misses_plus = false, std::string fourth = "fourth")
+      : tag_(std::move(tag)), misses_plus_(misses_plus), fourth_(std::move(fourth)) {}
 
   std::string language() const override { return tag_; }
 
@@ -761,7 +762,7 @@ class Named : public Vocabulary {
 
   std::set<Word> accents_before() const override { return {Word::accent_vector}; }
 
-  std::map<std::string, std::string> ordinal_roots() const override { return {{"4", "fourth"}}; }
+  std::map<std::string, std::string> ordinal_roots() const override { return {{"4", fourth_}}; }
 
   std::string compose(Phrase phrase, const std::vector<std::string> &parts, std::int64_t number, bool flag) const override {
     std::string joined;
@@ -780,11 +781,12 @@ class Named : public Vocabulary {
  private:
   std::string tag_;
   bool misses_plus_;
+  std::string fourth_;
 };
 
 TEST(a_hosts_vocabulary_reads_in_its_own_words) {
-  const VocabularyCatalog catalog({std::make_shared<Named>("tlh"), std::make_shared<Named>("vo", true)});
-  // The one with a word missing is left out.
+  const VocabularyCatalog catalog({std::make_shared<Named>("tlh"), std::make_shared<Named>("vo", true), std::make_shared<Named>("eo", false, "")});
+  // The one with a word missing is left out, and so is the one with an empty ordinal.
   std::vector<std::string> expected{"tlh"};
   for (const std::string &tag : supported_locales()) expected.push_back(tag);
   CHECK((catalog.languages() == expected));

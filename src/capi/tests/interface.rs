@@ -506,16 +506,18 @@ fn a_hosts_vocabulary_reads_as_a_built_in_one() {
     };
     let mut incomplete = strings.clone();
     incomplete[MMLWord::Semicolon as usize].length = 0;
+    let nameless = [ordinals[0], MMLOrdinal { index: string("11"), name: string("") }];
     let hosts = [
         vocabulary("eo"),
         vocabulary("not a tag"),
         MMLVocabulary { compose: None, ..vocabulary("is") },
         MMLVocabulary { words: null(), ..vocabulary("is") },
         MMLVocabulary { words: incomplete.as_ptr(), ..vocabulary("is") },
+        MMLVocabulary { ordinals: nameless.as_ptr(), ordinal_count: nameless.len(), ..vocabulary("is") },
     ];
     unsafe {
         let catalog = mml_catalog_new(hosts.as_ptr(), hosts.len());
-        assert_eq!(released.load(Ordering::SeqCst), 4, "those left out are released");
+        assert_eq!(released.load(Ordering::SeqCst), 5, "those left out are released");
         let languages: Vec<String> = (0..mml_catalog_language_count(catalog)).map(|index| text(mml_catalog_language(catalog, index))).collect();
         assert_eq!(languages.len(), 1 + mml_catalog_language_count(null()));
         assert!(languages.contains(&"eo".to_string()) && !languages.contains(&"is".to_string()), "{languages:?}");
@@ -530,9 +532,9 @@ fn a_hosts_vocabulary_reads_as_a_built_in_one() {
             }
             mml_node_free(node);
         }
-        assert_eq!(released.load(Ordering::SeqCst), 4);
-        mml_catalog_free(catalog);
         assert_eq!(released.load(Ordering::SeqCst), 5);
+        mml_catalog_free(catalog);
+        assert_eq!(released.load(Ordering::SeqCst), 6);
     }
 }
 

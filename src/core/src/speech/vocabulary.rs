@@ -69,7 +69,8 @@ pub trait Vocabulary: Send + Sync {
     fn ordinal(&self, index: &str) -> Option<&str>;
     /// Each index that [`Vocabulary::ordinal`] has an ordinal for, with the ordinal, in the order to list
     /// them in. A vocabulary cannot be asked which indexes it knows, so one that is to be handed on in
-    /// flat form lists them here. The default lists none.
+    /// flat form lists them here. A [`Catalog`](super::Catalog) leaves out a vocabulary that lists an
+    /// empty ordinal. The default lists none.
     fn ordinals(&self) -> Vec<(&str, &str)> {
         Vec::new()
     }

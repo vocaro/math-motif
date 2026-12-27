@@ -528,6 +528,24 @@ fn a_vocabulary_in_flat_form_reads_as_itself() {
     }
 }
 
+/// A root whose index has an empty ordinal would be read without its index. An index without any is said.
+#[test]
+fn a_vocabulary_with_an_empty_ordinal_is_left_out() {
+    let words = Catalog::standard().exact("en").unwrap();
+    let root = parse(b"<math><mroot><mi>x</mi><mn>5</mn></mroot></math>").unwrap();
+    for (ordinals, reading, language) in [
+        (vec![("4", "fourth"), ("5", "")], "the fifth root of x end root", "en"),
+        (vec![("4", "fourth")], "the root with index 5 of x end root", "en-AU"),
+        (vec![], "the root with index 5 of x end root", "en-AU"),
+    ] {
+        let ordinals = ordinals.into_iter().map(|(index, name)| (index.to_string(), name.to_string())).collect();
+        let compose = |phrase, parts: &[&str], number, flag| Catalog::standard().exact("en").unwrap().compose(phrase, parts, number, flag);
+        let flat = FlatVocabulary::new("en-AU", |word| words.word(word).to_string().into(), |accent| words.is_before(accent), ordinals, compose);
+        let read = read(&root, "en-AU", &Catalog::new([Arc::new(flat) as Arc<dyn Vocabulary>]));
+        assert_eq!((read.text.as_str(), read.language.as_str()), (reading, language));
+    }
+}
+
 /// What a built-in vocabulary lists as its ordinals is what it has, and all that it has.
 #[test]
 fn a_vocabulary_lists_the_ordinals_it_has() {

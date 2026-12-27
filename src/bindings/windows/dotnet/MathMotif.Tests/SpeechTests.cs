@@ -78,7 +78,7 @@ public sealed class SpeechTests
     }
 
     /// <summary>A vocabulary whose words are their names, and whose phrases show what they were given.</summary>
-    private class Named(string language, MathWord? missing = null) : IMathVocabulary
+    private class Named(string language, MathWord? missing = null, string fourth = "fourth") : IMathVocabulary
     {
         public string Language { get; } = language;
 
@@ -87,7 +87,7 @@ public sealed class SpeechTests
 
         public IReadOnlySet<MathWord> AccentsBefore { get; } = new HashSet<MathWord> { MathWord.AccentVector };
 
-        public IReadOnlyDictionary<string, string> OrdinalRoots { get; } = new Dictionary<string, string> { ["4"] = "fourth" };
+        public IReadOnlyDictionary<string, string> OrdinalRoots { get; } = new Dictionary<string, string> { ["4"] = fourth };
 
         public virtual string Compose(MathPhrase phrase, IReadOnlyList<string> parts, long number, bool flag) => phrase switch
         {
@@ -107,8 +107,8 @@ public sealed class SpeechTests
     [Test]
     public void AHostsVocabularyReadsInItsOwnWords()
     {
-        var catalog = new MathVocabularyCatalog(new IMathVocabulary[] { new Named("tlh"), new Named("vo", MathWord.Plus) });
-        // The one with a word missing is left out.
+        var catalog = new MathVocabularyCatalog(new IMathVocabulary[] { new Named("tlh"), new Named("vo", MathWord.Plus), new Named("eo", fourth: "") });
+        // The one with a word missing is left out, and so is the one with an empty ordinal.
         Check.SequenceEqual(new[] { "tlh" }.Concat(MathReading.SupportedLocales), catalog.Languages);
         MathMLNode formula = Formula("<math><msup><mi>𝔸</mi><mn>2</mn></msup><mo>+</mo><mroot><mi>é</mi><mn>4</mn></mroot><mo>+</mo><mover><mi>v</mi><mo>→</mo></mover></math>");
         MathReading reading = formula.GetAccessibilityDescription("tlh", catalog);

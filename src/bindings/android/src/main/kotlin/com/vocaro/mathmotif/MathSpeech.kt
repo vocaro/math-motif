@@ -161,7 +161,10 @@ interface MathVocabulary {
     val accentsBefore: Set<MathWord>
         get() = emptySet()
 
-    /** Ordinals for the roots of indices: "4" to "fourth". An index without one is read by [MathPhrase.ROOT]. */
+    /**
+     * Ordinals for the roots of indices: "4" to "fourth". An index without one is read by
+     * [MathPhrase.ROOT]. A vocabulary with an empty ordinal is left out of a catalog.
+     */
     val ordinalRoots: Map<String, String>
         get() = emptyMap()
 

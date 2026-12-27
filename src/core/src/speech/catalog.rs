@@ -15,9 +15,9 @@ pub struct Catalog {
 }
 
 impl Catalog {
-    /// Vocabularies with a malformed tag or a name missing are left out, so selection falls back
-    /// before the tree is read. A tag has a language, and may have a script, a region and BCP 47
-    /// variants.
+    /// Vocabularies with a malformed tag, a name missing or an empty name among their
+    /// [`Vocabulary::ordinals`] are left out, so selection falls back before the tree is read. A tag has
+    /// a language, and may have a script, a region and BCP 47 variants.
     pub fn new(vocabularies: impl IntoIterator<Item = Arc<dyn Vocabulary>>) -> Self {
         let built_in: [Arc<dyn Vocabulary>; 6] =
             [Arc::new(English::General), Arc::new(French), Arc::new(German), Arc::new(Spanish), Arc::new(Italian), Arc::new(English::UnitedKingdom)];
@@ -58,11 +58,14 @@ impl Catalog {
     }
 }
 
+/// Whether nothing that `words` names is empty. An index of a root may have no ordinal, and is then said
+/// itself. One whose ordinal is empty would be said by nothing, and the root would lose it.
 fn is_complete(words: &dyn Vocabulary) -> bool {
     words.symbols().is_complete()
         && words.accents().is_complete()
         && words.spatial().is_complete()
         && [words.end_stack(), words.line(), words.blank(), words.end_long_division()].iter().all(|name| !name.is_empty())
+        && words.ordinals().iter().all(|(_, name)| !name.is_empty())
 }
 
 /// `locale` up to its first single-character subtag or its ICU keywords.
