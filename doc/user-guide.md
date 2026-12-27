@@ -128,7 +128,7 @@ dependencies {
 }
 ```
 
-Both packages contain the Kotlin library and the native core for all four Android ABIs. For an older release or a development build, [build from a checkout](developer-guide.md#android-builds).
+Both packages contain the Kotlin library and the native core for the ABIs `arm64-v8a`, `armeabi-v7a` and `x86_64`. A device or emulator that runs only 32-bit `x86` cannot load it. For an older release or a development build, [build from a checkout](developer-guide.md#android-builds).
 
 ### Drawing on a Canvas
 

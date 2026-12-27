@@ -77,7 +77,7 @@ class MavenBundleTests(unittest.TestCase):
 
     def test_rejects_missing_abi(self):
         self.write_aar(maven_bundle.ABIS[:-1])
-        with self.assertRaisesRegex(ValueError, 'four supported ABIs'):
+        with self.assertRaisesRegex(ValueError, 'three supported ABIs'):
             maven_bundle.verify(self.repository, self.version)
 
     def test_rejects_mismatched_release_aar_and_version(self):

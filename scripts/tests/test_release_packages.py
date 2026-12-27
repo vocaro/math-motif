@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 SCRIPTS = Path(__file__).resolve().parents[1]
-ABIS = ('arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86')
+ABIS = ('arm64-v8a', 'armeabi-v7a', 'x86_64')
 
 # A program that the script calls. It records its name and arguments, fails if the test names it in FAIL, and
 # otherwise does what the test gives it to do.
@@ -124,7 +124,7 @@ if 'assembleRelease' in arguments:
                       ' --output dist/android/licenses/RUST-CRATES.txt', self.tree.called())
 
     def test_an_aar_without_every_abi_is_not_archived(self):
-        result = self.run_script('2.3.4', abis=ABIS[:3])
+        result = self.run_script('2.3.4', abis=ABIS[:2])
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse((self.tree.root / 'dist/math-motif-android.zip').exists())
 
