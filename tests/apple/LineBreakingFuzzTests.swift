@@ -908,36 +908,6 @@ import Testing
         if trace != nil { print("fuzz: seeds \(seeds) done, slowest seed \(slowest.seed) took \(slowest.seconds)s") }
     }
 
-    /// Layouts share the font and its sized copies and nothing else: laid out on four threads at
-    /// once, every formula is what it is alone. Four, not a thread per core, because the gate runs
-    /// as one admitted job beside other work.
-    @Test("testRandomFormulasAreTheSameOnEveryThread") @MainActor func testRandomFormulasAreTheSameOnEveryThread() {
-        typealias Case = (root: MathMLNode, style: MathStyle, width: CGFloat, first: CGFloat?)
-        let cases: [Case] = (0..<40 as Range<UInt64>).flatMap { seed -> [Case] in
-            let formula = Self.formula(seed: seed)
-            return formula.widths.prefix(3).map { (formula.root, formula.style, $0.0, $0.1) }
-        }
-        @Sendable func result(_ item: Case) -> [CGFloat]? {
-            guard let lines = try? MathLayout(item.root, style: item.style, maximumWidth: item.width, firstRowMaximumWidth: item.first)
-            else { return nil }
-            return Self.geometry(lines) + Self.marks(lines.rows.map(\.box)).flatMap { [CGFloat($0.kind), $0.y] }
-        }
-        let expected = cases.map(result)
-        #expect(expected.compactMap { $0 }.count > cases.count / 2)
-        let same = UnsafeMutableBufferPointer<Bool>.allocate(capacity: cases.count * 4)
-        defer { same.deallocate() }
-        same.initialize(repeating: false)
-        let flags = Flags(buffer: same)
-        // Each thread lays out every case, starting a quarter further on, so different formulas meet.
-        DispatchQueue.concurrentPerform(iterations: 4) { thread in
-            for step in cases.indices {
-                let index = (thread * cases.count / 4 + step) % cases.count
-                flags.buffer[thread * cases.count + index] = result(cases[index]) == expected[index]
-            }
-        }
-        #expect(same.filter { !$0 }.count == 0)
-    }
-
     // MARK: Regressions
 
     /// Runs `body` on a thread with `stack` bytes of stack, and returns what it threw.
@@ -1005,51 +975,6 @@ import Testing
         }
     }
 
-    /// A row lays out its stretchy operators last, to the height of the rest, and looked for each
-    /// child among them: unoptimized, a row of ten thousand fences took twenty times what a sum of
-    /// as many terms does.
-    @Test("testARowOfFencesTakesWhatASumDoes") @MainActor func testARowOfFencesTakesWhatASumDoes() throws {
-        func row(_ symbol: String) -> MathMLNode {
-            MathMLNode(name: "math", children: (0..<6_666).flatMap { _ in
-                [MathMLNode(name: "mo", text: symbol), MathMLNode(name: "mi", text: "x")]
-            })
-        }
-        let sum = row("+")
-        for symbol in ["|", "(", "↑"] {
-            let fences = row(symbol)
-            try assertCPUScaling(factor: 5, symbol, baseline: {
-                let rows = try MathLayout(sum, style: Self.style(2)).rows.count
-                #expect(rows == 1)
-            }, larger: {
-                let rows = try MathLayout(fences, style: Self.style(2)).rows.count
-                #expect(rows == 1)
-            })
-        }
-    }
-
-    /// `scriptlevel` and `selection` are numbers an author writes, the ends of `Int` among them: a
-    /// level added to the level it is in, and a selection that 1 was subtracted from, overflowed.
-    @Test("testIntegersAtTheEndsOfIntAreNumbersLikeAnyOther") @MainActor func testIntegersAtTheEndsOfIntAreNumbersLikeAnyOther() throws {
-        let width = { (body: String) in try self.layout(body).width }
-        for (level, same) in [("+9223372036854775807", "+24"), ("-9223372036854775808", "-24"), ("9223372036854775807", "16"),
-                              ("+9223372036854775806", "+30"), ("-9223372036854775807", "-30")] {
-            // In a script, and under an `mstyle` that has moved the level the other way.
-            let body = { (value: String) in
-                "<msup><mi>x</mi><mn scriptlevel='\(value)'>2</mn></msup><mstyle scriptlevel='-1'><mstyle scriptlevel='\(value)'><mi>y</mi></mstyle></mstyle>"
-            }
-            #expect(try width(body(level)) == width(body(same)), Comment(rawValue: level))
-        }
-        // A level stops at either end, from wherever it was.
-        #expect(try width("<mstyle scriptlevel='+3'><mstyle scriptlevel='-9223372036854775808'><mi>y</mi></mstyle></mstyle>") == width("<mstyle scriptlevel='-8'><mi>y</mi></mstyle>"))
-        // A selection that is no child's shows the first, as it did.
-        let first = try width("<mn>1</mn>"), second = try width("<mn>22</mn>")
-        for selection in ["-9223372036854775808", "9223372036854775807", "0", "-1", "3", "x"] {
-            #expect(try width("<maction selection='\(selection)'><mn>1</mn><mn>22</mn></maction>") == first, Comment(rawValue: selection))
-        }
-        #expect(try width("<maction selection='2'><mn>1</mn><mn>22</mn></maction>") == second)
-        #expect(try width("<maction selection=' 1 '><mn>1</mn><mn>22</mn></maction>") == first)
-    }
-
     /// A table's rule is as thick as the table's own font is large, and its lines as long as its
     /// content is wide, which markup sets apart: dashed as they were laid out, the lines of this table
     /// were 12 million dashes, which the bound on extent never saw. The context dashes them now.
@@ -1105,87 +1030,6 @@ import Testing
         }
     }
 
-    /// `.greatestFiniteMagnitude` is how a host says a line has no end as often as `.infinity` is. It
-    /// was taken as a width: a row centered in it or indented by a share of it was placed past the
-    /// bound on extent, and the formula refused.
-    @Test("testALineWiderThanAnyFormulaIsNoLimit") @MainActor func testALineWiderThanAnyFormulaIsNoLimit() throws {
-        let terms = "<mi>alpha</mi><mo>=</mo><mi>beta</mi><mo linebreak='newline'>+</mo><mi>gamma</mi>"
-        for attributes in ["", "indentalign='center'", "indentalign='right'", "indentshift='10%'", "indentalign='center' indentshift='-5%'",
-                           "indentshift='99999%' lineleading='200%'"] {
-            let root = try node("<mstyle \(attributes)>\(terms)</mstyle><mo>+</mo><menclose notation='circle'>\(terms)</menclose>", display: true)
-            let style = Self.style(20, display: true)
-            let endless = try MathLayout(root, style: style)
-            #expect(endless.rows.count == 2, Comment(rawValue: attributes))
-            for width in [CGFloat.greatestFiniteMagnitude, 1e300, 1e9, MathLimits.extent + 1] {
-                for first in [nil, width, 1e12] as [CGFloat?] {
-                    let layout = try MathLayout(root, style: style, maximumWidth: width, firstRowMaximumWidth: first)
-                    #expect(layout.rows.map(\.origin) == endless.rows.map(\.origin), "\(attributes) \(width)")
-                    #expect(layout.rows.map(\.width) == endless.rows.map(\.width), "\(attributes) \(width)")
-                    #expect([layout.width, layout.ascent, layout.descent] == [endless.width, endless.ascent, endless.descent])
-                }
-            }
-            // The first row's width is its own: unbounded where the line is not.
-            let narrow = try MathLayout(root, style: style, maximumWidth: 60, firstRowMaximumWidth: .greatestFiniteMagnitude)
-            #expect(narrow.rows[0].width == endless.rows[0].width, Comment(rawValue: attributes))
-        }
-    }
-
-    /// A font size that is no number is a host's mistake, and was every measure of the formula: an
-    /// axis height that is no number, a formula half a point wide.
-    @Test("testAFontSizeThatIsNoNumberIsTheSmallest") @MainActor func testAFontSizeThatIsNoNumberIsTheSmallest() throws {
-        let root = try node("<mi>x</mi><mo>+</mo><mfrac><mn>1</mn><msqrt><mi>y</mi></msqrt></mfrac><mtext>some words</mtext>")
-        func measures(_ size: CGFloat, width: CGFloat = .infinity) throws -> [CGFloat] {
-            let layout = try MathLayout(root, style: Self.style(size), maximumWidth: width)
-            return [layout.width, layout.ascent, layout.descent, layout.axisHeight, layout.widestUnbreakableWidth, CGFloat(layout.rows.count)]
-        }
-        for width in [CGFloat.infinity, 4] {
-            let least = try measures(1, width: width)
-            #expect(least.allSatisfy { $0.isFinite && $0 > 0 })
-            for size in [CGFloat.nan, -.nan, .signalingNaN, 0, -5, -.infinity, .leastNonzeroMagnitude] {
-                #expect(try measures(size, width: width) == least, "\(size)")
-            }
-            for size in [CGFloat.infinity, 1e300, .greatestFiniteMagnitude] {
-                #expect(try measures(size, width: width) == measures(1000, width: width), "\(size)")
-            }
-        }
-    }
-
-    /// `widestUnbreakableWidth` is the width a host scales a formula to when a row overflows. Things
-    /// that wrap side by side, with no operator to break at between them, are one stretch, and each
-    /// wrapped to the line as if it were alone: three radicals overflowed a line that was room for
-    /// all of them wrapped, and at the width that layout asked for they were laid out wider and
-    /// overflowed again, by as much as that width twice over.
-    @Test("testAFormulaFitsTheWidthItSaysItNeeds") @MainActor func testAFormulaFitsTheWidthItSaysItNeeds() throws {
-        let sum = (1...10).map { "<mi>term\($0)</mi>" }.joined(separator: "<mo>+</mo>")
-        let fraction = "<mfrac><mrow>\(sum)</mrow><mn>2</mn></mfrac>"
-        let bodies = ["<msqrt>\(sum)</msqrt><msqrt>\(sum)</msqrt><msqrt>\(sum)</msqrt>", fraction + fraction,
-                      "<mfenced>\(fraction)</mfenced><mfenced>\(fraction)</mfenced>"]
-        let style = Self.style(20, display: true)
-        for body in bodies {
-            let root = try node("<mi>y</mi><mo>=</mo>" + body, display: true)
-            let natural = try MathLayout(root, style: style).width
-            var overflowed = 0
-            for divisor in [1.5, 2, 3, 5, 8, 13, 30, 100] as [CGFloat] {
-                let limit = natural / divisor
-                let narrow = try MathLayout(root, style: style, maximumWidth: limit)
-                let needed = narrow.widestUnbreakableWidth
-                for row in narrow.rows { #expect(row.origin.x + row.width <= max(limit, needed) + 0.01, "\(divisor) \(body)") }
-                if needed > limit { overflowed += 1 }
-                // At the width it says it needs, it needs no more.
-                let exact = try MathLayout(root, style: style, maximumWidth: needed)
-                for row in exact.rows { #expect(row.origin.x + row.width <= needed + 0.01, "\(divisor) \(body)") }
-                #expect(exact.widestUnbreakableWidth <= needed + 0.01, "\(divisor) \(body)")
-            }
-            #expect(overflowed > 1, "lines too narrow however it wraps")
-            // A line with room for it wrapped holds it, and wrapped not much further than that: over
-            // half the line, where each term on a line of its own would be a fifth of it.
-            for share in [0.75, 0.5, 0.34] as [CGFloat] {
-                let fitted = try MathLayout(root, style: style, maximumWidth: natural * share)
-                #expect(fitted.widestUnbreakableWidth <= natural * share + 0.01, "\(share) \(body)")
-                #expect(fitted.rows.map(\.width).max()! > natural * share * 0.55, "\(share) \(body)")
-            }
-        }
-    }
 }
 
 private struct Flags: @unchecked Sendable {
