@@ -24,8 +24,6 @@ let package = Package(
         core,
         .target(name: "MathMotif", dependencies: ["CMathMotif"],
                 path: "src/bindings/apple/Sources/MathMotif"),
-        .executableTarget(name: "MathMLExternalRender", dependencies: ["MathMotif"],
-                          path: "tools/externalvalidation/renderer"),
         .testTarget(name: "MathMotifTests", dependencies: ["MathMotif"],
                     path: "tests", exclude: ["fixtures/core"], sources: ["apple"],
                     resources: [.copy("fixtures/ExternalFixtures")]),

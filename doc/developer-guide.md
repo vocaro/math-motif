@@ -834,10 +834,10 @@ The manifest explains exclusions for CSS and DOM integration, MathKernInfo, oper
 
 ### Batch rendering and reference gallery
 
-Run from the repository root on supported macOS/Xcode:
+The renderer is a Swift package of its own in `tools/externalvalidation/renderer`, which links the checkout's Math Motif. Run it from the repository root on supported macOS/Xcode:
 
 ```sh
-swift run MathMLExternalRender \
+swift run --package-path tools/externalvalidation/renderer MathMLExternalRender \
   tests/fixtures/ExternalFixtures/manifest.json external-validation-output
 ```
 
@@ -1037,7 +1037,7 @@ PY
   /tmp/mathml-openstax-input /tmp/mathml-openstax-corpus
 MATHML_CORPUS_MANIFEST=/tmp/mathml-openstax-corpus/manifest.json \
   MATHML_CORPUS_REPORT=/tmp/openstax-results.json swift test --jobs 2 --filter ExternalCorpusTests
-swift run MathMLExternalRender /tmp/mathml-openstax-corpus/manifest.json /tmp/openstax-gallery
+swift run --package-path tools/externalvalidation/renderer MathMLExternalRender /tmp/mathml-openstax-corpus/manifest.json /tmp/openstax-gallery
 node tools/externalvalidation/references.cjs \
   /tmp/mathml-openstax-corpus/manifest.json /tmp/openstax-gallery chromium
 /tmp/mathml-validation-venv/bin/python tools/externalvalidation/gallery.py \
@@ -1057,7 +1057,7 @@ The command below requests 1,000 equations from a local corpus. For the [ar5iv A
   --source-url https://sigmathling.kwarc.info/resources/ar5iv-dataset-2024/
 MATHML_CORPUS_MANIFEST=/tmp/mathml-corpus/manifest.json \
   MATHML_CORPUS_REPORT=/tmp/corpus-results.json swift test --jobs 2 --filter ExternalCorpusTests
-swift run MathMLExternalRender /tmp/mathml-corpus/manifest.json /tmp/corpus-gallery
+swift run --package-path tools/externalvalidation/renderer MathMLExternalRender /tmp/mathml-corpus/manifest.json /tmp/corpus-gallery
 ```
 
 Sampling is deterministic from a recorded seed and stratified by inline/display mode, logarithmic node count and rarest element. Each case also records its original source file, element/attribute usage and complexity. Token text/annotations are retained. Built-in HTML entities resolve to Unicode; no external entity loads. The pinned lxml bundles libxml2 2.14; with an older libxml2 (a different parser can change the text it reports), only its unknown-tag diagnostic for MathML and HTML5 elements is tolerated. Such a parser excludes a source that uses an HTML5-only reference or fills its 100-diagnostic log, rather than sampling markup that could differ. Input-limit exclusions and shortfalls below the requested sample count are explicit. Start with a bounded source subset; this importer keeps candidate markup in memory and does not stream the full 318 GB dataset.
@@ -1083,7 +1083,7 @@ To compare the pictures by eye, render the cases and write a page that shows eac
 
 ```sh
 python3 -I tools/externalvalidation/w3c_suite.py manifest w3c-cases.json
-swift run -c release MathMLExternalRender w3c-cases.json w3c-output
+swift run -c release --package-path tools/externalvalidation/renderer MathMLExternalRender w3c-cases.json w3c-output
 python3 -I tools/externalvalidation/w3c_suite.py gallery w3c-output
 ```
 
@@ -1115,8 +1115,8 @@ The importer and converter reject source/font hash mismatches using `wpt-pins.js
 Run tooling regressions with the pinned dependencies. The optional integration test exercises the native renderer's per-case errors and PNG origins; without its environment variable it skips:
 
 ```sh
-swift build --product MathMLExternalRender
-MATHML_NATIVE_RENDERER="$(swift build --show-bin-path)/MathMLExternalRender" \
+swift build --package-path tools/externalvalidation/renderer
+MATHML_NATIVE_RENDERER="$(swift build --package-path tools/externalvalidation/renderer --show-bin-path)/MathMLExternalRender" \
   /tmp/mathml-validation-venv/bin/python -m unittest discover \
   -s tools/externalvalidation -p 'test_*.py'
 ```
