@@ -13,6 +13,7 @@
 - The Rust crate's `Error`, `layout::Style`, `layout::Image`, `mathml::Node`, `speech::Reading` and `display::GlyphRun` are `#[non_exhaustive]`: match an `Error` with a wildcard arm, and make the others with their `new` and `with_` functions. `font::Tag` names a variation axis in place of the type of `read-fonts`.
 - The Rust crate no longer has the modules `operator`, `text`, `variant` and `length`, the types that read a font's MATH table, `Face::math_table`, `Face::normalized_location`, `font::face::MAX_VARIATIONS`, `geometry::Extent`, `mathml::TOKENS`, `mathml::decode_markup` and `mathml::decode_markup_with_decoder`. The items of `font` are at `font` alone, and `layout::TEXT_LENGTH` is `limits::TEXT_LENGTH`.
 - Documents every public item of the Rust crate.
+- The Swift package's built-in vocabulary types read their words and phrases from the core, through the new `MathBuiltInVocabulary`, and the core alone decides whether a vocabulary is complete. Every package leaves out a vocabulary with an empty ordinal. `EnglishUnitedKingdomVocabulary` is no longer a `MathRegionalVocabulary`, and the lookups by character of `MathSymbols`, `MathAccents` and `MathSpatialWords` are gone.
 
 ## 2.0.1
 

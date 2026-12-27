@@ -11,42 +11,48 @@ extension RustCore {
     }
 }
 
+/// Memory for strings that the core copies or only reads during a call.
+private final class Arena {
+    private var blocks: [UnsafeMutableRawPointer] = []
+
+    func array<Element>(_ elements: [Element]) -> UnsafePointer<Element> {
+        let block = UnsafeMutablePointer<Element>.allocate(capacity: max(1, elements.count))
+        block.initialize(from: elements, count: elements.count)
+        blocks.append(UnsafeMutableRawPointer(block))
+        return UnsafePointer(block)
+    }
+
+    func string(_ string: String) -> MMLString {
+        let bytes = string.utf8.map { CChar(bitPattern: $0) }
+        return MMLString(data: array(bytes), length: bytes.count)
+    }
+
+    deinit { blocks.forEach { $0.deallocate() } }
+}
+
 /// A host's vocabularies as the core takes them. Its built-in ones are the core's own.
 final class RustCatalog: Sendable {
     /// nil for the built-in ones alone.
     nonisolated(unsafe) let catalog: OpaquePointer?
 
-    /// `entries` are complete and their tags valid, as `MathVocabularyCatalog` has found.
-    init(_ entries: [(tag: String, words: any MathVocabulary.Type)]) {
-        guard !entries.isEmpty else {
+    /// The core leaves out the vocabularies that are incomplete or whose tag is malformed.
+    init(_ vocabularies: [any MathVocabulary.Type]) {
+        guard !vocabularies.isEmpty else {
             catalog = nil
             return
         }
         RustCore.checkInterface()
         let arena = Arena()
-        let vocabularies = entries.map { Self.vocabulary($0.tag, $0.words, arena) }
-        catalog = mml_catalog_new(vocabularies, vocabularies.count)
+        let entries = vocabularies.map { Self.vocabulary($0, arena) }
+        catalog = withExtendedLifetime(arena) { mml_catalog_new(entries, entries.count) }
     }
 
     deinit { mml_catalog_free(catalog) }
 
-    /// Memory for strings that the core copies.
-    private final class Arena {
-        private var blocks: [UnsafeMutableRawPointer] = []
-
-        func array<Element>(_ elements: [Element]) -> UnsafePointer<Element> {
-            let block = UnsafeMutablePointer<Element>.allocate(capacity: max(1, elements.count))
-            block.initialize(from: elements, count: elements.count)
-            blocks.append(UnsafeMutableRawPointer(block))
-            return UnsafePointer(block)
-        }
-
-        func string(_ string: String) -> MMLString {
-            let bytes = string.utf8.map { CChar(bitPattern: $0) }
-            return MMLString(data: array(bytes), length: bytes.count)
-        }
-
-        deinit { blocks.forEach { $0.deallocate() } }
+    /// The tags that a catalog selects. nil is the built-in vocabularies alone.
+    static func languages(of catalog: OpaquePointer?) -> [String] {
+        RustCore.checkInterface()
+        return (0..<mml_catalog_language_count(catalog)).map { RustCore.string(mml_catalog_language(catalog, $0)) }
     }
 
     /// The words of one vocabulary, for the core to call back.
@@ -55,7 +61,9 @@ final class RustCatalog: Sendable {
         init(_ words: any MathVocabulary.Type) { self.words = words }
     }
 
-    private static func vocabulary(_ tag: String, _ words: any MathVocabulary.Type, _ arena: Arena) -> MMLVocabulary {
+    /// Every word of a vocabulary in the order of `MMLWord`, which `RustVocabulary` takes them back in, and
+    /// a bit for each accent that is said before its base, from bit 0 for the first.
+    static func words(of words: any MathVocabulary.Type) -> (all: [String], accentsBefore: UInt32) {
         let accents = accents(words.accents)
         var before: UInt32 = 0
         for (index, accent) in accents.enumerated() {
@@ -64,12 +72,16 @@ final class RustCatalog: Sendable {
         let names = accents.map { accent in
             switch accent { case .after(let name), .before(let name): name }
         }
-        // In the order of `MMLWord`.
         let all = symbols(words.symbols) + names + spatial(words.spatial) + [words.endStack, words.line, words.blank, words.endLongDivision]
         precondition(all.count == Int(MML_WORD_COUNT.rawValue))
+        return (all, before)
+    }
+
+    private static func vocabulary(_ words: any MathVocabulary.Type, _ arena: Arena) -> MMLVocabulary {
+        let (all, before) = Self.words(of: words)
         let ordinals = words.ordinalRoots.map { MMLOrdinal(index: arena.string($0.key), name: arena.string($0.value)) }
         return MMLVocabulary(
-            language: arena.string(tag), words: arena.array(all.map(arena.string)), accents_before: before,
+            language: arena.string(words.language), words: arena.array(all.map(arena.string)), accents_before: before,
             ordinals: arena.array(ordinals), ordinal_count: ordinals.count, context: Unmanaged.passRetained(Words(words)).toOpaque(),
             compose: { context, phrase, parts, count, number, flag, result in
                 let words = Unmanaged<Words>.fromOpaque(context!).takeUnretainedValue().words
@@ -136,5 +148,80 @@ final class RustCatalog: Sendable {
             + CarryLocation.allCases.map { words.locations[$0] ?? "" }
             + ["updiagonalstrike", "downdiagonalstrike", "verticalstrike", "horizontalstrike"].map { words.strikes[$0] ?? "" }
             + LongDivision.allCases.map { words.frames[$0] ?? "" }
+    }
+}
+
+/// The words of a built-in vocabulary, which the core has, and its phrases, which the core composes.
+struct RustVocabulary: Sendable {
+    let language: String
+    let symbols: MathSymbols
+    let accents: MathAccents
+    let spatial: MathSpatialWords
+    let ordinalRoots: [String: String]
+    let endStack, line, blank, endLongDivision: String
+
+    /// Each by its tag.
+    static let builtIn = Dictionary(uniqueKeysWithValues: RustCatalog.languages(of: nil).map { ($0, RustVocabulary($0)) })
+
+    private init(_ language: String) {
+        var words = [MMLString](repeating: MMLString(), count: Int(MML_WORD_COUNT.rawValue)), before: UInt32 = 0
+        let isKnown = RustCore.with(language) { mml_builtin_words($0, &words, &before) }
+        precondition(isKnown, "the core has no words for \(language), which it lists")
+        var ordinalRoots: [String: String] = [:]
+        RustCore.with(language) { language in
+            for index in 0... {
+                let ordinal = mml_builtin_ordinal(language, index)
+                if ordinal.index.length == 0 { break }
+                ordinalRoots[RustCore.string(ordinal.index)] = RustCore.string(ordinal.name)
+            }
+        }
+        self.init(language, words: words.map(RustCore.string), accentsBefore: before, ordinalRoots: ordinalRoots)
+    }
+
+    /// `words` are in the order of `MMLWord`. Bit 0 of `accentsBefore` is for the first accent, bit 1 for the next.
+    init(_ language: String, words: [String], accentsBefore: UInt32, ordinalRoots: [String: String]) {
+        precondition(words.count == Int(MML_WORD_COUNT.rawValue))
+        self.language = language
+        self.ordinalRoots = ordinalRoots
+        // Arguments are evaluated in order, and the initializers have theirs in the order of `MMLWord`.
+        var rest = words[...], bits = accentsBefore
+        func word() -> String { rest.removeFirst() }
+        func accent() -> MathAccent {
+            defer { bits >>= 1 }
+            return bits & 1 == 1 ? .before(word()) : .after(word())
+        }
+        func table<Key: CaseIterable & Hashable>(_: Key.Type) -> [Key: String] {
+            Dictionary(uniqueKeysWithValues: Key.allCases.map { ($0, word()) })
+        }
+        symbols = MathSymbols(
+            plus: word(), minus: word(), plusOrMinus: word(), minusOrPlus: word(), times: word(), dividedBy: word(), slash: word(),
+            equals: word(), notEqual: word(), less: word(), greater: word(), lessOrEqual: word(), greaterOrEqual: word(),
+            approximately: word(), equivalent: word(), similar: word(), proportional: word(), rightArrow: word(), leftArrow: word(),
+            implies: word(), ifAndOnlyIf: word(), element: word(), notElement: word(), subset: word(), subsetOrEqual: word(),
+            union: word(), intersection: word(), sum: word(), product: word(), integral: word(), contourIntegral: word(),
+            partial: word(), nabla: word(), squareRoot: word(), prime: word(), doublePrime: word(), factorial: word(), percent: word(),
+            degrees: word(), infinity: word(), openParen: word(), closeParen: word(), openBracket: word(), closeBracket: word(),
+            openBrace: word(), closeBrace: word(), verticalBar: word(), doubleVerticalBar: word(), openAngle: word(), closeAngle: word(),
+            ellipsis: word(), forAll: word(), exists: word(), not: word(), and: word(), or: word())
+        accents = MathAccents(
+            hat: accent(), tilde: accent(), bar: accent(), underbar: accent(), dot: accent(), doubleDot: accent(), vector: accent(),
+            check: accent(), breve: accent(), overbrace: accent(), underbrace: accent())
+        spatial = MathSpatialWords(
+            digits: (0..<10).map { _ in word() }, point: word(), comma: word(), space: word(), colon: word(), semicolon: word(),
+            column: word(), alignment: word(), fullWidth: word(), carriesOrBorrows: word(),
+            alignments: table(MathStackAlignment.self), locations: table(CarryLocation.self),
+            strikes: Dictionary(uniqueKeysWithValues: ["updiagonalstrike", "downdiagonalstrike", "verticalstrike", "horizontalstrike"].map { ($0, word()) }),
+            frames: table(LongDivision.self))
+        endStack = word()
+        line = word()
+        blank = word()
+        endLongDivision = word()
+    }
+
+    func compose(_ phrase: MMLPhrase, _ parts: [String], number: Int, flag: Bool) -> String {
+        let arena = Arena()
+        return withExtendedLifetime(arena) {
+            RustCore.text(taking: mml_builtin_compose(arena.string(language), phrase.rawValue, arena.array(parts.map(arena.string)), parts.count, Int64(number), flag))
+        }
     }
 }

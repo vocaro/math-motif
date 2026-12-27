@@ -13,6 +13,8 @@ public protocol MathVocabulary: Sendable {
     static var symbols: MathSymbols { get }
     static var accents: MathAccents { get }
     static var spatial: MathSpatialWords { get }
+    /// Ordinals for the roots of indices: "4" to "fourth". An index without one is read by `root`. A
+    /// vocabulary with an empty ordinal is left out of a catalog.
     static var ordinalRoots: [String: String] { get }
     /// Join already-read parts. Empty parts represent content omitted by the traversal budgets.
     /// Implementations must not re-read source nodes or automatically translate author text.
@@ -86,23 +88,6 @@ public struct MathSymbols: Sendable {
     public var integral, contourIntegral, partial, nabla, squareRoot, prime, doublePrime, factorial, percent, degrees: String
     public var infinity, openParen, closeParen, openBracket, closeBracket, openBrace, closeBrace, verticalBar: String
     public var doubleVerticalBar, openAngle, closeAngle, ellipsis, forAll, exists, not, and, or: String
-
-    /// The name of an operator's text, or nil for one that is read as written.
-    public subscript(text: String) -> String? { Self.names[text].map { self[keyPath: $0] } }
-
-    static let names: [String: KeyPath<MathSymbols, String> & Sendable] = [
-        "+": \.plus, "\u{2212}": \.minus, "-": \.minus, "±": \.plusOrMinus, "∓": \.minusOrPlus, "×": \.times,
-        "·": \.times, "⋅": \.times, "∗": \.times, "*": \.times, "÷": \.dividedBy, "/": \.slash, "=": \.equals,
-        "≠": \.notEqual, "<": \.less, ">": \.greater, "≤": \.lessOrEqual, "≥": \.greaterOrEqual,
-        "≈": \.approximately, "≡": \.equivalent, "∼": \.similar, "∝": \.proportional, "→": \.rightArrow,
-        "←": \.leftArrow, "⇒": \.implies, "⇔": \.ifAndOnlyIf, "∈": \.element, "∉": \.notElement,
-        "⊂": \.subset, "⊆": \.subsetOrEqual, "∪": \.union, "∩": \.intersection, "∑": \.sum, "∏": \.product,
-        "∫": \.integral, "∮": \.contourIntegral, "∂": \.partial, "∇": \.nabla, "√": \.squareRoot,
-        "′": \.prime, "″": \.doublePrime, "!": \.factorial, "%": \.percent, "°": \.degrees, "∞": \.infinity,
-        "(": \.openParen, ")": \.closeParen, "[": \.openBracket, "]": \.closeBracket, "{": \.openBrace,
-        "}": \.closeBrace, "|": \.verticalBar, "‖": \.doubleVerticalBar, "⟨": \.openAngle, "⟩": \.closeAngle,
-        "…": \.ellipsis, "⋯": \.ellipsis, "∀": \.forAll, "∃": \.exists, "¬": \.not, "∧": \.and, "∨": \.or,
-    ]
 
     public init(
         plus: String, minus: String, plusOrMinus: String,
@@ -199,16 +184,6 @@ public enum MathAccent: Sendable {
 /// The recognized over- and under-accents in one language.
 public struct MathAccents: Sendable {
     public var hat, tilde, bar, underbar, dot, doubleDot, vector, check, breve, overbrace, underbrace: MathAccent
-
-    /// The accent an `mover`'s script draws, or nil for a script that is not one.
-    public subscript(text: String) -> MathAccent? { Self.names[text].map { self[keyPath: $0] } }
-
-    static let names: [String: KeyPath<MathAccents, MathAccent> & Sendable] = [
-        "^": \.hat, "ˆ": \.hat, "\u{0302}": \.hat, "~": \.tilde, "˜": \.tilde, "\u{0303}": \.tilde,
-        "¯": \.bar, "‾": \.bar, "\u{0305}": \.bar, "_": \.underbar, "\u{0332}": \.underbar, "˙": \.dot, "\u{0307}": \.dot,
-        "¨": \.doubleDot, "\u{0308}": \.doubleDot, "→": \.vector, "\u{20D7}": \.vector, "ˇ": \.check,
-        "˘": \.breve, "⏞": \.overbrace, "⏟": \.underbrace,
-    ]
 
     public init(
         hat: MathAccent, tilde: MathAccent, bar: MathAccent,
