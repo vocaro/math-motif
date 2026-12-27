@@ -234,7 +234,7 @@ private enum RegionalBritishEnglish: MathRegionalVocabulary { typealias Base = E
 
     /// A regional vocabulary has every word and phrase of the built-in one that it is based on: each
     /// formula of the core's speech fixture reads the same in both, and as the fixture says.
-    @Test func aRegionalVocabularyReadsAsItsBuiltInBase() throws {
+    @Test @MainActor func aRegionalVocabularyReadsAsItsBuiltInBase() throws {
         let bases: [(base: any MathVocabulary.Type, region: any MathVocabulary.Type)] = [
             (EnglishVocabulary.self, RegionalEnglish.self), (FrenchVocabulary.self, RegionalFrench.self),
             (GermanVocabulary.self, RegionalGerman.self), (SpanishVocabulary.self, RegionalSpanish.self),
@@ -250,7 +250,7 @@ private enum RegionalBritishEnglish: MathRegionalVocabulary { typealias Base = E
                               children: try (element["children"] as? [Any] ?? []).map(tree), text: element["text"] as? String ?? "")
         }
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .appendingPathComponent("../fixtures/core/swift-speech.jsonl").standardized
+            .appendingPathComponent("../fixtures/swift-engine/swift-speech.jsonl").standardized
         var count = 0
         for line in try String(contentsOf: file, encoding: .utf8).split(separator: "\n") {
             let formula = try #require(try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
