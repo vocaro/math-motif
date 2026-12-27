@@ -177,7 +177,8 @@ class SpeechTests {
     /**
      * Where the reading thread has little stack left, the core goes on with a stack of its own, and the
      * package composes on another thread. How many frames that takes is ART's to say, so more are tried
-     * until it is so.
+     * until it is so: ART gives the thread 1 MB more than it is asked for, and a compiled frame of
+     * `under` can be as small as 16 bytes, where an interpreted one is many times that.
      */
     @Test
     fun anExceptionReachesTheReaderFromAnotherThreadThanItsOwn() {
@@ -189,7 +190,7 @@ class SpeechTests {
                 throw NoSuchElementException("no words")
             }
         }))
-        val frames = (0..40_000 step 250).firstOrNull { frames ->
+        val frames = (0..400_000 step 250).firstOrNull { frames ->
             var reader: Thread? = null
             val result = onLittleStack(frames) {
                 reader = Thread.currentThread()
