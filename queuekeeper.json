@@ -4,7 +4,8 @@
   "name": "MathMotif",
   "integration": "direct-main",
   "plugins": [
-    "queuekeeper_apple"
+    "queuekeeper_apple",
+    "queuekeeper_android"
   ],
   "lanes": {
     "docs": {
@@ -311,6 +312,22 @@
     }
   },
   "simulatorPool": "MathMotif",
+  "emulatorPool": "MathMotif",
+  "android": {
+    "cargo": {
+      "ndk": "29.0.14206865",
+      "api": 24,
+      "files": [
+        "tests/fixtures"
+      ],
+      "pass": [
+        "MATHML_*"
+      ],
+      "environment": {
+        "MATHML_REPOSITORY": "{checkout}"
+      }
+    }
+  },
   "queue": {
     "lanes": [
       "gate-checks",

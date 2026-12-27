@@ -89,7 +89,7 @@ def sources():
         name = Path(path).name
         if path.startswith(("scripts/tests/", "tests/", "tools/layoutperformance/baselines/")) or name.startswith("test_"):
             continue
-        if is_workflow(path) or name in ("rust-toolchain.toml", "rust-toolchain") \
+        if is_workflow(path) or name in ("rust-toolchain.toml", "rust-toolchain", "queuekeeper.json") \
                 or (path.endswith((".sh", ".py", ".toml", ".kts", ".properties"))
                     and path.startswith(("scripts/", "tools/", "src/"))):
             found[path] = (ROOT / path).read_text(encoding="utf-8")

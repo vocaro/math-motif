@@ -131,6 +131,18 @@ The device gets `tests/fixtures` and the fonts in `MATHML_FONT_DIRECTORY`, and n
 
 Where another Rust than the pinned one comes first in `PATH`, as Homebrew's, name the pinned `cargo`, `rustc` and `rustdoc` in `CARGO`, `RUSTC` and `RUSTDOC`, each as `rustup which --toolchain 1.95.0 cargo` prints it. Another `rustdoc` cannot build the documentation tests for Android, and fails with "can't find crate for `std`".
 
+Queuekeeper users can run them on an emulator of the project's pool instead, which needs no `ANDROID_NDK_HOME`, `adb` setup or running emulator:
+
+```sh
+scripts/fetch-test-fonts.sh src/target/test-fonts
+MATHML_FONT_DIRECTORY="$PWD/src/target/test-fonts" \
+MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf latinmodern-math.otf" \
+    qk admit --here -- qk android cargo --image "system-images;android-35;default;arm64-v8a" \
+    test --manifest-path src/Cargo.toml --locked -p math-motif
+```
+
+`qk android cargo` builds with the NDK that `android.cargo` in [queuekeeper.json](../queuekeeper.json) names, takes an emulator when the first test program is ready to run, copies `tests/fixtures` and the font folder to it, and releases it at the end. Without `MATHML_FONT_DIRECTORY` the tests that need its fonts return early and still count as passed; `MATHML_REQUIRE_FONTS` makes them fail instead. `qk admit --here` keeps the run on this Mac: Queuekeeper can otherwise send it to another one, which gets neither variable. `--image` names an installed system image. Without it, Queuekeeper uses its own default, an API 36 image, which must be in the SDK that `ANDROID_HOME` names. The tests are built for API level 24, as `scripts/android-cargo.sh` builds them; put `--api 31` before `test` to build for the level that the packaged library is built for. This is a local check: the hosted workflow and the platform gate use `scripts/android-cargo.sh`.
+
 For the binding tests, see [Android builds](#android-builds) and [Windows builds](#windows-builds).
 
 ### Attribute pairs
@@ -214,7 +226,7 @@ ANDROID_NDK_HOME=/path/to/ndk scripts/build-android.sh arm64-v8a
 gradle -p src/bindings/android connectedDebugAndroidTest
 ```
 
-The tests lay out in the fonts of the Swift package's tests and read the core's speech fixture. Those that need a MATH font take STIX Two Math from `src/target/test-fonts`, where `scripts/fetch-test-fonts.sh src/target/test-fonts` puts it, and are skipped without it. `RenderingProbe` writes PNGs of sample formulas for a person to look at; its comment says how. [Rust tests](#rust-tests) says how to run the core's own tests on the device.
+The tests lay out in the fonts of the Swift package's tests and read the core's speech fixture. Those that need a MATH font take STIX Two Math from `src/target/test-fonts`, where `scripts/fetch-test-fonts.sh src/target/test-fonts` puts it, and are skipped without it. `RenderingProbe` writes PNGs of sample formulas for a person to look at; its comment says how. [Rust tests](#rust-tests) says how to run the core's own tests on the device, or with `qk android cargo` on an emulator from the project's pool.
 
 ### Android Maven publication
 
