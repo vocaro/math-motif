@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use math_motif::display::Item;
+use math_motif::display::{DisplayList, Item};
 use math_motif::font::{Face, Fallback, FontStack};
-use math_motif::layout::{Formula, Style, layout};
+use math_motif::layout::{Style, layout};
 use math_motif::mathml::parse;
 
 mod common;
@@ -69,15 +69,15 @@ impl Fallback for Only {
     }
 }
 
-fn lay_out(fonts: &FontStack, markup: &str) -> Formula {
+fn lay_out(fonts: &FontStack, markup: &str) -> DisplayList {
     layout(&parse(format!("<math>{markup}</math>").as_bytes()).unwrap(), fonts, &Style::new(20.0)).unwrap()
 }
 
 /// The two draw the same glyphs of the same fonts in the same places.
 fn assert_same(fonts: &FontStack, markup: &str, expected: &str) {
     let (drawn, wanted) = (lay_out(fonts, markup), lay_out(fonts, expected));
-    assert_eq!(drawn.root.items, wanted.root.items, "{markup}");
-    assert_eq!(drawn.root.width, wanted.root.width, "{markup}");
+    assert_eq!(drawn.rows[0].items, wanted.rows[0].items, "{markup}");
+    assert_eq!(drawn.rows[0].width, wanted.rows[0].width, "{markup}");
     assert!(drawn.fonts.iter().map(Arc::as_ptr).eq(wanted.fonts.iter().map(Arc::as_ptr)), "{markup}");
     fn has_missing_glyph(items: &[Item]) -> bool {
         items.iter().any(|item| match item {
@@ -86,7 +86,7 @@ fn assert_same(fonts: &FontStack, markup: &str, expected: &str) {
             _ => false,
         })
     }
-    assert!(!has_missing_glyph(&drawn.root.items), "{markup}");
+    assert!(!has_missing_glyph(&drawn.rows[0].items), "{markup}");
 }
 
 #[test]
@@ -120,7 +120,7 @@ fn a_form_a_font_has_is_drawn() {
             for name in ["mi", "mo"] {
                 let markup = format!("<{name} mathvariant='{variant}'>{SEEN}</{name}>");
                 assert_same(fonts, &markup, &format!("<{name} mathvariant='normal'>{form}</{name}>"));
-                assert_ne!(lay_out(fonts, &markup).root.items, lay_out(fonts, &format!("<{name} mathvariant='normal'>{SEEN}</{name}>")).root.items);
+                assert_ne!(lay_out(fonts, &markup).rows[0].items, lay_out(fonts, &format!("<{name} mathvariant='normal'>{SEEN}</{name}>")).rows[0].items);
             }
         }
     }

@@ -40,7 +40,7 @@ fn picture(fonts: &FontStack, images: &Images, markup: &str, width: f64) -> Resu
     let color = |color: &Color| format!("{:.3} {:.3} {:.3} {:.3}", color.red, color.green, color.blue, color.alpha);
     for row in &formula.rows {
         let mut commands = Vec::new();
-        flatten(&row.content.items, row.origin, &mut commands);
+        flatten(&row.items, row.origin, &mut commands);
         for command in commands {
             let at = command.origin;
             let point = |p: &Point| format!("{:.3},{:.3}", unsigned_zero(at.x + p.x), unsigned_zero(at.y + p.y));

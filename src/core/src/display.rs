@@ -4,8 +4,8 @@
 //! an offset, as the boxes of a layout nest; [`flatten`] lists them for a renderer, each with the
 //! origin it is drawn at.
 //!
-//! Glyph runs name their face by index into the fonts of their layout, as
-//! [`Lines::fonts`](crate::layout::Lines::fonts), so a renderer draws with exactly the bytes and
+//! A layout is a [`DisplayList`]: its size, its rows and the faces it draws with. Glyph runs name
+//! their face by index into [`DisplayList::fonts`], so a renderer draws with exactly the bytes and
 //! variations the core shaped with, fallback faces included. Images are placeholders keyed by
 //! the `mglyph` source; the host resolves and draws them.
 
@@ -96,8 +96,7 @@ impl Color {
 /// Glyphs of one face at one size and color.
 #[derive(Clone, PartialEq, Debug)]
 pub struct GlyphRun {
-    /// Index into the fonts of the layout the run belongs to, as
-    /// [`Lines::fonts`](crate::layout::Lines::fonts).
+    /// Index into the [`DisplayList::fonts`] of the layout the run belongs to.
     pub font: usize,
     /// Points per em.
     pub size: f64,
@@ -183,7 +182,7 @@ pub enum Item {
 /// What a box draws: a list that the copies of the box, and the groups it is placed in, share until
 /// one of them changes it.
 #[derive(Clone, Default)]
-pub struct Items(Option<Arc<Vec<Item>>>);
+pub(crate) struct Items(Option<Arc<Vec<Item>>>);
 
 impl Items {
     /// The list as a group has it.
@@ -225,35 +224,55 @@ impl std::fmt::Debug for Items {
     }
 }
 
-/// One row of a layout: a whole formula, or one line of a broken one.
+/// A marked element, one with an `id` or an `href`, where a row has it.
+#[derive(Clone, PartialEq, Debug)]
+#[non_exhaustive]
+pub struct PlacedElement {
+    /// Its `id`, unless it has none or an empty one.
+    pub id: Option<String>,
+    /// Its `href`, likewise.
+    pub href: Option<String>,
+    /// Its box from the left end of the row's baseline, y up: its layout box, made larger to cover
+    /// what it draws.
+    pub frame: Rect,
+}
+
+/// One row of a layout: a whole formula, or one line of a broken one. It covers its ink, so that a
+/// host may clip to it.
 #[derive(Clone, PartialEq, Debug, Default)]
+#[non_exhaustive]
 pub struct Row {
-    /// The baseline origin, relative to the layout's.
+    /// The left end of the row's baseline, from the layout's origin.
     pub origin: Point,
     /// How wide the row is.
     pub width: f64,
     /// How far the row reaches above its baseline.
     pub ascent: f64,
-    /// How far the row reaches below its baseline.
+    /// How far the row reaches below its baseline, positive downward.
     pub descent: f64,
-    /// What the row draws, relative to its origin.
-    pub items: Vec<Item>,
+    /// What the row draws, relative to its origin. Copies of the row share it.
+    pub items: Arc<Vec<Item>>,
+    /// The marked elements the row draws, those with an `id` or an `href`, in document order: one
+    /// drawn twice, as an operator repeated where a line breaks is, is here twice.
+    pub elements: Vec<PlacedElement>,
 }
 
-/// A laid-out formula, ready to draw.
+/// A laid-out formula, ready to draw. Its origin is the left end of its first row's baseline.
 #[derive(Clone, Default)]
+#[non_exhaustive]
 pub struct DisplayList {
-    /// How wide the layout is.
+    /// How far the rows together reach right of the origin.
     pub width: f64,
-    /// How far the layout reaches above its baseline.
+    /// How far they reach above the first row's baseline.
     pub ascent: f64,
-    /// How far the layout reaches below its baseline.
+    /// How far they reach below the first row's baseline, positive downward.
     pub descent: f64,
     /// How far the math axis is above the baseline.
     pub axis_height: f64,
-    /// The widest piece no break can divide.
+    /// The width of the widest unit that cannot break: the narrowest maximum width at which no
+    /// row overflows.
     pub widest_unbreakable_width: f64,
-    /// The rows, in the order they are drawn.
+    /// The rows, from the top down.
     pub rows: Vec<Row>,
     /// The faces that the glyph runs of the rows index.
     pub fonts: Vec<Arc<Face>>,
@@ -261,6 +280,7 @@ pub struct DisplayList {
 
 /// One item with its absolute origin, in drawing order.
 #[derive(Clone, Copy, Debug)]
+#[non_exhaustive]
 pub struct DrawCommand<'a> {
     /// What to draw: never a group.
     pub item: &'a Item,
@@ -282,6 +302,11 @@ impl DisplayList {
 }
 
 impl Row {
+    /// The ascent and the descent together.
+    pub fn height(&self) -> f64 {
+        self.ascent + self.descent
+    }
+
     /// This row's items with absolute origins, the row's baseline at `baseline_origin`.
     pub fn draw_commands(&self, baseline_origin: Point) -> Vec<DrawCommand<'_>> {
         let mut commands = Vec::new();
@@ -309,7 +334,7 @@ pub fn flatten<'a>(items: &'a [Item], origin: Point, commands: &mut Vec<DrawComm
 
 /// Adds the frames of every group in `items` to `found`, each where it is for items placed at
 /// `origin`, in drawing order.
-pub fn frames(items: &[Item], origin: Point, found: &mut Vec<Frame>) {
+pub(crate) fn frames(items: &[Item], origin: Point, found: &mut Vec<Frame>) {
     let mut stack: Vec<(std::slice::Iter<'_, Item>, Point)> = vec![(items.iter(), origin)];
     while let Some((iter, origin)) = stack.last_mut() {
         let origin = *origin;

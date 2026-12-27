@@ -52,8 +52,8 @@ fn equivalent_mathml_has_identical_tree_and_speech() {
         let mathml =
             math_motif::mathml::parse(case["mathml"].as_str().unwrap().as_bytes()).unwrap();
         assert_eq!(latex, mathml, "{name}");
-        let drawn_latex = layout(&latex, &fonts, &style).unwrap().root;
-        let drawn_mathml = layout(&mathml, &fonts, &style).unwrap().root;
+        let drawn_latex = layout(&latex, &fonts, &style).unwrap().rows.remove(0);
+        let drawn_mathml = layout(&mathml, &fonts, &style).unwrap().rows.remove(0);
         assert_eq!(drawn_latex.items, drawn_mathml.items);
         assert_eq!(drawn_latex.width, drawn_mathml.width);
         assert_eq!(
@@ -122,7 +122,7 @@ fn integrals_enlarge_in_display_style_and_are_read() {
             ..Style::new(20.0)
         };
         let formula = parse(input.as_bytes()).unwrap();
-        let root = layout(&formula, &fonts, &style).unwrap().root;
+        let root = layout(&formula, &fonts, &style).unwrap().rows.remove(0);
         root.ascent + root.descent
     };
     for command in ["int", "iint", "iiint", "iiiint", "oint", "oiint", "oiiint"] {

@@ -29,7 +29,7 @@ fn flattened(items: &[Item], x: f64, y: f64, result: &mut Vec<String>) {
 
 /// What `markup` draws, and its extents.
 fn drawn(fonts: &FontStack, markup: &str) -> String {
-    let root = layout(&parse(markup.as_bytes()).unwrap(), fonts, &Style::new(20.0)).unwrap().root;
+    let root = layout(&parse(markup.as_bytes()).unwrap(), fonts, &Style::new(20.0)).unwrap().rows.remove(0);
     let mut items = Vec::new();
     flattened(&root.items, 0.0, 0.0, &mut items);
     format!("{items:?} {:.6} {:.6} {:.6}", root.width, root.ascent, root.descent)
@@ -217,7 +217,7 @@ fn line_breaking_sees_the_defaults() {
         let lines = lines(&parse(markup.as_bytes()).unwrap(), &fonts, &Style::new(20.0), 60.0, None).unwrap();
         lines.rows.iter().map(|row| {
             let mut items = Vec::new();
-            flattened(&row.content.items, row.origin.x, row.origin.y, &mut items);
+            flattened(&row.items, row.origin.x, row.origin.y, &mut items);
             items
         }).collect::<Vec<_>>()
     };

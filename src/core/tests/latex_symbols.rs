@@ -206,7 +206,7 @@ fn phantoms_keep_their_dimensions() {
     let font = include_bytes!("../../../tests/fixtures/ExternalFixtures/fonts/MathMLBidiTest.ttf");
     let fonts = FontStack::new(Arc::new(Face::new(Arc::from(font.as_slice()), 0, &[]).unwrap()));
     let size = |input: &str| {
-        let root = layout(&parse(input.as_bytes()).unwrap(), &fonts, &Style::new(20.0)).unwrap().root;
+        let root = layout(&parse(input.as_bytes()).unwrap(), &fonts, &Style::new(20.0)).unwrap().rows.remove(0);
         (root.width, root.ascent, root.descent)
     };
     let (width, ascent, descent) = size(r"\frac{a}{b}");

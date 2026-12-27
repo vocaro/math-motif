@@ -13,10 +13,10 @@
 use std::sync::Arc;
 
 use math_motif::Error;
-use math_motif::display::{Color, Item, flatten};
+use math_motif::display::{Color, DisplayList, Item, flatten};
 use math_motif::font::{Face, FontStack};
 use math_motif::geometry::{Affine, Path, PathElement, Point, Rect};
-use math_motif::layout::{Images, Lines, Style, lines};
+use math_motif::layout::{Images, Style, lines};
 use math_motif::mathml::{Node, parse};
 
 /// The font size the tests lay out at, so one em is 20 points.
@@ -229,6 +229,12 @@ impl Drawn {
     }
 }
 
+/// The union of everything `row` draws, from the left end of its baseline; `None` when nothing is.
+pub fn row_ink(row: &math_motif::display::Row) -> Option<Rect> {
+    let commands = row.draw_commands(Point::default());
+    commands.iter().filter_map(|command| Some(Drawn::placed(command.item, command.origin)?.ink()?.0)).reduce(|ink, rect| ink.union(&rect))
+}
+
 impl Part {
     pub fn height(&self) -> f64 {
         self.ascent + self.descent
@@ -324,14 +330,14 @@ impl Part {
 }
 
 impl Formula {
-    fn new(lines: &Lines) -> Formula {
-        let row = |line: &math_motif::layout::Line| {
+    fn new(lines: &DisplayList) -> Formula {
+        let row = |line: &math_motif::display::Row| {
             let mut commands = Vec::new();
-            flatten(&line.content.items, Point::default(), &mut commands);
+            flatten(&line.items, Point::default(), &mut commands);
             let items = commands.iter().filter_map(|command| Drawn::placed(command.item, command.origin)).collect();
-            Row { origin: line.origin, part: Part { width: line.content.width, ascent: line.content.ascent, descent: line.content.descent, items } }
+            Row { origin: line.origin, part: Part { width: line.width, ascent: line.ascent, descent: line.descent, items } }
         };
-        Formula { width: lines.width, ascent: lines.ascent, descent: lines.descent, widest_unbreakable: lines.widest_unbreakable, rows: lines.rows.iter().map(row).collect() }
+        Formula { width: lines.width, ascent: lines.ascent, descent: lines.descent, widest_unbreakable: lines.widest_unbreakable_width, rows: lines.rows.iter().map(row).collect() }
     }
 
     pub fn height(&self) -> f64 {

@@ -4,7 +4,8 @@ use math_motif::{
     Error,
     font::{Face, FontStack},
     latex::parse,
-    layout::{MathBox, Style, layout},
+    display::Row,
+    layout::{Style, layout},
     limits,
     mathml::Node,
     speech::{Catalog, read},
@@ -30,11 +31,11 @@ fn spoken(input: &str) -> String {
     read(&parse(input.as_bytes()).unwrap(), "en", Catalog::standard()).text
 }
 
-fn drawn(input: &str, display: bool) -> Option<MathBox> {
+fn drawn(input: &str, display: bool) -> Option<Row> {
     let font = common::read_system_font("Supplemental/STIXTwoMath.otf")?;
     let fonts = FontStack::new(Arc::new(Face::new(Arc::from(font), 0, &[]).unwrap()));
     let style = Style { display, ..Style::new(20.0) };
-    Some(layout(&parse(input.as_bytes()).unwrap(), &fonts, &style).unwrap().root)
+    Some(layout(&parse(input.as_bytes()).unwrap(), &fonts, &style).unwrap().rows.remove(0))
 }
 
 #[test]

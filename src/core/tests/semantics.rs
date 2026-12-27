@@ -24,7 +24,7 @@ fn token(name: &str, text: &str) -> Node {
 
 /// The measures of `root` and the ink of what it draws, or why it is not laid out, and how it is read.
 fn drawn_and_read(root: &Node, fonts: &FontStack) -> (Result<([f64; 3], Vec<Option<Rect>>), Error>, String) {
-    let layout = lines(root, fonts, &Style::new(20.0), f64::INFINITY, None).map(|layout| ([layout.width, layout.ascent, layout.descent], layout.rows.iter().map(|row| row.content.ink()).collect()));
+    let layout = lines(root, fonts, &Style::new(20.0), f64::INFINITY, None).map(|layout| ([layout.width, layout.ascent, layout.descent], layout.rows.iter().map(common::drawn::row_ink).collect()));
     (layout, read(root, "en", Catalog::standard()).text)
 }
 

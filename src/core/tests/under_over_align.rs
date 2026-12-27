@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use math_motif::display::{Color, Item};
+use math_motif::display::{Color, DisplayList, Item, Row};
 use math_motif::font::{Face, FontStack};
-use math_motif::layout::{Formula, MathBox, Style, layout, lines};
+use math_motif::layout::{Style, layout, lines};
 use math_motif::mathml::parse;
 
 mod common;
@@ -26,12 +26,12 @@ fn stix() -> Option<FontStack> {
     Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[])?)))
 }
 
-fn lay_out(fonts: &FontStack, markup: &str) -> Formula {
+fn lay_out(fonts: &FontStack, markup: &str) -> DisplayList {
     layout(&parse(markup.as_bytes()).unwrap(), fonts, &Style::new(20.0)).unwrap()
 }
 
 /// The left and right edges of each rectangle of `color`, from left to right.
-fn edges(content: &MathBox, color: &str) -> Vec<(f64, f64)> {
+fn edges(content: &Row, color: &str) -> Vec<(f64, f64)> {
     fn walk(items: &[Item], x: f64, color: Color, found: &mut Vec<(f64, f64)>) {
         for item in items {
             match item {
@@ -81,14 +81,14 @@ fn align_sets_scripts_against_the_physical_sides_of_the_base() {
                 for (element, scripts) in elements(&format!("align='{align}'"), base, under, over) {
                     let markup = format!("<math dir='{direction}'>{element}</math>");
                     let formula = lay_out(&fonts, &markup);
-                    let base = edges(&formula.root, BASE)[0];
+                    let base = edges(&formula.rows[0], BASE)[0];
                     for color in scripts {
-                        assert_aligned(align, base, edges(&formula.root, color)[0], &markup);
+                        assert_aligned(align, base, edges(&formula.rows[0], color)[0], &markup);
                     }
                     // The formula is as wide as its widest part, wherever the others are.
-                    let drawn = [BASE, UNDER, OVER].iter().flat_map(|color| edges(&formula.root, color));
+                    let drawn = [BASE, UNDER, OVER].iter().flat_map(|color| edges(&formula.rows[0], color));
                     let (left, right) = drawn.fold((f64::MAX, f64::MIN), |(left, right), part| (left.min(part.0), right.max(part.1)));
-                    assert!((right - left - formula.root.width).abs() < 1e-9, "{markup}");
+                    assert!((right - left - formula.rows[0].width).abs() < 1e-9, "{markup}");
                 }
             }
         }
@@ -101,7 +101,7 @@ fn center_and_invalid_values_are_the_default() {
     for direction in ["ltr", "rtl"] {
         let drawn = |element: &str| {
             let formula = lay_out(&fonts, &format!("<math dir='{direction}'>{element}</math>"));
-            (format!("{:?}", formula.root.items), formula.root.width)
+            (format!("{:?}", formula.rows[0].items), formula.rows[0].width)
         };
         let expected = elements("", 30, 10, 70).map(|(element, _)| drawn(&element));
         for value in ["center", "", "middle", "leading"] {
@@ -130,9 +130,9 @@ fn align_replaces_the_offsets_of_accents_and_slanted_limits() {
             for align in ["left", "right"] {
                 let markup = format!("<math dir='{direction}' display='block'><{node} align='{align}'>{markup}</{node}></math>");
                 let formula = lay_out(&fonts, &markup);
-                let base = edges(&formula.root, BASE)[0];
+                let base = edges(&formula.rows[0], BASE)[0];
                 for color in [UNDER, OVER] {
-                    for script in edges(&formula.root, color) {
+                    for script in edges(&formula.rows[0], color) {
                         assert_aligned(align, base, script, &markup);
                     }
                 }
@@ -148,7 +148,7 @@ fn movable_limits_ignore_align() {
         for (node, scripts) in [("munder", "<mn>1</mn>"), ("mover", "<mn>2</mn>"), ("munderover", "<mn>1</mn><mn>2</mn>")] {
             let drawn = |attributes: &str| {
                 let formula = lay_out(&fonts, &format!("<math dir='{direction}'><{node} {attributes}><mo>∑</mo>{scripts}</{node}></math>"));
-                format!("{:?}", formula.root.items)
+                format!("{:?}", formula.rows[0].items)
             };
             assert_eq!(drawn("align='left'"), drawn(""), "{node}");
             assert_eq!(drawn("align='right'"), drawn(""), "{node}");
@@ -168,15 +168,15 @@ fn each_part_of_a_broken_base_keeps_its_scripts_aligned() {
                 let broken = lines(&parse(markup.as_bytes()).unwrap(), &fonts, &Style::new(20.0), 1000.0, None).unwrap();
                 assert_eq!(broken.rows.len(), 2, "{markup}");
                 for (index, row) in broken.rows.iter().enumerate() {
-                    let base = edges(&row.content, BASE)[0];
+                    let base = edges(row, BASE)[0];
                     for color in [UNDER, OVER] {
-                        assert_aligned(align, base, edges(&row.content, color)[0], &markup);
+                        assert_aligned(align, base, edges(row, color)[0], &markup);
                     }
                     // Each part abuts the neighbor before it on the first line, and after it on the
                     // second.
-                    let drawn = [BASE, UNDER, OVER].iter().flat_map(|color| edges(&row.content, color));
+                    let drawn = [BASE, UNDER, OVER].iter().flat_map(|color| edges(row, color));
                     let (left, right) = drawn.fold((f64::MAX, f64::MIN), |(left, right), part| (left.min(part.0), right.max(part.1)));
-                    let neighbor = edges(&row.content, NEIGHBOR)[0];
+                    let neighbor = edges(row, NEIGHBOR)[0];
                     let gap = if (index == 0) != (direction == "rtl") { left - neighbor.1 } else { neighbor.0 - right };
                     assert!(gap.abs() < 1e-9, "{markup}: line {index}, gap {gap}");
                 }

@@ -26,16 +26,19 @@ assert_eq!(french.language, "fr");
 Layout takes its measures from a font with an OpenType MATH table, such as STIX Two Math.
 The crate carries no font: the host supplies the bytes of one. Load them as a `font::Face`,
 make a `font::FontStack` of it, and call `layout::lines` with a `layout::Style` and the
-width of the line. The result has the formula's rows, each with what it draws: glyph runs,
-rectangles, paths, and places for images, in points, with a positive upward y-axis.
-`display::flatten` lists what a row draws with the origin of each item. The host is
-responsible for drawing and supplying any image attachments.
+width of the line. The result is a `display::DisplayList`: the size of the layout, its rows,
+each with what it draws, and the faces it draws with. A row draws glyph runs, rectangles, paths,
+and places for images, in points, with a positive upward y-axis, and says where the elements
+with an `id` or an `href` are. `DisplayList::draw_commands` lists what the rows draw with the
+origin of each item. `layout::layout` lays a formula out as one row, which nothing breaks. The
+host is responsible for drawing and supplying any image attachments.
 
 ```rust
 use std::sync::Arc;
 
-use math_motif::display::{Item, flatten};
+use math_motif::display::Item;
 use math_motif::font::{Face, FontStack};
+use math_motif::geometry::Point;
 use math_motif::latex;
 use math_motif::layout::{Style, lines};
 
@@ -52,10 +55,7 @@ let layout = lines(&formula, &fonts, &style, 300.0, None).unwrap();
 assert!(layout.rows.len() == 1 && layout.width <= 300.0);
 
 // What the rows draw. Each origin is relative to the left end of the first row's baseline.
-let mut commands = Vec::new();
-for row in &layout.rows {
-    flatten(&row.content.items, row.origin, &mut commands);
-}
+let commands = layout.draw_commands(Point::default());
 let (mut glyphs, mut bars) = (0, 0);
 for command in &commands {
     let (x, y) = (command.origin.x, command.origin.y);
@@ -76,7 +76,7 @@ for command in &commands {
         }
         // A path to fill or stroke, as the root's sign is here, a dashed path, or an image.
         Item::Path { .. } | Item::Dashes { .. } | Item::Image { .. } => {}
-        // `flatten` lists what a group holds in the group's place.
+        // `draw_commands` lists what a group holds in the group's place.
         Item::Group { .. } => unreachable!(),
     }
 }

@@ -50,7 +50,7 @@ fn drawn(fonts: &FontStack, base: &str, operator: &str, under: bool) -> (Rect, R
     let markup = format!("<math><{name}{accent}><mrow mathbackground='blue'>{base}</mrow>{operator}</{name}></math>");
     let formula = layout(&parse(markup.as_bytes()).unwrap(), fonts, &Style::new(EM)).unwrap();
     let mut commands: Vec<DrawCommand> = Vec::new();
-    flatten(&formula.root.items, Point::new(0.0, 0.0), &mut commands);
+    flatten(&formula.rows[0].items, Point::new(0.0, 0.0), &mut commands);
     let red = math_motif::display::Color::parse("red").unwrap();
     let blue = math_motif::display::Color::parse("blue").unwrap();
     let (mut ink, mut covered) = (None, None);
@@ -103,7 +103,7 @@ fn a_bar_covers_its_base_but_for_a_little_at_each_end() {
 fn red_ink(fonts: &FontStack, body: &str, size: f64) -> Vec<Rect> {
     let formula = layout(&parse(format!("<math>{body}</math>").as_bytes()).unwrap(), fonts, &Style::new(size)).unwrap();
     let mut commands: Vec<DrawCommand> = Vec::new();
-    flatten(&formula.root.items, Point::new(0.0, 0.0), &mut commands);
+    flatten(&formula.rows[0].items, Point::new(0.0, 0.0), &mut commands);
     let red = math_motif::display::Color::parse("red").unwrap();
     let mut inks: Vec<Rect> = commands
         .iter()
@@ -190,7 +190,7 @@ fn a_bar_is_as_thick_over_a_narrow_letter_as_over_a_wide_one() {
 #[test]
 fn bars_do_not_move_letters_apart() {
     let Some(fonts) = stix() else { return };
-    let width = |body: &str| layout(&parse(format!("<math>{body}</math>").as_bytes()).unwrap(), &fonts, &Style::new(EM)).unwrap().root.width;
+    let width = |body: &str| layout(&parse(format!("<math>{body}</math>").as_bytes()).unwrap(), &fonts, &Style::new(EM)).unwrap().rows[0].width;
     let barred = covered("<mi>A</mi>", "¯", false) + &covered("<mi>B</mi>", "¯", false);
     assert!((width(&barred) - width("<mi>A</mi><mi>B</mi>")).abs() < 1e-6);
 }
@@ -225,7 +225,7 @@ fn what_is_assembled_over_a_base_is_one_shape() {
         let markup = format!("<math><mover><mrow><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi></mrow><mo mathcolor='red'>{operator}</mo></mover></math>");
         let formula = layout(&parse(markup.as_bytes()).unwrap(), &fonts, &Style::new(EM)).unwrap();
         let mut commands: Vec<DrawCommand> = Vec::new();
-        flatten(&formula.root.items, Point::new(0.0, 0.0), &mut commands);
+        flatten(&formula.rows[0].items, Point::new(0.0, 0.0), &mut commands);
         let red = math_motif::display::Color::parse("red").unwrap();
         let paths = commands.iter().filter(|command| matches!(command.item, Item::Path { color, fill: true, .. } if *color == red)).count();
         let runs = commands.iter().filter(|command| matches!(command.item, Item::Glyphs(run) if run.color == red)).count();
@@ -240,7 +240,7 @@ fn an_arrow_with_a_label_is_no_shorter_than_it() {
     let markup = "<math><mover><mo mathcolor='red'>→</mo><mrow><mi>x</mi><mo>+</mo><mi>y</mi><mo>+</mo><mi>z</mi></mrow></mover></math>";
     let formula = layout(&parse(markup.as_bytes()).unwrap(), &fonts, &Style::new(EM)).unwrap();
     let mut commands: Vec<DrawCommand> = Vec::new();
-    flatten(&formula.root.items, Point::new(0.0, 0.0), &mut commands);
+    flatten(&formula.rows[0].items, Point::new(0.0, 0.0), &mut commands);
     let red = math_motif::display::Color::parse("red").unwrap();
     let ink = |arrow: bool| {
         commands.iter().filter_map(|command| match command.item {

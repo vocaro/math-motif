@@ -1,41 +1,16 @@
-//! What breaking a formula gives: its rows stacked one under another, as the [`Lines`] a host
-//! gets and as the [`Line`]s that a part wrapped inside a formula is built from.
-
-use std::sync::Arc;
+//! What breaking a formula gives: its rows stacked one under another, as [`Line`]s, from which the
+//! rows a host gets and a part wrapped inside a formula are built.
 
 use super::Row;
 use crate::geometry::Point;
 use crate::layout::{Engine, MathBox};
 
-/// A broken formula's rows, each covering its ink, with its baseline's left end relative to the
-/// first row's (y up).
-pub struct Lines {
-    /// The rows, from the top down.
-    pub rows: Vec<Line>,
-    /// How far the rows together reach right of the left end of the first row's baseline.
-    pub width: f64,
-    /// How far they reach above the first row's baseline.
-    pub ascent: f64,
-    /// How far they reach below the first row's baseline, positive downward.
-    pub descent: f64,
-    /// The width of the widest unit that cannot break: the narrowest maximum width at which no
-    /// row overflows.
-    pub widest_unbreakable: f64,
-    /// How far the math axis is above the baseline.
-    pub axis_height: f64,
-    /// The faces glyph runs index.
-    pub fonts: Vec<Arc<crate::font::Face>>,
-}
-
 /// One row of a formula.
-pub struct Line {
+pub(crate) struct Line {
     /// The left end of the row's baseline from the first row's, y up.
     pub origin: Point,
     /// The row's box, covering its ink.
     pub content: MathBox,
-    /// The marked elements the row draws, those with an `id` or an `href`, in document order: one
-    /// drawn twice, as an operator repeated where a line breaks is, is here twice.
-    pub elements: Vec<crate::layout::PlacedElement>,
 }
 
 impl Engine<'_> {
@@ -59,7 +34,7 @@ impl Engine<'_> {
                 let above = &rows[index - 1];
                 y += 0f64.max(above.content.descent.max(descent) + above.leading.resolve(leading) + row.content.ascent.max(ascent));
             }
-            result.push(Line { origin: Point::new(row.x, 0.0 - y), content: row.content.clone(), elements: Vec::new() });
+            result.push(Line { origin: Point::new(row.x, 0.0 - y), content: row.content.clone() });
         }
         result
     }

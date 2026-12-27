@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
-use math_motif::display::{Color, Item, Items, flatten};
+use math_motif::display::{Color, DisplayList, Item, Row, flatten};
 use math_motif::font::Face;
 use math_motif::geometry::{Affine, Path, PathElement, Point, Rect};
-use math_motif::layout::{Image, Images, PlacedElement, StretchDirection, Style, lines};
+use math_motif::layout::{Image, Images, StretchDirection, Style, lines};
 
 use crate::common::{MMLStatus, MMLString, MMLText, clear, finish, free, internal, lend_slice, numbered, slice};
 use crate::font::{MMLFace, MMLFonts};
@@ -159,9 +159,8 @@ pub struct MMLLayout {
     rows: Vec<(MMLRow, Vec<MMLCommand>, Vec<MMLElement>)>,
     fonts: Vec<Arc<Face>>,
     /// What the commands and the elements point into.
-    _items: Vec<Items>,
+    _drawn: Vec<Row>,
     _paths: Vec<Vec<MMLPathElement>>,
-    _elements: Vec<Vec<PlacedElement>>,
 }
 
 /// The size of a layout, from the left end of its first row's baseline.
@@ -360,26 +359,23 @@ fn core_image(image: &MMLImage) -> Image {
 }
 
 impl MMLLayout {
-    fn new(lines: math_motif::layout::Lines) -> Self {
+    fn new(layout: DisplayList) -> Self {
         let metrics = MMLMetrics {
-            width: lines.width,
-            ascent: lines.ascent,
-            descent: lines.descent,
-            axis_height: lines.axis_height,
-            widest_unbreakable_width: lines.widest_unbreakable,
+            width: layout.width,
+            ascent: layout.ascent,
+            descent: layout.descent,
+            axis_height: layout.axis_height,
+            widest_unbreakable_width: layout.widest_unbreakable_width,
         };
-        let (mut rows, mut items, mut paths, mut elements) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-        for line in lines.rows {
-            let row = MMLRow { origin: line.origin.into(), width: line.content.width, ascent: line.content.ascent, descent: line.content.descent };
-            // Moving the vectors later leaves what they hold where it is.
-            let drawn = line.content.items;
-            let text = |text: &Option<String>| text.as_deref().map_or(MMLString::EMPTY, MMLString::lend);
-            let placed = line.elements.iter().map(|element| MMLElement { id: text(&element.id), href: text(&element.href), frame: element.frame.into() }).collect();
-            rows.push((row, commands(&drawn, &mut paths), placed));
-            items.push(drawn);
-            elements.push(line.elements);
-        }
-        MMLLayout { metrics, rows, fonts: lines.fonts, _items: items, _paths: paths, _elements: elements }
+        let text = |text: &Option<String>| text.as_deref().map_or(MMLString::EMPTY, MMLString::lend);
+        let mut paths = Vec::new();
+        let rows = layout.rows.iter().map(|drawn| {
+            let row = MMLRow { origin: drawn.origin.into(), width: drawn.width, ascent: drawn.ascent, descent: drawn.descent };
+            let elements = drawn.elements.iter().map(|element| MMLElement { id: text(&element.id), href: text(&element.href), frame: element.frame.into() }).collect();
+            (row, commands(&drawn.items, &mut paths), elements)
+        });
+        // Moving the rows and the paths leaves what they hold where it is.
+        MMLLayout { metrics, rows: rows.collect(), fonts: layout.fonts, _drawn: layout.rows, _paths: paths }
     }
 
     /// Its size, its faces in the order of their numbers, and each row with its commands and its elements.
@@ -519,4 +515,4 @@ pub unsafe extern "C" fn mml_layout_face(layout: *const MMLLayout, index: usize)
 // What an object of the interface is made of, each of which several threads read at once: a layout, a
 // tree, fonts and a catalog.
 const fn shared<T: Send + Sync>() {}
-const _: () = shared::<(Vec<Items>, Vec<Arc<Face>>, Vec<PlacedElement>, math_motif::mathml::Node, math_motif::font::FontStack, math_motif::speech::Catalog)>();
+const _: () = shared::<(Vec<Row>, Vec<Arc<Face>>, math_motif::mathml::Node, math_motif::font::FontStack, math_motif::speech::Catalog)>();
