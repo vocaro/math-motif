@@ -18,7 +18,7 @@ use crate::operator::{self, BreakClass, Flags, Form};
 
 /// `linebreak` on an `mo` (MathML 3, 3.2.5.2.2) or an `mspace` (3.2.7.2).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Linebreak {
+pub(crate) enum Linebreak {
     /// A line breaks here where the breaking of the whole formula finds it best.
     Auto,
     /// A line always breaks here.
@@ -48,7 +48,7 @@ impl Linebreak {
 /// `linebreakstyle`: where the operator goes that a line breaks at. The operator dictionary sets
 /// it, to `after` for its three separators and to `before` for everything else.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum LinebreakStyle {
+pub(crate) enum LinebreakStyle {
     /// The operator starts the new line.
     Before,
     /// The operator ends the line that breaks.
@@ -70,7 +70,7 @@ impl LinebreakStyle {
 
 /// `indentalign` (MathML 3, 3.2.5.2.3).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum IndentAlign {
+pub(crate) enum IndentAlign {
     /// The engine's own alignment and indentation.
     Auto,
     /// The line starts at the left edge.
@@ -100,7 +100,7 @@ impl IndentAlign {
 /// A length that may be a share of something known only once lines break: `indentshift="10%"` is
 /// of the line's width, `lineleading="150%"` of the font's leading.
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
-pub struct LineLength {
+pub(crate) struct LineLength {
     /// The fixed part, in points.
     pub points: f64,
     /// The share of the whole to add to it: 0.1 for `10%`.
@@ -110,7 +110,7 @@ pub struct LineLength {
 impl LineLength {
     /// The length in points when the whole is `whole` points. A whole that is not finite adds
     /// nothing.
-    pub fn resolve(&self, whole: f64) -> f64 {
+    pub(crate) fn resolve(&self, whole: f64) -> f64 {
         self.points + if whole.is_finite() { self.fraction * whole } else { 0.0 }
     }
 }
@@ -120,7 +120,7 @@ impl LineLength {
 /// `linebreak` on an `mstyle` changes the default for everything within it, so
 /// `linebreak="nobreak"` there keeps what it holds on one line.
 #[derive(Clone, PartialEq, Debug)]
-pub struct LineStyle {
+pub(crate) struct LineStyle {
     /// `linebreak`.
     pub linebreak: Linebreak,
     /// `None` is the default: before an operator, after a separator.
@@ -236,7 +236,7 @@ impl LineStyle {
 
 /// What line breaking knows about one `mo`, `mspace` or space in an `mtext`.
 #[derive(Clone, PartialEq, Debug)]
-pub struct BreakPoint {
+pub(crate) struct BreakPoint {
     /// How willingly a line breaks here.
     pub kind: BreakClass,
     /// Its `linebreak`.
@@ -290,7 +290,7 @@ impl BreakPoint {
 
 /// One child of a [`BreakableRow`], with its place in the row.
 #[derive(Clone, Debug)]
-pub struct RowChild {
+pub(crate) struct RowChild {
     /// The child as laid out.
     pub content: MathBox,
     /// Distance along the row's progression, after the leading space. Right to left, the child's
@@ -320,7 +320,7 @@ impl RowChild {
 /// What a row keeps on its box so that a line can break inside it: its children, apart, each
 /// with its place in the row.
 #[derive(Clone, Debug)]
-pub struct BreakableRow {
+pub(crate) struct BreakableRow {
     /// The children, in the order the row progresses.
     pub children: Vec<RowChild>,
     /// Whether the row progresses right to left.
@@ -355,7 +355,7 @@ pub struct BreakableRow {
 /// How a wrapper that decorates or moves its content (a background, `mpadded`, `merror`, an
 /// under- or overscript on a row) is built again around the part of its content on one row.
 #[derive(Clone, Debug)]
-pub struct RowFragment {
+pub(crate) struct RowFragment {
     /// The wrapper's room before its content in the unbroken row.
     pub leading: f64,
     /// The wrapper's room after its content in the unbroken row.
@@ -366,7 +366,7 @@ pub struct RowFragment {
 
 /// The wrappers a row may break inside.
 #[derive(Clone, Debug)]
-pub enum FragmentKind {
+pub(crate) enum FragmentKind {
     /// A `mathbackground` of this color.
     Background(Color),
     /// An `mpadded`.
@@ -391,7 +391,7 @@ pub enum FragmentKind {
 /// The physical side on which `align` sets the base and its under- and overscripts flush, in either
 /// direction. They are centered without one.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum FlushSide {
+pub(crate) enum FlushSide {
     /// `align="left"`.
     Left,
     /// `align="right"`.
@@ -422,7 +422,7 @@ impl FlushSide {
 /// What an under- or overscript keeps to rebuild itself around part of its base. Each array has the
 /// base first, then the underscript, then the overscript.
 #[derive(Clone, Debug)]
-pub struct UnderOverParts {
+pub(crate) struct UnderOverParts {
     /// The elements; `None` for a script the element does not have.
     pub nodes: [Option<Node>; 3],
     /// The context each is laid out in.
@@ -471,7 +471,7 @@ impl BreakableRow {
 /// How to lay a stretched fence out again at another size: when a bracket pair ends up on one
 /// row, it covers that row rather than the whole formula.
 #[derive(Clone, Debug)]
-pub struct FenceLayout {
+pub(crate) struct FenceLayout {
     /// The fence's element.
     pub node: Node,
     /// The context it was laid out in.
@@ -492,7 +492,7 @@ pub struct FenceLayout {
 /// An `mtext`'s words, parted at U+0020 spaces: each word's box and where it
 /// starts. Spaces at the text's edges stay with the words beside them.
 #[derive(Clone, Debug)]
-pub struct Words {
+pub(crate) struct Words {
     /// The words, in the order of the text.
     pub words: Vec<Word>,
     /// The token's line style: `linebreak` there may keep it whole.
@@ -504,7 +504,7 @@ pub struct Words {
 
 /// One word of an `mtext`.
 #[derive(Clone, Debug)]
-pub struct Word {
+pub(crate) struct Word {
     /// The word as shaped.
     pub content: MathBox,
     /// From the start of the text.

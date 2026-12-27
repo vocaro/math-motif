@@ -45,10 +45,10 @@ use crate::mathml::Node;
 use crate::operator::{Flags, Form};
 use crate::semantics::{is_silent, shown_index};
 
-pub use align::{AlignmentEvent, AlignmentKind};
-pub use context::Context;
+pub(crate) use align::{AlignmentEvent, AlignmentKind};
+pub(crate) use context::Context;
 pub use image::{Image, Images, StretchDirection};
-pub use lines::{BreakPoint, BreakableRow, FenceLayout, FragmentKind, RowFragment, UnderOverParts, FlushSide, IndentAlign, LineLength, LineStyle, Linebreak, LinebreakStyle, RowChild, Word, Words};
+pub(crate) use lines::{BreakPoint, BreakableRow, FenceLayout, FragmentKind, IndentAlign, Words};
 pub use paragraph::{Line, Lines, lines};
 pub use crate::limits::TEXT_LENGTH;
 pub use crate::semantics::{CarryLocation, LongDivision, StackAlignment};
@@ -82,7 +82,7 @@ impl Style<'_> {
 
 /// An operator's resolved spacing and behavior, after the dictionary and its attributes.
 #[derive(Clone, PartialEq, Debug)]
-pub struct OperatorProperties {
+pub(crate) struct OperatorProperties {
     /// The form the operator has where it stands.
     pub form: Form,
     /// The space before it, in points.
@@ -123,30 +123,30 @@ pub struct MathBox {
     /// Where an accent centers over this box, from its left edge.
     pub top_accent_attachment: Option<f64>,
     /// Set when the box is an embellished operator: what an enclosing row spaces it by.
-    pub op: Option<OperatorProperties>,
+    pub(crate) op: Option<OperatorProperties>,
     /// Takes space but draws nothing (`mphantom`).
     pub phantom: bool,
     /// What the box draws, each item from the box's origin.
     pub items: Items,
     /// The ink of phantoms within, which is not drawn but counts where ink is covered, as the
     /// ink they stand in for would.
-    pub hidden_ink: Option<Rect>,
+    pub(crate) hidden_ink: Option<Rect>,
     /// A row's children, apart, for whoever may still break it. Nothing that draws the box uses it.
-    pub row: Option<Arc<BreakableRow>>,
+    pub(crate) row: Option<Arc<BreakableRow>>,
     /// A stretched fence's recipe, to size it to the one row its pair ends up on.
-    pub fence_layout: Option<Arc<FenceLayout>>,
+    pub(crate) fence_layout: Option<Arc<FenceLayout>>,
     /// An `mtext`'s words, which a row it is in may break between.
-    pub words: Option<Arc<Words>>,
+    pub(crate) words: Option<Arc<Words>>,
     /// A table's width with its columns as narrow as wrapping makes them.
-    pub table_minimum_width: Option<f64>,
+    pub(crate) table_minimum_width: Option<f64>,
     /// What aligning the groups of a table's cells needs of it, in source order.
-    pub alignment: Vec<AlignmentEvent>,
+    pub(crate) alignment: Vec<AlignmentEvent>,
     /// The marks that take an edge of it, for whoever lays out a row it is broken from.
-    pub alignment_targets: Vec<usize>,
+    pub(crate) alignment_targets: Vec<usize>,
     /// The `id`s within, where an `indenttarget` of the paragraph around it finds them.
-    pub anchors: Option<Arc<Anchors>>,
+    pub(crate) anchors: Option<Arc<Anchors>>,
     /// The `id`s of the box itself, inner first: a `semantics` and its child are one box.
-    pub local_ids: Vec<String>,
+    pub(crate) local_ids: Vec<String>,
     /// The marked elements that are this box, and those within it that no item of it has, each
     /// with its box from this one's origin. They go with the box into whatever it is placed in.
     pub frames: Vec<Frame>,
@@ -183,7 +183,7 @@ pub(crate) fn placed_elements(content: &MathBox, marked: &[defaults::Marked]) ->
 /// Elements' `id`s, each with its element's origin, and those of the boxes placed within. Boxes
 /// share them, so that nesting copies none.
 #[derive(Clone, Debug, Default)]
-pub struct Anchors {
+pub(crate) struct Anchors {
     ids: Vec<(String, Point)>,
     within: Vec<(Arc<Anchors>, Point)>,
 }

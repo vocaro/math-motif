@@ -14,7 +14,7 @@ use crate::variant::Variant;
 /// MathML's `displaystyle`, `scriptlevel`, `math-shift` (cramped), `mathvariant`, `mathcolor`,
 /// `dir` and the font size they produce.
 #[derive(Clone, PartialEq, Debug)]
-pub struct Context {
+pub(crate) struct Context {
     /// Points.
     pub font_size: f64,
     /// The size script-level changes compute before the minimum applies.

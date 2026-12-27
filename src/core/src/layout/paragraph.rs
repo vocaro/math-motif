@@ -53,9 +53,9 @@ struct Unit {
     attached: bool,
     /// The `mtext` it is a word of, as the first unit of its words.
     text: Option<usize>,
-    /// What the space before it draws, as [`RowChild::space`](super::RowChild::space).
+    /// What the space before it draws, as [`RowChild::space`](super::lines::RowChild::space).
     space: Option<Arc<(MathBox, f64)>>,
-    /// The text it is, as [`RowChild::slice`](super::RowChild::slice).
+    /// The text it is, as [`RowChild::slice`](super::lines::RowChild::slice).
     slice: Option<TextSlice>,
 }
 
