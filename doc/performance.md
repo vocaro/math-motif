@@ -4,6 +4,8 @@ In paired builds, the [application defaults](developer-guide.md#native-backends)
 
 Use the [platform baselines](#platform-baselines) to compare a build against a fixed reference. For a backend decision, compare paired builds on the same host with the same fonts and workload. The [measurement tools](../tools/layoutperformance) run from the repository root.
 
+The tables here are what the repository keeps of a measurement. The raw records that they summarize are links to a commit that has them. Do not add a raw record to the tree: every app that depends on the Swift package clones it.
+
 - [Pipeline profile](#pipeline-profile) · [Rank the hotspots](#rank-the-hotspots)
 - [Comparison with peers](#comparison-with-peers) · [Measure the peers](#measure-the-peers)
 - [Combined builds](#combined-application-size-and-performance) · [Encoding](#encoding-measurements) · [Graphemes](#grapheme-measurements) · [Bidirectional text](#bidirectional-analysis-measurements) · [XML](#xml-parser-measurements) · [Glyph ink](#glyph-ink-measurements)
@@ -13,7 +15,7 @@ Use the [platform baselines](#platform-baselines) to compare a build against a f
 
 The reference configuration uses the library and backend settings at `fe4d6e1` and package probes at `81a463d`. The [combined comparison](#combined-application-size-and-performance) uses the application defaults. All probes use the same [six-formula workload](../tools/layoutperformance/data/formulas.tsv) at 20 units, with STIX Two Math. The Android and Windows test font is pinned by `scripts/fetch-test-fonts.sh`. The platform chooses fallback fonts where STIX Two Math does not have a glyph.
 
-Each probe ran three times, with five rounds of 200 calls for each operation, plus 200 individual warmed observations per process. The [package probe section](#layouts-through-the-package) describes the procedure and limitations. Apple runs used Queuekeeper exclusive admission. Android and Windows hosted results are available in the [platform baseline workflow artifacts](https://github.com/vocaro/math-motif/actions/runs/50514908392). The [machine-readable baseline](../tools/layoutperformance/baselines/2026-12-19.json) retains the per-formula summaries, resource measurements, host and build identities, and artifact sizes and hashes.
+Each probe ran three times, with five rounds of 200 calls for each operation, plus 200 individual warmed observations per process. The [package probe section](#layouts-through-the-package) describes the procedure and limitations. Apple runs used Queuekeeper exclusive admission. Android and Windows hosted results are available in the [platform baseline workflow artifacts](https://github.com/vocaro/math-motif/actions/runs/50514908392). The [machine-readable baseline](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/baselines/2026-12-19.json) retains the per-formula summaries, resource measurements, host and build identities, and artifact sizes and hashes.
 
 ### Binary size
 
@@ -84,7 +86,7 @@ The spoken readings of all six formulas match exactly across the four language b
 
 ## Pipeline profile
 
-Measured December 24, 2026, on a Mac17,6 (Apple M5 Max, 18 cores, 36 GB) with macOS 27.3.1, Xcode 27.3 and Rust 1.95.0, under exclusive admission. The [pipeline workload](../tools/layoutperformance/data/pipeline.tsv) adds roots, limits and a continued fraction to the six shared formulas. The [machine-readable record](../tools/layoutperformance/baselines/pipeline-2026-12-24.json) has every row, the resource measurements, the build identities and the profiles. [Rank the hotspots](#rank-the-hotspots) gives the commands. These measurements are of the macOS package alone: iOS, Android and Windows are not profiled.
+Measured December 24, 2026, on a Mac17,6 (Apple M5 Max, 18 cores, 36 GB) with macOS 27.3.1, Xcode 27.3 and Rust 1.95.0, under exclusive admission. The [pipeline workload](../tools/layoutperformance/data/pipeline.tsv) adds roots, limits and a continued fraction to the six shared formulas. The [machine-readable record](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/baselines/pipeline-2026-12-24.json) has every row, the resource measurements, the build identities and the profiles. [Rank the hotspots](#rank-the-hotspots) gives the commands. These measurements are of the macOS package alone: iOS, Android and Windows are not profiled.
 
 ### Where the time goes
 
@@ -197,7 +199,7 @@ This needs macOS, Firefox and Chrome, and Python with Pillow. `draw` writes `doc
 
 ### Combined application size and performance
 
-The [size measurements](../tools/layoutperformance/baselines/combined-2026-12-19.json) compare the default build with a build selecting all Rust alternatives. Both builds use the same source and pinned toolchain. The Windows and Android binaries come from the [release workflow](https://github.com/vocaro/math-motif/actions/runs/50527956874) and [comparison workflow](https://github.com/vocaro/math-motif/actions/runs/50527956852).
+The [size measurements](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/baselines/combined-2026-12-19.json) compare the default build with a build selecting all Rust alternatives. Both builds use the same source and pinned toolchain. The Windows and Android binaries come from the [release workflow](https://github.com/vocaro/math-motif/actions/runs/50527956874) and [comparison workflow](https://github.com/vocaro/math-motif/actions/runs/50527956852).
 
 | Platform or artifact | Application default bytes | All-Rust bytes | Saved bytes |
 | --- | ---: | ---: | ---: |
@@ -229,7 +231,7 @@ On an M1 Max, the default configuration adds 1.0–2.6% to parse-plus-layout lat
 
 Layout alone was 0.5–1.8% faster with the defaults on macOS. Simulator layout ranged from 1.4% faster to 1.7% slower. Four workers completed 17,346 versus 17,253 layouts/s on macOS and 10,150 versus 10,113 in the simulator, with defaults listed first. Both configurations produced identical probe results.
 
-The [Apple measurements](../tools/layoutperformance/baselines/apple-repeat-m1-max-2026-12-19.json) use macOS 27.2, Xcode 27.2 and an iPhone 17 Pro simulator running iOS 27.2. After warmup, each configuration ran eight interleaved processes with five rounds of 500 calls under exclusive admission. The table uses samples with one-minute host load below five at the start of timing. Simulator timings reflect the Mac’s hardware.
+The [Apple measurements](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/baselines/apple-repeat-m1-max-2026-12-19.json) use macOS 27.2, Xcode 27.2 and an iPhone 17 Pro simulator running iOS 27.2. After warmup, each configuration ran eight interleaved processes with five rounds of 500 calls under exclusive admission. The table uses samples with one-minute host load below five at the start of timing. Simulator timings reflect the Mac’s hardware.
 
 #### Android and Windows latency and throughput
 
@@ -249,11 +251,11 @@ Each row shows the short-formula sum of median parse and layout wall times and t
 
 The largest Android wall-time difference was the API 35 emulator's mixed-direction formula. Its combined median thread CPU time was 1.3 percent lower with the native defaults, suggesting that scheduling contributed to the observed wall-time difference. The same formula on the exclusively admitted ARM64 emulator had a 0.5 percent lower combined wall-time median. The Windows combined median changes stayed within three percent. Windows parsing alone was slower on the shared formulas with native XML, but its absolute cost remained small relative to layout. Windows thread CPU accounting had coarse granularity, so the warmed call wall-time distributions are the comparison's main timing measure.
 
-Both configurations produced identical probe results. The [combined Windows and Android measurement record](../tools/layoutperformance/baselines/combined-windows-android-2026-12-19.json) retains the binary sizes, host identities, per-formula summaries, individual process medians, and the ARM64 host's load readings.
+Both configurations produced identical probe results. The [combined Windows and Android measurement record](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/baselines/combined-windows-android-2026-12-19.json) retains the binary sizes, host identities, per-formula summaries, individual process medians, and the ARM64 host's load readings.
 
 ### Encoding measurements
 
-Measured December 19, 2026, on the same hosts as the [general platform baseline](#platform-baselines). Each pair of configurations used the same [Latin-1 workload](../tools/layoutperformance/data/encoding.tsv) and three interleaved process executions, each with five rounds and individual warmed timings. Apple used 500 calls per round and Android and Windows used 200. The [machine-readable comparison](../tools/layoutperformance/baselines/encoding-2026-12-19.json) contains the full results. Windows and hosted Android reports are also available in the [encoding comparison workflow](https://github.com/vocaro/math-motif/actions/runs/50517914913).
+Measured December 19, 2026, on the same hosts as the [general platform baseline](#platform-baselines). Each pair of configurations used the same [Latin-1 workload](../tools/layoutperformance/data/encoding.tsv) and three interleaved process executions, each with five rounds and individual warmed timings. Apple used 500 calls per round and Android and Windows used 200. The [machine-readable comparison](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/baselines/encoding-2026-12-19.json) contains the full results. Windows and hosted Android reports are also available in the [encoding comparison workflow](https://github.com/vocaro/math-motif/actions/runs/50517914913).
 
 Sizes are uncompressed native-library bytes, using the static archive on Apple, the measured ABI's library from the AAR on Android, and the native DLL on Windows. Parse times are median individual wall time in microseconds. The final column estimates the relative cost of parsing plus layout for the short formula by summing their separately measured medians (a positive number favors Rust).
 
@@ -276,7 +278,7 @@ Both decoders produced identical results. The Rust decoder parsed the legacy wor
 
 ### Grapheme measurements
 
-Measured December 19, 2026, using the [grapheme workload](../tools/layoutperformance/data/graphemes.tsv) with three interleaved executions per configuration and five rounds per execution. Apple used 500 calls per round, Android and Windows 200. The [machine-readable comparison](../tools/layoutperformance/baselines/graphemes-2026-12-19.json) contains timings for the complete workload, size measurements, and boundary audits. The hosted Android and Windows results are in the [comparison workflow](https://github.com/vocaro/math-motif/actions/runs/50521603214).
+Measured December 19, 2026, using the [grapheme workload](../tools/layoutperformance/data/graphemes.tsv) with three interleaved executions per configuration and five rounds per execution. Apple used 500 calls per round, Android and Windows 200. The [machine-readable comparison](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/baselines/graphemes-2026-12-19.json) contains timings for the complete workload, size measurements, and boundary audits. The hosted Android and Windows results are in the [comparison workflow](https://github.com/vocaro/math-motif/actions/runs/50521603214).
 
 The native and Rust implementations produced the same results for each measured operation. Sizes are uncompressed core library bytes and times are median individual wall times in microseconds for the Arabic decimal-digit stack. The audit counts matching results out of 9,261 synthetic combinations of Unicode character classes, using the pinned Rust implementation (Unicode 18.0) as the oracle.
 
@@ -297,7 +299,7 @@ The native implementations save 23–27 KB per library, and the four-ABI Android
 The size savings are modest, the slower reading paths exceed the 20 percent performance threshold, and the boundary differences can change stack columns or spoken characters. Rust remains the default on all platforms. Developers who prefer the OS rules can explicitly choose `native`.
 ### Bidirectional analysis measurements
 
-Measured December 19, 2026, using the [bidirectional workload](../tools/layoutperformance/data/bidi.tsv), with 200 calls in five rounds and three interleaved process executions per configuration. The [machine-readable comparison](../tools/layoutperformance/baselines/bidi-2026-12-19.json) records the complete workload and Unicode audit. The [hosted comparison](https://github.com/vocaro/math-motif/actions/runs/50525205874) covers both Windows architectures and Android API 31 and 35. Sizes are uncompressed native-library bytes, and times are median individual layout wall times in microseconds.
+Measured December 19, 2026, using the [bidirectional workload](../tools/layoutperformance/data/bidi.tsv), with 200 calls in five rounds and three interleaved process executions per configuration. The [machine-readable comparison](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/baselines/bidi-2026-12-19.json) records the complete workload and Unicode audit. The [hosted comparison](https://github.com/vocaro/math-motif/actions/runs/50525205874) covers both Windows architectures and Android API 31 and 35. Sizes are uncompressed native-library bytes, and times are median individual layout wall times in microseconds.
 
 | Platform and binding | Native bytes | Rust bytes | Arabic and Latin, native / Rust (µs) | Wrapped text, native / Rust (µs) |
 | --- | ---: | ---: | ---: | ---: |
@@ -315,7 +317,7 @@ Android's supported OS versions all expose the ICU APIs, so `auto` selects nativ
 
 ### XML parser measurements
 
-Measured December 19, 2026, with the [XML workload](../tools/layoutperformance/data/xml.tsv), which includes short markup, namespaces, flattened token content and a formula with a 4.5 KB comment. Apple used 500 calls per round and Android and Windows used 200, in five rounds and three interleaved process executions. The [machine-readable comparison](../tools/layoutperformance/baselines/xml-2026-12-19.json) contains the complete results. The [hosted comparison](https://github.com/vocaro/math-motif/actions/runs/50525652286) covers both Windows architectures and Android API 31 and 35. All package-probe results matched.
+Measured December 19, 2026, with the [XML workload](../tools/layoutperformance/data/xml.tsv), which includes short markup, namespaces, flattened token content and a formula with a 4.5 KB comment. Apple used 500 calls per round and Android and Windows used 200, in five rounds and three interleaved process executions. The [machine-readable comparison](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/baselines/xml-2026-12-19.json) contains the complete results. The [hosted comparison](https://github.com/vocaro/math-motif/actions/runs/50525652286) covers both Windows architectures and Android API 31 and 35. All package-probe results matched.
 
 Sizes are uncompressed library bytes and parse times are median individual wall times in microseconds. The last column is the largest added parse time relative to the Rust parse-plus-layout median for any formula, estimating the end-to-end cost attributable to changing the parser.
 
@@ -337,7 +339,7 @@ Apple and Windows have comparable end-to-end performance, so they use native XML
 
 ### Glyph ink measurements
 
-Measured December 19, 2026, using the [glyph ink workload](../tools/layoutperformance/data/ink.tsv) with accents, stretchy glyphs, mixed glyph outlines, and a matrix. Each configuration ran three interleaved processes, five rounds in each, and 500 calls per Apple round or 200 per Android and Windows round. The [machine-readable comparison](../tools/layoutperformance/baselines/ink-2026-12-19.json) includes all operations, resource measurements, and the Android geometry diagnostics. The [hosted comparison](https://github.com/vocaro/math-motif/actions/runs/50525480877) covers both Windows architectures and includes the Android geometry diagnostics.
+Measured December 19, 2026, using the [glyph ink workload](../tools/layoutperformance/data/ink.tsv) with accents, stretchy glyphs, mixed glyph outlines, and a matrix. Each configuration ran three interleaved processes, five rounds in each, and 500 calls per Apple round or 200 per Android and Windows round. The [machine-readable comparison](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/baselines/ink-2026-12-19.json) includes all operations, resource measurements, and the Android geometry diagnostics. The [hosted comparison](https://github.com/vocaro/math-motif/actions/runs/50525480877) covers both Windows architectures and includes the Android geometry diagnostics.
 
 Sizes are uncompressed library bytes and times are individual layout medians in microseconds. The final column counts differing probe results across all measured operations and threads.
 

@@ -1,12 +1,12 @@
 # Redmi 13 physical Android measurement
 
-The [comparison harness](README.md) ran on a physical Xiaomi Redmi 13 (model 24040RN64Y, MediaTek MT6768, ARM64) running Android 16 (API 36), build `Redmi/moon_eea/moon:16/BP2A.250605.031.A3/OS3.0.3.0.WNTEUXM:user/release-keys`, physical display density 440 dpi. Both release APKs use the same pinned Latin Modern Math font at 40 device pixels. The [artifact manifest](results-redmi13/manifest.json) records the exact Math Motif revision `1a400d3dd129e2125e3a021af6552b4faea0a316`, AndroidMath revision `170d8e373f3a345727ef1ada2ec34907de1fa1c8` and AAR/APK hashes. The Math Motif native source and Android binding source have no changes between the recorded artifact revision and the benchmark checkout.
+The [comparison harness](README.md) ran on a physical Xiaomi Redmi 13 (model 24040RN64Y, MediaTek MT6768, ARM64) running Android 16 (API 36), build `Redmi/moon_eea/moon:16/BP2A.250605.031.A3/OS3.0.3.0.WNTEUXM:user/release-keys`, physical display density 440 dpi. Both release APKs use the same pinned Latin Modern Math font at 40 device pixels. The [artifact manifest](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/androidmath/results-redmi13/manifest.json) records the exact Math Motif revision `1a400d3dd129e2125e3a021af6552b4faea0a316`, AndroidMath revision `170d8e373f3a345727ef1ada2ec34907de1fa1c8` and AAR/APK hashes. The Math Motif native source and Android binding source have no changes between the recorded artifact revision and the benchmark checkout.
 
-Queuekeeper reserved the physical phone over USB and silenced notifications with Do Not Disturb. The [verified run record](results-redmi13/queuekeeper-run.json) reports exit 0 and zero notifications. The accepted run took place from 2026-12-20T14:52:52 to 2026-12-20T14:56:00 UTC on December 20, 2026. USB charging was active throughout. Battery level ranged from 29% to 31%, battery temperature from 31.0 to 32.0 °C, and every before/after Android thermal-service status was 0. Refresh-rate setting was unset (`null`); the runner recorded the physical density and timestamps. Neither engine measured display compositing. An earlier complete six-round series was classified unmeasured by Queuekeeper upon a system Find Device notification. Those samples are excluded from the following results. No Android security settings were changed.
+Queuekeeper reserved the physical phone over USB and silenced notifications with Do Not Disturb. The [verified run record](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/androidmath/results-redmi13/queuekeeper-run.json) reports exit 0 and zero notifications. The accepted run took place from 2026-12-20T14:52:52 to 2026-12-20T14:56:00 UTC on December 20, 2026. USB charging was active throughout. Battery level ranged from 29% to 31%, battery temperature from 31.0 to 32.0 °C, and every before/after Android thermal-service status was 0. Refresh-rate setting was unset (`null`); the runner recorded the physical density and timestamps. Neither engine measured display compositing. An earlier complete six-round series was classified unmeasured by Queuekeeper upon a system Find Device notification. Those samples are excluded from the following results. No Android security settings were changed.
 
 ## Untimed visual review
 
-![Physical Android direct and view renderings for all nine formulas](results-redmi13/visual.png)
+![Physical Android direct and view renderings for all nine formulas](visual-redmi13.png)
 
 Both engines rendered all nine formulas. The geometry matched the previous emulator visual check. Inline addition has identical dimensions. The quadratic and radical have similar visible layout, with the modest spacing differences recorded below; they are suitable for separate like-for-like comparisons. The remaining formulas differ materially in geometry or placement and were excluded before any timing. Direct and view images use original 40-pixel font scale.
 
@@ -66,12 +66,14 @@ Median AndroidMath font initialization was 21.39 ms.
 
 The matching-input results concern this physical phone and these three reviewed typesettings. The rendering implementations use different paths (Android Canvas glyph drawing versus AndroidMath's bitmap/path rendering), so rendering speed is host- and workload-dependent. In these samples AndroidMath had faster median parse and layout for each comparable formula, while Math Motif had faster draw and redraw. Median end-to-end latency was 455 versus 726 μs for inline addition, 1,376 versus 2,726 μs for quadratic, and 692 versus 1,391 μs for radical. The differences should be evaluated by stage and formula. The study does not measure GPU composition or frame scheduling, and it does not establish speed across all Android devices or LaTeX expressions.
 
-The [full timing summary](results-redmi13/summary.tsv) and the individual round directories contain every timing observation, instrumentation output, and before/after conditions. The [untimed visual JSON](results-redmi13/visual.json) records layout dimensions for all nine cases. Device serials have been removed from the published evidence; the original local reports remain in the runner's output directory.
+The [full timing summary](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/androidmath/results-redmi13/summary.tsv) and the [individual round directories](https://github.com/vocaro/math-motif/tree/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/androidmath/results-redmi13) contain every timing observation, instrumentation output, and before/after conditions. The [untimed visual JSON](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/androidmath/results-redmi13/visual.json) records layout dimensions for all nine cases. Device serials have been removed from the published evidence; the original local reports remain in the runner's output directory.
 
-To regenerate the summary from these raw files:
+To regenerate the summary, take the raw files from the commit that has them:
 
 ```sh
-python3 tools/layoutperformance/androidmath/summarize.py tools/layoutperformance/androidmath/results-redmi13/round-*/comparison.json
+records=$(mktemp -d)
+git archive b3ba3aa tools/layoutperformance/androidmath/results-redmi13 | tar -x -C "$records"
+python3 tools/layoutperformance/androidmath/summarize.py "$records"/tools/layoutperformance/androidmath/results-redmi13/round-*/comparison.json
 ```
 
 See the [API and regression review](README.md#api-and-regression-review) for additional candidate host integration and update tests.

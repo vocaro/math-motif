@@ -83,11 +83,11 @@ def is_workflow(path):
 
 def sources():
     """The text of each file that builds or tests: workflows and actions, scripts, manifests and toolchain
-    files. The tests are left out, which hold examples, and so are recorded measurements and lockfiles."""
+    files. The tests are left out, which hold examples, and so are lockfiles."""
     found = {}
     for path in tracked():
         name = Path(path).name
-        if path.startswith(("scripts/tests/", "tests/", "tools/layoutperformance/baselines/")) or name.startswith("test_"):
+        if path.startswith(("scripts/tests/", "tests/")) or name.startswith("test_"):
             continue
         if is_workflow(path) or name in ("rust-toolchain.toml", "rust-toolchain", "queuekeeper.json") \
                 or (path.endswith((".sh", ".py", ".toml", ".kts", ".properties"))
