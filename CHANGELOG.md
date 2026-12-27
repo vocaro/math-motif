@@ -7,7 +7,7 @@
 - The C++ header trims all white space around an `annotation`'s `encoding`, as the other packages do, and the Android package replaces an unpaired surrogate in a tree an app builds with U+FFFD.
 - Reads the `alt` of an `mglyph` outside a token as one inside a token is read: without U+FFFC, and with white space collapsed.
 - The Android and .NET packages refuse a native library whose words and phrases differ from their own, and the Android package names a native method whose signature does not match. The Android package's tree and layout bytes carry a version, and it refuses bytes it does not know.
-- The C interface states its number, `MML_ABI_VERSION`, which is 5, and each package refuses a library with another. It adds `mml_word_count`, `mml_phrase_count` and `mml_node_child_token_text_offsets_utf16`.
+- The C interface states its number, `MML_ABI_VERSION`, which is 6, and each package refuses a library with another. It adds `mml_word_count`, `mml_phrase_count` and `mml_node_child_token_text_offsets_utf16`.
 - In the Rust crate, renames `speech::WordId` to `speech::Word` and the text type `speech::Word` to `speech::Spoken`. Rust code that names them changes; the Swift, Kotlin, C++ and C# APIs are as they were.
 - In the Rust crate, `layout::layout` and `layout::lines` return a `display::DisplayList`: the size of the layout, its rows, each a `display::Row` with what it draws and where its marked elements are, and its faces. `layout::MathBox`, `Formula`, `Lines` and `Line`, and `display::Items` and `display::frames`, are no longer public, and `layout::PlacedElement` is `display::PlacedElement`.
 - The Rust crate's `Error`, `layout::Style`, `layout::Image`, `mathml::Node`, `speech::Reading` and `display::GlyphRun` are `#[non_exhaustive]`: match an `Error` with a wildcard arm, and make the others with their `new` and `with_` functions. `font::Tag` names a variation axis in place of the type of `read-fonts`.
@@ -17,6 +17,7 @@
 - The Android package no longer has a library for the 32-bit `x86` ABI. It has `arm64-v8a`, `armeabi-v7a` and `x86_64`.
 - In the Android package, an exception from a host's vocabulary reaches the caller of the reading, where the phrase was left out without a trace. `MathVocabularyCatalog` is `Closeable`, a catalog that is not closed is freed soon after it is collected, and a vocabulary that refers to its own catalog no longer keeps both in memory.
 - The Swift package declares only its library: the validation tool `MathMLExternalRender` is a package of its own in the repository, so an app that depends on Math Motif no longer resolves it.
+- Every platform segments grapheme clusters and resolves bidirectional text with the core's own Unicode tables, so a formula's text is divided and ordered the same whatever the version of the system. Android used ICU for bidirectional text. The Android library is 36 to 46 KB larger for each ABI. Removes the build variables `MATH_MOTIF_GRAPHEMES` and `MATH_MOTIF_BIDI`, `MATH_MOTIF_XML=native` for Android, and `MML_FEATURE_NATIVE_GRAPHEMES` and `MML_FEATURE_NATIVE_BIDI` in C.
 
 ## 2.0.1
 

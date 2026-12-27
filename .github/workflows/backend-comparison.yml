@@ -1,26 +1,13 @@
-name: Grapheme backend comparison
+# Builds a platform service's native and Rust backends, tests both and compares them on one runner.
+# The workflow of each component calls it.
+name: Backend comparison
 
 on:
-  workflow_dispatch:
   workflow_call:
     inputs:
       component:
         required: true
         type: string
-  push:
-    branches: ['**']
-    paths:
-      - '.github/workflows/grapheme-backends.yml'
-      - '.github/actions/android-emulator/**'
-      - 'scripts/backend-options.sh'
-      - 'scripts/build-android.sh'
-      - 'scripts/build-windows.sh'
-      - 'src/core/src/grapheme.rs'
-      - 'src/core/src/grapheme/**'
-      - 'src/Cargo.toml'
-      - 'src/core/Cargo.toml'
-      - 'tools/layoutperformance/android-backend-comparison.sh'
-      - 'tools/layoutperformance/data/graphemes.tsv'
 
 permissions:
   contents: read
@@ -33,8 +20,8 @@ env:
   TOOLCHAIN: 1.95.0
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
-  COMPONENT: ${{ inputs.component || 'graphemes' }}
-  WORKLOAD: ${{ inputs.component == 'combined' && 'formulas' || inputs.component || 'graphemes' }}
+  COMPONENT: ${{ inputs.component }}
+  WORKLOAD: ${{ inputs.component == 'combined' && 'formulas' || inputs.component }}
   PROBE_RUNS: ${{ inputs.component == 'combined' && '8' || '3' }}
 
 jobs:
@@ -67,36 +54,26 @@ jobs:
           if [[ $COMPONENT == combined ]]; then backends=(auto rust); fi
           for backend in "${backends[@]}"; do
             case $COMPONENT in
-              graphemes) selection=MATH_MOTIF_GRAPHEMES; features=(--no-default-features --features "$backend-graphemes,rust-bidi,rust-xml"); audit=grapheme ;;
-              bidi) selection=MATH_MOTIF_BIDI; features=(--no-default-features --features "rust-graphemes,$backend-bidi,rust-xml"); audit=bidi ;;
-              xml) selection=MATH_MOTIF_XML; features=(--no-default-features --features "rust-graphemes,rust-bidi,$backend-xml"); audit=parser ;;
-              ink) selection=MATH_MOTIF_INK; features=(--no-default-features --features "rust-graphemes,rust-bidi,rust-xml"); if [[ $backend == native ]]; then features+=(--features native-ink); fi; audit=none ;;
+              xml) selection=MATH_MOTIF_XML; features=(--no-default-features --features "$backend-xml") ;;
+              ink) selection=MATH_MOTIF_INK; features=(--no-default-features --features rust-xml); if [[ $backend == native ]]; then features+=(--features native-ink); fi ;;
               combined)
-                export MATH_MOTIF_ENCODINGS=$backend MATH_MOTIF_GRAPHEMES=$backend MATH_MOTIF_BIDI=$backend
-                export MATH_MOTIF_XML=$backend MATH_MOTIF_INK=$backend
+                export MATH_MOTIF_ENCODINGS=$backend MATH_MOTIF_XML=$backend MATH_MOTIF_INK=$backend
                 source scripts/backend-options.sh windows
-                features=(--no-default-features --features "$mathml_grapheme_backend-graphemes,$mathml_bidi_backend-bidi,$mathml_xml_backend-xml")
+                features=(--no-default-features --features "$mathml_xml_backend-xml")
                 if [[ $mathml_ink_backend == native ]]; then features+=(--features native-ink); fi
                 if [[ $mathml_encoding_backend == rust ]]; then features+=(--features rust-encodings); fi
-                audit=none
                 ;;
               *) exit 2 ;;
             esac
             if [[ $COMPONENT == combined ]]; then
               scripts/build-windows.sh --target "${{ matrix.target }}"
             else
-              MATH_MOTIF_BIDI=rust MATH_MOTIF_XML=rust MATH_MOTIF_INK=rust env "$selection=$backend" scripts/build-windows.sh --target "${{ matrix.target }}"
+              MATH_MOTIF_XML=rust MATH_MOTIF_INK=rust env "$selection=$backend" scripts/build-windows.sh --target "${{ matrix.target }}"
             fi
             MATHML_FONT_DIRECTORY="$RUNNER_TEMP/fonts" cargo test --manifest-path src/Cargo.toml --locked -p math-motif-windows --target "${{ matrix.target }}" "${features[@]}"
             mkdir -p .build/"$COMPONENT"-results
-            if [[ $COMPONENT == bidi ]]; then
-              MATHML_FONT_DIRECTORY="$RUNNER_TEMP/fonts" MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf latinmodern-math.otf" MATHML_REQUIRE_FONT_ORACLE=1 \
-                cargo test --manifest-path src/Cargo.toml --locked -p math-motif --target "${{ matrix.target }}" "${features[@]}" --features encodings,system-fonts --test layout --test shaping
-            fi
             if [[ $COMPONENT == xml ]]; then
               cargo test --manifest-path src/Cargo.toml --locked -p math-motif --target "${{ matrix.target }}" "${features[@]}" --features encodings --test parser -- --nocapture 2>&1 | tee ".build/$COMPONENT-results/audit-$backend.log"
-            elif [[ $COMPONENT != ink && $COMPONENT != combined ]]; then
-              cargo test --manifest-path src/Cargo.toml --locked -p math-motif --target "${{ matrix.target }}" "${features[@]}" --lib "$audit" -- --nocapture 2>&1 | tee ".build/$COMPONENT-results/audit-$backend.log"
             fi
             library="$PWD/.build/$COMPONENT/$backend"
             mkdir -p "$library"
@@ -142,7 +119,7 @@ jobs:
           include-hidden-files: true
 
   android:
-    if: ${{ inputs.component != 'ink' }}
+    if: ${{ inputs.component == 'combined' }}
     strategy:
       fail-fast: false
       matrix:
@@ -173,6 +150,4 @@ jobs:
           path: |
             .build/${{ env.COMPONENT }}-results/android/comparison/
             .build/${{ env.COMPONENT }}-results/android/*/package-tests.log
-            .build/${{ env.COMPONENT }}-results/android/*/audit.log
-            .build/${{ env.COMPONENT }}-results/android/*/core-tests.log
           include-hidden-files: true

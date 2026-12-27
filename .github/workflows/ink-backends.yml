@@ -6,8 +6,7 @@ on:
     branches: ['**']
     paths:
       - '.github/workflows/ink-backends.yml'
-      - '.github/workflows/grapheme-backends.yml'
-      - '.github/actions/android-emulator/**'
+      - '.github/workflows/backend-comparison.yml'
       - 'src/core/src/font/face.rs'
       - 'src/capi/src/font.rs'
       - 'src/bindings/windows/native/src/fonts.rs'
@@ -21,6 +20,6 @@ permissions:
 
 jobs:
   compare:
-    uses: ./.github/workflows/grapheme-backends.yml
+    uses: ./.github/workflows/backend-comparison.yml
     with:
       component: ink

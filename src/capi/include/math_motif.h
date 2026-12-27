@@ -47,7 +47,7 @@
 
 // The number of the interface that this header declares. It differs between any two versions of the
 // interface whose declarations differ, in this header or in math_motif_windows.h.
-#define MML_ABI_VERSION 5
+#define MML_ABI_VERSION 6
 
 // How many elements deep a formula may be. `mml_node_parse` and `mml_layout_new` refuse a deeper
 // one with `MML_STATUS_LIMIT_EXCEEDED`, and a reading leaves out what is deeper.
@@ -177,13 +177,8 @@ typedef enum MMLFeature {
     MML_FEATURE_ENCODINGS = 4,
     // `mml_fonts_new_with_system_fallback` finds the system's fonts.
     MML_FEATURE_SYSTEM_FONTS = 8,
-    // The platform's XML parser reads MathML. On Android the host calls it, and `mml_node_parse`
-    // reads MathML only with `MML_FEATURE_MATHML`.
+    // The platform's XML parser reads MathML.
     MML_FEATURE_NATIVE_XML = 16,
-    // The platform segments text into grapheme clusters.
-    MML_FEATURE_NATIVE_GRAPHEMES = 32,
-    // The platform resolves the levels of bidirectional text.
-    MML_FEATURE_NATIVE_BIDI = 64,
     // The host measures every glyph: `mml_face_new` needs `MMLFontData.ink`.
     MML_FEATURE_NATIVE_INK = 128,
 } MMLFeature;

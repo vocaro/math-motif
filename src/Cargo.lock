@@ -335,7 +335,6 @@ dependencies = [
  "cbindgen",
  "cc",
  "math-motif",
- "read-fonts 0.47.0",
  "serde_json",
 ]
 

@@ -584,15 +584,6 @@ JNIEXPORT jint JNICALL Java_com_vocaro_mathmotif_Native_phraseCount(JNIEnv *env,
     return count > INT32_MAX ? -1 : (jint)count;
 }
 
-// `Native.kt` tests these bits by number.
-_Static_assert(MML_FEATURE_MATHML == 1 && MML_FEATURE_ENCODINGS == 4 && MML_FEATURE_NATIVE_XML == 16, "Native.kt has other bits");
-
-JNIEXPORT jint JNICALL Java_com_vocaro_mathmotif_Native_features(JNIEnv *env, jclass type) {
-    (void)env;
-    (void)type;
-    return (jint)mml_features();
-}
-
 // The core's bounds on untrusted input that `MathLimits` has.
 JNIEXPORT jint JNICALL Java_com_vocaro_mathmotif_Native_limitDepth(JNIEnv *env, jclass type) {
     (void)env, (void)type;
@@ -618,30 +609,6 @@ JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmotif_Native_parseLatex(JNIEnv 
     (void)type;
     return parse_formula(env, data, true);
 }
-
-#ifdef MML_BUILD_NATIVE_XML
-// Internal entry point for the Android native XML build, from src/capi/src/android_xml.rs.
-extern MMLStatus mml_markup_decode(const uint8_t *, size_t, void *, bool (*)(void *, MMLString, const uint8_t *, size_t, MMLText *), MMLText **,
-                                   MMLText **);
-
-JNIEXPORT jstring JNICALL Java_com_vocaro_mathmotif_Native_decodeMarkup(JNIEnv *env, jclass type, jbyteArray data) {
-    (void)type;
-    jsize length = (*env)->GetArrayLength(env, data);
-    jbyte *bytes = (*env)->GetByteArrayElements(env, data, NULL);
-    if (!bytes) return NULL;
-    MMLText *text = NULL;
-    MMLText *detail = NULL;
-    MMLStatus status = mml_markup_decode((const uint8_t *)bytes, (size_t)length, NULL, decode_markup, &text, &detail);
-    (*env)->ReleaseByteArrayElements(env, data, bytes, JNI_ABORT);
-    if (!text) {
-        fail(env, status, detail);
-        return NULL;
-    }
-    jstring result = string_from(env, mml_text_string(text));
-    mml_text_free(text);
-    return result;
-}
-#endif
 
 // MARK: Fonts
 
@@ -1114,7 +1081,6 @@ static const JNINativeMethod natives[] = {
     NATIVE(abiVersion, "()I"),
     NATIVE(wordCount, "()I"),
     NATIVE(phraseCount, "()I"),
-    NATIVE(features, "()I"),
     NATIVE(limitDepth, "()I"),
     NATIVE(limitNodes, "()I"),
     NATIVE(limitMarkupBytes, "()I"),
@@ -1129,9 +1095,6 @@ static const JNINativeMethod natives[] = {
     NATIVE(treeClose, "(J)V"),
     NATIVE(treeIsWhole, "(J)Z"),
     NATIVE(treeSources, "(J)[Ljava/lang/String;"),
-#ifdef MML_BUILD_NATIVE_XML
-    NATIVE(decodeMarkup, "([B)Ljava/lang/String;"),
-#endif
     NATIVE(fontIndexNamed, "(Ljava/nio/ByteBuffer;Ljava/lang/String;)I"),
     NATIVE(faceNew, "(Ljava/nio/ByteBuffer;I[I[DLjava/lang/Object;)J"),
     NATIVE(faceRelease, "(J)V"),

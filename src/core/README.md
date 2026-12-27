@@ -138,7 +138,7 @@ assert_eq!(explain(&Error::LimitExceeded), "the formula is too large");
 ## Features
 
 The default features enable LaTeX, system font discovery, and Rust implementations
-of text segmentation, directionality, encoding, and XML parsing. Native backend
+of encoding and XML parsing. Native backend
 features are for hosts that supply the corresponding platform services.
 
 The `internals` feature opens parts of the engine to the crate's own tests. What it adds is

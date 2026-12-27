@@ -14,17 +14,12 @@ crate-type = ["staticlib", "cdylib", "lib"]
 
 [dependencies]
 math-motif = { path = "../core", default-features = false }
-read-fonts = "0.47.0"
 
 [features]
 latex = ["math-motif/latex"]
-default = ["latex", "encodings", "system-fonts", "rust-graphemes", "rust-bidi", "rust-xml"]
+default = ["latex", "encodings", "system-fonts", "rust-xml"]
 encodings = ["math-motif/encodings"]
 system-fonts = ["math-motif/system-fonts"]
-rust-graphemes = ["math-motif/rust-graphemes"]
-native-graphemes = ["math-motif/native-graphemes"]
-rust-bidi = ["math-motif/rust-bidi"]
-native-bidi = ["math-motif/native-bidi"]
 rust-xml = ["math-motif/rust-xml"]
 native-xml = ["math-motif/native-xml"]
 native-ink = ["math-motif/native-ink"]

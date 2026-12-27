@@ -30,7 +30,7 @@ mod tree;
 #[cfg(all(feature = "native-xml", target_os = "windows"))]
 mod windows_xml;
 
-#[cfg(not(any(feature = "latex", feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows", target_os = "android")))))]
+#[cfg(not(any(feature = "latex", feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows")))))]
 compile_error!("select latex, rust-xml or native-xml on a supported platform");
 
 #[cfg(any(feature = "rust-xml", feature = "native-xml"))]
@@ -89,7 +89,9 @@ pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
 /// As [`parse`]. An encoding that the decoder returns `None` for is not known.
 #[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
 pub fn parse_with_decoder(bytes: &[u8], decoder: Decoder) -> Result<Node, Error> {
-    parse_document(&decode_markup(bytes, decoder)?)
+    // The bound is on the bytes of the document, in whatever encoding.
+    if bytes.len() > limits::MARKUP_BYTES { return Err(Error::LimitExceeded); }
+    parse_document(&decode(bytes, decoder)?)
 }
 
 /// What decodes a document in an encoding that is not Unicode's, where the build leaves the tables
@@ -99,15 +101,6 @@ pub fn parse_with_decoder(bytes: &[u8], decoder: Decoder) -> Result<Node, Error>
 /// encoding.
 #[cfg(any(feature = "rust-xml", feature = "native-xml"))]
 pub type Decoder<'a> = &'a mut dyn FnMut(&str, &[u8]) -> Option<String>;
-
-/// Decodes a document's bytes for the XML parser, with the host's decoder as [`parse_with_decoder`]
-/// takes it. The bound is on the bytes of the document, in whatever encoding, and is checked here for
-/// every way in.
-#[cfg(any(feature = "rust-xml", feature = "native-xml"))]
-pub(crate) fn decode_markup(bytes: &[u8], decoder: Decoder) -> Result<String, Error> {
-    if bytes.len() > limits::MARKUP_BYTES { return Err(Error::LimitExceeded); }
-    decode(bytes, decoder)
-}
 
 #[cfg(all(feature = "native-xml", target_vendor = "apple"))]
 use apple_xml::parse_document;

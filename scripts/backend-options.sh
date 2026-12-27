@@ -6,20 +6,6 @@ case ${MATH_MOTIF_ENCODINGS:-auto} in
     *) echo "MATH_MOTIF_ENCODINGS must be auto, native or rust" >&2; exit 2 ;;
 esac
 
-case ${MATH_MOTIF_GRAPHEMES:-auto} in
-    auto | rust) mathml_grapheme_backend=rust ;;
-    native) mathml_grapheme_backend=native ;;
-    *) echo "MATH_MOTIF_GRAPHEMES must be auto, native or rust" >&2; exit 2 ;;
-esac
-
-case ${MATH_MOTIF_BIDI:-auto} in
-    auto)
-        if [[ ${1:-} == android ]]; then mathml_bidi_backend=native; else mathml_bidi_backend=rust; fi ;;
-    rust) mathml_bidi_backend=rust ;;
-    native) mathml_bidi_backend=native ;;
-    *) echo "MATH_MOTIF_BIDI must be auto, native or rust" >&2; exit 2 ;;
-esac
-
 case ${MATH_MOTIF_XML:-auto} in
     auto)
         case ${1:-} in apple | windows) mathml_xml_backend=native ;; *) mathml_xml_backend=rust ;; esac ;;
@@ -37,7 +23,7 @@ case ${MATH_MOTIF_INK:-auto} in
 esac
 
 mathml_input_formats=${MATH_MOTIF_INPUT_FORMATS:-both}
-mathml_cargo_backend_features=(--features "$mathml_grapheme_backend-graphemes,$mathml_bidi_backend-bidi")
+mathml_cargo_backend_features=()
 case $mathml_input_formats in
     mathml | both) mathml_cargo_backend_features+=(--features "$mathml_xml_backend-xml") ;;
     latex) mathml_xml_backend=none; mathml_encoding_backend=none ;;
