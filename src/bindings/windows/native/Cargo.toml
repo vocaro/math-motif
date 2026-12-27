@@ -19,10 +19,10 @@ math-motif-c = { path = "../../../capi", default-features = false }
 
 [features]
 latex = ["math-motif-c/latex"]
-default = ["latex", "mathml"]
+default = ["latex", "mathml", "outline-ink"]
 rust-encodings = ["math-motif-c/encodings"]
 mathml = ["math-motif-c/mathml"]
-native-ink = ["math-motif-c/native-ink"]
+outline-ink = ["math-motif-c/outline-ink"]
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62.2", features = [

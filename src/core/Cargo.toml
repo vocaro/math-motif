@@ -33,14 +33,14 @@ libc = "0.2"
 latex = []
 # MathML markup, which roxmltree reads.
 mathml = ["dep:roxmltree"]
-default = ["latex", "encodings", "system-fonts", "mathml"]
+default = ["latex", "encodings", "system-fonts", "mathml", "outline-ink"]
 # Markup in encodings other than UTF-8 and UTF-16, by the tables of encoding_rs. Where the system has
 # tables of its own, a host can leave these out and hand over UTF-8.
 encodings = ["dep:encoding_rs"]
 # Font discovery and fallback from the operating system, through fontique.
 system-fonts = ["dep:fontique"]
-# Use host-provided ink bounds and omit the outline-measuring code.
-native-ink = []
+# Glyph ink measured by the outlines in the font. Without it, the host measures every glyph.
+outline-ink = []
 # `math_motif::internals`, for this crate's own tests. It is no part of the crate's API: any version may
 # change or remove what it has.
 internals = []

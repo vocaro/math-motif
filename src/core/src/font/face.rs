@@ -10,7 +10,7 @@ use harfrust::{Direction, Feature, Script, ShapePlan, ShapePlanKey};
 use read_fonts::types::F2Dot14;
 use read_fonts::{FontRef, TableProvider};
 use skrifa::instance::{LocationRef, Size};
-#[cfg(not(feature = "native-ink"))]
+#[cfg(feature = "outline-ink")]
 use skrifa::outline::{DrawSettings, OutlinePen};
 use skrifa::charmap::MappingIndex;
 use skrifa::string::StringId;
@@ -18,7 +18,7 @@ use skrifa::{GlyphId, MetadataProvider};
 
 use crate::geometry::Path;
 use crate::limits;
-#[cfg(not(feature = "native-ink"))]
+#[cfg(feature = "outline-ink")]
 use crate::geometry::{Extent, Point};
 
 use super::Tag;
@@ -97,9 +97,9 @@ impl Face {
         Self::from_bytes_with_ink(data, index, variations, None)
     }
 
-    /// Loads a face with a host-provided ink measurer, required in native-ink builds.
+    /// Loads a face with a host-provided ink measurer, required in a build without `outline-ink`.
     pub fn from_bytes_with_ink(data: FontBytes, index: u32, variations: &[(Tag, f64)], host_ink: Option<MeasureInk>) -> Option<Self> {
-        if cfg!(feature = "native-ink") && host_ink.is_none() { return None; }
+        if !cfg!(feature = "outline-ink") && host_ink.is_none() { return None; }
         let font = FontRef::from_index((*data).as_ref(), index).ok()?;
         let variations: Vec<(Tag, f64)> =
             variations.iter().filter(|(_, value)| value.is_finite()).take(limits::VARIATIONS).copied().collect();
@@ -135,7 +135,8 @@ impl Face {
         self
     }
 
-    /// The same face, with its glyphs' outlines from `read`: a native-ink build reads none itself.
+    /// The same face, with its glyphs' outlines from `read`: a build without `outline-ink` reads none
+    /// itself.
     pub fn with_outline(mut self, read: ReadOutline) -> Self {
         self.host_outline = Some(read);
         self
@@ -269,7 +270,7 @@ impl Face {
         if let Some(measure) = &self.host_ink {
             return measure(glyph).filter(|ink| [ink.x, ink.y, ink.width, ink.height].iter().all(|value| value.is_finite()));
         }
-        #[cfg(not(feature = "native-ink"))]
+        #[cfg(feature = "outline-ink")]
         {
             let font = self.font();
             let outlines = font.outline_glyphs();
@@ -278,12 +279,12 @@ impl Face {
             outline.draw(DrawSettings::unhinted(Size::unscaled(), self.location()), &mut pen).ok()?;
             Some(pen.bounds())
         }
-        #[cfg(feature = "native-ink")]
+        #[cfg(not(feature = "outline-ink"))]
         None
     }
 
-    /// A glyph's outline in design units, y up; `None` for a glyph without one, and in a native-ink
-    /// build for a face whose host gives none.
+    /// A glyph's outline in design units, y up; `None` for a glyph without one, and in a build
+    /// without `outline-ink` for a face whose host gives none.
     pub fn outline(&self, glyph: u16) -> Option<Arc<Path>> {
         let known = self.outlines.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).get(&glyph).cloned();
         if let Some(known) = known {
@@ -307,7 +308,7 @@ impl Face {
         if let Some(read) = &self.host_outline {
             return read(glyph);
         }
-        #[cfg(not(feature = "native-ink"))]
+        #[cfg(feature = "outline-ink")]
         {
             let font = self.font();
             let outline = font.outline_glyphs().get(GlyphId::new(glyph as u32))?;
@@ -315,7 +316,7 @@ impl Face {
             outline.draw(DrawSettings::unhinted(Size::unscaled(), self.location()), &mut pen).ok()?;
             Some(pen.0)
         }
-        #[cfg(feature = "native-ink")]
+        #[cfg(not(feature = "outline-ink"))]
         None
     }
 
@@ -373,26 +374,26 @@ fn without_tracking(font: &FontRef) -> Option<Vec<u8>> {
 }
 
 /// Collects the exact extent of an outline: on-curve points and the extrema of each curve.
-#[cfg(not(feature = "native-ink"))]
+#[cfg(feature = "outline-ink")]
 #[derive(Default)]
 struct BoundsPen {
     current: Point,
     extent: Extent,
 }
 
-#[cfg(not(feature = "native-ink"))]
+#[cfg(feature = "outline-ink")]
 impl BoundsPen {
     fn bounds(&self) -> Bounds {
         self.extent.rect().map_or(Bounds::default(), |r| Bounds { x: r.x, y: r.y, width: r.width, height: r.height })
     }
 }
 
-#[cfg(not(feature = "native-ink"))]
+#[cfg(feature = "outline-ink")]
 fn point(x: f32, y: f32) -> Point {
     Point::new(x as f64, y as f64)
 }
 
-#[cfg(not(feature = "native-ink"))]
+#[cfg(feature = "outline-ink")]
 impl OutlinePen for BoundsPen {
     fn move_to(&mut self, x: f32, y: f32) {
         self.current = point(x, y);
@@ -420,10 +421,10 @@ impl OutlinePen for BoundsPen {
 }
 
 /// Collects an outline as a path.
-#[cfg(not(feature = "native-ink"))]
+#[cfg(feature = "outline-ink")]
 struct PathPen(Path);
 
-#[cfg(not(feature = "native-ink"))]
+#[cfg(feature = "outline-ink")]
 impl OutlinePen for PathPen {
     fn move_to(&mut self, x: f32, y: f32) {
         self.0.move_to(point(x, y));

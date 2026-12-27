@@ -137,9 +137,13 @@ assert_eq!(explain(&Error::LimitExceeded), "the formula is too large");
 
 ## Features
 
-The default features enable LaTeX, system font discovery, and Rust implementations
-of encoding and XML parsing. Native backend
-features are for hosts that supply the corresponding platform services.
+Every feature is on by default, and each adds something without taking anything away:
+
+- `latex` and `mathml` read the two input formats.
+- `encodings` decodes markup in legacy encodings.
+- `system-fonts` finds the fonts of the operating system.
+- `outline-ink` measures glyphs by the outlines in the font. Without it, a face needs a
+  measurer from the host: `font::Face::from_bytes_with_ink`.
 
 The `internals` feature opens parts of the engine to the crate's own tests. What it adds is
 outside the API, and any version may change or remove it.

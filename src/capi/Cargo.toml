@@ -17,11 +17,11 @@ math-motif = { path = "../core", default-features = false }
 
 [features]
 latex = ["math-motif/latex"]
-default = ["latex", "encodings", "system-fonts", "mathml"]
+default = ["latex", "encodings", "system-fonts", "mathml", "outline-ink"]
 encodings = ["math-motif/encodings"]
 system-fonts = ["math-motif/system-fonts"]
 mathml = ["math-motif/mathml"]
-native-ink = ["math-motif/native-ink"]
+outline-ink = ["math-motif/outline-ink"]
 
 [dev-dependencies]
 cbindgen = { version = "0.29.4", default-features = false }

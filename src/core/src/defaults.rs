@@ -292,7 +292,7 @@ fn fenced(node: &Node, children: Vec<Node>) -> Vec<Node> {
     row
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "mathml"))]
 mod tests {
     use super::*;
     use crate::mathml::parse;

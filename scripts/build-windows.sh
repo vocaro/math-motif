@@ -10,7 +10,7 @@ source "$root/scripts/backend-options.sh" windows
 features=()
 if [[ $mathml_input_formats != latex ]]; then features+=(--features mathml); fi
 if [[ $mathml_input_formats != mathml ]]; then features+=(--features latex); fi
-if [[ $mathml_ink_backend == native ]]; then features+=(--features native-ink); fi
+if [[ $mathml_ink_backend == rust ]]; then features+=(--features outline-ink); fi
 if [[ $mathml_encoding_backend == rust ]]; then features+=(--features rust-encodings); fi
 rustup run 1.95.0 cargo build --manifest-path "$root/src/Cargo.toml" --locked --release \
     --package math-motif-windows --no-default-features ${features[@]+"${features[@]}"} "$@"

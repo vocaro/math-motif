@@ -44,7 +44,7 @@ private enum NumberedVocabulary: MathRegionalVocabulary {
     }
 
     @Test @MainActor func theFeaturesAreThoseOfTheLinkedCore() {
-        for feature in [MML_FEATURE_MATHML, MML_FEATURE_LATEX, MML_FEATURE_ENCODINGS, MML_FEATURE_SYSTEM_FONTS, MML_FEATURE_NATIVE_INK] {
+        for feature in [MML_FEATURE_MATHML, MML_FEATURE_LATEX, MML_FEATURE_ENCODINGS, MML_FEATURE_SYSTEM_FONTS, MML_FEATURE_OUTLINE_INK] {
             #expect(RustCore.has(feature) == (mml_features() & feature.rawValue != 0))
         }
     }

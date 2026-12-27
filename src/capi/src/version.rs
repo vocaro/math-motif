@@ -20,8 +20,9 @@ pub enum MMLFeature {
     Encodings = 4,
     /// `mml_fonts_new_with_system_fallback` finds the system's fonts.
     SystemFonts = 8,
-    /// The host measures every glyph: `mml_face_new` needs `MMLFontData.ink`.
-    NativeInk = 128,
+    /// The library measures glyphs by the outlines in the font. Without it, the host measures every
+    /// glyph: `mml_face_new` needs `MMLFontData.ink`.
+    OutlineInk = 16,
 }
 
 /// The number of the interface that the library has. Compare it with the `MML_ABI_VERSION` that the
@@ -47,7 +48,7 @@ pub extern "C" fn mml_features() -> u32 {
             (MMLFeature::Latex, cfg!(feature = "latex")),
             (MMLFeature::Encodings, cfg!(all(feature = "encodings", feature = "mathml"))),
             (MMLFeature::SystemFonts, cfg!(feature = "system-fonts")),
-            (MMLFeature::NativeInk, cfg!(feature = "native-ink")),
+            (MMLFeature::OutlineInk, cfg!(feature = "outline-ink")),
         ]
         .into_iter()
         .filter(|&(_, is_built)| is_built)

@@ -23,8 +23,8 @@ ANDROID = ROOT / 'src/bindings/android'
 RUST = tomllib.loads((ROOT / 'src/rust-toolchain.toml').read_text())['toolchain']['channel']
 NDK = '29.0.14206865'
 MSVC = 'x86_64-pc-windows-msvc'
-FEATURES = {'native': 'latex,mathml,native-ink',
-            'rust': 'latex,mathml,rust-encodings'}
+FEATURES = {'native': 'latex,mathml',
+            'rust': 'latex,mathml,outline-ink,rust-encodings'}
 DEFAULTS = {f'MATH_MOTIF_{name}': 'auto' for name in ('ENCODINGS', 'INK')}
 DEFAULTS['MATH_MOTIF_INPUT_FORMATS'] = 'both'
 # Rust's target for the ABI of the gate's emulator, and where the gate's setup puts the fonts that the tests read.

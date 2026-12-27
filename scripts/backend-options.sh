@@ -24,8 +24,8 @@ esac
 if [[ $mathml_input_formats != mathml ]]; then
     mathml_cargo_backend_features+=(--features latex)
 fi
-if [[ $mathml_ink_backend == native ]]; then
-    mathml_cargo_backend_features+=(--features native-ink)
+if [[ $mathml_ink_backend == rust ]]; then
+    mathml_cargo_backend_features+=(--features outline-ink)
 fi
 if [[ $mathml_encoding_backend == rust ]]; then
     mathml_cargo_backend_features+=(--features encodings)

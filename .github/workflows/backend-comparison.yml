@@ -54,12 +54,12 @@ jobs:
           if [[ $COMPONENT == combined ]]; then backends=(auto rust); fi
           for backend in "${backends[@]}"; do
             case $COMPONENT in
-              ink) features=(--no-default-features --features mathml); if [[ $backend == native ]]; then features+=(--features native-ink); fi ;;
+              ink) features=(--no-default-features --features mathml); if [[ $backend == rust ]]; then features+=(--features outline-ink); fi ;;
               combined)
                 export MATH_MOTIF_ENCODINGS=$backend MATH_MOTIF_INK=$backend
                 source scripts/backend-options.sh windows
                 features=(--no-default-features --features mathml)
-                if [[ $mathml_ink_backend == native ]]; then features+=(--features native-ink); fi
+                if [[ $mathml_ink_backend == rust ]]; then features+=(--features outline-ink); fi
                 if [[ $mathml_encoding_backend == rust ]]; then features+=(--features rust-encodings); fi
                 ;;
               *) exit 2 ;;
