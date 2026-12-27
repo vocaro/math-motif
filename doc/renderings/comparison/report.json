@@ -1,10 +1,10 @@
 {
  "renderers": {
   "Math Motif": {
-   "version": "2.0.1 + 158 commits (b3ba3aa)",
+   "version": "2.0.1 + 161 commits (7010f13)",
    "os": "Version 27.3.1 (Build 26C91)",
-   "sourceTree": "34fdc156811c482eb3745324d93d6c4ded381fbd",
-   "sourceModified": true
+   "sourceTree": "bd3fa9db1123778099b71565daa871e4cb1d629f",
+   "sourceModified": false
   },
   "MathJax": {
    "version": "4.1.3",

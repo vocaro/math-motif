@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Draw selected formulas with Math Motif and other renderers side by side in one picture.
+"""Draw selected formulas with Math Motif and other renderers, for comparison by eye.
 
 Without `--all` it draws the README's pairs, each a formula by another renderer and by Math Motif, and
-replaces the README's picture. With `--all` it draws every formula with every renderer, for review by
-eye, and leaves the README alone. See doc/developer-guide.md.
+replaces the README's pictures. With `--all` it draws every formula with every renderer in one sheet
+and leaves the README alone. See doc/developer-guide.md.
 """
 import argparse
 import base64
@@ -23,12 +23,13 @@ from contact_sheet_formulas import FORMULAS, PAIRS
 
 ROOT = compare.ROOT
 SIZE = 20                      # points; compare.SCALE pixels to the point
-README_SHEET = ROOT / 'doc/renderings/contact-sheet.png'
+README_PICTURES = ROOT / 'doc/renderings/comparison'
 # TeX sets the formulas at 10 of its points, for which LaTeX's spacing and unicode-math's choice of script
 # glyphs are designed, and the pages are rasterized larger. The rest are the points of one page.
 TEX_SIZE, TEX_WIDTH, TEX_HEIGHT, TEX_LEFT, TEX_BASELINE = 10, 150, 100, 5, 45
 TEX_SCALE = SIZE * compare.SCALE // TEX_SIZE   # pixels to one of TeX's points, of which an inch has 72.27
 PAD, GAP, TITLE = 28, 16, 44   # pixels
+MARGIN = 8                     # pixels beside the drawing in a README picture; its table cell has padding too
 ROWS = 15                      # formulas in one picture; many viewers refuse a side of more than 8000 pixels
 LABEL_FONT = '/System/Library/Fonts/Helvetica.ttc'
 SAFARI = Path('/Applications/Safari.app')
@@ -318,46 +319,38 @@ def sheet(cases, renderers, drawn, versions, footer):
     return result
 
 
-def pair_sheet(pairs, drawn, versions):
-    """A row for each pair of a renderer and a formula, with Math Motif's drawing at the right on the same
-    baseline. The pixels are the renderers' own."""
-    label = ImageFont.truetype(LABEL_FONT, 30)
-    rows, widest = [], 0
+def picture_name(renderer, case):
+    return f'{case["id"]}-{renderer.lower().replace(" ", "-")}.png'
+
+
+def pair_pictures(pairs, drawn):
+    """The README's pictures by file name: one for each drawing, without text. All have the same width, so
+    that the README shows them at one scale, and the two of a pair have the same height and baseline. A
+    formula that the other renderer does not support has only Math Motif's. The pixels are the renderers' own."""
+    rows = []
     for renderer, case in pairs:
-        pictures = [drawn[name].get(case['id'], {}) for name in (renderer, 'Math Motif')]
-        boxes = [ink(p['image']) if 'image' in p else None for p in pictures]
-        if boxes[1] is None or ('image' in pictures[0] and boxes[0] is None):
+        pictures = {name: drawn[name][case['id']] for name in (renderer, 'Math Motif')
+                    if 'image' in drawn[name].get(case['id'], {})}
+        boxes = {name: ink(p['image']) for name, p in pictures.items()}
+        if 'Math Motif' not in pictures or None in boxes.values():
             raise RendererError(f'{renderer} or Math Motif drew nothing for {case["id"]}')
-        extents = [(p['baseline'], box) for p, box in zip(pictures, boxes) if box]
-        above = max(baseline - box[1] for baseline, box in extents)
-        below = max(box[3] - baseline for baseline, box in extents)
-        widest = max([widest, *(box[2] - box[0] for _, box in extents)])
-        rows.append((renderer, case, pictures, boxes, above, below))
-    column, title, gap = widest + 2 * PAD, 56, 32
-    result = Image.new('RGB', (2 * column, sum(title + above + below + 2 * gap for *_, above, below in rows)), 'white')
-    pen, top = ImageDraw.Draw(result), 0
-    for renderer, case, pictures, boxes, above, below in rows:
-        pen.rectangle((0, top, 2 * column, top + title - 1), fill='#f0f0f0')
-        pen.text((PAD, top + 11), f'{renderer} {versions[renderer]["version"]}', fill='black', font=label)
-        pen.text((column + PAD, top + 11), 'Math Motif', fill='black', font=label)
-        baseline = top + title + gap + above
-        for left, picture, box in zip((PAD, column + PAD), pictures, boxes):
-            if box:
-                result.paste(picture['image'].crop(box), (left, baseline - picture['baseline'] + box[1]))
-            else:
-                reason = unsupported(renderer, case) or picture.get('unsupported')
-                pen.text((left, top + title + gap + (above + below) // 2), 'not supported' if reason else 'error',
-                         fill='#666666' if reason else 'red', font=label, anchor='lm')
-        bottom = baseline + below + gap
-        pen.line((column, top + title, column, bottom - 1), fill='#dddddd', width=2)
-        top = bottom
+        rows.append((case, pictures, boxes))
+    width = max(box[2] - box[0] for *_, boxes in rows for box in boxes.values()) + 2 * MARGIN
+    result = {}
+    for case, pictures, boxes in rows:
+        above = max(p['baseline'] - boxes[name][1] for name, p in pictures.items())
+        below = max(boxes[name][3] - p['baseline'] for name, p in pictures.items())
+        for name, picture in pictures.items():
+            canvas, box = Image.new('RGB', (width, above + below + 2 * PAD), 'white'), boxes[name]
+            canvas.paste(picture['image'].crop(box), (MARGIN, PAD + above - picture['baseline'] + box[1]))
+            result[picture_name(name, case)] = canvas
     return result
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--all', action='store_true', help="draw every formula with every renderer, and leave the README's picture alone")
-    parser.add_argument('--output', type=Path, default=ROOT / '.build/contact-sheet', help='directory for the sheet, the report and the drawings')
+    parser.add_argument('--all', action='store_true', help="draw every formula with every renderer, and leave the README's pictures alone")
+    parser.add_argument('--output', type=Path, default=ROOT / '.build/contact-sheet', help='directory for the pictures, the report and the drawings')
     parser.add_argument('--native', help='a built MathMLExternalRender to run in place of `swift run`')
     args = parser.parse_args(argv)
 
@@ -365,7 +358,7 @@ def main(argv=None):
         raise SystemExit(f'{compare.FONT} not found')
     cases = [{**c, 'native': compare.ET.tostring(compare.document(c, c['markup']), encoding='unicode')}
              for c in FORMULAS if args.all or c['id'] in {formula for _, formula in PAIRS}]
-    # Whether the sheet shows a renderer's drawing of a formula.
+    # Whether a picture shows a renderer's drawing of a formula.
     shown = lambda r, c: args.all or r == 'Math Motif' or (r, c['id']) in PAIRS
     for case in cases:
         case['reference'] = case['native']
@@ -394,8 +387,12 @@ def main(argv=None):
     pictures = {}
     if not args.all:
         by_id = {c['id']: c for c in cases}
-        pictures['sheet.png'] = pair_sheet([(r, by_id[f]) for r, f in PAIRS if r in renderers], drawn, versions)
-        pictures['sheet.png'].save(args.output / 'sheet.png', optimize=True)
+        made = args.output / 'readme'
+        shutil.rmtree(made, ignore_errors=True)
+        made.mkdir()
+        for name, picture in pair_pictures([(r, by_id[f]) for r, f in PAIRS if r in renderers], drawn).items():
+            pictures[f'readme/{name}'] = picture
+            picture.save(made / name, optimize=True)
     for part in range(0, len(cases) if args.all else 0, ROWS):
         name = 'sheet.png' if len(cases) <= ROWS else f'sheet-{part // ROWS + 1}.png'
         pictures[name] = sheet(cases[part:part + ROWS], renderers, drawn, versions, footer)
@@ -417,15 +414,17 @@ def main(argv=None):
     for name, reason in errors.items():
         print(f'ERROR {name}: {reason}')
     for name, picture in pictures.items():
-        print(f'Sheet: {args.output / name} {picture.width} × {picture.height}')
+        print(f'Picture: {args.output / name} {picture.width} × {picture.height}')
     if errors or absent:
         if not args.all:
-            print("The README's picture is unchanged, because a renderer is missing or failed.")
+            print("The README's pictures are unchanged, because a renderer is missing or failed.")
         return 1
     if not args.all:
-        for name, target in (('sheet.png', README_SHEET), ('report.json', README_SHEET.with_suffix('.json'))):
-            shutil.copyfile(args.output / name, target)
-        print(f'README picture: {README_SHEET}')
+        # The directory has nothing else, and a pair that is no longer drawn leaves with it.
+        shutil.rmtree(README_PICTURES, ignore_errors=True)
+        shutil.copytree(made, README_PICTURES)
+        shutil.copyfile(args.output / 'report.json', README_PICTURES / 'report.json')
+        print(f'README pictures: {README_PICTURES}')
     return 0
 
 

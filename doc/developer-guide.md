@@ -854,7 +854,7 @@ python3 tools/externalvalidation/test_compare.py
 
 ### Contact sheet
 
-`contact_sheet.py` draws the formulas of [`contact_sheet_formulas.py`](../tools/externalvalidation/contact_sheet_formulas.py) with Math Motif and other renderers and puts the drawings side by side in one picture. It makes a picture for readers and judges nothing; [`compare.py`](#comparison-with-a-browser) measures differences.
+`contact_sheet.py` draws the formulas of [`contact_sheet_formulas.py`](../tools/externalvalidation/contact_sheet_formulas.py) with Math Motif and other renderers, for comparison by eye. It makes pictures for readers and judges nothing; [`compare.py`](#comparison-with-a-browser) measures differences.
 
 ```sh
 scripts/build-rust-core.sh macos
@@ -864,15 +864,19 @@ python3 tools/externalvalidation/contact_sheet.py
 
 `peers.py` fetches MathJax and KaTeX from the npm registry, checks them against the hashes in [`peer-pins.json`](../tools/externalvalidation/peer-pins.json) and keeps them in `~/Library/Caches/MathMotif/peers`. SwiftPM fetches SwiftMath at the commit pinned in [its comparison package](../tools/layoutperformance/swiftmath/macos/Package.swift). Run it once in each checkout.
 
-This draws the pairs listed in `PAIRS`, each a formula by one other renderer at the left and by Math Motif at the right, and replaces [`contact-sheet.png`](renderings/contact-sheet.png) and [`contact-sheet.json`](renderings/contact-sheet.json), the README's picture and its record of each renderer's version, the font and the markup. Read the README's caption again after a run, since it names faults that another version may not have. Choose a pair by its drawings: the fault should be plain at the README's size, and the caption should say when other markup for the same formula avoids it.
+This draws the pairs listed in `PAIRS`, each a formula by one other renderer and by Math Motif, and replaces everything in [`doc/renderings/comparison`](renderings/comparison): a picture for each drawing, and [`report.json`](renderings/comparison/report.json), the record of each renderer's version, the font and the markup. A formula that the other renderer does not support has only Math Motif's picture.
 
-To review the renderings by eye, draw every formula, with a column for each renderer, LuaTeX and XeTeX among them. The README's picture stays as it is:
+The pictures have no text, so the README's table names each renderer and its version. After a run, update the versions and look at each pair again, since another version may not have the fault. Choose a pair by its drawings: the fault should be plain at the README's size without an explanation, and this guide should say when other markup for the same formula avoids it: Chrome stretches the bar of De Morgan's law if it is written as U+203E instead of U+00AF. Each row of the table has a `<tbody>` of its own, so that GitHub does not shade every second one behind the white pictures.
+
+All the pictures have the same width, so the README's `width="300"` shows them at one scale.
+
+To review the renderings by eye, draw every formula, with a column for each renderer, LuaTeX and XeTeX among them. The README's pictures stay as they are:
 
 ```sh
 python3 tools/externalvalidation/contact_sheet.py --all --output .build/contact-sheet-all
 ```
 
-Both write `sheet.png` (`sheet-1.png` and so on for more than 15 formulas), `report.json` and each renderer's drawings to the output directory, `.build/contact-sheet` by default. The tool needs macOS, the built core, Xcode and Python with Pillow, and it installs nothing:
+This writes `sheet.png`, or `sheet-1.png` and so on for more than 15 formulas. Both commands write `report.json` and each renderer's drawings to the output directory, `.build/contact-sheet` by default. The tool needs macOS, the built core, Xcode and Python with Pillow, and it installs nothing:
 
 | Column | Needs |
 | --- | --- |
@@ -882,16 +886,16 @@ Both write `sheet.png` (`sheet-1.png` and so on for more than 15 formulas), `rep
 | Safari | nothing more; `webkit_snapshot.swift` draws with the system's WebKit |
 | Firefox, Chrome | the browser in `/Applications`, run headless with a new temporary profile |
 
-- **Missing renderers.** The tool names a renderer that it cannot run, leaves its column or rows out, fails, and does not replace the README's picture.
+- **Missing renderers.** The tool names a renderer that it cannot run, leaves its column or pairs out, fails, and does not replace the README's pictures.
 - **Input.** The browsers get the MathML that Math Motif gets. TeX, KaTeX and SwiftMath get the LaTeX beside it, and so does MathJax, or the MathML where a formula has no LaTeX.
-- **Font and size.** Every drawing is at 20 points and four pixels to the point. All have the system's STIX Two Math, with Geeza Pro for the Arabic letters it lacks, except these, which the `--all` sheets name and the README's caption has to:
+- **Font and size.** Every drawing is at 20 points and four pixels to the point. All have the system's STIX Two Math, with Geeza Pro for the Arabic letters it lacks, except these, which the `--all` sheets and the report name:
   - MathJax has its own build of STIX Two, which can differ from the system's version.
   - KaTeX has its own fonts, the only ones for which its layout has measurements. The tool undoes its enlargement of 1.21, so its em is that of the other columns.
   - SwiftMath has Latin Modern Math, its default. Its converter for other fonts fails on STIX Two Math, and with XITS Math, its nearest relative, SwiftMath draws a missing-glyph box for `\overrightarrow`.
 - **TeX.** It draws at its design size of 10 points, with the font's script sizes of 70% and 55%, and its pages are rasterized to match.
 - **MathJax extension.** MathJax draws right-to-left and elementary math with `mml3`, an extension that its documentation calls experimental. It needs a browser with XSLT, which Firefox has and Chrome does not.
-- **Pixels.** Each drawing is cropped to its ink and pasted on the row's baseline. Nothing is scaled, thresholded or retouched.
-- **Unsupported formulas.** A cell says "not supported" where a browser does not implement an element or attribute, as listed in `UNSUPPORTED`, where TeX, KaTeX or SwiftMath has no LaTeX for the formula, or where a renderer says that it does not know a command. A cell with "error" makes the run fail.
+- **Pixels.** Each drawing is cropped to its ink and pasted on the baseline of its row or pair. Nothing is scaled, thresholded or retouched.
+- **Unsupported formulas.** A cell of the `--all` sheets says "not supported" where a browser does not implement an element or attribute, as listed in `UNSUPPORTED`, where TeX, KaTeX or SwiftMath has no LaTeX for the formula, or where a renderer says that it does not know a command. A cell with "error" makes the run fail.
 
 The tests of the formulas and the sheet need no renderer:
 
