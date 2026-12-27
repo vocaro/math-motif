@@ -8,6 +8,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use math_motif::Error;
 use math_motif::font::{Face, Tag};
 use math_motif::internals::font::MathKernCorner;
 use read_fonts::{FontRef, TableProvider};
@@ -42,7 +43,7 @@ fn load(record: &Value) -> Option<Face> {
         .iter()
         .map(|(tag, value)| (Tag::new(tag.as_bytes().try_into().unwrap()), value.as_f64().unwrap()))
         .collect();
-    Face::new(Arc::from(data), 0, &variations)
+    Face::new(Arc::from(data), 0, &variations).ok()
 }
 
 fn number(value: &Value) -> f64 {
@@ -115,7 +116,7 @@ fn math_tables_load_from_faces() {
 
     let ahem = read("Ahem.ttf").unwrap();
     assert!(Face::new(Arc::from(ahem), 0, &[]).unwrap().math_table(None).is_none());
-    assert!(Face::new(Arc::from(vec![0u8; 12]), 0, &[]).is_none());
+    assert_eq!(Face::new(Arc::from(vec![0u8; 12]), 0, &[]).err(), Some(Error::FontUnavailable));
 }
 
 #[test]

@@ -15,7 +15,7 @@ const ELEMENTS: [&str; 4] = ["msub", "msup", "msubsup", "mmultiscripts"];
 
 fn stix() -> Option<FontStack> {
     let data = common::read_system_font("Supplemental/STIXTwoMath.otf")?;
-    let face = Arc::new(Face::new(Arc::from(data), 0, &[])?);
+    let face = Arc::new(Face::new(Arc::from(data), 0, &[]).ok()?);
     Some(FontStack::new(face))
 }
 

@@ -52,7 +52,7 @@ pub unsafe fn parse(
             #[cfg(feature = "mathml")]
             { parse_with_decoder(slice(data, length), decoder) }
             #[cfg(not(feature = "mathml"))]
-            { let _ = (data, length, decoder); Err(math_motif::Error::Unsupported("MathML parser unavailable".into())) }
+            { let _ = (data, length, decoder); Err(math_motif::Error::ParserUnavailable("MathML".into())) }
         })
     }
 }
@@ -95,7 +95,8 @@ pub unsafe extern "C" fn mml_node_parse_with_decoder(
     })
 }
 
-/// Parses UTF-8 LaTeX math. Returns unsupported when this parser is absent from the build.
+/// Parses UTF-8 LaTeX math. Returns `MML_STATUS_PARSER_UNAVAILABLE` when this parser is absent from
+/// the build.
 /// Ownership and errors are as for `mml_node_parse`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_node_parse_latex(data: *const u8, length: usize, result: *mut *mut MMLNode, detail: *mut *mut MMLText) -> MMLStatus {
@@ -104,7 +105,7 @@ pub unsafe extern "C" fn mml_node_parse_latex(data: *const u8, length: usize, re
             #[cfg(feature = "latex")]
             { math_motif::latex::parse(slice(data, length)) }
             #[cfg(not(feature = "latex"))]
-            { let _ = (data, length); Err(math_motif::Error::Unsupported("LaTeX parser unavailable".into())) }
+            { let _ = (data, length); Err(math_motif::Error::ParserUnavailable("LaTeX".into())) }
         })
     })
 }

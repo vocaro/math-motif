@@ -1,0 +1,12 @@
+unsupported	layout	<math><video/></math>	1	unsupported	video
+limit	mathml	<math><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mi>x</mi></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></math>	2	limit	-
+invalid-document	mathml	<math><mi>x</math>	3	invalid	expected 'mi' tag, not 'math' at 1:12
+invalid-children	layout	<math><mfrac><mn>1</mn></mfrac></math>	3	invalid	mfrac
+invalid-latex	latex	\frac{a}	3	invalid	missing operand
+nothing	status	-	0	internal	-
+argument	status	-	4	internal	-
+defect	status	-	5	internal	-
+font	status	-	6	font	-
+parser-mathml	status	MathML	7	parser	MathML
+parser-latex	status	LaTeX	7	parser	LaTeX
+unknown-status	status	-	99	internal	-

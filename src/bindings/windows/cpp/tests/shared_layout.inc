@@ -292,3 +292,59 @@ TEST(shared_encoding_declarations) {
   }
   CHECK_EQ(cases, 27u);
 }
+
+// Each case of `shared-errors.tsv` is the exception of its class, so that a program can tell bad markup
+// from a font that cannot be used, a defect in the library and a build without a parser.
+TEST(shared_errors) {
+  std::ifstream file(root + "/tests/fixtures/formulas/shared-errors.tsv", std::ios::binary);
+  CHECK(static_cast<bool>(file));
+  std::string line;
+  std::size_t cases = 0;
+  std::set<std::string> classes;
+  while (std::getline(file, line)) {
+    if (!line.empty() && line.back() == '\r') line.pop_back();
+    const auto fields = split_fixture(line, '\t');
+    CHECK_EQ(fields.size(), 6u);
+    if (fields.size() != 6u) continue;
+    cases++;
+    const std::string &source = fields[1], &input = fields[2];
+    std::string outcome = "none -";
+    try {
+      if (source == "status") {
+        // What the core answers only for a defect, for a font that this header does not hand it and for
+        // a parser that this build has: the header's reading of the status alone.
+        detail::fail(static_cast<MMLStatus>(std::stoul(fields[3])), input == "-" ? std::string() : input);
+      }
+      const Node node = source == "latex" ? Node::parse_latex(input) : math(input);
+      if (source == "layout") {
+        const Layout layout(node, style());
+      }
+    } catch (const Unsupported &refusal) {
+      outcome = "unsupported " + refusal.element();
+    } catch (const LimitExceeded &) {
+      outcome = "limit -";
+    } catch (const InvalidMarkup &refusal) {
+      outcome = "invalid " + refusal.reason();
+    } catch (const FontUnavailable &) {
+      outcome = "font -";
+    } catch (const InternalError &) {
+      outcome = "internal -";
+    } catch (const ParserUnavailable &refusal) {
+      outcome = "parser " + refusal.format();
+    }
+    const std::string expected = fields[4] + " " + fields[5];
+    if (outcome != expected) std::cout << fields[0] << std::endl;
+    CHECK_EQ(outcome, expected);
+    classes.insert(fields[4]);
+  }
+  CHECK_EQ(cases, 12u);
+  CHECK_EQ(classes.size(), 6u);
+}
+
+TEST(what_is_not_the_markups_fault_is_a_layout_error_of_its_own) {
+  const auto caught = [](const LayoutError &failure) { return std::string(failure.what()); };
+  CHECK_EQ(caught(FontUnavailable()), "font unavailable");
+  CHECK_EQ(caught(InternalError()), "internal error");
+  CHECK_EQ(caught(ParserUnavailable("LaTeX")), "the library was built without the LaTeX parser");
+  CHECK_EQ(ParserUnavailable("LaTeX").format(), "LaTeX");
+}

@@ -16,6 +16,8 @@ internal enum MMLStatus : int
     InvalidMarkup,
     InvalidArgument,
     Internal,
+    FontUnavailable,
+    ParserUnavailable,
 }
 
 // Opaque: only ever pointed to.
@@ -160,7 +162,7 @@ internal static unsafe class Native
     private const string Library = "math_motif_windows";
 
     /// <summary>The version of the C interface that these declarations are written for: the header's MML_ABI_VERSION.</summary>
-    private const uint InterfaceVersion = 6;
+    private const uint InterfaceVersion = 7;
 
     /// <summary>
     /// Runs once, before the first of these functions is called. With a library of another interface that
@@ -369,7 +371,10 @@ internal static unsafe class Native
         MMLStatus.Unsupported => new MathLayoutException.Unsupported(detail ?? ""),
         MMLStatus.LimitExceeded => new MathLayoutException.LimitExceeded(),
         MMLStatus.InvalidMarkup => new MathLayoutException.InvalidMarkup(detail ?? ""),
-        _ => new MathLayoutException.InvalidMarkup("internal error"),
+        MMLStatus.FontUnavailable => new MathLayoutException.FontUnavailable(),
+        MMLStatus.ParserUnavailable => new MathLayoutException.ParserUnavailable(detail ?? ""),
+        // A status that the core does not answer this library with, such as that of a missing argument.
+        _ => new MathLayoutException.Internal(),
     };
 
     /// <summary>The text, which the core owns.</summary>

@@ -10,7 +10,7 @@ extension RustCore {
                       scriptForms: Bool = true) throws -> MathLines {
         checkInterface()
         guard let fonts = RustFonts.with(MathFont.named(style.fontName, variations: style.fontVariations)) else {
-            throw MathLayoutError.invalidMarkup("font")
+            throw MathLayoutError.fontUnavailable
         }
         let tree = tree(root)
         guard tree.isWhole else { throw MathLayoutError.limitExceeded }

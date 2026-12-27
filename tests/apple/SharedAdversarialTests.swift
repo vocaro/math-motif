@@ -33,6 +33,9 @@ import Testing
                 case .invalidMarkup: outcome = "invalid"
                 case .limitExceeded: outcome = "limit"
                 case .unsupported: outcome = "unsupported"
+                case .fontUnavailable: outcome = "font"
+                case .internalError: outcome = "internal"
+                case .parserUnavailable: outcome = "parser"
                 }
                 refusals += 1
             }

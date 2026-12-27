@@ -216,6 +216,9 @@ public struct MathStyle: Equatable, Sendable {
     }
 }
 
+/// Why a formula was not parsed or laid out. The first three cases are about the markup. The others are
+/// not: the same markup may be laid out once the installation, the package or its build is another, so
+/// an app reports them as its own faults and not as the author's.
 public enum MathLayoutError: Error, Equatable, Sendable {
     /// An element the engine does not lay out; callers show `alttext` instead.
     case unsupported(String)
@@ -224,6 +227,13 @@ public enum MathLayoutError: Error, Equatable, Sendable {
     /// Markup that is not MathML the engine can read: an element with the wrong number of
     /// children, or XML that does not parse.
     case invalidMarkup(String)
+    /// The font to lay out with cannot be used: the engine cannot read it.
+    case fontUnavailable
+    /// A defect in the package. Nothing was laid out, and the package can still be used.
+    case internalError
+    /// The package was built without the parser for this input, which the text names: "MathML" or
+    /// "LaTeX".
+    case parserUnavailable(String)
 }
 
 /// A laid-out formula. Immutable and thread-safe: lay out off the main thread, draw anywhere.

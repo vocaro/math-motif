@@ -16,6 +16,7 @@ use skrifa::charmap::MappingIndex;
 use skrifa::string::StringId;
 use skrifa::{GlyphId, MetadataProvider};
 
+use crate::Error;
 use crate::geometry::Path;
 use crate::limits;
 #[cfg(feature = "outline-ink")]
@@ -88,19 +89,24 @@ const REMEMBERED_PLANS: usize = 16;
 impl Face {
     /// Loads face `index` of a font file or collection. Settings with values that are not
     /// finite are dropped, as are settings past the 64th; axes the font lacks have no effect.
-    pub fn new(data: Arc<[u8]>, index: u32, variations: &[(Tag, f64)]) -> Option<Self> {
+    ///
+    /// # Errors
+    /// [`Error::FontUnavailable`] for bytes that are no font, for a collection without a face at
+    /// `index`, and for a font whose `head` table has 0 units per em, which nothing can be scaled by.
+    pub fn new(data: Arc<[u8]>, index: u32, variations: &[(Tag, f64)]) -> Result<Self, Error> {
         Self::from_bytes(Arc::new(data), index, variations)
     }
 
     /// [`Face::new`] for bytes held some other way, such as a font the system mapped.
-    pub fn from_bytes(data: FontBytes, index: u32, variations: &[(Tag, f64)]) -> Option<Self> {
+    pub fn from_bytes(data: FontBytes, index: u32, variations: &[(Tag, f64)]) -> Result<Self, Error> {
         Self::from_bytes_with_ink(data, index, variations, None)
     }
 
-    /// Loads a face with a host-provided ink measurer, required in a build without `outline-ink`.
-    pub fn from_bytes_with_ink(data: FontBytes, index: u32, variations: &[(Tag, f64)], host_ink: Option<MeasureInk>) -> Option<Self> {
-        if !cfg!(feature = "outline-ink") && host_ink.is_none() { return None; }
-        let font = FontRef::from_index((*data).as_ref(), index).ok()?;
+    /// Loads a face with a host-provided ink measurer, required in a build without `outline-ink`:
+    /// there a face without one is [`Error::FontUnavailable`] too.
+    pub fn from_bytes_with_ink(data: FontBytes, index: u32, variations: &[(Tag, f64)], host_ink: Option<MeasureInk>) -> Result<Self, Error> {
+        if !cfg!(feature = "outline-ink") && host_ink.is_none() { return Err(Error::FontUnavailable); }
+        let font = FontRef::from_index((*data).as_ref(), index).map_err(|_| Error::FontUnavailable)?;
         let variations: Vec<(Tag, f64)> =
             variations.iter().filter(|(_, value)| value.is_finite()).take(limits::VARIATIONS).copied().collect();
         let axes = font.axes();
@@ -115,16 +121,18 @@ impl Face {
             normalized_coordinates(fvar.as_bytes(), avar.as_ref().map(|a| a.as_bytes()), &variations)
         });
         let shaping = match without_tracking(&font) {
-            Some(untracked) => harfrust::Font::new(harfrust::font::Blob::from(Arc::new(untracked) as FontBytes), 0)?,
-            None => harfrust::Font::new(harfrust::font::Blob::from(data.clone()), index)?,
+            Some(untracked) => harfrust::Font::new(harfrust::font::Blob::from(Arc::new(untracked) as FontBytes), 0),
+            None => harfrust::Font::new(harfrust::font::Blob::from(data.clone()), index),
         };
+        let shaping = shaping.ok_or(Error::FontUnavailable)?;
         let shaping = shaping
             .instance_builder()
             .normalized_coords(location.iter().copied())
             .build();
         let units_per_em = font.head().map_or(1000.0, |head| head.units_per_em() as f64);
+        if units_per_em == 0.0 { return Err(Error::FontUnavailable); }
         let mapping = MappingIndex::new(&font);
-        Some(Self { data, index, shaping, variations, units_per_em, mapping, location, math_coordinates, inks: Mutex::new(HashMap::new()), outlines: Mutex::new(HashMap::new()), plans: Mutex::new(Vec::new()), math_table: OnceLock::new(), host_ink, host_outline: None })
+        Ok(Self { data, index, shaping, variations, units_per_em, mapping, location, math_coordinates, inks: Mutex::new(HashMap::new()), outlines: Mutex::new(HashMap::new()), plans: Mutex::new(Vec::new()), math_table: OnceLock::new(), host_ink, host_outline: None })
     }
 
     /// The same face, with its glyphs' ink from `measure`: for pictures, and for outlines in a table that
@@ -466,6 +474,33 @@ mod tests {
         font.extend(math);
         let ink: MeasureInk = Box::new(|_| None);
         Face::from_bytes_with_ink(Arc::new(font), 0, &[], Some(ink)).unwrap()
+    }
+
+    /// What comes of a font whose one table is a `head` table with this many units per em.
+    fn with_units_per_em(units: u16) -> Result<Face, Error> {
+        let mut head = vec![0u8; 54];
+        head[18..20].copy_from_slice(&units.to_be_bytes());
+        let mut font = b"OTTO\0\x01\0\0\0\0\0\0head\0\0\0\0".to_vec();
+        font.extend(28u32.to_be_bytes());
+        font.extend((head.len() as u32).to_be_bytes());
+        font.extend(head);
+        let ink: MeasureInk = Box::new(|_| None);
+        Face::from_bytes_with_ink(Arc::new(font), 0, &[], Some(ink))
+    }
+
+    #[test]
+    fn a_font_with_no_units_per_em_is_refused() {
+        assert_eq!(with_units_per_em(1000).map(|face| face.units_per_em()), Ok(1000.0));
+        assert_eq!(with_units_per_em(0).err(), Some(Error::FontUnavailable));
+    }
+
+    #[test]
+    fn bytes_that_are_no_font_are_refused() {
+        let ink = || -> Option<MeasureInk> { Some(Box::new(|_| None)) };
+        assert_eq!(Face::from_bytes_with_ink(Arc::new(b"no font".to_vec()), 0, &[], ink()).err(), Some(Error::FontUnavailable));
+        // The font of `face` has one face, at index 0.
+        let font = face().data.clone();
+        assert_eq!(Face::from_bytes_with_ink(font, 1, &[], ink()).err(), Some(Error::FontUnavailable));
     }
 
     #[test]

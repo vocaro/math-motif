@@ -38,7 +38,7 @@ fn parser_availability_matches_features() {
                 if enabled {
                     MMLStatus::Ok
                 } else {
-                    MMLStatus::Unsupported
+                    MMLStatus::ParserUnavailable
                 }
             );
             assert_eq!(!node.is_null(), enabled);

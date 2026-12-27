@@ -94,7 +94,7 @@ pub fn checksum_of_all(trees: impl IntoIterator<Item = Node>) -> u64 {
 }
 
 fn face(file: &str) -> Option<Arc<Face>> {
-    Some(Arc::new(Face::new(Arc::from(super::read_system_font(file)?), 0, &[])?))
+    Some(Arc::new(Face::new(Arc::from(super::read_system_font(file)?), 0, &[]).ok()?))
 }
 
 /// STIX Two Math, then Noto Sans Hebrew and Noto Sans Arabic where they are, for the Hebrew words

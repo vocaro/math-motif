@@ -36,6 +36,9 @@ class SharedTreeTests {
                     is MathLayoutException.InvalidMarkup -> "invalid"
                     is MathLayoutException.LimitExceeded -> "limit"
                     is MathLayoutException.Unsupported -> "unsupported"
+                    is MathLayoutException.FontUnavailable -> "font"
+                    is MathLayoutException.Internal -> "internal"
+                    is MathLayoutException.ParserUnavailable -> "parser"
                 }
             }
             assertEquals(id, fields[1], outcome)

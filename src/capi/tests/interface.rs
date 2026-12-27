@@ -229,6 +229,9 @@ fn layouts_are_the_cores() {
                         Fault::Unsupported(reason) => (MMLStatus::Unsupported, Some(reason)),
                         Fault::LimitExceeded => (MMLStatus::LimitExceeded, None),
                         Fault::InvalidMarkup(reason) => (MMLStatus::InvalidMarkup, Some(reason)),
+                        Fault::FontUnavailable => (MMLStatus::FontUnavailable, None),
+                        Fault::Internal => (MMLStatus::Internal, None),
+                        Fault::ParserUnavailable(format) => (MMLStatus::ParserUnavailable, Some(format)),
                     };
                     assert_eq!(status, expected);
                     assert_eq!((!detail.is_null()).then(|| taken(detail)), reason);
@@ -714,6 +717,14 @@ fn null_is_nothing() {
         let mut layout = null_mut();
         let style = mml_style(20.0);
         assert_eq!(mml_layout_new(null(), null(), &style, 1.0, 1.0, &mut layout, null_mut()), MMLStatus::InvalidArgument);
+        // Without fonts the formula is not at fault, and without a place for the layout the host is.
+        let node = mml_node_new(string("math"));
+        let mut detail = null_mut();
+        assert_eq!(mml_layout_new(node, null(), &style, 1.0, 1.0, &mut layout, &mut detail), MMLStatus::FontUnavailable);
+        assert!(layout.is_null() && detail.is_null());
+        assert_eq!(mml_layout_new(node, null(), null(), 1.0, 1.0, &mut layout, null_mut()), MMLStatus::InvalidArgument);
+        assert_eq!(mml_layout_new(node, null(), &style, 1.0, 1.0, null_mut(), null_mut()), MMLStatus::InvalidArgument);
+        mml_node_free(node);
         assert_eq!((mml_layout_row_count(null()), mml_layout_face_count(null()), mml_layout_metrics(null()).width, mml_layout_row(null(), 0).width), (0, 0, 0.0, 0.0));
         count = 1;
         assert!(mml_layout_commands(null(), 0, &mut count).is_null() && count == 0);

@@ -417,7 +417,7 @@ cargo test -p math-motif --no-default-features --features latex --test latex
 cargo tree -p math-motif-c --no-default-features --features latex -e normal
 ```
 
-The parser entry points select the input format explicitly: Rust `latex::parse` or `mathml::parse`, C `mml_node_parse_latex` or `mml_node_parse`, Swift `MathMLNode.parse(latex:)` or `parse(xml:)`, Kotlin `MathMLNode.parseLatex` or `parse`, C++ `Node::parse_latex` or `parse`, and C# `MathMLNode.ParseLatex` or `Parse`. C and platform bindings report an unsupported error when the requested parser is unavailable. Both parsers produce the same presentation tree for layout and speech.
+The parser entry points select the input format explicitly: Rust `latex::parse` or `mathml::parse`, C `mml_node_parse_latex` or `mml_node_parse`, Swift `MathMLNode.parse(latex:)` or `parse(xml:)`, Kotlin `MathMLNode.parseLatex` or `parse`, C++ `Node::parse_latex` or `parse`, and C# `MathMLNode.ParseLatex` or `Parse`. A library without the requested parser answers `MML_STATUS_PARSER_UNAVAILABLE` in C, with the name of the input as the detail, and each binding reports its parser-unavailable error. Both parsers produce the same presentation tree for layout and speech.
 
 LaTeX input is UTF-8 math without surrounding dollar signs or document markup. White space between tokens is ignored. Commands and environments outside the subset below are unsupported, and the error names them. Missing or unexpected delimiters and operands, duplicate scripts and malformed UTF-8 give invalid markup errors. Macro definitions and expansion, file inclusion, and document-level commands are unsupported. Parsing is bounded by 4 MiB of input, 64 levels, 20,000 work units and 20,000 output nodes. Inputs that exceed those bounds give limit exceeded errors.
 
@@ -634,7 +634,7 @@ cc -I capi/include capi/examples/describe.c target/release/libmath_motif_c.a \
 
 On other systems, `cargo rustc --release --package math-motif-c --lib --crate-type staticlib -- --print native-static-libs` lists what to link with the static library. The standalone core and C interface are also built in Linux, Android, Windows, and WebAssembly CI. `--no-default-features --features latex,mathml` leaves out the search of the system's fonts and legacy encoding tables, for a host that has its own. Without the default feature `outline-ink`, the library reads no outlines, and every `MMLFontData` must have an ink callback: that is for a host whose font service measures glyphs. See [native backends](#native-backends).
 
-Build with `panic = "unwind"`, which the workspace's release profile states: the interface catches a panic and returns `MML_STATUS_INTERNAL`, NULL or zero, where `abort` would end the host's process.
+Build with `panic = "unwind"`, which the workspace's release profile states: the interface catches a panic and returns `MML_STATUS_INTERNAL`, NULL or zero, where `abort` would end the host's process. A status says whose fault a failure is: `MML_STATUS_UNSUPPORTED`, `MML_STATUS_LIMIT_EXCEEDED` and `MML_STATUS_INVALID_MARKUP` are about the markup, `MML_STATUS_INVALID_ARGUMENT` is about the call, and `MML_STATUS_INTERNAL`, `MML_STATUS_FONT_UNAVAILABLE` (from `mml_layout_new` without fonts) and `MML_STATUS_PARSER_UNAVAILABLE` are about the library, its fonts and its build. [`shared-errors.tsv`](../tests/fixtures/formulas/README.md) has a case of each, which the tests of the C interface and of every binding run.
 
 ### Adding to the C interface
 

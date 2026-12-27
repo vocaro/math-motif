@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <iostream>
+#include <set>
 #include <sstream>
 #include <thread>
 
@@ -259,7 +260,13 @@ TEST(what_is_not_laid_out_is_refused_by_name) {
 TEST(a_style_with_a_font_that_is_not_there_is_refused) {
   Style missing = style();
   missing.font_file = ahem + ".missing";
-  if (auto failure = REFUSED(InvalidMarkup, Layout(math("<math><mn>1</mn></math>"), missing))) CHECK_EQ(failure->reason(), "font");
+  REFUSED(FontUnavailable, Layout(math("<math><mn>1</mn></math>"), missing));
+  // A file that is no font, and a face that the file does not have.
+  missing.font_file = root + "/tests/fixtures/formulas/shared-errors.tsv";
+  REFUSED(FontUnavailable, Layout(math("<math><mn>1</mn></math>"), missing));
+  missing.font_file = ahem;
+  missing.font_face_index = 7;
+  REFUSED(FontUnavailable, Layout(math("<math><mn>1</mn></math>"), missing));
 }
 
 TEST(a_tree_of_a_hosts_is_bounded) {

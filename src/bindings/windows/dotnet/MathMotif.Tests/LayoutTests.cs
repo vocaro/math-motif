@@ -181,10 +181,13 @@ public sealed class LayoutTests
     [Test]
     public void AFontThatIsNotThereIsRefused()
     {
-        Check.Equal("font", Check.Throws<MathLayoutException.InvalidMarkup>(() =>
-            new MathLayout(Formula("<math><mn>1</mn></math>"), Style() with { FontFile = Fixture("no-such-font.ttf") })).Reason);
-        Check.Equal("font", Check.Throws<MathLayoutException.InvalidMarkup>(() =>
-            new MathLayout(Formula("<math><mn>1</mn></math>"), Style() with { FontFile = Fixture("src/Cargo.toml") })).Reason);
+        Check.Throws<MathLayoutException.FontUnavailable>(() =>
+            new MathLayout(Formula("<math><mn>1</mn></math>"), Style() with { FontFile = Fixture("no-such-font.ttf") }));
+        Check.Throws<MathLayoutException.FontUnavailable>(() =>
+            new MathLayout(Formula("<math><mn>1</mn></math>"), Style() with { FontFile = Fixture("src/Cargo.toml") }));
+        // A face that the file does not have.
+        Check.Throws<MathLayoutException.FontUnavailable>(() =>
+            new MathLayout(Formula("<math><mn>1</mn></math>"), Style() with { FontFaceIndex = 7 }));
     }
 
     [Test]

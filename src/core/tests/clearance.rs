@@ -13,7 +13,7 @@ use math_motif::mathml::parse;
 
 fn stix() -> Option<(FontStack, Arc<Face>)> {
     let data = common::read_system_font("Supplemental/STIXTwoMath.otf")?;
-    let face = Arc::new(Face::new(Arc::from(data), 0, &[])?);
+    let face = Arc::new(Face::new(Arc::from(data), 0, &[]).ok()?);
     Some((FontStack::new(face.clone()), face))
 }
 

@@ -30,6 +30,9 @@ class SharedAdversarialTests {
                     is MathLayoutException.InvalidMarkup -> "invalid"
                     is MathLayoutException.LimitExceeded -> "limit"
                     is MathLayoutException.Unsupported -> "unsupported"
+                    is MathLayoutException.FontUnavailable -> "font"
+                    is MathLayoutException.Internal -> "internal"
+                    is MathLayoutException.ParserUnavailable -> "parser"
                 }
             }
             if (expected != "bounded") assertEquals(id, expected, outcome)

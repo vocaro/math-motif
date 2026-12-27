@@ -81,7 +81,7 @@ macro_rules! enums {
 
 // In the header's order.
 enums! {
-    MMLStatus: MML_STATUS_INTERNAL = Internal, 5
+    MMLStatus: MML_STATUS_PARSER_UNAVAILABLE = ParserUnavailable, 7
     MMLCommandKind: MML_COMMAND_KIND_IMAGE = Image, 3
     MMLPhrase: MML_PHRASE_RESULT = Result, 26
     MMLFeature: MML_FEATURE_OUTLINE_INK = OutlineInk, 16

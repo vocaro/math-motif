@@ -44,7 +44,10 @@ namespace math_motif {
 
 // MARK: Errors
 
-/// Why a formula was not parsed or laid out.
+/// Why a formula was not parsed or laid out. `Unsupported`, `LimitExceeded` and `InvalidMarkup` are
+/// about the markup. `FontUnavailable`, `InternalError` and `ParserUnavailable` are not: the same markup
+/// may be laid out once the installation, the library or its build is another, so a program reports
+/// them as its own faults and not as the author's.
 class LayoutError : public std::runtime_error {
  public:
   using std::runtime_error::runtime_error;
@@ -79,6 +82,31 @@ class InvalidMarkup : public LayoutError {
 
  private:
   std::string reason_;
+};
+
+/// No font to lay out with: the style's font file cannot be opened, is no font that the core reads, or
+/// has no face at the style's index, or Windows has no font for the style.
+class FontUnavailable : public LayoutError {
+ public:
+  FontUnavailable() : LayoutError("font unavailable") {}
+};
+
+/// A defect in the library. Nothing was laid out, and the library can still be used.
+class InternalError : public LayoutError {
+ public:
+  InternalError() : LayoutError("internal error") {}
+};
+
+/// The library was built without the parser for this input.
+class ParserUnavailable : public LayoutError {
+ public:
+  explicit ParserUnavailable(std::string format) : LayoutError("the library was built without the " + format + " parser"), format_(std::move(format)) {}
+
+  /// The input that is not parsed: "MathML" or "LaTeX".
+  const std::string &format() const noexcept { return format_; }
+
+ private:
+  std::string format_;
 };
 
 // MARK: Tree
@@ -193,7 +221,8 @@ class Node {
   /// U+FFFC in the token's text, as above.
   /// @throws LayoutError
   static Node parse(std::string_view xml);
-  /// Parses UTF-8 LaTeX math. Throws LayoutError when the parser is omitted.
+  /// Parses UTF-8 LaTeX math.
+  /// @throws ParserUnavailable from a library that was built without the parser.
   static Node parse_latex(std::string_view latex);
 
   /// Compares in a loop, so that a tree thousands of levels deep compares.
@@ -401,20 +430,30 @@ struct NodeDeleter {
 };
 using NodeHandle = std::unique_ptr<MMLNode, NodeDeleter>;
 
+/// The exception for a status that came without a result, and the detail that came with it. A status
+/// that the core does not answer this header with, such as that of a missing argument, is a defect.
+[[noreturn]] inline void fail(MMLStatus status, const std::string &detail) {
+  switch (status) {
+    case MML_STATUS_UNSUPPORTED:
+      throw Unsupported(detail);
+    case MML_STATUS_LIMIT_EXCEEDED:
+      throw LimitExceeded();
+    case MML_STATUS_INVALID_MARKUP:
+      throw InvalidMarkup(detail);
+    case MML_STATUS_FONT_UNAVAILABLE:
+      throw FontUnavailable();
+    case MML_STATUS_PARSER_UNAVAILABLE:
+      throw ParserUnavailable(detail);
+    default:
+      throw InternalError();
+  }
+}
+
 /// The exception for what the core answered, which frees `detail`.
 [[noreturn]] inline void fail(MMLStatus status, MMLText *detail) {
   const std::string reason = detail ? to_string(mml_text_string(detail)) : std::string();
   mml_text_free(detail);
-  switch (status) {
-    case MML_STATUS_UNSUPPORTED:
-      throw Unsupported(reason);
-    case MML_STATUS_LIMIT_EXCEEDED:
-      throw LimitExceeded();
-    case MML_STATUS_INVALID_MARKUP:
-      throw InvalidMarkup(reason);
-    default:
-      throw InvalidMarkup("internal error");
-  }
+  fail(status, reason);
 }
 
 struct TreeDeleter {
@@ -428,7 +467,7 @@ using TreeHandle = std::unique_ptr<MMLTree, TreeDeleter>;
 /// walks without recursing, for a tree deeper than the calling thread has stack for.
 inline TreeHandle hand(const Node &root) {
   TreeHandle tree(mml_tree_new());
-  if (!tree) throw InvalidMarkup("internal error");
+  if (!tree) throw InternalError();
   // Whether the core now has `node` open, with what it has apart from its children.
   const auto open = [&tree](const Node &node) {
     if (!mml_tree_open(tree.get(), view(node.name))) return false;
@@ -509,7 +548,7 @@ class Fonts {
   }
 
   /// The fonts that `style` names, kept for the next layout: a small number are, and are read once.
-  /// @throws InvalidMarkup("font") if the font cannot be read.
+  /// @throws FontUnavailable if the font cannot be read.
   static std::shared_ptr<Fonts> with(const Style &style) {
     FontKey key{style.font_name, style.font_file, style.font_face_index, style.font_variations};
     {
@@ -558,20 +597,20 @@ class Fonts {
 #if defined(_WIN32)
     MMLWFonts *fonts = key.file.empty() ? mmlw_fonts_new(view(key.name), variations.data(), variations.size())
                                         : mmlw_fonts_new_from_file(view(key.file), key.index, variations.data(), variations.size());
-    if (!fonts) throw InvalidMarkup("font");
+    if (!fonts) throw FontUnavailable();
     return std::shared_ptr<Fonts>(new Fonts(fonts));
 #else
-    if (key.file.empty()) throw InvalidMarkup("font");
+    if (key.file.empty()) throw FontUnavailable();
     std::ifstream file(key.file, std::ios::binary);
-    if (!file) throw InvalidMarkup("font");
+    if (!file) throw FontUnavailable();
     const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
     // No release: the core copies the bytes.
     const MMLFontData data{bytes.data(), bytes.size(), nullptr, nullptr, nullptr, nullptr};
     const MMLFace *face = mml_face_new(data, key.index, variations.data(), variations.size());
-    if (!face) throw InvalidMarkup("font");
+    if (!face) throw FontUnavailable();
     MMLFonts *fonts = mml_fonts_new(&face, 1, nullptr);
     mml_face_release(face);
-    if (!fonts) throw InvalidMarkup("font");
+    if (!fonts) throw FontUnavailable();
     return std::shared_ptr<Fonts>(new Fonts(fonts));
 #endif
   }
