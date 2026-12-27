@@ -2,7 +2,7 @@ import CMathMotif
 
 /// A complete built-in vocabulary, selected by its `language`, which is one of
 /// `MathReading.supportedLocales`. Its words and its phrases are the core's, so it reads as the core does
-/// for that tag. Any other tag ends the process when the vocabulary is first used.
+/// for that tag. A type with any other tag reads as English, as a locale without a vocabulary of its own does.
 ///
 /// The package has a type for each built-in vocabulary, to be the `Base` of a `MathRegionalVocabulary`.
 public protocol MathBuiltInVocabulary: MathVocabulary {}
@@ -88,9 +88,11 @@ public extension MathBuiltInVocabulary {
 }
 
 extension MathBuiltInVocabulary {
+    /// The core always has English: it is the reading of every locale without a vocabulary of its own.
+    private static var english: RustVocabulary { RustVocabulary.builtIn["en"]! }
+
     private static var core: RustVocabulary {
-        guard let words = RustVocabulary.builtIn[language] else { preconditionFailure("Unknown built-in vocabulary: \(language)") }
-        return words
+        RustVocabulary.builtIn[language] ?? english
     }
 
     private static func compose(_ phrase: MMLPhrase, _ parts: [String] = [], number: Int = 0, flag: Bool = false) -> String {
