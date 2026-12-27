@@ -64,7 +64,7 @@ GRADLE = [
 # A list of Cargo features after --features, in a shell command and in a Python list of arguments.
 FEATURES = re.compile(r"""--features(?:=|[ \t]+)["']?([^\s"')]+)""")
 PYTHON_FEATURES = re.compile(r"""--features["'][ \t]*,[ \t]*["']([^"']+)["']""")
-# One item of such a list that a script completes with the backend it selected: $mathml_xml_backend-xml
+# One item of such a list that a script completes with the backend it selected: ${ink}-ink
 SELECTED = re.compile(r"\$\{?\w+\}?(-[\w-]+)")
 PACKAGE = re.compile(r"""(?:-p|--package)[ =]["']?(math-motif[\w-]*)""")
 
@@ -213,7 +213,7 @@ class FindingTests(unittest.TestCase):
 
     def test_each_way_of_writing_a_feature_list_is_found(self):
         script = ('cargo test -p math-motif --features a,b --lib\n'
-                  'features=(--features "$mathml_xml_backend-xml,${ink}-ink")\n'
+                  'features=(--features "$one-xml,${ink}-ink")\n'
                   'features+=(--features latex)\n'
                   '"$cargo" test --locked \\\n    --package math-motif-c --features "$parser,c" --test formats\n'
                   'cargo build --features "$features" "${features[@]}"\n')
@@ -335,7 +335,7 @@ class FeatureTests(Comparison):
                                   text=True, check=True, timeout=60).stdout.splitlines()
 
     def test_the_platform_gate_checks_the_features_that_the_windows_build_selects(self):
-        rust = {f"MATH_MOTIF_{name}": "rust" for name in ("ENCODINGS", "XML", "INK")}
+        rust = {f"MATH_MOTIF_{name}": "rust" for name in ("ENCODINGS", "INK")}
         for name, selection in (("native", {}), ("rust", rust)):
             with self.subTest(configuration=name):
                 arguments = self.windows_build(**selection)

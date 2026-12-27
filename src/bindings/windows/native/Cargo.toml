@@ -19,10 +19,9 @@ math-motif-c = { path = "../../../capi", default-features = false }
 
 [features]
 latex = ["math-motif-c/latex"]
-default = ["latex", "rust-xml"]
+default = ["latex", "mathml"]
 rust-encodings = ["math-motif-c/encodings"]
-rust-xml = ["math-motif-c/rust-xml"]
-native-xml = ["math-motif-c/native-xml"]
+mathml = ["math-motif-c/mathml"]
 native-ink = ["math-motif-c/native-ink"]
 
 [target.'cfg(windows)'.dependencies]

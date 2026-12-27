@@ -1,0 +1,59 @@
+references	tree	<math><mo>&lt;</mo><mo>&gt;</mo><mo>&amp;</mo><ms>&quot;&apos;</ms><mi>&#x3B1;</mi><mi>&#945;</mi><mi>&#x1D465;</mi></math>	math(mo"<" mo">" mo"&" ms""'" mi"α" mi"α" mi"𝑥")
+nested	tree	<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>	math[display="block"](mfrac(mi"a" msup(mi"b" mn"2")))
+comments-and-cdata	tree	<?xml version="1.0"?><!-- lead --><math><mtext>a<![CDATA[ < ]]>b</mtext><!-- c --><mi>x<!-- c -->y</mi><?pi data?><mn>1</mn></math>	math(mtext"a < b" mi"xy" mn"1")
+text-outside-tokens	tree	<math>stray<mrow> text <mi>x</mi> more </mrow><annotation>note</annotation></math>	math(mrow(mi"x") annotation)
+white-space	tree	<math><mi> x </mi><mtext>a  b%0A%09c</mtext></math>	math(mi" x " mtext"a  b%0A%09c")
+elements-in-tokens	tree	<math><mi>a<mglyph src="g.png" alt="g"/>b</mi><mtext>x<span><b>y</b></span>z</mtext></math>	math(mi"a%EF%BF%BCb"(mglyph[alt="g" src="g.png"]) mtext"xyz"(span))
+typed-marker	tree	<math><mi>a%EF%BF%BCb<malignmark/>c<mglyph/></mi></math>	math(mi"abc%EF%BF%BC"(malignmark@"ab" mglyph))
+nested-image	tree	<math><mi>a<span><mglyph/></span></mi></math>	math(mi"a"(span))
+mark-after-wide-text	tree	<math><mtable><mtr><mtd><mn>𝟏é<malignmark/>2</mn></mtd></mtr></mtable></math>	math(mtable(mtr(mtd(mn"𝟏é2"(malignmark@"𝟏é")))))
+deep-in-a-token	tree	<math><mi><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b>x</b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></mi></math>	math(mi"x"(b))
+past-the-basic-plane	tree	<math><mtext>𝑥 ≠ 😀 שלום</mtext></math>	math(mtext"𝑥 ≠ 😀 שלום")
+namespace-prefixes	tree	<m:math xmlns:m="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" display="block" alttext="a &lt; b"><m:mi mathvariant="bold" xlink:href="#x" id="i1">x</m:mi></m:math>	math[alttext="a < b" display="block"](mi[href="#x" id="i1" mathvariant="bold"]"x")
+other-namespaces	tree	<math xmlns:d="urn:x"><mi d:mathcolor="red" mathcolor="blue" d:mathsize="40px" xml:id="i">x</mi><mi mathcolor="blue" d:mathcolor="red">y</mi></math>	math(mi[id="i" mathcolor="blue"]"x" mi[mathcolor="blue"]"y")
+another-root	tree	<mrow><mi>x</mi></mrow>	mrow(mi"x")
+empty-root	tree	<math/>	math
+declaration-like-text	tree	<!-- <!DOCTYPE fake> --><?pi <!DOCTYPE fake> ?><math><mtext><![CDATA[<!DOCTYPE fake>]]></mtext></math>	math(mtext"<!DOCTYPE fake>")
+utf-8	tree	<math><mi>α</mi><mo>−</mo></math>	math(mi"α" mo"−")
+utf-8-marked	tree	%EF%BB%BF<math><mi>α</mi><mo>−</mo></math>	math(mi"α" mo"−")
+utf-16-little-marked	tree	%FF%FE<%00?%00x%00m%00l%00 %00v%00e%00r%00s%00i%00o%00n%00=%00"%001%00.%000%00"%00 %00e%00n%00c%00o%00d%00i%00n%00g%00=%00"%00U%00T%00F%00-%001%006%00"%00?%00>%00<%00m%00a%00t%00h%00>%00<%00m%00i%00>%00%B1%03<%00/%00m%00i%00>%00<%00m%00o%00>%00%12"<%00/%00m%00o%00>%00<%00/%00m%00a%00t%00h%00>%00	math(mi"α" mo"−")
+utf-16-big-marked	tree	%FE%FF%00<%00?%00x%00m%00l%00 %00v%00e%00r%00s%00i%00o%00n%00=%00"%001%00.%000%00"%00 %00e%00n%00c%00o%00d%00i%00n%00g%00=%00"%00U%00T%00F%00-%001%006%00"%00?%00>%00<%00m%00a%00t%00h%00>%00<%00m%00i%00>%03%B1%00<%00/%00m%00i%00>%00<%00m%00o%00>"%12%00<%00/%00m%00o%00>%00<%00/%00m%00a%00t%00h%00>	math(mi"α" mo"−")
+utf-16-little	tree	<%00?%00x%00m%00l%00 %00v%00e%00r%00s%00i%00o%00n%00=%00"%001%00.%000%00"%00 %00e%00n%00c%00o%00d%00i%00n%00g%00=%00"%00U%00T%00F%00-%001%006%00"%00?%00>%00<%00m%00a%00t%00h%00>%00<%00m%00i%00>%00%B1%03<%00/%00m%00i%00>%00<%00m%00o%00>%00%12"<%00/%00m%00o%00>%00<%00/%00m%00a%00t%00h%00>%00	math(mi"α" mo"−")
+utf-16-big	tree	%00<%00?%00x%00m%00l%00 %00v%00e%00r%00s%00i%00o%00n%00=%00"%001%00.%000%00"%00 %00e%00n%00c%00o%00d%00i%00n%00g%00=%00"%00U%00T%00F%00-%001%006%00"%00?%00>%00<%00m%00a%00t%00h%00>%00<%00m%00i%00>%03%B1%00<%00/%00m%00i%00>%00<%00m%00o%00>"%12%00<%00/%00m%00o%00>%00<%00/%00m%00a%00t%00h%00>	math(mi"α" mo"−")
+utf-16-undeclared	tree	%FF%FE<%00m%00a%00t%00h%00>%00<%00m%00t%00e%00x%00t%00>%00pe5%D8e%DC<%00/%00m%00t%00e%00x%00t%00>%00<%00/%00m%00a%00t%00h%00>%00	math(mtext"数𝑥")
+depth-64	tree	<math><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mi>x</mi></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></math>	math(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mrow(mi"x")))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+depth-65	limit	<math><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mrow><mi>x</mi></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></math>	-
+empty	invalid		the document does not have a root node
+space	invalid	 	the document does not have a root node
+not-xml	invalid	not xml	unknown token at 1:1
+unclosed-root	invalid	<math>	the root node was opened but never closed
+unclosed-element	invalid	<math><mi>x</math>	expected 'mi' tag, not 'math' at 1:12
+crossed-tags	invalid	<math><mi>x</mn></math>	expected 'mi' tag, not 'mn' at 1:12
+end-tag-alone	invalid	</math>	invalid name token at 1:2
+two-roots	invalid	<math><mi>x</mi></math><math/>	unknown token at 1:24
+text-after-the-root	invalid	<math><mi>x</mi></math>trailing	unknown token at 1:24
+repeated-attribute	invalid	<math><mi a="1" a="2">x</mi></math>	attribute 'a' at 1:17 is already defined
+unquoted-attribute	invalid	<math><mi a=1>x</mi></math>	expected a quote not '1' at 1:13
+reference-to-null	invalid	<math><mi>&#0;</mi></math>	malformed entity reference at 1:11
+reference-past-unicode	invalid	<math><mi>&#x110000;</mi></math>	malformed entity reference at 1:11
+bare-ampersand	invalid	<math><mi>a & b</mi></math>	malformed entity reference at 1:13
+bare-less-than	invalid	<math><mi>a < b</mi></math>	invalid name token at 1:14
+unbound-prefix	invalid	<math><m:mi>x</m:mi></math>	an unknown namespace prefix 'm' at 1:8
+control-character	invalid	<math><mi>%01</mi></math>	a non-XML character '\u{1}' found at 1:11
+entity-alpha	invalid	<math><mi>&alpha;</mi></math>	unknown entity reference 'alpha' at 1:11
+entity-apply-function	invalid	<math><mi>f</mi><mo>&ApplyFunction;</mo><mi>x</mi></math>	unknown entity reference 'ApplyFunction' at 1:21
+entity-nbsp	invalid	<math><mtext>a&nbsp;b</mtext></math>	unknown entity reference 'nbsp' at 1:15
+doctype	invalid	<!DOCTYPE math><math/>	DOCTYPE
+doctype-internal	invalid	<!DOCTYPE math [<!ENTITY a "aaaa">]><math><mi>&a;</mi></math>	DOCTYPE
+doctype-external	invalid	<!DOCTYPE math PUBLIC "-//W3C//DTD MathML 3.0//EN" "http://www.w3.org/Math/DTD/mathml3/mathml3.dtd"><math><mi>x</mi></math>	DOCTYPE
+doctype-system	invalid	<!DOCTYPE math SYSTEM 'file:///ignored'><math/>	DOCTYPE
+doctype-after-declaration	invalid	<?xml version="1.0"?>%0A<!DOCTYPE math [<!ENTITY a "aaaa">]><math><mi>&a;</mi></math>	DOCTYPE
+doctype-after-mark	invalid	%EF%BB%BF<!DOCTYPE math [<!ENTITY a "aaaa">]><math><mi>&a;</mi></math>	DOCTYPE
+doctype-utf-16-little-marked	invalid	%FF%FE<%00?%00x%00m%00l%00 %00v%00e%00r%00s%00i%00o%00n%00=%00"%001%00.%000%00"%00 %00e%00n%00c%00o%00d%00i%00n%00g%00=%00"%00U%00T%00F%00-%001%006%00"%00?%00>%00<%00!%00D%00O%00C%00T%00Y%00P%00E%00 %00m%00a%00t%00h%00 %00[%00<%00!%00E%00N%00T%00I%00T%00Y%00 %00a%00 %00"%00b%00l%00o%00c%00k%00"%00>%00]%00>%00<%00m%00a%00t%00h%00 %00d%00i%00s%00p%00l%00a%00y%00=%00"%00&%00a%00;%00"%00>%00<%00m%00i%00>%00&%00a%00;%00<%00/%00m%00i%00>%00<%00/%00m%00a%00t%00h%00>%00	DOCTYPE
+doctype-utf-16-big-marked	invalid	%FE%FF%00<%00?%00x%00m%00l%00 %00v%00e%00r%00s%00i%00o%00n%00=%00"%001%00.%000%00"%00 %00e%00n%00c%00o%00d%00i%00n%00g%00=%00"%00U%00T%00F%00-%001%006%00"%00?%00>%00<%00!%00D%00O%00C%00T%00Y%00P%00E%00 %00m%00a%00t%00h%00 %00[%00<%00!%00E%00N%00T%00I%00T%00Y%00 %00a%00 %00"%00b%00l%00o%00c%00k%00"%00>%00]%00>%00<%00m%00a%00t%00h%00 %00d%00i%00s%00p%00l%00a%00y%00=%00"%00&%00a%00;%00"%00>%00<%00m%00i%00>%00&%00a%00;%00<%00/%00m%00i%00>%00<%00/%00m%00a%00t%00h%00>	DOCTYPE
+doctype-utf-16-little	invalid	<%00?%00x%00m%00l%00 %00v%00e%00r%00s%00i%00o%00n%00=%00"%001%00.%000%00"%00 %00e%00n%00c%00o%00d%00i%00n%00g%00=%00"%00U%00T%00F%00-%001%006%00"%00?%00>%00<%00!%00D%00O%00C%00T%00Y%00P%00E%00 %00m%00a%00t%00h%00 %00[%00<%00!%00E%00N%00T%00I%00T%00Y%00 %00a%00 %00"%00b%00l%00o%00c%00k%00"%00>%00]%00>%00<%00m%00a%00t%00h%00 %00d%00i%00s%00p%00l%00a%00y%00=%00"%00&%00a%00;%00"%00>%00<%00m%00i%00>%00&%00a%00;%00<%00/%00m%00i%00>%00<%00/%00m%00a%00t%00h%00>%00	DOCTYPE
+doctype-utf-16-big	invalid	%00<%00?%00x%00m%00l%00 %00v%00e%00r%00s%00i%00o%00n%00=%00"%001%00.%000%00"%00 %00e%00n%00c%00o%00d%00i%00n%00g%00=%00"%00U%00T%00F%00-%001%006%00"%00?%00>%00<%00!%00D%00O%00C%00T%00Y%00P%00E%00 %00m%00a%00t%00h%00 %00[%00<%00!%00E%00N%00T%00I%00T%00Y%00 %00a%00 %00"%00b%00l%00o%00c%00k%00"%00>%00]%00>%00<%00m%00a%00t%00h%00 %00d%00i%00s%00p%00l%00a%00y%00=%00"%00&%00a%00;%00"%00>%00<%00m%00i%00>%00&%00a%00;%00<%00/%00m%00i%00>%00<%00/%00m%00a%00t%00h%00>	DOCTYPE
+half-a-utf-16-unit	invalid	%FF%FE<%00m%00a	encoding
+unpaired-surrogate	invalid	%FF%FE<%00%00%D8>%00	encoding
+malformed-utf-8	invalid	<math><mi>%FF</mi></math>	encoding
+utf-16-declared-in-ascii	invalid	<?xml version="1.0" encoding="UTF-16"?><math><mi>%CE%B1</mi><mo>%E2%88%92</mo></math>	encoding

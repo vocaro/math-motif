@@ -101,7 +101,7 @@ if 'assembleRelease' in arguments:
         self.assertEqual(tree.called(), [
             'build-android',
             'fetch-test-fonts src/target/test-fonts',
-            'crate_licenses --target aarch64-linux-android --features rust-xml --features latex'
+            'crate_licenses --target aarch64-linux-android --features mathml --features latex'
             ' --output dist/android/licenses/RUST-CRATES.txt',
             f'gradle -p src/bindings/android -PperformanceProbe -PmathMotifVersion=2.3.4'
             f' -PmathMotifRustNotices={root}/dist/android/licenses/RUST-CRATES.txt'
@@ -119,7 +119,7 @@ if 'assembleRelease' in arguments:
 
     def test_the_notices_are_those_of_the_selected_backends(self):
         self.assertEqual(self.run_script('2.3.4', MATH_MOTIF_ENCODINGS='rust').returncode, 0)
-        self.assertIn('crate_licenses --target aarch64-linux-android --features rust-xml --features latex --features encodings'
+        self.assertIn('crate_licenses --target aarch64-linux-android --features mathml --features latex --features encodings'
                       ' --output dist/android/licenses/RUST-CRATES.txt', self.tree.called())
 
     def test_an_aar_without_every_abi_is_not_archived(self):
@@ -172,7 +172,7 @@ sdk = Path(next(argument for argument in arguments if argument.startswith('-DSDK
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(tree.called(), [
             f'crate_licenses --manifest src/bindings/windows/native/Cargo.toml --target {self.TARGET}'
-            ' --features native-xml --features latex --features native-ink'
+            ' --features mathml --features latex --features native-ink'
             ' --output dist/sdk/licenses/RUST-CRATES.txt',
             f'cmake -DSDK_DIR={root}/dist/sdk -DRID=win-arm64 -DVERSION=2.3.4'
             ' -P src/bindings/windows/cpp/cmake/package-sdk.cmake',

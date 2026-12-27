@@ -1,5 +1,5 @@
-//! `mathml::parse`: what it reads, what it drops, and what it refuses. Ported from the Swift
-//! engine's `ParserTests`.
+//! `mathml::parse`: what it reads, what it drops, and what it refuses. The documents that every binding
+//! parses too are in `shared-parser.tsv`; here are the bounds and what only this crate has.
 
 use math_motif::Error;
 use math_motif::limits;
@@ -11,147 +11,6 @@ fn read(xml: &str) -> Result<Node, Error> {
     parse(xml.as_bytes())
 }
 
-fn texts(node: &Node) -> Vec<&str> {
-    node.children.iter().map(|child| child.text.as_str()).collect()
-}
-
-fn names(node: &Node) -> Vec<&str> {
-    node.children.iter().map(|child| child.name.as_str()).collect()
-}
-
-#[track_caller]
-fn assert_invalid(xml: &str) {
-    assert_invalid_bytes(xml.as_bytes(), xml);
-}
-
-#[track_caller]
-fn assert_invalid_bytes(bytes: &[u8], label: &str) {
-    match parse(bytes) {
-        Err(Error::InvalidMarkup(_)) => {}
-        other => panic!("{label:?}: expected invalid markup, got {other:?}"),
-    }
-}
-
-fn utf16(text: &str, big_endian: bool, byte_order_mark: bool) -> Vec<u8> {
-    let mut units: Vec<u16> = Vec::new();
-    if byte_order_mark {
-        units.push(0xFEFF);
-    }
-    units.extend(text.encode_utf16());
-    units.iter().flat_map(|unit| if big_endian { unit.to_be_bytes() } else { unit.to_le_bytes() }).collect()
-}
-
-#[test]
-fn predefined_and_numeric_references() {
-    let parsed = read("<math><mo>&lt;</mo><mo>&gt;</mo><mo>&amp;</mo><ms>&quot;&apos;</ms><mi>&#x3B1;</mi><mi>&#945;</mi><mi>&#x1D465;</mi></math>").unwrap();
-    assert_eq!(texts(&parsed), ["<", ">", "&", "\"'", "α", "α", "𝑥"]);
-}
-
-#[test]
-fn named_entities_are_refused_rather_than_dropped() {
-    // Only XML's own entities are known. Dropping `&alpha;` would draw a different formula.
-    assert_invalid("<math><mi>&alpha;</mi></math>");
-    assert_invalid("<math><mi>f</mi><mo>&ApplyFunction;</mo><mi>x</mi></math>");
-    assert_invalid("<math><mtext>a&nbsp;b</mtext></math>");
-}
-
-#[test]
-fn cdata_comments_and_processing_instructions() {
-    let parsed = read("<?xml version=\"1.0\"?><!-- lead --><math><mtext>a<![CDATA[ < ]]>b</mtext><!-- c --><mi>x<!-- c -->y</mi><?pi data?><mn>1</mn></math>").unwrap();
-    assert_eq!(names(&parsed), ["mtext", "mi", "mn"]);
-    assert_eq!(texts(&parsed), ["a < b", "xy", "1"]);
-}
-
-#[test]
-fn text_outside_tokens_is_dropped() {
-    let parsed = read("<math>stray<mrow> text <mi>x</mi> more </mrow><annotation>note</annotation></math>").unwrap();
-    assert_eq!(parsed.text, "");
-    assert_eq!(texts(&parsed), ["", ""]);
-    assert_eq!(parsed.children[0].children, [Node::new("mi").with_text("x")]);
-}
-
-#[test]
-fn token_text_is_kept_verbatim_for_layout_to_normalize() {
-    let parsed = read("<math><mi> x </mi><mtext>a  b\n\tc</mtext></math>").unwrap();
-    assert_eq!(texts(&parsed), [" x ", "a  b\n\tc"]);
-}
-
-#[test]
-fn elements_inside_tokens_join_the_tokens_text() {
-    let parsed = read("<math><mi>a<mglyph src=\"g.png\" alt=\"g\"/>b</mi><mtext>x<span><b>y</b></span>z</mtext></math>").unwrap();
-    assert_eq!(names(&parsed), ["mi", "mtext"], "a token's element children are not its siblings");
-    assert_eq!(names(&parsed.children[0]), ["mglyph"]);
-    assert_eq!(parsed.children[0].text, "a\u{FFFC}b");
-    assert_eq!(names(&parsed.children[1]), ["span"], "only the token's direct children are kept");
-    assert!(parsed.children[1].children[0].children.is_empty());
-    assert_eq!(parsed.children[1].text, "xyz");
-}
-
-#[test]
-fn typed_markers_are_dropped_and_align_marks_record_their_place() {
-    let parsed = read("<math><mi>a\u{FFFC}b<malignmark/>c<mglyph/></mi></math>").unwrap();
-    let token = &parsed.children[0];
-    assert_eq!(token.text, "abc\u{FFFC}");
-    assert_eq!(names(token), ["malignmark", "mglyph"]);
-    assert_eq!(token.children[0].token_text_offset, Some(2));
-    // An mglyph nested deeper than the token's own children is no marker.
-    let nested = read("<math><mi>a<span><mglyph/></span></mi></math>").unwrap();
-    assert_eq!(nested.children[0].text, "a");
-}
-
-#[test]
-fn attributes_keep_their_values_and_lose_namespace_prefixes() {
-    let parsed = read("<m:math xmlns:m=\"http://www.w3.org/1998/Math/MathML\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" display=\"block\" alttext=\"a &lt; b\"><m:mi mathvariant=\"bold\" xlink:href=\"#x\" id=\"i1\">x</m:mi></m:math>").unwrap();
-    assert_eq!(parsed, Node::new("math").with_attribute("display", "block").with_attribute("alttext", "a < b").with_children(vec![
-        Node::new("mi").with_attribute("mathvariant", "bold").with_attribute("href", "#x").with_attribute("id", "i1").with_text("x"),
-    ]));
-}
-
-#[test]
-fn attributes_of_other_namespaces_are_ignored() {
-    // Before and after the element's own, whose value they do not replace.
-    let parsed = read("<math xmlns:d=\"urn:x\"><mi d:mathcolor=\"red\" mathcolor=\"blue\" d:mathsize=\"40px\" xml:id=\"i\">x</mi><mi mathcolor=\"blue\" d:mathcolor=\"red\">y</mi></math>").unwrap();
-    assert_eq!(parsed, Node::new("math").with_children(vec![
-        Node::new("mi").with_attribute("mathcolor", "blue").with_attribute("id", "i").with_text("x"),
-        Node::new("mi").with_attribute("mathcolor", "blue").with_text("y"),
-    ]));
-}
-
-#[test]
-fn prefixed_default_and_absent_namespaces_read_the_same() {
-    let plain = read("<math><mfrac><mi>a</mi><mn>2</mn></mfrac></math>").unwrap();
-    let defaulted = read("<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mfrac><mi>a</mi><mn>2</mn></mfrac></math>").unwrap();
-    let prefixed = read("<mml:math xmlns:mml=\"http://www.w3.org/1998/Math/MathML\"><mml:mfrac><mml:mi>a</mml:mi><mml:mn>2</mml:mn></mml:mfrac></mml:math>").unwrap();
-    assert_eq!(plain, defaulted);
-    assert_eq!(plain, prefixed);
-}
-
-#[test]
-fn any_root_element_is_returned() {
-    assert_eq!(read("<mrow><mi>x</mi></mrow>").unwrap(), Node::new("mrow").with_children(vec![Node::new("mi").with_text("x")]));
-    assert_eq!(read("<math/>").unwrap(), Node::new("math"));
-}
-
-#[test]
-fn encodings() {
-    let expected = Node::new("math").with_children(vec![Node::new("mi").with_text("α"), Node::new("mo").with_text("−")]);
-    let body = "<math><mi>α</mi><mo>−</mo></math>";
-    assert_eq!(read(body).unwrap(), expected);
-    assert_eq!(read(&format!("\u{FEFF}{body}")).unwrap(), expected, "UTF-8 with a byte order mark");
-    let declared = format!("<?xml version=\"1.0\" encoding=\"UTF-16\"?>{body}");
-    for (big_endian, byte_order_mark) in [(false, true), (true, true), (false, false), (true, false)] {
-        assert_eq!(parse(&utf16(&declared, big_endian, byte_order_mark)).unwrap(), expected,
-                   "UTF-16, big-endian {big_endian}, byte order mark {byte_order_mark}");
-    }
-    assert_eq!(read(&format!("<?xml version=\"1.0\" encoding=\"utf8\"?>{body}")).unwrap(), expected);
-    assert_invalid_bytes(b"\xFF\xFE<\0m\0a", "half a UTF-16 unit");
-    assert_invalid_bytes(b"\xFF\xFE<\0\x00\xD8>\0", "an unpaired surrogate");
-    // Bytes that are not the encoding, an unknown encoding, and UTF-16 declared in ASCII.
-    assert_invalid_bytes(b"<math><mi>\xFF</mi></math>", "malformed UTF-8");
-    assert_invalid_bytes(b"<?xml version=\"1.0\" encoding=\"klingon\"?><math/>", "unknown encoding");
-    assert_invalid_bytes(declared.as_bytes(), "UTF-16 declared in ASCII");
-}
-
 #[cfg(feature = "encodings")]
 #[test]
 fn declared_encodings() {
@@ -161,7 +20,7 @@ fn declared_encodings() {
     assert_eq!(parse(&single_quoted).unwrap().children[0].text, "€");
 }
 
-/// The bytes of a document in `shared-encodings.tsv`, where `%` and two hexadecimal digits are one byte.
+/// The bytes of a document in `shared-encodings.tsv` or `shared-parser.tsv`, where `%` and two hexadecimal digits are one byte.
 fn unescaped(document: &str) -> Vec<u8> {
     let mut bytes = Vec::new();
     let mut rest = document.as_bytes();
@@ -178,6 +37,47 @@ fn unescaped(document: &str) -> Vec<u8> {
         }
     }
     bytes
+}
+
+/// A tree on one line, as `shared-parser.tsv` has it: a name, attributes by name, text, where a mark stands
+/// as the text before it, and children.
+fn described(node: &Node, parent: &str) -> String {
+    let mut line = node.name.clone();
+    if !node.attributes.is_empty() {
+        let attributes: Vec<String> = node.attributes.iter().map(|(name, value)| format!("{name}=\"{value}\"")).collect();
+        line += &format!("[{}]", attributes.join(" "));
+    }
+    if !node.text.is_empty() {
+        line += &format!("\"{}\"", node.text);
+    }
+    if let Some(offset) = node.token_text_offset {
+        line += &format!("@\"{}\"", &parent[..offset]);
+    }
+    if !node.children.is_empty() {
+        let children: Vec<String> = node.children.iter().map(|child| described(child, &node.text)).collect();
+        line += &format!("({})", children.join(" "));
+    }
+    line
+}
+
+/// The cases that every binding runs: the same tree, or the same refusal for the same reason.
+#[test]
+fn shared_documents() {
+    let file = common::repository().join("tests/fixtures/formulas/shared-parser.tsv");
+    let lines: Vec<String> = std::fs::read_to_string(file).unwrap().lines().map(str::to_string).collect();
+    assert_eq!(lines.len(), 59);
+    for line in &lines {
+        let fields: Vec<&str> = line.split('\t').collect();
+        let [id, outcome, document, expected] = fields[..] else { panic!("{line:?} is not a case") };
+        let expected = String::from_utf8(unescaped(expected)).unwrap();
+        let result = match parse(&unescaped(document)) {
+            Ok(root) => ("tree", described(&root, "")),
+            Err(Error::InvalidMarkup(reason)) => ("invalid", reason),
+            Err(Error::LimitExceeded) => ("limit", "-".to_string()),
+            Err(other) => panic!("{id}: {other:?}"),
+        };
+        assert_eq!(result, (outcome, expected), "{id}");
+    }
 }
 
 /// A host's decoder, with the two encodings that the shared cases read and one that is not ASCII's.
@@ -230,45 +130,6 @@ fn a_declared_encoding_is_bounded_by_its_bytes() {
     document.insert(open.len(), 0xE9);
     assert_eq!(parse_with_decoder(&document, &mut decoder), Err(Error::LimitExceeded));
     assert_eq!(calls, usize::from(!cfg!(feature = "encodings")), "a document past the bound is not decoded");
-}
-
-#[test]
-fn malformed_documents_are_invalid_markup() {
-    for document in [
-        "", " ", "not xml", "<math>", "<math><mi>x</math>", "<math><mi>x</mn></math>", "</math>",
-        "<math><mi>x</mi></math><math/>", "<math><mi>x</mi></math>trailing", "<math><mi a=\"1\" a=\"2\">x</mi></math>",
-        "<math><mi a=1>x</mi></math>", "<math><mi>&#0;</mi></math>", "<math><mi>&#x110000;</mi></math>",
-        "<math><mi>a & b</mi></math>", "<math><mi>a < b</mi></math>",
-    ] {
-        assert_invalid(document);
-    }
-}
-
-#[test]
-fn document_type_declarations_are_refused() {
-    let internal = r#"<!DOCTYPE math [<!ENTITY a "aaaa">]><math><mi>&a;</mi></math>"#;
-    let external = r#"<!DOCTYPE math PUBLIC "-//W3C//DTD MathML 3.0//EN" "http://www.w3.org/Math/DTD/mathml3/mathml3.dtd"><math><mi>x</mi></math>"#;
-    for document in [internal.to_string(), external.to_string(), format!("<?xml version=\"1.0\"?>\n{internal}"), format!("\u{FEFF}{internal}"), "<!DOCTYPE math><math/>".to_string()] {
-        assert_invalid(&document);
-    }
-}
-
-#[test]
-fn declaration_like_text_is_inert() {
-    let document = "<!-- <!DOCTYPE fake> --><?pi <!DOCTYPE fake> ?><math><mtext><![CDATA[<!DOCTYPE fake>]]></mtext></math>";
-    assert_eq!(read(document).unwrap().children[0].text, "<!DOCTYPE fake>");
-    for malformed in ["<math><m:mi>x</m:mi></math>", "<math><mi>\u{1}</mi></math>"] {
-        assert_invalid(malformed);
-    }
-}
-
-/// The refusal holds in every encoding, not only where the bytes of `<!DOCTYPE` are ASCII.
-#[test]
-fn document_type_declarations_are_refused_in_utf16() {
-    let document = r#"<?xml version="1.0" encoding="UTF-16"?><!DOCTYPE math [<!ENTITY a "block">]><math display="&a;"><mi>&a;</mi></math>"#;
-    for (big_endian, byte_order_mark) in [(false, true), (true, true), (false, false), (true, false)] {
-        assert_invalid_bytes(&utf16(document, big_endian, byte_order_mark), "UTF-16 DOCTYPE");
-    }
 }
 
 #[test]

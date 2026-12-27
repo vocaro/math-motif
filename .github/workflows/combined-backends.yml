@@ -7,7 +7,6 @@ on:
     paths:
       - '.github/workflows/combined-backends.yml'
       - '.github/workflows/backend-comparison.yml'
-      - '.github/actions/android-emulator/**'
       - 'scripts/backend-options.sh'
       - 'tools/layoutperformance/data/formulas.tsv'
 

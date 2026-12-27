@@ -26,7 +26,7 @@ fn fractions_scripts_radicals_and_matrices() {
     assert!(!read(&fraction, "en", Catalog::standard()).text.is_empty());
 }
 
-#[cfg(feature = "rust-xml")]
+#[cfg(feature = "mathml")]
 #[test]
 fn equivalent_mathml_has_identical_tree_and_speech() {
     let cases: serde_json::Value = serde_json::from_str(include_str!(

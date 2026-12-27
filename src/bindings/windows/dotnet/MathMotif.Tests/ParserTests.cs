@@ -17,95 +17,13 @@ public sealed class ParserTests
     }
 
     [Test]
-    public void ADocumentBecomesATree()
-    {
-        MathMLNode root = Formula("""<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>""");
-        Check.Equal("math", root.Name);
-        Check.Equal(1, root.Attributes.Count);
-        Check.Equal("block", root.Attributes["display"]);
-        MathMLNode fraction = root.Children.Single();
-        Check.Equal("mfrac", fraction.Name);
-        Check.SequenceEqual(new[] { "mi", "msup" }, fraction.Children.Select(child => child.Name));
-        Check.Equal("a", fraction.Children[0].Text);
-        Check.Equal("2", fraction.Children[1].Children[1].Text);
-        Check.Equal<int?>(null, fraction.TokenTextOffset);
-    }
-
-    [Test]
-    public void APrefixedDocumentReadsTheSame()
-    {
-        MathMLNode plain = Formula("""<math><mi mathvariant="bold">x</mi></math>""");
-        MathMLNode prefixed = Formula("""<m:math xmlns:m="http://www.w3.org/1998/Math/MathML"><m:mi mathvariant="bold">x</m:mi></m:math>""");
-        Check.Equal(plain, prefixed);
-        Check.Equal(plain.GetHashCode(), prefixed.GetHashCode());
-        Check.NotEqual(plain, Formula("<math><mi>x</mi></math>"));
-    }
-
-    [Test]
-    public void AttributesOfOtherNamespacesAreIgnored()
-    {
-        MathMLNode token = Formula("""<math xmlns:d="urn:x"><mi mathcolor="blue" d:mathcolor="red" d:mathsize="40px" xml:id="i">x</mi></math>""").Children.Single();
-        Check.Equal(2, token.Attributes.Count);
-        Check.Equal("blue", token.Attributes["mathcolor"]);
-        Check.Equal("i", token.Attributes["id"]);
-    }
-
-    [Test]
-    public void AnImageMarksItsPlaceInItsToken()
-    {
-        MathMLNode token = Formula("""<math><mi>a<mglyph src="s" alt="t"/>b</mi></math>""").Children.Single();
-        Check.Equal("a￼b", token.Text);
-        Check.Equal("mglyph", token.Children.Single().Name);
-        Check.Equal("s", token.Children.Single().Attributes["src"]);
-        Check.Equal("t", token.Children.Single().Attributes["alt"]);
-    }
-
-    /// <summary>The core counts in bytes of UTF-8: 𝟏 is four of them and two units of UTF-16.</summary>
-    [Test]
-    public void AnAlignmentMarkIsPlacedInUnitsOfUtf16()
-    {
-        MathMLNode token = Formula("<math><mtable><mtr><mtd><mn>𝟏é<malignmark/>2</mn></mtd></mtr></mtable></math>")
-            .Children.Single().Children.Single().Children.Single().Children.Single();
-        Check.Equal("𝟏é2", token.Text);
-        Check.Equal<int?>(3, token.Children.Single().TokenTextOffset);
-    }
-
-    [Test]
     public void TextPastTheBasicPlaneCrossesWhole()
     {
         const string text = "𝑥 ≠ 😀 שלום";
-        Check.Equal(text, Formula($"<math><mtext>{text}</mtext></math>").Children.Single().Text);
-        // And back out of a tree that a host builds, through the core's own.
+        // A tree that a host builds, and the same from markup.
         var built = new MathMLNode("math", children: new[] { new MathMLNode("mtext", text: text) });
         Check.Equal(text, MathMLNode.Parse(Encoding.UTF8.GetBytes($"<math><mtext>{text}</mtext></math>")).Children.Single().Text);
         Check.True(new MathLayout(built, Style()).Width > 0);
-    }
-
-    [Test]
-    public void WhatIsNotXmlIsRefused()
-    {
-        Check.Throws<MathLayoutException.InvalidMarkup>(() => Formula("<math><mi>x</math>"));
-        Check.Throws<MathLayoutException.InvalidMarkup>(() => MathMLNode.Parse(ReadOnlySpan<byte>.Empty));
-    }
-
-    [Test]
-    public void ADocumentTypeIsRefused()
-    {
-        Check.Throws<MathLayoutException.InvalidMarkup>(() => Formula("""<!DOCTYPE math [<!ENTITY e "x">]><math><mi>&e;</mi></math>"""));
-    }
-
-    [Test]
-    public void DeepMarkupIsRefused()
-    {
-        string deep = "<math>" + string.Concat(Enumerable.Repeat("<mrow>", 100)) + "<mi>x</mi>" + string.Concat(Enumerable.Repeat("</mrow>", 100)) + "</math>";
-        Check.Throws<MathLayoutException.LimitExceeded>(() => Formula(deep));
-    }
-
-    [Test]
-    public void ADocumentInUtf16IsRead()
-    {
-        byte[] wide = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes("<math><mtext>数𝑥</mtext></math>")).ToArray();
-        Check.Equal("数𝑥", MathMLNode.Parse(wide).Children.Single().Text);
     }
 
     [Test(WindowsOnly = true)]
@@ -117,11 +35,68 @@ public sealed class ParserTests
         Check.Equal("数学", MathMLNode.Parse(japanese).Children.Single().Text);
     }
 
-    [Test(WindowsOnly = true)]
-    public void AnEncodingThatIsNotOneIsRefused()
+    /// <summary>The bytes of a field of a shared case, where `%` and two hexadecimal digits are one byte.</summary>
+    private static byte[] Unescaped(string field)
     {
-        var unknown = Check.Throws<MathLayoutException.InvalidMarkup>(() => Formula("""<?xml version="1.0" encoding="no-such-encoding"?><math/>"""));
-        Check.Equal("encoding", unknown.Reason);
+        byte[] escaped = Encoding.UTF8.GetBytes(field);
+        var bytes = new List<byte>();
+        for (int index = 0; index < escaped.Length; index++)
+        {
+            if (escaped[index] == (byte)'%')
+            {
+                bytes.Add(Convert.ToByte(Encoding.ASCII.GetString(escaped, index + 1, 2), 16));
+                index += 2;
+            }
+            else
+            {
+                bytes.Add(escaped[index]);
+            }
+        }
+        return bytes.ToArray();
+    }
+
+    /// <summary>
+    /// A tree on one line, as `shared-parser.tsv` has it: a name, attributes by name, text, where a mark
+    /// stands as the text before it, and children.
+    /// </summary>
+    private static string Described(MathMLNode node, string parent = "")
+    {
+        string line = node.Name;
+        if (node.Attributes.Count > 0)
+        {
+            line += "[" + string.Join(" ", node.Attributes.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key}=\"{pair.Value}\"")) + "]";
+        }
+        if (node.Text.Length > 0) line += $"\"{node.Text}\"";
+        if (node.TokenTextOffset is int offset) line += $"@\"{parent[..offset]}\"";
+        if (node.Children.Count > 0) line += "(" + string.Join(" ", node.Children.Select(child => Described(child, node.Text))) + ")";
+        return line;
+    }
+
+    /// <summary>The cases that every binding runs: the same tree, or the same refusal for the same reason.</summary>
+    [Test]
+    public void SharedDocuments()
+    {
+        string[] lines = File.ReadAllLines(Fixture("tests/fixtures/formulas/shared-parser.tsv"));
+        Check.Equal(59, lines.Length);
+        foreach (string line in lines)
+        {
+            string[] fields = line.Split('\t');
+            Check.Equal(4, fields.Length);
+            string outcome;
+            try
+            {
+                outcome = "tree " + Described(MathMLNode.Parse(Unescaped(fields[2])));
+            }
+            catch (MathLayoutException.InvalidMarkup refusal)
+            {
+                outcome = "invalid " + refusal.Reason;
+            }
+            catch (MathLayoutException.LimitExceeded)
+            {
+                outcome = "limit -";
+            }
+            Check.Equal(fields[1] + " " + Encoding.UTF8.GetString(Unescaped(fields[3])), outcome, fields[0]);
+        }
     }
 
     /// <summary>The cases that every binding runs: the core reads the declaration, so each gives the same answer.</summary>
@@ -135,25 +110,10 @@ public sealed class ParserTests
             string[] fields = line.Split('\t');
             Check.Equal(4, fields.Length);
             string id = fields[0];
-            // `%` and two hexadecimal digits are one byte.
-            byte[] escaped = Encoding.UTF8.GetBytes(fields[2]);
-            var document = new List<byte>();
-            for (int index = 0; index < escaped.Length; index++)
-            {
-                if (escaped[index] == (byte)'%')
-                {
-                    document.Add(Convert.ToByte(Encoding.ASCII.GetString(escaped, index + 1, 2), 16));
-                    index += 2;
-                }
-                else
-                {
-                    document.Add(escaped[index]);
-                }
-            }
             string outcome;
             try
             {
-                outcome = "text " + MathMLNode.Parse(document.ToArray()).Children.First().Text;
+                outcome = "text " + MathMLNode.Parse(Unescaped(fields[2])).Children.First().Text;
             }
             catch (MathLayoutException.InvalidMarkup refusal)
             {

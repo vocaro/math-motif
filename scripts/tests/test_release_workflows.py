@@ -64,7 +64,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
 
     def test_source_filtered_workflows_keep_branch_and_path_filters(self):
         workflows = ('combined-backends', 'encoding-backends', 'ink-backends', 'platform-baseline',
-                     'release-artifacts', 'xml-backends')
+                     'release-artifacts')
         for name in workflows:
             with self.subTest(workflow=name):
                 source = (WORKFLOWS / f'{name}.yml').read_text()
@@ -93,9 +93,9 @@ class ReleaseWorkflowTests(unittest.TestCase):
                 # A push that changes the action starts what a push that changes the workflow's own steps starts.
                 events = block(source, 'on:')
                 paths = block(events, 'paths:') if re.search(r'^ +paths:', events, re.M) else ''
-                if paths and (uses or path.stem == 'combined-backends'):
+                if paths and uses:
                     self.assertIn("- '.github/actions/android-emulator/**'", paths.splitlines())
-        self.assertEqual(users, ['android', 'backend-comparison', 'encoding-backends', 'maven-central',
+        self.assertEqual(users, ['android', 'encoding-backends', 'maven-central',
                                  'platform-baseline', 'release-artifacts'])
 
     def test_the_artifact_workflow_assembles_each_package_with_its_script(self):

@@ -44,7 +44,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       MATH_MOTIF_ENCODINGS: ${{ matrix.backend }}
-      MATH_MOTIF_XML: ${{ matrix.backend }}
       MATH_MOTIF_INK: ${{ matrix.backend }}
     steps:
       - uses: actions/checkout@v6
@@ -121,7 +120,7 @@ jobs:
             adb shell am instrument -w -e renderings true -e font STIXTwoMath.otf -e class com.vocaro.mathmotif.RenderingProbe com.vocaro.mathmotif.test/androidx.test.runner.AndroidJUnitRunner | grep -F 'OK (1 test)'
             adb pull /sdcard/Android/data/com.vocaro.mathmotif.test/files/renderings "$RUNNER_TEMP/android-renderings/stix"
             mv src/target/android/jni "$RUNNER_TEMP/android-native-jni"
-            MATH_MOTIF_ENCODINGS=rust MATH_MOTIF_XML=rust MATH_MOTIF_INK=rust scripts/build-android.sh x86_64
+            MATH_MOTIF_ENCODINGS=rust MATH_MOTIF_INK=rust scripts/build-android.sh x86_64
             gradle -p src/bindings/android connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireFonts=true
             mv src/target/android/jni "$RUNNER_TEMP/android-rust-jni"
             mv "$RUNNER_TEMP/android-native-jni" src/target/android/jni

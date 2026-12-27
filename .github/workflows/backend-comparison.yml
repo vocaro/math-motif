@@ -54,12 +54,11 @@ jobs:
           if [[ $COMPONENT == combined ]]; then backends=(auto rust); fi
           for backend in "${backends[@]}"; do
             case $COMPONENT in
-              xml) selection=MATH_MOTIF_XML; features=(--no-default-features --features "$backend-xml") ;;
-              ink) selection=MATH_MOTIF_INK; features=(--no-default-features --features rust-xml); if [[ $backend == native ]]; then features+=(--features native-ink); fi ;;
+              ink) features=(--no-default-features --features mathml); if [[ $backend == native ]]; then features+=(--features native-ink); fi ;;
               combined)
-                export MATH_MOTIF_ENCODINGS=$backend MATH_MOTIF_XML=$backend MATH_MOTIF_INK=$backend
+                export MATH_MOTIF_ENCODINGS=$backend MATH_MOTIF_INK=$backend
                 source scripts/backend-options.sh windows
-                features=(--no-default-features --features "$mathml_xml_backend-xml")
+                features=(--no-default-features --features mathml)
                 if [[ $mathml_ink_backend == native ]]; then features+=(--features native-ink); fi
                 if [[ $mathml_encoding_backend == rust ]]; then features+=(--features rust-encodings); fi
                 ;;
@@ -68,13 +67,10 @@ jobs:
             if [[ $COMPONENT == combined ]]; then
               scripts/build-windows.sh --target "${{ matrix.target }}"
             else
-              MATH_MOTIF_XML=rust MATH_MOTIF_INK=rust env "$selection=$backend" scripts/build-windows.sh --target "${{ matrix.target }}"
+              MATH_MOTIF_INK=$backend scripts/build-windows.sh --target "${{ matrix.target }}"
             fi
             MATHML_FONT_DIRECTORY="$RUNNER_TEMP/fonts" cargo test --manifest-path src/Cargo.toml --locked -p math-motif-windows --target "${{ matrix.target }}" "${features[@]}"
             mkdir -p .build/"$COMPONENT"-results
-            if [[ $COMPONENT == xml ]]; then
-              cargo test --manifest-path src/Cargo.toml --locked -p math-motif --target "${{ matrix.target }}" "${features[@]}" --features encodings --test parser -- --nocapture 2>&1 | tee ".build/$COMPONENT-results/audit-$backend.log"
-            fi
             library="$PWD/.build/$COMPONENT/$backend"
             mkdir -p "$library"
             cp "src/target/${{ matrix.target }}/release/math_motif_windows.dll" "$library/"
@@ -116,38 +112,4 @@ jobs:
         with:
           name: ${{ env.COMPONENT }}-${{ matrix.target }}
           path: .build/${{ env.COMPONENT }}-results/
-          include-hidden-files: true
-
-  android:
-    if: ${{ inputs.component == 'combined' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        api: [31, 35]
-    runs-on: ubuntu-latest
-    env:
-      NDK_VERSION: 29.0.14206865
-    steps:
-      - uses: actions/checkout@v6
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 9.9.1
-      - name: Install the toolchains
-        run: |
-          rustup toolchain install "$TOOLCHAIN" --profile minimal --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
-          rustup default "$TOOLCHAIN"
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "platforms;android-36" "build-tools;36.0.0"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
-      - name: Build, test and compare both Android backends
-        uses: ./.github/actions/android-emulator
-        with:
-          api-level: ${{ matrix.api }}
-          script: bash tools/layoutperformance/android-backend-comparison.sh .build/${{ env.COMPONENT }}-results/android ${{ env.COMPONENT }}
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: ${{ env.COMPONENT }}-android-api-${{ matrix.api }}-x86_64
-          path: |
-            .build/${{ env.COMPONENT }}-results/android/comparison/
-            .build/${{ env.COMPONENT }}-results/android/*/package-tests.log
           include-hidden-files: true

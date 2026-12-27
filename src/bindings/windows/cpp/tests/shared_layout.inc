@@ -200,6 +200,68 @@ TEST(shared_adversarial_markup) {
   std::cout << "Shared adversarial fixture: " << layouts << " layouts, " << refusals << " typed refusals" << std::endl;
 }
 
+// The bytes of a field of a shared case, where `%` and two hexadecimal digits are one byte.
+std::string unescaped(const std::string &field) {
+  std::string bytes;
+  for (std::size_t index = 0; index < field.size(); index++) {
+    if (field[index] == '%' && index + 2 < field.size()) {
+      bytes += static_cast<char>(std::stoi(field.substr(index + 1, 2), nullptr, 16));
+      index += 2;
+    } else {
+      bytes += field[index];
+    }
+  }
+  return bytes;
+}
+
+// A tree on one line, as `shared-parser.tsv` has it: a name, attributes by name, text, where a mark
+// stands as the text before it, and children.
+std::string described(const Node &node, const std::string &parent = {}) {
+  std::string line = node.name;
+  std::string separator = "[";
+  for (const auto &[name, value] : node.attributes) {
+    line += separator + name + "=\"" + value + "\"";
+    separator = " ";
+  }
+  if (!node.attributes.empty()) line += "]";
+  if (!node.text.empty()) line += "\"" + node.text + "\"";
+  if (node.token_text_offset) line += "@\"" + parent.substr(0, *node.token_text_offset) + "\"";
+  separator = "(";
+  for (const Node &child : node.children) {
+    line += separator + described(child, node.text);
+    separator = " ";
+  }
+  if (!node.children.empty()) line += ")";
+  return line;
+}
+
+// The cases that every binding runs: the same tree, or the same refusal for the same reason.
+TEST(shared_documents) {
+  std::ifstream file(root + "/tests/fixtures/formulas/shared-parser.tsv", std::ios::binary);
+  CHECK(static_cast<bool>(file));
+  std::string line;
+  std::size_t cases = 0;
+  while (std::getline(file, line)) {
+    if (!line.empty() && line.back() == '\r') line.pop_back();
+    const auto fields = split_fixture(line, '\t');
+    CHECK_EQ(fields.size(), 4u);
+    if (fields.size() != 4u) continue;
+    cases++;
+    std::string outcome;
+    try {
+      outcome = "tree " + described(Node::parse(unescaped(fields[2])));
+    } catch (const InvalidMarkup &refusal) {
+      outcome = "invalid " + refusal.reason();
+    } catch (const LimitExceeded &) {
+      outcome = "limit -";
+    }
+    const std::string expected = fields[1] + " " + unescaped(fields[3]);
+    if (outcome != expected) std::cout << fields[0] << std::endl;
+    CHECK_EQ(outcome, expected);
+  }
+  CHECK_EQ(cases, 59u);
+}
+
 // The cases that every binding runs: the core reads the declaration, so each gives the same answer.
 TEST(shared_encoding_declarations) {
   std::ifstream file(root + "/tests/fixtures/formulas/shared-encodings.tsv", std::ios::binary);
@@ -218,19 +280,9 @@ TEST(shared_encoding_declarations) {
     CHECK_EQ(fields.size(), 4u);
     if (fields.size() != 4u) continue;
     cases++;
-    // `%` and two hexadecimal digits are one byte.
-    std::string document;
-    for (std::size_t index = 0; index < fields[2].size(); index++) {
-      if (fields[2][index] == '%' && index + 2 < fields[2].size()) {
-        document += static_cast<char>(std::stoi(fields[2].substr(index + 1, 2), nullptr, 16));
-        index += 2;
-      } else {
-        document += fields[2][index];
-      }
-    }
     std::string outcome;
     try {
-      outcome = "text " + Node::parse(document).children.at(0).text;
+      outcome = "text " + Node::parse(unescaped(fields[2])).children.at(0).text;
     } catch (const InvalidMarkup &refusal) {
       outcome = refusal.reason();
     }

@@ -6,14 +6,6 @@ case ${MATH_MOTIF_ENCODINGS:-auto} in
     *) echo "MATH_MOTIF_ENCODINGS must be auto, native or rust" >&2; exit 2 ;;
 esac
 
-case ${MATH_MOTIF_XML:-auto} in
-    auto)
-        case ${1:-} in apple | windows) mathml_xml_backend=native ;; *) mathml_xml_backend=rust ;; esac ;;
-    rust) mathml_xml_backend=rust ;;
-    native) mathml_xml_backend=native ;;
-    *) echo "MATH_MOTIF_XML must be auto, native or rust" >&2; exit 2 ;;
-esac
-
 case ${MATH_MOTIF_INK:-auto} in
     auto)
         case ${1:-} in apple | windows) mathml_ink_backend=native ;; *) mathml_ink_backend=rust ;; esac ;;
@@ -25,8 +17,8 @@ esac
 mathml_input_formats=${MATH_MOTIF_INPUT_FORMATS:-both}
 mathml_cargo_backend_features=()
 case $mathml_input_formats in
-    mathml | both) mathml_cargo_backend_features+=(--features "$mathml_xml_backend-xml") ;;
-    latex) mathml_xml_backend=none; mathml_encoding_backend=none ;;
+    mathml | both) mathml_cargo_backend_features+=(--features mathml) ;;
+    latex) mathml_encoding_backend=none ;;
     *) echo "MATH_MOTIF_INPUT_FORMATS must be mathml, latex or both" >&2; exit 2 ;;
 esac
 if [[ $mathml_input_formats != mathml ]]; then

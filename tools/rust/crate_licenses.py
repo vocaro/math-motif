@@ -14,7 +14,7 @@ import json, os, pathlib, subprocess
 import generated_file
 
 # The features of the report in the repository: every crate that a distributed core can link.
-FEATURES = "encodings,rust-xml"
+FEATURES = "encodings,mathml"
 
 def cargo(*arguments):
     command = [os.environ.get("CARGO", "cargo"), *arguments]
