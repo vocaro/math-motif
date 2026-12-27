@@ -27,6 +27,7 @@ EVERY_PATH = "**"
 RELEASE = "a release or packaging script, which no lane runs"
 MEASUREMENT = "the performance measurements, made by hand"
 CHECKS_ONLY = {
+    ".claude/settings.json": "the Claude Code hooks of a session, which `qk agents setup` writes",
     ".github/**": "the hosted workflows and the issue forms, which the script tests read",
     "CHANGELOG.md": "scripts/tests/test_release.py reads it",
     "SECURITY.md": "prose, which the documentation check reads",
