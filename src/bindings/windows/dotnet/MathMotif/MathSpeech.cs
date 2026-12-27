@@ -285,7 +285,7 @@ public sealed unsafe class MathVocabularyCatalog
     /// <summary>The core's catalog, freed after this object is. <c>null</c> for the built-in vocabularies alone.</summary>
     internal CatalogHandle? Handle { get; }
 
-    /// <summary>Whether a vocabulary of a host's can be called: a reading then runs on a thread of its own.</summary>
+    /// <summary>Whether a vocabulary of a host's can be called: a reading then runs on a thread of <see cref="DeepThreads"/>.</summary>
     internal bool HasCustomVocabularies { get; }
 
     /// <summary>Actual voice tags of the selectable complete vocabularies, in registration order.</summary>
@@ -399,45 +399,121 @@ public sealed unsafe class MathVocabularyCatalog
     }
 }
 
+/// <summary>
+/// Threads with 16 MB of stack, for work that the core must not continue on a stack of its own: managed
+/// code cannot run on one (on Windows, a fiber). A thread is kept for the next work for ten seconds.
+/// </summary>
+internal static class DeepThreads
+{
+    private const int StackSize = 16 << 20;
+    private const int IdleMilliseconds = 10_000;
+
+    /// <summary>Those that wait for work, the last one to finish at the end. Also the lock of the list.</summary>
+    private static readonly List<Worker> Idle = new();
+
+    /// <summary>
+    /// What <paramref name="work"/> returns or throws, on such a thread, with the caller's execution
+    /// context. Work that calls this again gets another thread, so none waits for itself.
+    /// </summary>
+    public static T Run<T>(Func<T> work)
+    {
+        T result = default!;
+        ExceptionDispatchInfo? failure = null;
+        ExecutionContext? context = ExecutionContext.Capture();
+        // Not disposed: the thread may still be in `Set` when this one goes on, and it holds no handle.
+        var done = new ManualResetEventSlim();
+        void Job()
+        {
+            try
+            {
+                if (context == null) result = work();
+                else ExecutionContext.Run(context, _ => result = work(), null);
+            }
+            catch (Exception caught)
+            {
+                failure = ExceptionDispatchInfo.Capture(caught);
+            }
+        }
+
+        Worker? worker = null;
+        lock (Idle)
+        {
+            if (Idle.Count > 0)
+            {
+                worker = Idle[^1];
+                Idle.RemoveAt(Idle.Count - 1);
+            }
+        }
+        if (worker != null) worker.Post(Job, done);
+        else Worker.Start(Job, done);
+        done.Wait();
+        failure?.Throw();
+        return result;
+    }
+
+    private sealed class Worker
+    {
+        private readonly SemaphoreSlim posted = new(0);
+        private Action? job;
+        private ManualResetEventSlim? done;
+
+        public static void Start(Action job, ManualResetEventSlim done)
+        {
+            var worker = new Worker { job = job, done = done };
+            // In the background, so that one that waits for work does not keep the process.
+            var thread = new Thread(worker.Work, StackSize) { IsBackground = true, Name = "MathMotif reader" };
+            // The work brings its own execution context.
+            thread.UnsafeStart();
+        }
+
+        public void Post(Action job, ManualResetEventSlim done)
+        {
+            this.job = job;
+            this.done = done;
+            posted.Release();
+        }
+
+        private void Work()
+        {
+            while (true)
+            {
+                job!();
+                ManualResetEventSlim finished = done!;
+                // Nothing of the last work's is kept while this waits.
+                job = null;
+                done = null;
+                bool isKept;
+                lock (Idle)
+                {
+                    isKept = Idle.Count < Environment.ProcessorCount;
+                    if (isKept) Idle.Add(this);
+                }
+                finished.Set();
+                finished = null!;
+                if (!isKept) return;
+                if (posted.Wait(IdleMilliseconds)) continue;
+                lock (Idle)
+                {
+                    if (Idle.Remove(this)) return;
+                }
+                // Someone took it from the list meanwhile, and is about to post.
+                posted.Wait();
+            }
+        }
+    }
+}
+
 internal static unsafe class MathSpeech
 {
-    /// <summary>What the core's own stack needs when it continues on one of its own, which managed code cannot run on.</summary>
-    private const int StackSize = 16 << 20;
-
     public static MathReading Read(MathMLNode node, string locale, MathVocabularyCatalog vocabularies)
     {
         using Tree tree = Tree.From(node);
         IntPtr root = (IntPtr)tree.Root;
-        MathReading reading;
-        if (vocabularies.HasCustomVocabularies)
-        {
-            // The core may go on with a stack of its own where a thread has little left (on Windows, a
-            // fiber), and the runtime does not support managed code on one, as a vocabulary is.
-            MathReading? result = null;
-            ExceptionDispatchInfo? failure = null;
-            var thread = new Thread(
-                () =>
-                {
-                    try
-                    {
-                        result = ReadOn(root, locale, vocabularies);
-                    }
-                    catch (Exception caught)
-                    {
-                        failure = ExceptionDispatchInfo.Capture(caught);
-                    }
-                },
-                StackSize);
-            thread.Start();
-            thread.Join();
-            failure?.Throw();
-            reading = result!;
-        }
-        else
-        {
-            reading = ReadOn(root, locale, vocabularies);
-        }
-        return reading;
+        // The core may go on with a stack of its own where a thread has little left, and a vocabulary
+        // of a host's is managed code.
+        return vocabularies.HasCustomVocabularies
+            ? DeepThreads.Run(() => ReadOn(root, locale, vocabularies))
+            : ReadOn(root, locale, vocabularies);
     }
 
     private static MathReading ReadOn(IntPtr root, string locale, MathVocabularyCatalog vocabularies)

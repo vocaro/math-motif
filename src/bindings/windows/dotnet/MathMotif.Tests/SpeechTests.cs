@@ -151,6 +151,57 @@ public sealed class SpeechTests
         Check.True(results.All(text => text == expected));
     }
 
+    /// <summary>A vocabulary that does something at each phrase.</summary>
+    private sealed class Watching(Action work) : MathRegionalVocabulary("tlh", new MathBuiltInVocabulary("en"))
+    {
+        public override string Compose(MathPhrase phrase, IReadOnlyList<string> parts, long number, bool flag)
+        {
+            work();
+            return base.Compose(phrase, parts, number, flag);
+        }
+    }
+
+    [Test]
+    public void ReadingsInTurnShareAThreadAndTheirCallersContext()
+    {
+        MathMLNode formula = Formula("<math><msup><mi>x</mi><mn>2</mn></msup></math>");
+        var threads = new HashSet<int>();
+        var value = new AsyncLocal<int>();
+        var seen = new HashSet<int>();
+        var catalog = new MathVocabularyCatalog(new IMathVocabulary[] { new Watching(() =>
+        {
+            threads.Add(Environment.CurrentManagedThreadId);
+            seen.Add(value.Value);
+            value.Value = -1;
+        }) });
+        for (int turn = 1; turn <= 20; turn++)
+        {
+            value.Value = turn;
+            Check.Equal(new MathReading("x squared", "tlh"), formula.GetAccessibilityDescription("tlh", catalog));
+            Check.Equal(turn, value.Value);
+        }
+        Check.Equal(1, threads.Count);
+        Check.True(!threads.Contains(Environment.CurrentManagedThreadId));
+        Check.True(Enumerable.Range(1, 20).All(seen.Contains));
+    }
+
+    [Test]
+    public void AVocabularyMayReadAnotherFormula()
+    {
+        MathMLNode formula = Formula("<math><msup><mi>x</mi><mn>2</mn></msup></math>");
+        var inner = new MathVocabularyCatalog(new IMathVocabulary[] { new Watching(() => { }) });
+        var readings = new List<string>();
+        var outer = new MathVocabularyCatalog(new IMathVocabulary[] { new Watching(() =>
+            readings.Add(formula.GetAccessibilityDescription("tlh", inner).Text)) });
+        // More readers at once than threads are kept.
+        var threads = Enumerable.Range(0, 2 * Environment.ProcessorCount).Select(_ => new Thread(() =>
+            formula.GetAccessibilityDescription("tlh", inner))).ToList();
+        threads.ForEach(thread => thread.Start());
+        Check.Equal("x squared", formula.GetAccessibilityDescription("tlh", outer).Text);
+        threads.ForEach(thread => thread.Join());
+        Check.True(readings.Count > 0 && readings.All(reading => reading == "x squared"));
+    }
+
     [Test]
     public void AVocabularyThatThrowsLeavesItsPhraseOut()
     {
