@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/platform-baseline.yml'
       - '.github/actions/android-emulator/**'
+      - '.github/actions/test-fonts/**'
       - 'tools/layoutperformance/PackageProbe.swift'
       - 'tools/layoutperformance/package_probe.py'
       - 'tools/layoutperformance/platform_probe.py'
@@ -49,6 +50,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - name: Fetch the test fonts
+        uses: ./.github/actions/test-fonts
+        with:
+          directory: ${{ runner.temp }}/fonts
       - name: Build the production Windows library and probes
         run: |
           rustup toolchain install "$TOOLCHAIN" --profile minimal --target "${{ matrix.target }}"
@@ -57,7 +62,6 @@ jobs:
           cmake -S src/bindings/windows/cpp -B src/target/windows-cpp -DMATH_MOTIF_LIBRARY_DIR="${{ github.workspace }}/src/target/${{ matrix.target }}/release" -DMATH_MOTIF_BUILD_PROBE=ON
           cmake --build src/target/windows-cpp --config Release
           dotnet build src/bindings/windows/dotnet/MathMotif.Tests -c Release
-          scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
       - name: Capture C++ and C# baselines
         env:
           MATHML_NATIVE_LIBRARY: ${{ github.workspace }}/src/target/${{ matrix.target }}/release/math_motif_windows.dll
@@ -87,13 +91,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.9.1
+      - name: Fetch the test fonts
+        uses: ./.github/actions/test-fonts
+        with:
+          directory: src/target/test-fonts
       - name: Build the production Android library and release probe
         run: |
           rustup toolchain install "$TOOLCHAIN" --profile minimal --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
           rustup default "$TOOLCHAIN"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "platforms;android-36" "build-tools;36.0.0"
           ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION" scripts/build-android.sh
-          scripts/fetch-test-fonts.sh src/target/test-fonts
           gradle -p src/bindings/android -PperformanceProbe assembleRelease assembleReleaseAndroidTest
       - name: Capture Android baseline on an emulator
         uses: ./.github/actions/android-emulator

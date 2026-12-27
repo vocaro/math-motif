@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/encoding-backends.yml'
       - '.github/actions/android-emulator/**'
+      - '.github/actions/test-fonts/**'
       - 'scripts/backend-options.sh'
       - 'scripts/build-android.sh'
       - 'scripts/build-windows.sh'
@@ -47,11 +48,14 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - name: Fetch the test fonts
+        uses: ./.github/actions/test-fonts
+        with:
+          directory: ${{ runner.temp }}/fonts
       - name: Build and test both Windows backends
         run: |
           rustup toolchain install "$TOOLCHAIN" --profile minimal --target "${{ matrix.target }}"
           rustup default "$TOOLCHAIN"
-          scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
           dotnet build src/bindings/windows/dotnet/MathMotif.Tests -c Release
           for backend in native rust; do
             features=()
@@ -114,6 +118,11 @@ jobs:
           rustup default "$TOOLCHAIN"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "platforms;android-36" "build-tools;36.0.0"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+      # tools/layoutperformance/android-backend-comparison.sh takes its fonts from here.
+      - name: Fetch the test fonts
+        uses: ./.github/actions/test-fonts
+        with:
+          directory: src/target/test-fonts
       - name: Build, test and compare both Android backends
         uses: ./.github/actions/android-emulator
         with:
