@@ -95,10 +95,6 @@ struct Cell {
     is_point: bool,
 }
 
-fn attribute<'a>(node: &'a Node, name: &str) -> Option<&'a str> {
-    node.attributes.get(name).map(String::as_str)
-}
-
 /// What `node` stands for through wrappers that add nothing: a row or style of one child, and the
 /// shown child of a `semantics` or `maction`. Bounded, as a host may nest them deeper than markup can.
 fn unwrapped(node: &Node) -> &Node {
@@ -275,7 +271,7 @@ impl<'a> Reader<'a> {
         let reading = limits::with_stack(|| match node.name.as_str() {
             "mi" | "mo" => self.token(node, depth, true),
             "mn" | "mtext" | "ms" => self.token(node, depth, false),
-            "mglyph" => self.said(normalized(attribute(node, "alt").unwrap_or_default(), true)),
+            "mglyph" => self.said(glyph_alt(node)),
             "mfrac" => self.fraction(node, depth),
             "msup" => self.superscript(node, depth),
             "msub" => {

@@ -257,6 +257,17 @@ fn readings_stop_at_the_bounds() {
     }
 }
 
+/// The character that stands for an `mglyph` in a token's text is no part of an `alt`: it is left
+/// out of the reading wherever the `mglyph` is.
+#[test]
+fn the_alt_of_a_glyph_is_read_without_the_character_that_marks_a_glyph() {
+    let glyph = Node::new("mglyph").with_attribute("alt", " left\u{FFFC} \u{FFFC}arrow ");
+    assert_eq!(english(&Node::new("math").with_children(vec![glyph.clone()])), "left arrow");
+    assert_eq!(english(&glyph), "left arrow");
+    let token = Node::new("mtext").with_text("\u{FFFC}").with_children(vec![glyph]);
+    assert_eq!(english(&Node::new("math").with_children(vec![token])), "left arrow");
+}
+
 /// Every element that nests, to the bound on depth, on a stack of 64 KB: the reading goes on
 /// elsewhere and is whole.
 #[test]
