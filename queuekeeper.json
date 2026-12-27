@@ -7,6 +7,317 @@
     "queuekeeper_apple",
     "queuekeeper_android"
   ],
+  "toolchains": {
+    "platform-gate-tools": {
+      "paths": [
+        "~/.local/share/math-motif-gradle-9.9.1/gradle-9.9.1/bin",
+        "/opt/homebrew/opt/openjdk@21/bin",
+        "/opt/homebrew/opt/dotnet@10/bin"
+      ],
+      "tools": {
+        "rustup": {
+          "provider": "brew",
+          "package": "rustup",
+          "verify": {
+            "command": [
+              "rustup",
+              "--version"
+            ]
+          }
+        },
+        "rust-for-windows": {
+          "provider": "command",
+          "after": [
+            "rustup"
+          ],
+          "install": [
+            "rustup",
+            "toolchain",
+            "install",
+            "1.95.0",
+            "--profile",
+            "minimal",
+            "--target",
+            "x86_64-pc-windows-msvc"
+          ],
+          "verify": {
+            "path": "~/.rustup/toolchains/1.95.0-aarch64-apple-darwin/lib/rustlib/x86_64-pc-windows-msvc"
+          }
+        },
+        "rust-for-android": {
+          "provider": "command",
+          "after": [
+            "rustup"
+          ],
+          "install": [
+            "rustup",
+            "toolchain",
+            "install",
+            "1.95.0",
+            "--profile",
+            "minimal",
+            "--target",
+            "aarch64-linux-android"
+          ],
+          "verify": {
+            "path": "~/.rustup/toolchains/1.95.0-aarch64-apple-darwin/lib/rustlib/aarch64-linux-android"
+          }
+        },
+        "llvm": {
+          "provider": "brew",
+          "package": "llvm",
+          "verify": {
+            "path": "/opt/homebrew/opt/llvm/bin/llvm-lib"
+          }
+        },
+        "cmake": {
+          "provider": "brew",
+          "package": "cmake",
+          "verify": {
+            "command": [
+              "cmake",
+              "--version"
+            ],
+            "atLeast": "3.16"
+          }
+        },
+        "dotnet": {
+          "provider": "brew",
+          "package": "dotnet@10",
+          "verify": {
+            "command": [
+              "dotnet",
+              "--version"
+            ],
+            "version": "10"
+          }
+        },
+        "jdk": {
+          "provider": "brew",
+          "package": "openjdk@21",
+          "verify": {
+            "command": [
+              "java",
+              "-version"
+            ],
+            "atLeast": "17"
+          }
+        },
+        "gradle": {
+          "provider": "download",
+          "after": [
+            "jdk"
+          ],
+          "version": "9.9.1",
+          "url": "https://services.gradle.org/distributions/gradle-9.9.1-bin.zip",
+          "sha256": "d8a18a7a841dd5df825d35a685fad6f2d7f12ac0c280e57b67c27b4a520ba228",
+          "directory": "~/.local/share/math-motif-gradle-9.9.1",
+          "verify": {
+            "command": [
+              "gradle",
+              "--version"
+            ],
+            "version": "9.9.1",
+            "precededBy": "Gradle"
+          }
+        },
+        "sdkmanager": {
+          "provider": "brew-cask",
+          "package": "android-commandlinetools",
+          "after": [
+            "jdk"
+          ],
+          "verify": {
+            "path": "/opt/homebrew/bin/sdkmanager"
+          }
+        },
+        "android-licenses": {
+          "provider": "command",
+          "after": [
+            "sdkmanager"
+          ],
+          "needs": [
+            "license",
+            "interactive"
+          ],
+          "install": [
+            "sdkmanager",
+            "--licenses"
+          ],
+          "verify": {
+            "command": [
+              "/bin/test",
+              "-e",
+              "/opt/homebrew/share/android-commandlinetools/licenses/android-sdk-license",
+              "-o",
+              "-e",
+              "Library/Android/sdk/licenses/android-sdk-license"
+            ]
+          }
+        },
+        "adb": {
+          "provider": "command",
+          "after": [
+            "android-licenses"
+          ],
+          "install": [
+            "sdkmanager",
+            "--install",
+            "platform-tools"
+          ],
+          "verify": {
+            "command": [
+              "/bin/test",
+              "-e",
+              "/opt/homebrew/share/android-commandlinetools/platform-tools/adb",
+              "-o",
+              "-e",
+              "Library/Android/sdk/platform-tools/adb"
+            ]
+          }
+        },
+        "emulator": {
+          "provider": "command",
+          "after": [
+            "android-licenses"
+          ],
+          "install": [
+            "sdkmanager",
+            "--install",
+            "emulator"
+          ],
+          "verify": {
+            "command": [
+              "/bin/test",
+              "-e",
+              "/opt/homebrew/share/android-commandlinetools/emulator/emulator",
+              "-o",
+              "-e",
+              "Library/Android/sdk/emulator/emulator"
+            ]
+          }
+        },
+        "android-platform": {
+          "provider": "command",
+          "after": [
+            "android-licenses"
+          ],
+          "install": [
+            "sdkmanager",
+            "--install",
+            "platforms;android-36"
+          ],
+          "verify": {
+            "command": [
+              "/bin/test",
+              "-e",
+              "/opt/homebrew/share/android-commandlinetools/platforms/android-36",
+              "-o",
+              "-e",
+              "Library/Android/sdk/platforms/android-36"
+            ]
+          }
+        },
+        "android-build-tools": {
+          "provider": "command",
+          "after": [
+            "android-platform"
+          ],
+          "install": [
+            "sdkmanager",
+            "--install",
+            "build-tools;36.0.0"
+          ],
+          "verify": {
+            "command": [
+              "/bin/test",
+              "-e",
+              "/opt/homebrew/share/android-commandlinetools/build-tools/36.0.0",
+              "-a",
+              "-e",
+              "/opt/homebrew/share/android-commandlinetools/platforms/android-36",
+              "-o",
+              "-e",
+              "Library/Android/sdk/build-tools/36.0.0",
+              "-a",
+              "-e",
+              "Library/Android/sdk/platforms/android-36"
+            ]
+          }
+        },
+        "android-ndk": {
+          "provider": "command",
+          "after": [
+            "android-licenses"
+          ],
+          "install": [
+            "sdkmanager",
+            "--install",
+            "ndk;29.0.14206865"
+          ],
+          "verify": {
+            "command": [
+              "/bin/test",
+              "-e",
+              "/opt/homebrew/share/android-commandlinetools/ndk/29.0.14206865",
+              "-o",
+              "-e",
+              "Library/Android/sdk/ndk/29.0.14206865"
+            ]
+          }
+        },
+        "android-system-image": {
+          "provider": "command",
+          "after": [
+            "emulator"
+          ],
+          "install": [
+            "sdkmanager",
+            "--install",
+            "system-images;android-35;default;arm64-v8a"
+          ],
+          "verify": {
+            "command": [
+              "/bin/test",
+              "-e",
+              "/opt/homebrew/share/android-commandlinetools/system-images/android-35/default/arm64-v8a",
+              "-a",
+              "-e",
+              "/opt/homebrew/share/android-commandlinetools/emulator/emulator",
+              "-o",
+              "-e",
+              "Library/Android/sdk/system-images/android-35/default/arm64-v8a",
+              "-a",
+              "-e",
+              "Library/Android/sdk/emulator/emulator"
+            ]
+          }
+        },
+        "android-virtual-device": {
+          "provider": "command",
+          "after": [
+            "android-system-image"
+          ],
+          "install": [
+            "sh",
+            "-c",
+            "echo no | avdmanager create avd --name mathml-motif --package 'system-images;android-35;default;arm64-v8a'"
+          ],
+          "verify": {
+            "path": "~/.android/avd/mathml-motif.ini"
+          }
+        },
+        "android-gradle-plugin": {
+          "after": [
+            "gradle"
+          ],
+          "verify": {
+            "path": "~/.gradle/caches/modules-2/files-2.1/com.android.tools.build/gradle/9.5.3"
+          }
+        }
+      }
+    }
+  },
   "lanes": {
     "docs": {
       "command": [
@@ -215,7 +526,7 @@
       ],
       "resource": "heavy",
       "timeout": 3000,
-      "here": "The primary Mac has the Android API 35 AVD, Gradle, NDK and .NET SDK for the platform gate.",
+      "here": "Needs the platform-gate-tools toolchain, which only the primary Mac has. The lane can move once another Mac passes `qk remote setup --check --toolchain platform-gate-tools` and then this lane, and the lane names the toolchain in its labels.",
       "minimumTests": 1,
       "inputs": [
         ".gitignore",
