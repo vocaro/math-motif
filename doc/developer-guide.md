@@ -232,7 +232,7 @@ The tests lay out in the fonts of the Swift package's tests and read the core's 
 
 ### Android Maven publication
 
-The Android Maven coordinates are `com.vocaro:math-motif:VERSION`. The `com.vocaro` namespace corresponds to the publisher's verified vocaro.com domain. The release artifact workflow stages the `release` variant in the Gradle Maven repository, checks the AAR, POM, Kotlin sources, documentation and licenses, and builds and tests the native gallery through that versioned Maven dependency. The published AAR uses the normal Android backend defaults and all three native ABIs.
+The Android Maven coordinates are `com.vocaro:math-motif:VERSION`. The `com.vocaro` namespace corresponds to the publisher's verified vocaro.com domain. The release artifact workflow stages the `release` variant in the Gradle Maven repository, checks the AAR, POM, Kotlin sources, documentation and licenses, and builds and tests the native gallery through that versioned Maven dependency, as it is and [minified by R8](examples/native/README.md#android). A rule that is missing from [`consumer-rules.pro`](../src/bindings/android/consumer-rules.pro) fails the test of the minified app. The published AAR uses the normal Android backend defaults and all three native ABIs.
 
 To reproduce the staging build locally, run the script that the release artifact workflow runs, with the NDK named in `ANDROID_NDK_HOME`:
 
@@ -241,6 +241,34 @@ scripts/package-android.sh VERSION
 ```
 
 Replace `VERSION` with the intended numeric release version. The script builds the three ABIs with the default backends and both parsers, generates the matching Rust dependency notices, stages and checks both Maven publications, and writes the archive that a release carries to `dist/math-motif-android.zip`. The separate STIX companion project verifies the pinned font hash and stages an asset-only AAR, including its copyright, license and changelog. Its staging repository is shared with the main publication. To build the native gallery against this local repository, give Gradle the same `-PmathMotifVersion=VERSION` and `-PmathMotifRepository` with the absolute path to `src/bindings/android/build/maven-staging`. Add `-PmathMotifStixCompanion=true` to resolve and draw with the companion.
+
+#### Testing the 32-bit library before a release
+
+The platform gate runs the package's tests with the `arm64-v8a` library, and the hosted workflows run them with `x86_64`. No emulator on the maintainer Mac or in a hosted workflow runs `armeabi-v7a`, so run them on a phone before you publish a release:
+
+1. Turn on USB debugging in the phone's developer options, connect the phone, and find its serial number with `adb devices`. Phones from Xiaomi also need **Install via USB** in those options, and may ask on the screen before each install.
+2. Check that the phone runs 32-bit apps. The first command must print `armeabi-v7a`. Many phones run 64-bit apps alone and print nothing: use another one. The second command must print 31 or more.
+
+   ```sh
+   export ANDROID_SERIAL=SERIAL
+   adb shell getprop ro.product.cpu.abilist32
+   adb shell getprop ro.build.version.sdk
+   ```
+
+3. Build the release and its tests with `scripts/package-android.sh VERSION`, as above.
+4. Install the tests as a 32-bit app. The second command must print `primaryCpuAbi=armeabi-v7a`. Without `--abi` the phone takes the 64-bit library.
+
+   ```sh
+   adb install -r --abi armeabi-v7a src/bindings/android/build/outputs/apk/androidTest/release/math-motif-release-androidTest.apk
+   adb shell dumpsys package com.vocaro.mathmotif.test | grep primaryCpuAbi
+   ```
+
+5. Run the tests, then remove them from the phone. The run must end in `OK` and the number of tests. Do not publish the release after `FAILURES!!!` or a process that crashed: `adb logcat -d` has the details.
+
+   ```sh
+   adb shell am instrument -w -e requireFonts true com.vocaro.mathmotif.test/androidx.test.runner.AndroidJUnitRunner
+   adb uninstall com.vocaro.mathmotif.test
+   ```
 
 For publication, register a [Central Portal namespace](https://central.sonatype.org/register/namespace/) for `com.vocaro`, create a [Central Portal API user token](https://central.sonatype.org/publish/publish-portal-api/), and generate a GPG signing key with its public key available as [Sonatype requires](https://central.sonatype.org/publish/requirements/gpg/). Configure the repository's `maven-central` GitHub environment for the `main` branch with these secrets:
 
@@ -1124,7 +1152,7 @@ This writes five PNGs to `doc/renderings/`. Each uses STIX Two Math at 28 points
 
 ## Releasing
 
-From a clean checkout of `main` on a Mac with GitHub CLI authenticated and Queuekeeper configured, run the release command with the intended version number:
+First [test the 32-bit Android library on a phone](#testing-the-32-bit-library-before-a-release), which no lane or workflow does. Then, from a clean checkout of `main` on a Mac with GitHub CLI authenticated and Queuekeeper configured, run the release command with the intended version number:
 
 ```sh
 scripts/release.py VERSION

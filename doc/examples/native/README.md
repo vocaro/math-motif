@@ -40,6 +40,12 @@ The instrumentation smoke test checks each formula's layout, hardware Canvas and
 gradle -p doc/examples/native/android -PmathMotifAar=/absolute/path/math-motif.aar connectedDebugAndroidTest
 ```
 
+The `minified` build type is the app as R8 shrinks and renames it for release, the package included. Its rules file, [`minified-rules.pro`](android/minified-rules.pro), says nothing about the package, so the build shows whether the package's own consumer rules keep what its native library calls. Its tests parse, lay out, draw and read, also with a vocabulary of the app's:
+
+```sh
+gradle -p doc/examples/native/android -PmathMotifAar=/absolute/path/math-motif.aar -PmathMotifMinified=true connectedMinifiedAndroidTest
+```
+
 ## Windows
 
 Extract the Windows SDK ZIP for your architecture, and the .nupkg from the same release into a NuGet source directory. Both apps run on Windows 10 or later. Copy `STIXTwoMath.otf` (if desired) beside an executable to enable its font toggle. The native controls expose the spoken formula as a read-only, keyboard-accessible text field.

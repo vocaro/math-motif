@@ -13,6 +13,9 @@ on:
       - 'scripts/nuget_readme.py'
       - 'scripts/maven_bundle.py'
       - 'src/bindings/android/build.gradle.kts'
+      - 'src/bindings/android/consumer-rules.pro'
+      - 'src/bindings/android/src/main/jni/**'
+      - 'src/bindings/android/src/main/kotlin/com/vocaro/mathmotif/Native.kt'
       - 'src/bindings/android/font-stix/**'
       - 'src/bindings/windows/dotnet/MathMotif/MathMotif.csproj'
       - 'src/bindings/windows/cpp/cmake/**'
@@ -73,6 +76,7 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           scripts/package-android.sh "$VERSION"
           gradle -p doc/examples/native/android -PmathMotifVersion="$VERSION" -PmathMotifRepository="$PWD/src/bindings/android/build/maven-staging" -PmathMotifStixCompanion=true assembleDebug assembleDebugAndroidTest
+          gradle -p doc/examples/native/android -PmathMotifVersion="$VERSION" -PmathMotifRepository="$PWD/src/bindings/android/build/maven-staging" -PmathMotifMinified=true assembleMinified assembleMinifiedAndroidTest
       - name: Test the release package on Android
         uses: ./.github/actions/android-emulator
         with:
@@ -87,6 +91,11 @@ jobs:
             adb shell am instrument -w -r -e requireStixCompanion true com.vocaro.mathmotifsample.test/androidx.test.runner.AndroidJUnitRunner > dist/android-gallery.log
             cat dist/android-gallery.log
             grep -Eq 'OK \(1 test\)' dist/android-gallery.log
+            adb install -r "$(find doc/examples/native/android/build/outputs/apk/minified -name '*.apk' | head -1)"
+            adb install -r "$(find doc/examples/native/android/build/outputs/apk/androidTest/minified -name '*.apk' | head -1)"
+            adb shell am instrument -w -r com.vocaro.mathmotifsample.test/androidx.test.runner.AndroidJUnitRunner > dist/android-minified.log
+            cat dist/android-minified.log
+            grep -Eq 'OK \(4 tests\)' dist/android-minified.log
       - uses: actions/upload-artifact@v4
         with:
           name: release-asset-android
