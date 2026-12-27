@@ -5,6 +5,7 @@
 #
 #   PLATFORM... -- COMMAND...   runs a command once the core is built
 #   --check   builds nothing, and fails if there is no core or the sources have changed since
+#   --record KEY   prints what the record of the last build has for KEY: sources, platforms, or an option
 #   --test    runs the core's own tests with the same Rust
 #   --test-ios-limits UDID   runs the core stack-limit tests on a booted iOS simulator
 #   --test-native-graphemes    audits the platform grapheme backend with the same Rust
@@ -24,7 +25,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 source "$root/scripts/backend-options.sh" apple
 [[ $mathml_bidi_backend == rust ]] || { echo "Apple has no public bidi embedding-level API; select MATH_MOTIF_BIDI=rust" >&2; exit 2; }
 output="$root/src/bindings/apple/generated/CMathMotif.xcframework"
-# What the core was built from, and for which platforms.
+# What the core was built from, for which platforms and with which options: a KEY=VALUE line for each.
 record="$root/src/bindings/apple/generated/built-from"
 work="$root/src/target/apple"
 toolchain=1.95.0
@@ -35,11 +36,27 @@ sources() {
     (cd "$root" && find src/core/src src/core/Cargo.toml src/capi src/Cargo.toml src/Cargo.lock scripts/build-rust-core.sh scripts/backend-options.sh -type f \
         ! -name '*.md' ! -name .DS_Store -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -d' ' -f1)
 }
-is_built_for() {
-    [[ -d $output && -f $record && $(sed -n 1p "$record") == "$(sources)" && $(sed -n 3p "$record") == "$mathml_encoding_backend" && $(sed -n 4p "$record") == "$mathml_grapheme_backend" && $(sed -n 5p "$record") == "$mathml_xml_backend" && $(sed -n 6p "$record") == "$mathml_ink_backend" && $(sed -n 7p "$record") == "$mathml_input_formats" ]] || return 1
-    local platform
-    for platform in "$@"; do [[ " $(sed -n 2p "$record") " == *" $platform "* ]] || return 1; done
+# The record's value for a key; fails if there is no record or it lacks the key.
+recorded() {
+    [[ -f $record ]] && grep -q "^$1=" "$record" && sed -n "s/^$1=//p" "$record"
 }
+# The options that select what is built, as the record has them.
+options() {
+    printf '%s=%s\n' encodings "$mathml_encoding_backend" graphemes "$mathml_grapheme_backend" \
+        xml "$mathml_xml_backend" ink "$mathml_ink_backend" input_formats "$mathml_input_formats"
+}
+is_built_for() {
+    [[ -d $output && $(recorded sources) == "$(sources)" ]] || return 1
+    local line platform
+    while read -r line; do [[ $(recorded "${line%%=*}") == "${line#*=}" ]] || return 1; done <<< "$(options)"
+    for platform in "$@"; do [[ " $(recorded platforms) " == *" $platform "* ]] || return 1; done
+}
+
+if [[ ${1:-} == --record ]]; then
+    [[ $# -eq 2 && $2 =~ ^[a-z_]+$ ]] || { echo "usage: $0 --record KEY" >&2; exit 2; }
+    recorded "$2" || { echo "no $2 in ${record#"$root"/}; run scripts/build-rust-core.sh" >&2; exit 1; }
+    exit 0
+fi
 
 mode=build
 case ${1:-} in --check | --test | --test-native-graphemes | --test-package | --test-mathml-only | --test-latex-only | --test-ios-limits | --setup) mode=${1#--}; shift ;; esac
@@ -118,7 +135,7 @@ export IPHONEOS_DEPLOYMENT_TARGET=17.0
 export CFLAGS_aarch64_apple_darwin=--target=arm64-apple-macosx14.0
 
 # A platform built before is built again, so that asking for one never takes away another.
-[[ -f $record ]] && read -ra before <<< "$(sed -n 2p "$record")" && wanted+=(${before[@]+"${before[@]}"})
+if before=$(recorded platforms); then read -ra before <<< "$before"; wanted+=(${before[@]+"${before[@]}"}); fi
 built_from=$(sources)
 rm -rf "$work/staging"
 # In a folder of their own: Xcode puts the headers of every such library in an app into one folder, and
@@ -159,4 +176,4 @@ done
 xcodebuild -create-xcframework "${libraries[@]}" -output "$work/staging/CMathMotif.xcframework"
 rm -rf "$output" "$record"
 mv "$work/staging/CMathMotif.xcframework" "$output"
-printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n' "$built_from" "${platforms[*]}" "$mathml_encoding_backend" "$mathml_grapheme_backend" "$mathml_xml_backend" "$mathml_ink_backend" "$mathml_input_formats" > "$record"
+{ printf '%s=%s\n' sources "$built_from" platforms "${platforms[*]}"; options; } > "$record"
