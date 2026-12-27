@@ -405,9 +405,10 @@ MATH_MOTIF_INPUT_FORMATS=latex scripts/build-android.sh
 MATH_MOTIF_INPUT_FORMATS=both scripts/build-windows.sh
 ```
 
-For Cargo builds, select `mathml` for MathML and `latex` for LaTeX. Use `--no-default-features` to omit MathML and its XML decoding dependencies, selecting the desired font features explicitly. `encodings` is only needed for legacy XML encodings. For example, from `src/`:
+For Cargo builds, select `mathml` for MathML and `latex` for LaTeX. Use `--no-default-features` to omit MathML and its XML decoding dependencies, selecting the desired font features explicitly. `encodings` is only needed for legacy XML encodings. Every feature of the crates adds something and takes nothing away, so a build in which several crates ask for different features has all of them. For example, from `src/`:
 
 ```sh
+cargo test -p math-motif --all-features
 cargo test -p math-motif-c --no-default-features --features mathml --test formats
 cargo test -p math-motif-c --test formats
 cargo test -p math-motif-c --no-default-features --features latex --test formats
@@ -631,7 +632,7 @@ cc -I capi/include capi/examples/describe.c target/release/libmath_motif_c.a \
 ./describe /System/Library/Fonts/Supplemental/STIXTwoMath.otf
 ```
 
-On other systems, `cargo rustc --release --package math-motif-c --lib --crate-type staticlib -- --print native-static-libs` lists what to link with the static library. The standalone core and C interface are also built in Linux, Android, Windows, and WebAssembly CI. `--no-default-features --features latex,mathml` leaves out the search of the system's fonts and legacy encoding tables, for a host that has its own. The `native-ink` feature requires an ink callback in every `MMLFontData` and is intended for hosts with an appropriate font service. See [native backends](#native-backends).
+On other systems, `cargo rustc --release --package math-motif-c --lib --crate-type staticlib -- --print native-static-libs` lists what to link with the static library. The standalone core and C interface are also built in Linux, Android, Windows, and WebAssembly CI. `--no-default-features --features latex,mathml` leaves out the search of the system's fonts and legacy encoding tables, for a host that has its own. Without the default feature `outline-ink`, the library reads no outlines, and every `MMLFontData` must have an ink callback: that is for a host whose font service measures glyphs. See [native backends](#native-backends).
 
 Build with `panic = "unwind"`, which the workspace's release profile states: the interface catches a panic and returns `MML_STATUS_INTERNAL`, NULL or zero, where `abort` would end the host's process.
 
@@ -658,7 +659,7 @@ UPDATE_HEADER=1 cargo test --package math-motif-c --package math-motif-windows -
 
 Raise the number with every change of what either header declares, then regenerate the headers. A `header.abi` file beside each header's test records the number and a hash of the declarations, and the test fails, and says what to do, when the declarations change and the number does not. `UPDATE_HEADER=1` writes no record for a changed header under a number that is already recorded. Comments and spacing are not part of the hash, so a corrected comment needs no new number.
 
-`mml_version` returns the library's version, such as `2.0.1`. `mml_features` returns what the library was built with, as a sum of the `MMLFeature` bits: the parsers it has, the legacy encodings, the search of the system's fonts, and the [backends](#native-backends) it leaves to the platform. Every language can test a bit without parsing or freeing anything.
+`mml_version` returns the library's version, such as `2.0.1`. `mml_features` returns what the library was built with, as a sum of the `MMLFeature` bits: the parsers it has, the legacy encodings, the search of the system's fonts, and the measuring of glyphs by their outlines. The platform or the host does what a bit is missing for ([native backends](#native-backends)). Every language can test a bit without parsing or freeing anything.
 
 Each binding asks the library for its interface once, before anything else crosses into it, and refuses another number with a message that names both:
 
@@ -750,7 +751,7 @@ The core reads XML with [roxmltree](https://github.com/RazrFalcon/roxmltree) on 
 
 ### Build-time glyph ink selection
 
-Apple and Windows application builds can measure every glyph's ink through the same native font object used to draw it, which is the default on those platforms. Set `MATH_MOTIF_INK=auto|native|rust` independently of the other backend selections. The native option uses CoreText glyph rectangles or DirectWrite design glyph metrics. The native build omits Rust's outline reading code; the font host must supply a measurer when loading each face. The host also supplies glyph outlines through `MMLFontData.outline`, which Apple reads with `CTFontCreatePathForGlyph` and Windows with `GetGlyphRunOutline`. The core uses them to draw a radical sign and its bar as one shape and to place a root's index. Without them, the sign and bar are drawn apart and the index stays where the font's MATH constants put it. Rust remains the standalone default and continues to measure outlines, with native callbacks available for glyph types that the Rust outline reader does not support. Android retains Rust outline measurement because its SDK glyph measurements did not meet the existing layout precision tests.
+Apple and Windows application builds can measure every glyph's ink through the same native font object used to draw it, which is the default on those platforms. Set `MATH_MOTIF_INK=auto|native|rust` independently of the other backend selections. The native option uses CoreText glyph rectangles or DirectWrite design glyph metrics. The Rust option is the `outline-ink` feature. A native build leaves it out, with Rust's outline reading code, and the font host must supply a measurer when loading each face. The host also supplies glyph outlines through `MMLFontData.outline`, which Apple reads with `CTFontCreatePathForGlyph` and Windows with `GetGlyphRunOutline`. The core uses them to draw a radical sign and its bar as one shape and to place a root's index. Without them, the sign and bar are drawn apart and the index stays where the font's MATH constants put it. Rust remains the standalone default and continues to measure outlines, with native callbacks available for glyph types that the Rust outline reader does not support. Android retains Rust outline measurement because its SDK glyph measurements did not meet the existing layout precision tests.
 
 ### Font discovery and shaping
 

@@ -27,36 +27,36 @@ class BackendOptionsTests(unittest.TestCase):
             with self.subTest(value=value):
                 result = self.select(value)
                 self.assertEqual(result.returncode, 0)
-                self.assertEqual(result.stdout.strip(), "native --features mathml --features latex")
+                self.assertEqual(result.stdout.strip(), "native --features mathml --features latex --features outline-ink")
 
     def test_rust_selects_the_cargo_feature(self):
         result = self.select("rust")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout.strip(), "rust --features mathml --features latex --features encodings")
+        self.assertEqual(result.stdout.strip(), "rust --features mathml --features latex --features outline-ink --features encodings")
 
     def test_native_ink_selection(self):
         result = self.select(ink="native")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout.strip(), "native --features mathml --features latex --features native-ink")
+        self.assertEqual(result.stdout.strip(), "native --features mathml --features latex")
 
     def test_apple_and_windows_use_the_native_ink_default(self):
         for platform in ("apple", "windows"):
             with self.subTest(platform=platform):
                 result = self.select(platform=platform)
                 self.assertEqual(result.returncode, 0)
-                self.assertEqual(result.stdout.strip(), "native --features mathml --features latex --features native-ink")
+                self.assertEqual(result.stdout.strip(), "native --features mathml --features latex")
                 result = self.select("rust", platform=platform, ink="rust")
-                self.assertEqual(result.stdout.strip(), "rust --features mathml --features latex --features encodings")
+                self.assertEqual(result.stdout.strip(), "rust --features mathml --features latex --features outline-ink --features encodings")
 
     def test_mathml_only_omits_latex(self):
         result = self.select("rust", input_formats="mathml")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout.strip(), "rust --features mathml --features encodings")
+        self.assertEqual(result.stdout.strip(), "rust --features mathml --features outline-ink --features encodings")
 
     def test_latex_only_omits_xml_and_encodings(self):
         result = self.select("rust", input_formats="latex")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout.strip(), "none --features latex")
+        self.assertEqual(result.stdout.strip(), "none --features latex --features outline-ink")
 
     def test_explicit_both_matches_the_default(self):
         self.assertEqual(self.select(input_formats="both").stdout, self.select().stdout)

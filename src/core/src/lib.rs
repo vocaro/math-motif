@@ -3,7 +3,7 @@
 // it. They read LaTeX and MathML and measure ink themselves, so they are tested only in a build that
 // does all of that.
 #![cfg_attr(
-    any(not(doctest), all(feature = "latex", feature = "mathml", not(feature = "native-ink"))),
+    any(not(doctest), all(feature = "latex", feature = "mathml", feature = "outline-ink")),
     doc = include_str!("../README.md")
 )]
 // Every public item has a doc comment. The gate compiles with warnings as errors, so one without

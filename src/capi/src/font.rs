@@ -38,17 +38,18 @@ pub struct MMLFontData {
     /// there unchanged, and `context` valid, until `release` is called with `context`: once, on any
     /// thread, also when no face is made.
     pub release: Option<unsafe extern "C" fn(context: *mut c_void)>,
-    /// NULL to measure glyphs by their outlines in a Rust ink build. Native ink builds require this
-    /// callback for every face. It also supports pictures and Apple's `hvgl` outlines in Rust builds:
-    /// sets `ink` to what `glyph` covers, in design units with y up, or returns false for nothing.
+    /// NULL to measure glyphs by the outlines in the font, which needs `MML_FEATURE_OUTLINE_INK`: a
+    /// library without it requires this callback for every face. With it, the callback is for a font
+    /// of pictures and for one with Apple's `hvgl` outlines. It sets `ink` to what `glyph` covers, in
+    /// design units with y up, or returns false for nothing.
     /// Any thread may call it, and several at once, also for the same glyph. It may itself lay out
     /// with this face.
     pub ink: Option<unsafe extern "C" fn(context: *mut c_void, glyph: u16, ink: *mut MMLRect) -> bool>,
     pub context: *mut c_void,
-    /// NULL to read outlines from the font in a Rust ink build. A native ink build without this callback
-    /// draws the sign of a root and its bar apart, and leaves a root's index where the font's constants put
-    /// it. Calls `add` with `path` and the elements of `glyph`'s outline, in order and in one call or more,
-    /// in design units with y up, or returns false for a glyph without an outline. An element whose verb
+    /// NULL to read outlines from the font, which needs `MML_FEATURE_OUTLINE_INK`. A library without
+    /// either draws the sign of a root and its bar apart, and leaves a root's index where the font's
+    /// constants put it. Calls `add` with `path` and the elements of `glyph`'s outline, in order and in
+    /// one call or more, in design units with y up, or returns false for a glyph without an outline. An element whose verb
     /// is no `MMLPathVerb` leaves the glyph without one. Any thread may call it, and several at once, also
     /// for the same glyph. It may itself lay out with this face.
     pub outline: Option<

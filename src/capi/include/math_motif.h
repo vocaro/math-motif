@@ -177,8 +177,9 @@ typedef enum MMLFeature {
     MML_FEATURE_ENCODINGS = 4,
     // `mml_fonts_new_with_system_fallback` finds the system's fonts.
     MML_FEATURE_SYSTEM_FONTS = 8,
-    // The host measures every glyph: `mml_face_new` needs `MMLFontData.ink`.
-    MML_FEATURE_NATIVE_INK = 128,
+    // The library measures glyphs by the outlines in the font. Without it, the host measures every
+    // glyph: `mml_face_new` needs `MMLFontData.ink`.
+    MML_FEATURE_OUTLINE_INK = 16,
 } MMLFeature;
 
 // What an element of a path does: the number in `MMLPathElement.verb`.
@@ -423,17 +424,18 @@ typedef struct MMLFontData {
     // there unchanged, and `context` valid, until `release` is called with `context`: once, on any
     // thread, also when no face is made.
     void (*release)(void *context);
-    // NULL to measure glyphs by their outlines in a Rust ink build. Native ink builds require this
-    // callback for every face. It also supports pictures and Apple's `hvgl` outlines in Rust builds:
-    // sets `ink` to what `glyph` covers, in design units with y up, or returns false for nothing.
+    // NULL to measure glyphs by the outlines in the font, which needs `MML_FEATURE_OUTLINE_INK`: a
+    // library without it requires this callback for every face. With it, the callback is for a font
+    // of pictures and for one with Apple's `hvgl` outlines. It sets `ink` to what `glyph` covers, in
+    // design units with y up, or returns false for nothing.
     // Any thread may call it, and several at once, also for the same glyph. It may itself lay out
     // with this face.
     bool (*ink)(void *context, uint16_t glyph, struct MMLRect *ink);
     void *context;
-    // NULL to read outlines from the font in a Rust ink build. A native ink build without this callback
-    // draws the sign of a root and its bar apart, and leaves a root's index where the font's constants put
-    // it. Calls `add` with `path` and the elements of `glyph`'s outline, in order and in one call or more,
-    // in design units with y up, or returns false for a glyph without an outline. An element whose verb
+    // NULL to read outlines from the font, which needs `MML_FEATURE_OUTLINE_INK`. A library without
+    // either draws the sign of a root and its bar apart, and leaves a root's index where the font's
+    // constants put it. Calls `add` with `path` and the elements of `glyph`'s outline, in order and in
+    // one call or more, in design units with y up, or returns false for a glyph without an outline. An element whose verb
     // is no `MMLPathVerb` leaves the glyph without one. Any thread may call it, and several at once, also
     // for the same glyph. It may itself lay out with this face.
     bool (*outline)(void *context,

@@ -19,6 +19,7 @@
 - The Swift package declares only its library: the validation tool `MathMLExternalRender` is a package of its own in the repository, so an app that depends on Math Motif no longer resolves it.
 - Every platform segments grapheme clusters and resolves bidirectional text with the core's own Unicode tables, so a formula's text is divided and ordered the same whatever the version of the system. Android used ICU for bidirectional text. The Android library is 36 to 46 KB larger for each ABI. Removes the build variables `MATH_MOTIF_GRAPHEMES` and `MATH_MOTIF_BIDI`, and `MML_FEATURE_NATIVE_GRAPHEMES` and `MML_FEATURE_NATIVE_BIDI` in C.
 - Reads MathML with the core's own XML parser on every platform, so a malformed document is refused with the same reason everywhere. Apple used libxml2 and Windows used XmlLite. The Apple archives are 65 KB larger and the Windows libraries 44 to 50 KB, and the Swift package links no libxml2. Removes the build variable `MATH_MOTIF_XML` and `MML_FEATURE_NATIVE_XML` in C. The Cargo feature `mathml` has the parser, in place of `rust-xml` and `native-xml`.
+- The Cargo features are additive, so `--all-features` builds the whole crate and features that several crates ask for do not conflict. The default feature `outline-ink` measures glyphs by the outlines in the font, and a build without it takes the ink from the host, in place of the feature `native-ink`. In C, `MML_FEATURE_OUTLINE_INK` replaces `MML_FEATURE_NATIVE_INK`, with the opposite meaning.
 
 ## 2.0.1
 

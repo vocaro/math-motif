@@ -93,7 +93,7 @@ unsafe extern "C" fn measure_ink(context: *mut c_void, glyph: u16, ink: *mut MML
         let top = metrics.verticalOriginY as f64 - metrics.topSideBearing as f64;
         let bottom = metrics.verticalOriginY as f64 - metrics.advanceHeight as f64 + metrics.bottomSideBearing as f64;
         if !(width > 0.0 && top > bottom) {
-            if !cfg!(feature = "native-ink") { return false; }
+            if cfg!(feature = "outline-ink") { return false; }
             unsafe { ink.write(MMLRect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }) };
             return true;
         }
@@ -182,7 +182,7 @@ impl Face {
                 }
                 found
             };
-            let is_unread = cfg!(feature = "native-ink") || UNREAD.iter().any(|name| has_table(name));
+            let is_unread = !cfg!(feature = "outline-ink") || UNREAD.iter().any(|name| has_table(name));
             let is_colored = has_table(b"COLR");
             let variations = variations(&direct);
             let kept = Box::into_raw(Box::new(Kept { stream, fragment, direct: direct.clone() }));

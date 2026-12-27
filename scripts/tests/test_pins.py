@@ -64,8 +64,6 @@ GRADLE = [
 # A list of Cargo features after --features, in a shell command and in a Python list of arguments.
 FEATURES = re.compile(r"""--features(?:=|[ \t]+)["']?([^\s"')]+)""")
 PYTHON_FEATURES = re.compile(r"""--features["'][ \t]*,[ \t]*["']([^"']+)["']""")
-# One item of such a list that a script completes with the backend it selected: ${ink}-ink
-SELECTED = re.compile(r"\$\{?\w+\}?(-[\w-]+)")
 PACKAGE = re.compile(r"""(?:-p|--package)[ =]["']?(math-motif[\w-]*)""")
 
 
@@ -136,20 +134,13 @@ def commands(text):
 
 def feature_lists(texts):
     """Each list of features that a file writes after --features: (path, the packages its command names, the
-    features). A feature that a script completes with a selected backend is given as both of them, in a
-    tuple; one that is a variable alone is left out."""
+    features). One that is a variable is left out."""
     found = []
     for path, text in texts.items():
         for command in commands(text):
             lists = (PYTHON_FEATURES if path.endswith(".py") else FEATURES).findall(command)
             for written in lists:
-                features = []
-                for item in written.split(","):
-                    selected = SELECTED.fullmatch(item)
-                    if selected:
-                        features.append((f"rust{selected[1]}", f"native{selected[1]}"))
-                    elif "$" not in item:
-                        features.append(item)
+                features = [item for item in written.split(",") if "$" not in item]
                 if features:
                     found.append((path, tuple(PACKAGE.findall(command)), features))
     return found
@@ -213,14 +204,12 @@ class FindingTests(unittest.TestCase):
 
     def test_each_way_of_writing_a_feature_list_is_found(self):
         script = ('cargo test -p math-motif --features a,b --lib\n'
-                  'features=(--features "$one-xml,${ink}-ink")\n'
                   'features+=(--features latex)\n'
                   '"$cargo" test --locked \\\n    --package math-motif-c --features "$parser,c" --test formats\n'
                   'cargo build --features "$features" "${features[@]}"\n')
         python = "run('build', '--features', 'd,e')\nrun('check', '--features', features)\n"
         self.assertEqual(feature_lists({"a.sh": script, "a.py": python}),
                          [("a.sh", ("math-motif",), ["a", "b"]),
-                          ("a.sh", (), [("rust-xml", "native-xml"), ("rust-ink", "native-ink")]),
                           ("a.sh", (), ["latex"]), ("a.sh", ("math-motif-c",), ["c"]), ("a.py", (), ["d", "e"])])
 
 
@@ -311,10 +300,8 @@ class FeatureTests(Comparison):
             # Cargo takes a feature that any of the packages it builds declares.
             declared = set().union(*(self.packages.get(package, ()) for package in selected or self.packages))
             for feature in features:
-                # A backend that a script selects is rust- or native-: the feature need not exist for both.
-                if not declared.intersection(feature if isinstance(feature, tuple) else [feature]):
-                    unknown.append(f"{path}: {feature if isinstance(feature, str) else ' or '.join(feature)} is not a "
-                                   f"feature of {' or '.join(selected or self.packages)}")
+                if feature not in declared:
+                    unknown.append(f"{path}: {feature} is not a feature of {' or '.join(selected or self.packages)}")
         if unknown:
             self.fail("\n".join(unknown))
 
@@ -351,11 +338,11 @@ class FeatureTests(Comparison):
                                  "builds with that selection")
                 self.assertLessEqual(built, set(self.packages["math-motif-windows"]))
 
-    def test_a_test_of_the_whole_workspace_names_every_feature_that_is_not_a_platform_backend(self):
+    def test_a_test_of_the_whole_workspace_names_every_feature(self):
         """Such a command names its features itself, so a feature that the manifests gain is one that it
         leaves out until it is added: tests that need the feature then compile to nothing there."""
         every = sorted({feature for features in self.packages.values() for feature in features
-                        if feature != "default" and feature not in self.TEST_ONLY and not feature.startswith("native-")})
+                        if feature != "default" and feature not in self.TEST_ONLY})
         for path, text in self.texts.items():
             for command in commands(text):
                 if is_workflow(path) and re.search(r"\bcargo test\b", command) and "--workspace" in command \

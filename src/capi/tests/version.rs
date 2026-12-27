@@ -152,7 +152,7 @@ fn the_font_services_are_those_the_features_name() {
     }
     let face = |ink| unsafe { mml_face_new(MMLFontData { bytes: bytes.as_ptr(), length: bytes.len(), release: None, ink, outline: None, context: null_mut() }, 0, null(), 0) };
     let (unmeasured, measured) = (face(None), face(Some(ink as _)));
-    assert_eq!(unmeasured.is_null(), has(MMLFeature::NativeInk));
+    assert_eq!(!unmeasured.is_null(), has(MMLFeature::OutlineInk));
     assert!(!measured.is_null());
     unsafe {
         let fonts = mml_fonts_new_with_system_fallback(&measured, 1);
