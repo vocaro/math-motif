@@ -1,5 +1,16 @@
 # Release notes
 
+## 3.0.0
+
+- Reads an XML declaration's `encoding` in the core for every platform, so a malformed declaration gets the same answer everywhere. An encoding name is 1 to 64 ASCII letters, digits and `-`, `_`, `.` or `:`, and any other is invalid markup with the reason "encoding". The 4 MiB bound is on the document's bytes alone. Adds `mathml::parse_with_decoder` in Rust and `mml_node_parse_with_decoder` in C for a host that decodes legacy encodings itself.
+- Places the marks of a token in time that grows with its text in the Android and .NET packages, where a token with many `malignmark` children took time that grew with the square of its length.
+- The C++ header trims all white space around an `annotation`'s `encoding`, as the other packages do, and the Android package replaces an unpaired surrogate in a tree an app builds with U+FFFD.
+- Reads the `alt` of an `mglyph` outside a token as one inside a token is read: without U+FFFC, and with white space collapsed.
+- The Android and .NET packages refuse a native library whose words and phrases differ from their own, and the Android package names a native method whose signature does not match. The Android package's tree and layout bytes carry a version, and it refuses bytes it does not know.
+- The C interface states its number, `MML_ABI_VERSION`, which is 5, and each package refuses a library with another. It adds `mml_word_count`, `mml_phrase_count` and `mml_node_child_token_text_offsets_utf16`.
+- In the Rust crate, renames `speech::WordId` to `speech::Word` and the text type `speech::Word` to `speech::Spoken`, and keeps the fields and types that `MathBox` holds for line breaking and alignment inside the crate. Rust code that names them changes; the Swift, Kotlin, C++ and C# APIs are as they were.
+- Documents every public item of the Rust crate.
+
 ## 2.0.1
 
 - Corrects superscript and subscript placement on integrals and other large operators, using the math font’s italic correction and kerning.
