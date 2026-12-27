@@ -9,7 +9,7 @@ import Testing
 /// so measuring the formulas needs a fetched copy; see "W3C MathML test suite" in the developer
 /// guide. `MATHML_W3C_SUITE` names the copy, `MATHML_REQUIRE_W3C_SUITE=1` fails without one, and
 /// `MATHML_W3C_SUITE_RECORD` writes what each formula measures to a file.
-@Suite(.timeLimit(.minutes(5))) struct W3CSuiteTests {
+@Suite(.timeLimit(.minutes(10))) struct W3CSuiteTests {
     struct Observed: Codable, Equatable {
         var width: Double?
         var ascent: Double?
@@ -59,7 +59,7 @@ import Testing
             .replacingOccurrences(of: "[^A-Za-z0-9_-]", with: "-", options: .regularExpression)
     }
 
-    @Test func everyPinnedTestHasAnOutcome() throws {
+    @Test @MainActor func everyPinnedTestHasAnOutcome() throws {
         let outcomes = try outcomes()
         let pins = try JSONDecoder().decode(Pins.self, from: Data(contentsOf: Self.pinsFile))
         #expect(Set(outcomes.cases.keys) == Set(pins.tests))

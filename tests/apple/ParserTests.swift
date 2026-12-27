@@ -4,7 +4,7 @@ import Testing
 
 /// `MathMLNode.parse(xml:)`: what it reads, what it drops, and what it refuses.
 @Suite(.timeLimit(.minutes(10))) struct ParserTests {
-    @Test("testLaTeXMatchesMathML") func testLaTeXMatchesMathML() throws {
+    @Test("testLaTeXMatchesMathML") @MainActor func testLaTeXMatchesMathML() throws {
         let latex = try MathMLNode.parse(latex: #"\frac{a}{b^2}"#)
         let mathml = try parse("<math><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>")
         #expect(latex == mathml)
