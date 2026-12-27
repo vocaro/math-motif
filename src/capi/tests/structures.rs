@@ -1,6 +1,9 @@
 //! The structures and enums of the header are in Rust what a C compiler makes of the header: as large, with
 //! each field at the same place and each value at the same number. On a 64-bit system they are also what
 //! this file says, so that a change of one is a decision.
+//!
+//! 32-bit Android has none of these tests: its sizes are not the ones here, and it has no C compiler to ask.
+#![cfg(any(target_pointer_width = "64", not(target_os = "android")))]
 
 use std::mem::{align_of, offset_of, size_of};
 
