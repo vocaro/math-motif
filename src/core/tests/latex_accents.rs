@@ -23,7 +23,7 @@ fn stix() -> Option<FontStack> {
 /// The left edge, height and ink width of each run of glyphs or outline.
 fn runs(fonts: &FontStack, input: &str, display: bool) -> Vec<(f64, f64, f64)> {
     let style = Style { display, ..Style::new(100.0) };
-    let root = layout(&parse(input.as_bytes()).unwrap(), fonts, &style).unwrap().root;
+    let root = layout(&parse(input.as_bytes()).unwrap(), fonts, &style).unwrap().rows.remove(0);
     let mut commands: Vec<DrawCommand> = Vec::new();
     flatten(&root.items, Point::new(0.0, 0.0), &mut commands);
     commands
@@ -43,7 +43,7 @@ fn runs(fonts: &FontStack, input: &str, display: bool) -> Vec<(f64, f64, f64)> {
 }
 
 fn width(fonts: &FontStack, input: &str) -> f64 {
-    layout(&parse(input.as_bytes()).unwrap(), fonts, &Style::new(100.0)).unwrap().root.width
+    layout(&parse(input.as_bytes()).unwrap(), fonts, &Style::new(100.0)).unwrap().rows[0].width
 }
 
 fn spoken(input: &str) -> String {

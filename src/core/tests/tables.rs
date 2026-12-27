@@ -4,10 +4,10 @@ mod common;
 
 use std::sync::Arc;
 
-use math_motif::display::{Color, DrawCommand, Item, flatten};
+use math_motif::display::{Color, DisplayList, DrawCommand, Item, flatten};
 use math_motif::font::{Face, FontStack};
 use math_motif::geometry::Rect;
-use math_motif::layout::{Lines, Style, lines};
+use math_motif::layout::{Style, lines};
 use math_motif::mathml::parse;
 
 fn stix() -> Option<FontStack> {
@@ -15,15 +15,15 @@ fn stix() -> Option<FontStack> {
     Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[])?)))
 }
 
-fn lay_out(fonts: &FontStack, markup: &str, width: f64) -> Lines {
+fn lay_out(fonts: &FontStack, markup: &str, width: f64) -> DisplayList {
     lines(&parse(markup.as_bytes()).unwrap(), fonts, &Style::new(20.0), width, None).unwrap()
 }
 
 /// The rectangles of a color, in drawing order.
-fn rectangles(formula: &Lines, color: &str) -> Vec<Rect> {
+fn rectangles(formula: &DisplayList, color: &str) -> Vec<Rect> {
     let mut commands: Vec<DrawCommand> = Vec::new();
     for row in &formula.rows {
-        flatten(&row.content.items, row.origin, &mut commands);
+        flatten(&row.items, row.origin, &mut commands);
     }
     let color = Color::parse(color).unwrap();
     let rectangle = |command: &DrawCommand| match command.item {
@@ -95,7 +95,7 @@ fn fit_columns_are_automatic_without_a_width() {
     ] {
         let (fit_table, auto_table) = (table(fit, f64::INFINITY), table(auto, f64::INFINITY));
         near(fit_table.width, auto_table.width, fit);
-        near(fit_table.rows[0].content.height(), auto_table.rows[0].content.height(), fit);
+        near(fit_table.rows[0].height(), auto_table.rows[0].height(), fit);
     }
     near(table("columnwidth='auto fit'", 300.0).width, 300.0, "a line's width");
     near(table("columnwidth='auto fit' width='20em'", f64::INFINITY).width, 400.0, "a table's width");
@@ -144,7 +144,7 @@ fn labels_overlap_rows_only_without_room_beside_them() {
                 near(overlapping.width, plain.width, &format!("{overlap} at {width}"));
                 assert_eq!(rectangles(&overlapping, "red"), rectangles(&plain, "red"), "{overlap} at {width}");
                 // As for a table whose cells could wrap, this is of the layout chosen, not of the narrowest one.
-                near(overlapping.widest_unbreakable, plain.widest_unbreakable, &format!("{overlap} at {width}"));
+                near(overlapping.widest_unbreakable_width, plain.widest_unbreakable_width, &format!("{overlap} at {width}"));
             }
             // The table fits; the labels beside it do not.
             let narrow = table(&overlap, full.width - 1.0);

@@ -53,7 +53,7 @@ fn lines(path: &Path) -> Vec<(Point, Point)> {
 fn drawn(fonts: &FontStack, face: &Face, markup: &str) -> (Vec<Vec<(Point, Point)>>, f64) {
     let formula = layout(&parse(markup.as_bytes()).unwrap(), fonts, &Style::new(100.0)).unwrap();
     let mut commands: Vec<DrawCommand> = Vec::new();
-    flatten(&formula.root.items, Point::new(0.0, 0.0), &mut commands);
+    flatten(&formula.rows[0].items, Point::new(0.0, 0.0), &mut commands);
     let runs = commands.iter().filter_map(|command| {
         let run = match command.item {
             Item::Glyphs(run) => run,
@@ -75,7 +75,7 @@ fn drawn(fonts: &FontStack, face: &Face, markup: &str) -> (Vec<Vec<(Point, Point
             lines(&outline.transformed(&to.then(&Affine::translation(command.origin.x, command.origin.y))))
         }).collect())
     });
-    (runs.collect(), formula.root.width)
+    (runs.collect(), formula.rows[0].width)
 }
 
 /// The least distance along any level line from the ink of `left` to that of `right`, which is negative

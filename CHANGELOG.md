@@ -8,7 +8,8 @@
 - Reads the `alt` of an `mglyph` outside a token as one inside a token is read: without U+FFFC, and with white space collapsed.
 - The Android and .NET packages refuse a native library whose words and phrases differ from their own, and the Android package names a native method whose signature does not match. The Android package's tree and layout bytes carry a version, and it refuses bytes it does not know.
 - The C interface states its number, `MML_ABI_VERSION`, which is 5, and each package refuses a library with another. It adds `mml_word_count`, `mml_phrase_count` and `mml_node_child_token_text_offsets_utf16`.
-- In the Rust crate, renames `speech::WordId` to `speech::Word` and the text type `speech::Word` to `speech::Spoken`, and keeps the fields and types that `MathBox` holds for line breaking and alignment inside the crate. Rust code that names them changes; the Swift, Kotlin, C++ and C# APIs are as they were.
+- In the Rust crate, renames `speech::WordId` to `speech::Word` and the text type `speech::Word` to `speech::Spoken`. Rust code that names them changes; the Swift, Kotlin, C++ and C# APIs are as they were.
+- In the Rust crate, `layout::layout` and `layout::lines` return a `display::DisplayList`: the size of the layout, its rows, each a `display::Row` with what it draws and where its marked elements are, and its faces. `layout::MathBox`, `Formula`, `Lines` and `Line`, and `display::Items` and `display::frames`, are no longer public, and `layout::PlacedElement` is `display::PlacedElement`.
 - Documents every public item of the Rust crate.
 
 ## 2.0.1

@@ -2,8 +2,9 @@
 //!
 //! [`layout()`] lays a formula out as one row, and [`lines()`] breaks it into rows no wider than a
 //! line. Both take the tree that `mathml::parse` or `latex::parse` reads, a
-//! [`FontStack`] whose first face has an OpenType MATH table, and a [`Style`]. What a row draws is
-//! its box's [`MathBox::items`], which [`crate::display::flatten`] lists with the place of each.
+//! [`FontStack`] whose first face has an OpenType MATH table, and a [`Style`]. Both return a
+//! [`DisplayList`]: the size of the layout, its rows with what each draws, and the faces it draws
+//! with. [`DisplayList::draw_commands`] lists what the rows draw with the place of each.
 //!
 //! Layout covers tokens, rows, fractions, radicals, scripts, under- and overscripts, `mpadded`,
 //! `menclose`, `merror`, tables and elementary math, with MathML's inherited attributes, operator forms and spacing,
@@ -12,7 +13,7 @@
 //! The alignment groups of a table's cells line up on their points. Any other element is
 //! [`Error::Unsupported`].
 //!
-//! Lengths are in points, y up, from the box's origin on its baseline at its left edge.
+//! Lengths are in points, y up, from the left end of a baseline.
 
 mod align;
 mod clearance;
@@ -36,7 +37,7 @@ use std::sync::Arc;
 
 use crate::defaults;
 
-use crate::display::{Color, Frame, Item, Items};
+use crate::display::{Color, DisplayList, Frame, Item, Items, PlacedElement, Row};
 use crate::error::Error;
 use crate::font::{Face, FontStack, MathConstants, MathTable};
 use crate::geometry::{Point, Rect};
@@ -49,7 +50,7 @@ pub(crate) use align::{AlignmentEvent, AlignmentKind};
 pub(crate) use context::Context;
 pub use image::{Image, Images, StretchDirection};
 pub(crate) use lines::{BreakPoint, BreakableRow, FenceLayout, FragmentKind, IndentAlign, Words};
-pub use paragraph::{Line, Lines, lines};
+pub use paragraph::lines;
 pub use crate::limits::TEXT_LENGTH;
 pub use crate::semantics::{CarryLocation, LongDivision, StackAlignment};
 
@@ -111,7 +112,7 @@ pub(crate) struct OperatorProperties {
 
 /// A laid-out element.
 #[derive(Clone, Debug, Default)]
-pub struct MathBox {
+pub(crate) struct MathBox {
     /// The advance, in points.
     pub width: f64,
     /// The height above the baseline, in points.
@@ -152,20 +153,15 @@ pub struct MathBox {
     pub frames: Vec<Frame>,
 }
 
-/// A marked element, one with an `id` or an `href`, where a row has it.
-#[derive(Clone, PartialEq, Debug)]
-pub struct PlacedElement {
-    /// Its `id`, unless it has none or an empty one.
-    pub id: Option<String>,
-    /// Its `href`, likewise.
-    pub href: Option<String>,
-    /// Its box from the left end of the row's baseline, y up: its layout box, made larger to cover
-    /// what it draws.
-    pub frame: Rect,
+/// The row that a host gets for `content`, a box that covers its ink, with its baseline's left end at
+/// `origin` and what it draws of the elements `marked`.
+pub(crate) fn finished_row(origin: Point, content: &MathBox, marked: &[defaults::Marked]) -> Row {
+    let MathBox { width, ascent, descent, ref items, .. } = *content;
+    Row { origin, width, ascent, descent, items: items.shared(), elements: placed_elements(content, marked) }
 }
 
 /// The marked elements `content` draws, in document order, and for each every box it is drawn in.
-pub(crate) fn placed_elements(content: &MathBox, marked: &[defaults::Marked]) -> Vec<PlacedElement> {
+fn placed_elements(content: &MathBox, marked: &[defaults::Marked]) -> Vec<PlacedElement> {
     if marked.is_empty() {
         return Vec::new();
     }
@@ -339,19 +335,9 @@ fn items_ink(items: &[Item]) -> Option<Rect> {
     ink
 }
 
-/// A laid-out formula: its box, which covers its ink, the faces its glyph runs index, and where its
-/// marked elements are.
-pub struct Formula {
-    /// The formula's box, with its origin at the left end of its baseline.
-    pub root: MathBox,
-    /// The faces that the `font` of each glyph run indexes.
-    pub fonts: Vec<Arc<Face>>,
-    /// The marked elements the formula draws, those with an `id` or an `href`, in document order.
-    pub elements: Vec<PlacedElement>,
-}
-
-/// Lays out a formula with `fonts`, whose primary face is the math font.
-pub fn layout<'a>(root: &Node, fonts: &'a FontStack, style: &Style<'a>) -> Result<Formula, Error> {
+/// Lays out a formula as one row with `fonts`, whose primary face is the math font. Nothing breaks it,
+/// a `linebreak="newline"` neither, so its widest unbreakable width is its own.
+pub fn layout<'a>(root: &Node, fonts: &'a FontStack, style: &Style<'a>) -> Result<DisplayList, Error> {
     let resolved = defaults::resolve_marking(root);
     if resolved.truncated {
         return Err(Error::LimitExceeded);
@@ -364,8 +350,17 @@ pub fn layout<'a>(root: &Node, fonts: &'a FontStack, style: &Style<'a>) -> Resul
     if engine.pass.text_work.is_exhausted() {
         return Err(Error::LimitExceeded);
     }
-    let elements = placed_elements(&root, &resolved.marked);
-    Ok(Formula { root, fonts: engine.fonts.faces, elements })
+    let row = finished_row(Point::default(), &root, &resolved.marked);
+    let axis_height = engine.axis_height(context.font_size);
+    Ok(DisplayList {
+        width: row.width,
+        ascent: row.ascent,
+        descent: row.descent,
+        axis_height,
+        widest_unbreakable_width: row.width,
+        rows: vec![row],
+        fonts: engine.fonts.faces,
+    })
 }
 
 /// What an element learns from where it sits: an embellished operator its form, from its place in
@@ -531,6 +526,11 @@ impl<'a> Engine<'a> {
     fn constant(&self, value: impl Fn(&MathConstants) -> f64, context: &Context) -> f64 {
         let constants = self.fonts.constants_at(context.font_size);
         value(&constants) * context.font_size
+    }
+
+    /// How far the math axis is above the baseline, in points at `size`.
+    fn axis_height(&self, size: f64) -> f64 {
+        self.fonts.constants_at(size).axis_height * size
     }
 
     fn count_nodes(&mut self, count: usize) -> Result<(), Error> {

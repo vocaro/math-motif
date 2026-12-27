@@ -9,10 +9,10 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use math_motif::Error;
-use math_motif::display::flatten;
+use math_motif::display::{DisplayList, flatten};
 use math_motif::font::{Face, FontStack};
 use math_motif::geometry::{Point, Rect};
-use math_motif::layout::{Image, Images, Lines, StretchDirection, Style, lines};
+use math_motif::layout::{Image, Images, StretchDirection, Style, lines};
 use math_motif::mathml::{Node, parse};
 use math_motif::speech::{Catalog, read};
 use read_fonts::types::Tag;
@@ -142,8 +142,8 @@ fn repository_font(name: &str, weight: Option<f64>) -> FontStack {
 }
 
 /// What the formula draws, from the left end of its first row's baseline, y up.
-fn ink(layout: &Lines) -> Option<Rect> {
-    let rows = layout.rows.iter().filter_map(|row| Some(row.content.ink()?.offset(row.origin.x, row.origin.y)));
+fn ink(layout: &DisplayList) -> Option<Rect> {
+    let rows = layout.rows.iter().filter_map(|row| Some(common::drawn::row_ink(row)?.offset(row.origin.x, row.origin.y)));
     rows.reduce(|ink, row| ink.union(&row))
 }
 
@@ -153,8 +153,8 @@ fn check_layout(case: &LayoutCase, fonts: &FontStack, images: &Images) -> Result
     let style = Style { images: Some(images), ..Style::new(20.0) };
     let lay_out = || lines(&node, fonts, &style, case.maximum_width.unwrap_or(f64::INFINITY), case.first_row_maximum_width).map_err(|error| error.to_string());
     let layout = lay_out()?;
-    let mut actual = vec![[layout.width, layout.ascent, layout.descent, layout.axis_height, layout.widest_unbreakable]];
-    actual.extend(layout.rows.iter().map(|row| [row.origin.x, -row.origin.y, row.content.width, row.content.ascent, row.content.descent]));
+    let mut actual = vec![[layout.width, layout.ascent, layout.descent, layout.axis_height, layout.widest_unbreakable_width]];
+    actual.extend(layout.rows.iter().map(|row| [row.origin.x, -row.origin.y, row.width, row.ascent, row.descent]));
     let near = |a: &f64, b: &f64| (a - b).abs() <= TOLERANCE;
     if actual.len() != case.geometry.len() || !actual.iter().flatten().zip(case.geometry.iter().flatten()).all(|(a, b)| near(a, b)) {
         return Err(format!("measures {actual:.4?}, reference {:.4?}", case.geometry));
@@ -218,7 +218,7 @@ fn outcome(id: &str, node: Result<Node, Error>, fonts: &FontStack) -> &'static s
             assert!(extents.iter().all(|extent| (0.0..=50_000.0).contains(extent)), "{id}: {extents:?}");
             let mut commands = Vec::new();
             for row in &layout.rows {
-                flatten(&row.content.items, Point::new(8.0 + row.origin.x, row.origin.y - 24.0), &mut commands);
+                flatten(&row.items, Point::new(8.0 + row.origin.x, row.origin.y - 24.0), &mut commands);
             }
             assert!(commands.iter().all(|command| command.origin.x.is_finite() && command.origin.y.is_finite()), "{id}");
             "layout"

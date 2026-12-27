@@ -2,7 +2,8 @@
 //! wraps inside it to the line, breaks it into rows, and finds the narrowest width at which no
 //! row overflows.
 
-use super::{Line, Lines, Paragraph, SLOP};
+use super::{Line, Paragraph, SLOP};
+use crate::display::DisplayList;
 use crate::layout::Engine;
 use crate::layout::lines::IndentAlign;
 use crate::limits;
@@ -65,7 +66,7 @@ pub fn lines<'a>(
     style: &crate::layout::Style<'a>,
     maximum_width: f64,
     first_row_maximum_width: Option<f64>,
-) -> Result<Lines, crate::Error> {
+) -> Result<DisplayList, crate::Error> {
     limits::with_stack(|| broken_lines(root, fonts, style, maximum_width, first_row_maximum_width))
 }
 
@@ -75,7 +76,7 @@ fn broken_lines<'a>(
     style: &crate::layout::Style<'a>,
     maximum_width: f64,
     first_row_maximum_width: Option<f64>,
-) -> Result<Lines, crate::Error> {
+) -> Result<DisplayList, crate::Error> {
     // A line wider than any formula may be is no limit.
     let bound = |width: f64| if width.is_nan() || width > limits::EXTENT { f64::INFINITY } else { width.max(0.0) };
     let host_limit = bound(maximum_width);
@@ -93,10 +94,8 @@ fn broken_lines<'a>(
     let paragraph = engine.fitted(root, style, limit, first, &mut passes)?;
     let mut needed = paragraph.widest(&mut engine);
     // Before the search below, so that a formula that takes too much work is refused at once.
-    let (mut rows, width, ascent, descent) = engine.measured(&paragraph, limit, first)?;
-    for row in &mut rows {
-        row.elements = crate::layout::placed_elements(&row.content, &resolved.marked);
-    }
+    let (rows, width, ascent, descent) = engine.measured(&paragraph, limit, first)?;
+    let rows = rows.iter().map(|row| crate::layout::finished_row(row.origin, &row.content, &resolved.marked)).collect();
     // The width of a stretch in this layout need not reproduce the same layout: wrapping changes
     // height, ink and negative spacing, and indentation and a duplicated operator widen rows. Find
     // the narrowest width that fits by laying the formula out at it.
@@ -156,6 +155,6 @@ fn broken_lines<'a>(
         }
     }
     let font_size = engine.root_context(root, style).font_size;
-    let axis_height = engine.fonts.constants_at(font_size).axis_height * font_size;
-    Ok(Lines { rows, width, ascent, descent, widest_unbreakable: needed, axis_height, fonts: engine.fonts.faces })
+    let axis_height = engine.axis_height(font_size);
+    Ok(DisplayList { width, ascent, descent, axis_height, widest_unbreakable_width: needed, rows, fonts: engine.fonts.faces })
 }

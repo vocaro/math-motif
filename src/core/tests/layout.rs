@@ -7,10 +7,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use math_motif::Error;
-use math_motif::display::{Color, Item, flatten};
+use math_motif::display::{Color, DisplayList, Item, Row, flatten};
 use math_motif::font::{Face, Fallback, FontStack};
 use math_motif::geometry::{PathElement, Point};
-use math_motif::layout::{Formula, Image, Images, Lines, MathBox, StretchDirection, Style, layout, lines};
+use math_motif::layout::{Image, Images, StretchDirection, Style, layout, lines};
 use math_motif::mathml::parse;
 use serde_json::Value;
 
@@ -45,7 +45,7 @@ fn sans() -> Option<Sans> {
     Some(Sans { fonts, family, regular })
 }
 
-fn lay_out(fonts: &FontStack, markup: &str) -> Result<Formula, Error> {
+fn lay_out(fonts: &FontStack, markup: &str) -> Result<DisplayList, Error> {
     layout(&parse(markup.as_bytes())?, fonts, &Style::new(20.0))
 }
 
@@ -65,7 +65,7 @@ fn cpu_time() -> std::time::Duration {
 
 /// As the Swift engine lays it out, broken to `maximum_width`: without `ssty` script forms, which
 /// CoreText does not apply.
-fn lines_as_swift(fonts: &FontStack, images: &Images, markup: &str, maximum_width: f64) -> Result<Lines, Error> {
+fn lines_as_swift(fonts: &FontStack, images: &Images, markup: &str, maximum_width: f64) -> Result<DisplayList, Error> {
     lines(&parse(markup.as_bytes())?, fonts, &Style { script_forms: false, images: Some(images), ..Style::new(20.0) }, maximum_width, None)
 }
 
@@ -87,7 +87,7 @@ fn images(manifest: &Value) -> (Images, HashMap<String, Color>) {
 
 /// The rectangles of each color, of backgrounds, images, rules and strokes, in a box whose baseline starts at `origin` (y up), y
 /// down as the fixture has them: (left, right, top, bottom).
-fn backgrounds(root: &MathBox, origin: Point, images: &HashMap<String, Color>) -> Vec<(Color, [f64; 4])> {
+fn backgrounds(root: &Row, origin: Point, images: &HashMap<String, Color>) -> Vec<(Color, [f64; 4])> {
     fn walk(items: &[Item], origin: Point, images: &HashMap<String, Color>, found: &mut Vec<(Color, [f64; 4])>) {
         for item in items {
             match item {
@@ -183,14 +183,14 @@ fn layout_matches_the_swift_engine() {
             ("width".to_string(), formula.width, case["width"].as_f64()),
             ("ascent".to_string(), formula.ascent, case["ascent"].as_f64()),
             ("descent".to_string(), formula.descent, case["descent"].as_f64()),
-            ("widest unbreakable".to_string(), formula.widest_unbreakable, case["widestUnbreakable"].as_f64()),
+            ("widest unbreakable".to_string(), formula.widest_unbreakable_width, case["widestUnbreakable"].as_f64()),
         ];
         let rows = case["rows"].as_array().map_or(&[][..], Vec::as_slice);
         if rows.len() != formula.rows.len() {
             failures.push(format!("{id}: {} rows, Swift {}", formula.rows.len(), rows.len()));
         } else {
             for (index, (row, expected)) in formula.rows.iter().zip(rows).enumerate() {
-                for (name, actual) in [("width", row.content.width), ("ascent", row.content.ascent), ("descent", row.content.descent)] {
+                for (name, actual) in [("width", row.width), ("ascent", row.ascent), ("descent", row.descent)] {
                     measures.push((format!("row {index} {name}"), actual, expected[name].as_f64()));
                 }
             }
@@ -210,7 +210,7 @@ fn layout_matches_the_swift_engine() {
                 failures.push(format!("{id}: {name} {actual:.3}, Swift {expected:.3}"));
             }
         }
-        let found: Vec<_> = formula.rows.iter().flat_map(|row| backgrounds(&row.content, row.origin, &image_colors)).collect();
+        let found: Vec<_> = formula.rows.iter().flat_map(|row| backgrounds(row, row.origin, &image_colors)).collect();
         for (name, color) in [("red", Color::parse("red").unwrap()), ("blue", Color::parse("blue").unwrap())] {
             // Only the backgrounds the markup asks for, and the rules and strokes the case names: red
             // text is measured as red too.
@@ -304,7 +304,7 @@ fn deep_trees_lay_out_on_threads_with_little_stack() {
 fn operators_in_scripts_lose_their_spacing_and_phantoms_draw_nothing() {
     let Some(fonts) = stix() else { return };
     // At level 1 a relation is spaced as an operator with no spacing at all.
-    let width = |markup: &str| lay_out(&fonts, markup).unwrap().root.width;
+    let width = |markup: &str| lay_out(&fonts, markup).unwrap().rows[0].width;
     let level = |operator: &str| format!("<math><mstyle scriptlevel='1'><mi>x</mi>{operator}<mi>y</mi></mstyle></math>");
     assert_eq!(width(&level("<mo>=</mo>")), width(&level("<mo lspace='0' rspace='0'>=</mo>")));
     // At level 0 it has thick spaces, 5/18 em each side.
@@ -312,7 +312,7 @@ fn operators_in_scripts_lose_their_spacing_and_phantoms_draw_nothing() {
     let unspaced = width("<math><mi>x</mi><mo lspace='0' rspace='0'>=</mo><mi>y</mi></math>");
     assert!((spaced - unspaced - 2.0 * 5.0 / 18.0 * 20.0).abs() < 1e-9);
     let phantom = lay_out(&fonts, "<math><mphantom><mi>x</mi></mphantom></math>").unwrap();
-    assert!(phantom.root.width > 0.0 && phantom.root.items.is_empty());
+    assert!(phantom.rows[0].width > 0.0 && phantom.rows[0].items.is_empty());
 }
 
 /// Large operators use the uncorrected glyph advance, and their lower scripts tuck
@@ -337,7 +337,7 @@ fn large_operator_scripts_use_the_glyph_advance() {
             };
             let advance = face.advance(glyph).unwrap() * scale;
             let italic = table.italics_correction(glyph, None).unwrap_or(0.0) * scale;
-            near(bare.root.width, advance);
+            near(bare.rows[0].width, advance);
 
             let sub = "<mspace width='1em' height='1ex' mathbackground='blue'/>";
             let sup = "<mspace width='1em' height='1ex' mathbackground='green'/>";
@@ -349,7 +349,7 @@ fn large_operator_scripts_use_the_glyph_advance() {
                 format!("<msubsup>{base}<mrow>{sub}</mrow><mrow>{sup}</mrow></msubsup>"),
             ] {
                 let formula = lay_out(&fonts, &wrap(&expression)).unwrap();
-                let rects = backgrounds(&formula.root, Point::new(0.0, 0.0), &HashMap::new());
+                let rects = backgrounds(&formula.rows[0], Point::new(0.0, 0.0), &HashMap::new());
                 let left = |name| rects.iter().find(|(color, _)| *color == Color::parse(name).unwrap()).map(|(_, rect)| rect[0]);
                 let origin = left("red").unwrap();
                 if expression.contains(sub) {
@@ -368,7 +368,7 @@ fn large_operator_scripts_use_the_glyph_advance() {
 #[test]
 fn signs_follow_products_as_they_follow_sums() {
     let Some(fonts) = stix() else { return };
-    let width = |children: &str| lay_out(&fonts, &format!("<math>{children}</math>")).unwrap().root.width;
+    let width = |children: &str| lay_out(&fonts, &format!("<math>{children}</math>")).unwrap().rows[0].width;
     let em = 20.0 / 18.0;
     let space = |before: &str, operator: &str, after: &str| {
         let operator = |attributes: &str| format!("{before}<mo{attributes}>{operator}</mo>{after}");
@@ -403,7 +403,7 @@ fn bars_pair_within_their_brackets() {
                 _ => format!("<mo>{c}</mo>"),
             })
             .collect();
-        let root = lay_out(&fonts, &format!("<math><mrow>{children}</mrow></math>")).unwrap().root;
+        let root = lay_out(&fonts, &format!("<math><mrow>{children}</mrow></math>")).unwrap().rows.remove(0);
         (root.width, root.ascent, root.descent)
     };
     for (row, meant) in [
@@ -421,7 +421,7 @@ fn bars_pair_within_their_brackets() {
         assert_eq!(measure(row), measure(meant), "{row}");
     }
     // A bar with a script closes; one with a form or spacing of its own is left as it is, uncounted.
-    let width = |children: &str| lay_out(&fonts, &format!("<math><mrow>{children}</mrow></math>")).unwrap().root.width;
+    let width = |children: &str| lay_out(&fonts, &format!("<math><mrow>{children}</mrow></math>")).unwrap().rows[0].width;
     let squared = |open: &str, close: &str| format!("<mn>2</mn><mo{open}>|</mo><mi>x</mi><msup><mo{close}>|</mo><mn>2</mn></msup><mo>+</mo><mi>y</mi>");
     assert_eq!(width(&squared("", "")), width(&squared(" form='prefix'", " form='postfix'")));
     let spaced = |bar: &str| format!("<mi>x</mi><mo lspace='1em' rspace='1em'>|</mo><mi>y</mi>{bar}<mi>z</mi>");
@@ -573,7 +573,7 @@ fn generated_variants_agree_with_the_swift_arithmetic() {
 fn stretching_bounds_and_drawn_fences() {
     let Some(fonts) = stix() else { return };
     let height = |markup: &str| {
-        let root = lay_out(&fonts, markup).unwrap().root;
+        let root = lay_out(&fonts, markup).unwrap().rows.remove(0);
         root.ascent + root.descent
     };
     // MathML Core 3.2.4.3: a maxsize below the minsize is the minsize.
@@ -585,7 +585,7 @@ fn stretching_bounds_and_drawn_fences() {
 
     // A font with no MATH table draws its fences, as tall as their content.
     let Some(Sans { fonts, .. }) = sans() else { return };
-    let root = lay_out(&fonts, "<math><mo>(</mo><mspace width='10pt' height='30pt' depth='10pt'/><mo>]</mo><mo>&#x2191;</mo></math>").unwrap().root;
+    let root = lay_out(&fonts, "<math><mo>(</mo><mspace width='10pt' height='30pt' depth='10pt'/><mo>]</mo><mo>&#x2191;</mo></math>").unwrap().rows.remove(0);
     fn paths(items: &[Item], count: &mut usize) {
         for item in items {
             match item {
@@ -616,8 +616,8 @@ fn enclosures_and_errors_draw_their_frames() {
                 }
             }
         }
-        walk(&formula.root.items, &mut found);
-        (formula.root.width, found)
+        walk(&formula.rows[0].items, &mut found);
+        (formula.rows[0].width, found)
     };
     // A box's stroke is centered half a stroke inside the box's edges.
     let (width, found) = paths("<math><menclose notation='box'><mi>x</mi></menclose></math>");
@@ -628,18 +628,18 @@ fn enclosures_and_errors_draw_their_frames() {
     assert!(found[0].0.red > 0.8 && found[0].0.green == 0.0);
     // Unknown notations draw nothing and leave the content unpadded.
     let (width, found) = paths("<math><menclose notation='no-such-notation'><mi>x</mi></menclose></math>");
-    assert!(found.is_empty() && width == lay_out(&fonts, "<math><mi>x</mi></math>").unwrap().root.width);
+    assert!(found.is_empty() && width == lay_out(&fonts, "<math><mi>x</mi></math>").unwrap().rows[0].width);
 }
 
 /// A formula at 100 points, with the ends of each of its stroked lines, their thickness, and the heights of its bars.
 struct Struck {
-    root: MathBox,
+    root: Row,
     lines: Vec<(Vec<Point>, f64)>,
     bars: Vec<(f64, f64)>,
 }
 
 fn struck(fonts: &FontStack, body: &str) -> Struck {
-    let root = layout(&parse(format!("<math>{body}</math>").as_bytes()).unwrap(), fonts, &Style::new(100.0)).unwrap().root;
+    let root = layout(&parse(format!("<math>{body}</math>").as_bytes()).unwrap(), fonts, &Style::new(100.0)).unwrap().rows.remove(0);
     let (mut commands, mut lines, mut bars) = (Vec::new(), Vec::new(), Vec::new());
     flatten(&root.items, Point::new(0.0, 0.0), &mut commands);
     for command in &commands {
@@ -752,7 +752,7 @@ fn northeast_arrows_and_phasor_angles() {
     let Some(fonts) = stix() else { return };
     let lay = |notation: &str, content: &str, rtl: bool| {
         let dir = if rtl { " dir='rtl'" } else { "" };
-        lay_out(&fonts, &format!("<math{dir}><menclose notation='{notation}'>{content}</menclose></math>")).unwrap().root
+        lay_out(&fonts, &format!("<math{dir}><menclose notation='{notation}'>{content}</menclose></math>")).unwrap().rows.remove(0)
     };
     fn strokes(items: &[Item], found: &mut Vec<PathElement>) {
         for item in items {
@@ -763,7 +763,7 @@ fn northeast_arrows_and_phasor_angles() {
             }
         }
     }
-    let drawn = |root: &MathBox| {
+    let drawn = |root: &Row| {
         let mut found = Vec::new();
         strokes(&root.items, &mut found);
         format!("{} {} {} {found:?}", root.width, root.ascent, root.descent)
@@ -820,7 +820,7 @@ fn table_lines_frames_and_limits() {
                 }
             }
         }
-        walk(&formula.root.items, &mut counts);
+        walk(&formula.rows[0].items, &mut counts);
         counts
     };
     let grid = "<mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr><mtr><mtd><mi>c</mi></mtd><mtd><mi>d</mi></mtd></mtr>";
@@ -839,7 +839,7 @@ fn line_widths_and_whole_formulas() {
     let Some(fonts) = stix() else { return };
     let sum = "<math><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo>+</mo><mi>d</mi><mo>+</mo><mi>e</mi><mo>+</mo><mi>f</mi></math>";
     let broken = |markup: &str, width: f64, first: Option<f64>| lines(&parse(markup.as_bytes()).unwrap(), &fonts, &Style::new(20.0), width, first).unwrap();
-    let whole = layout(&parse(sum.as_bytes()).unwrap(), &fonts, &Style::new(20.0)).unwrap().root;
+    let whole = layout(&parse(sum.as_bytes()).unwrap(), &fonts, &Style::new(20.0)).unwrap().rows.remove(0);
     // Without a limit, and with one no formula reaches, a formula is its one unbroken row.
     for width in [f64::INFINITY, f64::MAX, f64::NAN] {
         let unbroken = broken(sum, width, None);
@@ -848,15 +848,15 @@ fn line_widths_and_whole_formulas() {
     }
     // A narrow first row takes less of the formula than the rows after it.
     let narrow_first = broken(sum, 80.0, Some(30.0));
-    assert!(narrow_first.rows[0].content.width <= 30.0 + 1e-3);
-    assert!(narrow_first.rows[1].content.width > 30.0);
+    assert!(narrow_first.rows[0].width <= 30.0 + 1e-3);
+    assert!(narrow_first.rows[1].width > 30.0);
     // Rows go down: each baseline is below the one before.
     assert!(narrow_first.rows.windows(2).all(|pair| pair[1].origin.y < pair[0].origin.y));
     // `linebreak="nobreak"` keeps a formula whole, however narrow the line: it overflows, and its
     // widest unit is all of it.
     let kept = broken(&sum.replace("<math>", "<math><mstyle linebreak='nobreak'>").replace("</math>", "</mstyle></math>"), 30.0, None);
     assert_eq!(kept.rows.len(), 1);
-    assert!((kept.widest_unbreakable - kept.width).abs() < 1e-9 && kept.width > 30.0);
+    assert!((kept.widest_unbreakable_width - kept.width).abs() < 1e-9 && kept.width > 30.0);
     // A width of zero puts each stretch that can stand alone on a row of its own.
     assert_eq!(broken(sum, 0.0, None).rows.len(), 6);
     // `maxwidth` narrows the host's width; it never widens it.
@@ -882,7 +882,7 @@ fn text_keeps_its_order_in_a_right_to_left_formula() {
         }
     }
     let mut first = Vec::new();
-    runs(&formula.rows[0].content.items, 0.0, &mut first);
+    runs(&formula.rows[0].items, 0.0, &mut first);
     first.sort_by(|a, b| a.0.total_cmp(&b.0));
     assert_eq!(first[0].1, 1, "the row starts at the left with its first word: {first:?}");
 }
@@ -935,7 +935,7 @@ fn stacks_are_bounded() {
 #[test]
 fn arabic_decimals_align_in_stacks() {
     let Some(fonts) = stix() else { return };
-    let width = |attributes: &str| lay_out(&fonts, &format!("<math><mstack charspacing='0' {attributes}><mn>12\u{66B}3</mn><mn>4.56</mn></mstack></math>")).unwrap().root.width;
+    let width = |attributes: &str| lay_out(&fonts, &format!("<math><mstack charspacing='0' {attributes}><mn>12\u{66B}3</mn><mn>4.56</mn></mstack></math>")).unwrap().rows[0].width;
     // On the point, the two numbers span a column more than either does.
     assert!(width("") > width("stackalign='right'") + 5.0);
     assert_eq!(width("decimalpoint=','"), width("stackalign='right'"));
@@ -964,7 +964,7 @@ fn images_are_sized_bounded_and_named() {
         }
     }
     let shown = |markup: &str| {
-        let root = lay_out(markup).unwrap().root;
+        let root = lay_out(markup).unwrap().rows.remove(0);
         let mut found = Vec::new();
         drawn(&root.items, &mut found);
         (root.width, found)
@@ -983,7 +983,7 @@ fn images_are_sized_bounded_and_named() {
     assert!(width.is_finite() && width <= 50_000.0);
 
     // A src the host has no image for is its alt, or a box without one, as with no images at all.
-    let plain = |markup: &str| lay_out(markup).unwrap().root.width;
+    let plain = |markup: &str| lay_out(markup).unwrap().rows[0].width;
     assert_eq!(plain("<mtext>a<mglyph src='G' alt='b'/></mtext>"), plain("<mtext>ab</mtext>"));
     assert_eq!(plain("<mi><mglyph/></mi>"), plain("<mtext>\u{25AF}</mtext>"));
     // Their text counts as a token's does, with a background or without.
@@ -1012,7 +1012,7 @@ fn images_are_sized_bounded_and_named() {
     let fonts = fonts.clone().with_fallback(Arc::new(Installed(face)));
     let width = |variant: &str, name: &str| {
         let markup = format!("<math><mi mathvariant='{variant}'><mglyph fontfamily='{name}' index='{index}' alt=''/></mi></math>");
-        layout(&parse(markup.as_bytes()).unwrap(), &fonts, &Style::new(20.0)).unwrap().root.width
+        layout(&parse(markup.as_bytes()).unwrap(), &fonts, &Style::new(20.0)).unwrap().rows[0].width
     };
     assert!((width("bold", family) - advance).abs() < 0.5, "{} {advance}", width("bold", family));
     let missing = width("bold", "Nowhere");
@@ -1065,9 +1065,9 @@ fn bidi_rows(text: &str, width: f64, direction: &str) -> Vec<String> {
     }
     let fonts = bidi_font();
     let formula = lines_as_swift(&fonts, &Images::new(), &format!("<math dir='{direction}'><mtext>{text}</mtext></math>"), width).unwrap();
-    let row = |row: &math_motif::layout::Line| {
+    let row = |row: &math_motif::display::Row| {
         let mut found = Vec::new();
-        walk(&row.content.items, 0.0, &mut found);
+        walk(&row.items, 0.0, &mut found);
         found.sort_by(|a, b| a.0.total_cmp(&b.0));
         // A directional control draws the space's glyph, or none, with no advance.
         let drawn: String = found.iter().filter_map(|&(_, glyph)| names.get(usize::from(glyph).checked_sub(1)?)).cloned().collect();
@@ -1118,7 +1118,7 @@ fn the_same_text_keeps_its_own_color_size_and_direction() {
         }
         let mut found = Vec::new();
         for row in lines(&parse(format!("<math>{cells}</math>").as_bytes()).unwrap(), &fonts, &Style::new(20.0), 60.0, None).unwrap().rows {
-            walk(&row.content.items, &mut found);
+            walk(&row.items, &mut found);
         }
         found
     };

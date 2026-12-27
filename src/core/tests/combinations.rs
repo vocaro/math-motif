@@ -5,10 +5,10 @@
 
 use std::sync::Arc;
 
-use math_motif::display::{Color, GlyphRun, Item};
+use math_motif::display::{Color, DisplayList, GlyphRun, Item, Row};
 use math_motif::font::{Face, FontStack};
 use math_motif::geometry::{PathElement, Point, Rect};
-use math_motif::layout::{Formula, MathBox, Style, layout, lines};
+use math_motif::layout::{Style, layout, lines};
 use math_motif::mathml::parse;
 
 mod common;
@@ -18,11 +18,11 @@ fn stix() -> Option<FontStack> {
     Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[])?)))
 }
 
-fn lay_out_at(fonts: &FontStack, size: f64, markup: &str) -> Formula {
+fn lay_out_at(fonts: &FontStack, size: f64, markup: &str) -> DisplayList {
     layout(&parse(markup.as_bytes()).unwrap(), fonts, &Style::new(size)).unwrap()
 }
 
-fn lay_out(fonts: &FontStack, markup: &str) -> Formula {
+fn lay_out(fonts: &FontStack, markup: &str) -> DisplayList {
     lay_out_at(fonts, 20.0, markup)
 }
 
@@ -46,7 +46,7 @@ fn flattened<'a>(items: &'a [Item], origin: Point, found: &mut Vec<(Point, &'a I
 
 /// What `content` draws and its extents, rounded, in an order that does not depend on the order of
 /// drawing.
-fn picture(content: &MathBox) -> (Vec<String>, String) {
+fn picture(content: &Row) -> (Vec<String>, String) {
     let mut found = Vec::new();
     flattened(&content.items, Point::new(0.0, 0.0), &mut found);
     let mut items: Vec<String> = found.iter().map(|(at, item)| format!("{item:?} at {:.6} {:.6}", at.x, at.y)).collect();
@@ -55,11 +55,11 @@ fn picture(content: &MathBox) -> (Vec<String>, String) {
 }
 
 fn drawn(fonts: &FontStack, markup: &str) -> (Vec<String>, String) {
-    picture(&lay_out(fonts, markup).root)
+    picture(&lay_out(fonts, markup).rows[0])
 }
 
 /// The colored boxes of `content`, by color.
-fn boxes(content: &MathBox) -> Vec<(u64, Rect)> {
+fn boxes(content: &Row) -> Vec<(u64, Rect)> {
     let mut found = Vec::new();
     flattened(&content.items, Point::new(0.0, 0.0), &mut found);
     let mut boxes: Vec<(u64, Rect)> = found
@@ -77,7 +77,7 @@ fn boxes(content: &MathBox) -> Vec<(u64, Rect)> {
 }
 
 /// The only box of `color`.
-fn the_box(content: &MathBox, color: u32) -> Rect {
+fn the_box(content: &Row, color: u32) -> Rect {
     let found: Vec<Rect> = boxes(content).into_iter().filter(|(key, _)| *key == u64::from(color)).map(|(_, rect)| rect).collect();
     assert_eq!(found.len(), 1, "boxes of #{color:06x}: {found:?}");
     found[0]
@@ -93,7 +93,7 @@ fn near(actual: f64, expected: f64, what: &str) {
 }
 
 /// Whether each box of `right_to_left` is that of `left_to_right` reflected across the line.
-fn assert_mirrored(left_to_right: &MathBox, right_to_left: &MathBox, what: &str) {
+fn assert_mirrored(left_to_right: &Row, right_to_left: &Row, what: &str) {
     near(right_to_left.width, left_to_right.width, what);
     near(right_to_left.ascent, left_to_right.ascent, what);
     near(right_to_left.descent, left_to_right.descent, what);
@@ -135,15 +135,15 @@ fn right_to_left_schemata_mirror_within_one_another() {
     for body in schemata() {
         let left = lay_out(&fonts, &math(&body));
         let right = lay_out(&fonts, &format!("<math dir='rtl'>{body}</math>"));
-        assert_mirrored(&left.root, &right.root, &body);
+        assert_mirrored(&left.rows[0], &right.rows[0], &body);
         // `mstyle` and `mrow` set the direction of what is in them as `math` does.
         for wrapper in ["mstyle", "mrow"] {
             let wrapped = lay_out(&fonts, &math(&format!("<{wrapper} dir='rtl'>{body}</{wrapper}>")));
-            assert_mirrored(&left.root, &wrapped.root, &format!("{wrapper}: {body}"));
+            assert_mirrored(&left.rows[0], &wrapped.rows[0], &format!("{wrapper}: {body}"));
         }
         // A left-to-right `mrow` in a right-to-left formula is as it is in a left-to-right one.
         let within = lay_out(&fonts, &format!("<math dir='rtl'><mrow dir='ltr'>{body}</mrow></math>"));
-        assert_eq!(boxes(&within.root), boxes(&left.root), "{body}");
+        assert_eq!(boxes(&within.rows[0]), boxes(&left.rows[0]), "{body}");
     }
 }
 
@@ -155,7 +155,7 @@ fn right_to_left_swaps_the_sides_of_an_embellished_operators_space() {
     let (a, b, script) = (space(10.0, 10.0, 0xff0000), space(7.0, 7.0, 0x00ff00), space(4.0, 4.0, 0x0000ff));
     let body = format!("{a}<msup><mo lspace='1em' rspace='3px'>+</mo>{script}</msup>{b}");
     let left = lay_out(&fonts, &math(&body));
-    assert_mirrored(&left.root, &lay_out(&fonts, &format!("<math dir='rtl'>{body}</math>")).root, &body);
+    assert_mirrored(&left.rows[0], &lay_out(&fonts, &format!("<math dir='rtl'>{body}</math>")).rows[0], &body);
 }
 
 /// Only the `radical` and `phasorangle` notations follow the direction (3.3.9.2). The user guide
@@ -171,7 +171,7 @@ fn right_to_left_leaves_the_sides_of_enclosures() {
 }
 
 /// The points of every path, and every black rectangle's corners.
-fn strokes(content: &MathBox) -> Vec<(f64, f64)> {
+fn strokes(content: &Row) -> Vec<(f64, f64)> {
     let mut found = Vec::new();
     flattened(&content.items, Point::new(0.0, 0.0), &mut found);
     let mut points = Vec::new();
@@ -214,14 +214,14 @@ fn right_to_left_mirrors_the_phasor_angle() {
         let body = format!("<menclose notation='{notation}'><mfrac>{}{}</mfrac></menclose>", space(30.0, 14.0, 0xff0000), space(10.0, 8.0, 0x00ff00));
         let left = lay_out(&fonts, &math(&body));
         let right = lay_out(&fonts, &format!("<math dir='rtl'>{body}</math>"));
-        assert_mirrored(&left.root, &right.root, &body);
-        let mirrored = strokes(&left.root).into_iter().map(|(x, y)| (left.root.width - x, y)).collect();
-        assert_eq!(sorted(strokes(&right.root)), sorted(mirrored), "{body}");
+        assert_mirrored(&left.rows[0], &right.rows[0], &body);
+        let mirrored = strokes(&left.rows[0]).into_iter().map(|(x, y)| (left.rows[0].width - x, y)).collect();
+        assert_eq!(sorted(strokes(&right.rows[0])), sorted(mirrored), "{body}");
     }
 }
 
 /// The glyphs `content` draws, each with its place.
-fn glyphs(content: &MathBox) -> Vec<String> {
+fn glyphs(content: &Row) -> Vec<String> {
     let mut found = Vec::new();
     flattened(&content.items, Point::new(0.0, 0.0), &mut found);
     let mut glyphs = Vec::new();
@@ -239,7 +239,7 @@ fn glyphs(content: &MathBox) -> Vec<String> {
 }
 
 /// The runs of glyphs `content` draws, each with its place.
-fn runs(content: &MathBox) -> Vec<(Point, GlyphRun)> {
+fn runs(content: &Row) -> Vec<(Point, GlyphRun)> {
     let mut found = Vec::new();
     flattened(&content.items, Point::new(0.0, 0.0), &mut found);
     found.into_iter().filter_map(|(at, item)| if let Item::Glyphs(run) = item { Some((at, run.clone())) } else { None }).collect()
@@ -280,8 +280,8 @@ fn right_to_left_mirrors_symbols_without_a_counterpart() {
     for symbol in symbols {
         for body in around(symbol) {
             for (left, right) in [("<math>", "<math dir='rtl'>"), ("<math display='block'>", "<math dir='rtl' display='block'>")] {
-                let left = lay_out(&fonts, &format!("{left}{body}</math>")).root;
-                let right = lay_out(&fonts, &format!("{right}{body}</math>")).root;
+                let left = lay_out(&fonts, &format!("{left}{body}</math>")).rows.remove(0);
+                let right = lay_out(&fonts, &format!("{right}{body}</math>")).rows.remove(0);
                 assert_mirrored(&left, &right, &body);
                 let (left_run, right_run) = (&runs(&left)[0], &runs(&right)[0]);
                 assert_eq!(left_run.1.glyphs, right_run.1.glyphs, "{body}");
@@ -297,7 +297,7 @@ fn right_to_left_mirrors_symbols_without_a_counterpart() {
 #[test]
 fn right_to_left_reflects_nothing_else() {
     let Some(fonts) = stix() else { return };
-    let the_run = |markup: &str| runs(&lay_out(&fonts, markup).root).remove(0).1;
+    let the_run = |markup: &str| runs(&lay_out(&fonts, markup).rows[0]).remove(0).1;
     for body in ["<mo>(</mo>", "<mo>∈</mo>", "<mo>∕</mo>", "<mo>∏</mo>", "<mo>/</mo>", "<mi>x</mi>", "<mn>2</mn>", "<mo dir='ltr'>∑</mo>", "<mo dir='ltr'>∫</mo>"] {
         let (left, right) = (the_run(&math(body)), the_run(&format!("<math dir='rtl'>{body}</math>")));
         assert_eq!(right.reflection_width, None, "{body}");
@@ -309,7 +309,7 @@ fn right_to_left_reflects_nothing_else() {
     // A symbol with its own direction in a right-to-left formula keeps its slant, and so its limits' places.
     let limits = |attributes: &str| {
         let (a, b) = (space(8.0, 6.0, 0x00ff00), space(8.0, 7.0, 0x0000ff));
-        let root = lay_out(&fonts, &format!("<math display='block' dir='rtl'><munderover><mo {attributes}>∫</mo>{a}{b}</munderover></math>")).root;
+        let root = lay_out(&fonts, &format!("<math display='block' dir='rtl'><munderover><mo {attributes}>∫</mo>{a}{b}</munderover></math>")).rows.remove(0);
         the_box(&root, 0x0000ff).x - the_box(&root, 0x00ff00).x
     };
     assert!(limits("dir='ltr'") > 1.0);
@@ -353,8 +353,8 @@ fn a_fonts_own_mirrored_glyph_leans_the_other_way() {
     let bodies = symbols.iter().flat_map(|symbol| around(symbol)).filter(|body| !body.contains("accent"));
     for body in bodies.map(|body| format!("<mspace width='1em'/>{body}<mspace width='1em'/>")) {
         for display in ["inline", "block"] {
-            let left = lay_out(&fonts, &format!("<math display='{display}'>{}</math>", body.replace('∫', "𝑉"))).root;
-            let right = lay_out(&fonts, &format!("<math display='{display}' dir='rtl'>{body}</math>")).root;
+            let left = lay_out(&fonts, &format!("<math display='{display}'>{}</math>", body.replace('∫', "𝑉"))).rows.remove(0);
+            let right = lay_out(&fonts, &format!("<math display='{display}' dir='rtl'>{body}</math>")).rows.remove(0);
             assert_mirrored(&left, &right, &body);
             let (left_run, right_run) = (&runs(&left)[0].1, &runs(&right)[0].1);
             assert_eq!(left_run.glyphs, right_run.glyphs, "{body}");
@@ -376,12 +376,12 @@ fn right_to_left_mirrors_stretched_fences_around_a_table() {
         };
         let right = fenced("rtl", open, close);
         let left = fenced("ltr", mirrored_open, mirrored_close);
-        assert_eq!(glyphs(&right.root), glyphs(&left.root), "{open} {close}");
-        assert_eq!(format!("{:.6?}", boxes(&right.root)), format!("{:.6?}", boxes(&left.root)), "{open} {close}");
-        near(right.root.width, left.root.width, "width");
+        assert_eq!(glyphs(&right.rows[0]), glyphs(&left.rows[0]), "{open} {close}");
+        assert_eq!(format!("{:.6?}", boxes(&right.rows[0])), format!("{:.6?}", boxes(&left.rows[0])), "{open} {close}");
+        near(right.rows[0].width, left.rows[0].width, "width");
         // The fences are stretched: larger than around one short row.
         let short = lay_out(&fonts, &block(&format!("<mfenced open='{open}' close='{close}'>{}</mfenced>", space(20.0, 5.0, 0xff0000))));
-        assert!(right.root.height() > 2.0 * short.root.height(), "{open}");
+        assert!(right.rows[0].height() > 2.0 * short.rows[0].height(), "{open}");
     }
 }
 
@@ -392,10 +392,10 @@ fn right_to_left_padding_leads_from_the_right() {
     for (lspace, expected) in [("8px", 8.0), ("-3px", -3.0)] {
         let body = format!("{}<mpadded lspace='{lspace}' width='+20px'>{}</mpadded>", space(5.0, 5.0, 0x00ff00), space(10.0, 10.0, 0xff0000));
         let formula = lay_out(&fonts, &format!("<math dir='rtl'>{body}</math>"));
-        near(formula.root.width, 35.0, "width");
+        near(formula.rows[0].width, 35.0, "width");
         // The padded box ends where the first space begins.
-        near(the_box(&formula.root, 0x00ff00).x, 30.0, "first");
-        near(30.0 - the_box(&formula.root, 0xff0000).max_x(), expected, lspace);
+        near(the_box(&formula.rows[0], 0x00ff00).x, 30.0, "first");
+        near(30.0 - the_box(&formula.rows[0], 0xff0000).max_x(), expected, lspace);
     }
 }
 
@@ -438,15 +438,15 @@ fn the_nearest_direction_wins() {
             pair([5, 6])
         )),
     );
-    let x = |color| the_box(&formula.root, color).x;
+    let x = |color| the_box(&formula.rows[0], color).x;
     // Outermost, right to left: 6, 5, then the left-to-right style, holding 2, 1, 3, 4.
     let order: Vec<f64> = [6, 5, 2, 1, 3, 4].into_iter().map(x).collect();
     assert_eq!(order, [0.0, 10.0, 20.0, 30.0, 40.0, 50.0]);
 }
 
 /// The size of an `em` in the box of `color`, one `em` wide.
-fn em_at(formula: &Formula, color: u32) -> f64 {
-    the_box(&formula.root, color).width
+fn em_at(formula: &DisplayList, color: u32) -> f64 {
+    the_box(&formula.rows[0], color).width
 }
 
 fn em(color: u32) -> String {
@@ -643,12 +643,12 @@ fn a_phantom_fence_takes_the_room_of_the_stretched_one() {
     let tall = format!("<mfrac>{}{}</mfrac>", space(20.0, 40.0, 0xff0000), space(20.0, 40.0, 0x00ff00));
     let visible = lay_out(&fonts, &block(&format!("<mrow><mo>(</mo>{tall}<mo>)</mo></mrow>")));
     let hidden = lay_out(&fonts, &block(&format!("<mrow><mphantom><mo>(</mo></mphantom>{tall}<mo>)</mo></mrow>")));
-    assert_eq!(boxes(&hidden.root), boxes(&visible.root));
-    for (hidden, visible) in [(hidden.root.width, visible.root.width), (hidden.root.ascent, visible.root.ascent), (hidden.root.descent, visible.root.descent)] {
+    assert_eq!(boxes(&hidden.rows[0]), boxes(&visible.rows[0]));
+    for (hidden, visible) in [(hidden.rows[0].width, visible.rows[0].width), (hidden.rows[0].ascent, visible.rows[0].ascent), (hidden.rows[0].descent, visible.rows[0].descent)] {
         near(hidden, visible, "extent");
     }
     // One of the two fences is drawn.
-    let (hidden, visible) = (glyphs(&hidden.root), glyphs(&visible.root));
+    let (hidden, visible) = (glyphs(&hidden.rows[0]), glyphs(&visible.rows[0]));
     assert_eq!(2 * hidden.len(), visible.len());
     assert!(hidden.iter().all(|glyph| visible.contains(glyph)));
 }
@@ -661,7 +661,7 @@ fn a_scripted_fence_takes_the_glyph_of_the_bare_one() {
     let script = space(4.0, 4.0, 0x0000ff);
     // The fence's glyphs and their sizes, without their places.
     let fence = |markup: &str| {
-        let mut found: Vec<String> = glyphs(&lay_out(&fonts, &block(markup)).root)
+        let mut found: Vec<String> = glyphs(&lay_out(&fonts, &block(markup)).rows[0])
             .into_iter()
             .map(|glyph| format!("{} {}", glyph.split(' ').next().unwrap(), glyph.rsplit(' ').next().unwrap()))
             .collect();
@@ -719,8 +719,8 @@ fn an_embellished_operators_space_is_around_the_whole() {
         let found = |attributes: &str| {
             let core = wrapper.replace('@', attributes).replace('#', &part);
             let formula = lay_out(&fonts, &block(&format!("{a}{core}{b}")));
-            let parts: Vec<f64> = boxes(&formula.root).into_iter().filter(|(color, _)| *color == 0xff).map(|(_, part)| part.x).collect();
-            (parts, the_box(&formula.root, 0x00ff00).x, formula.root.width)
+            let parts: Vec<f64> = boxes(&formula.rows[0]).into_iter().filter(|(color, _)| *color == 0xff).map(|(_, part)| part.x).collect();
+            (parts, the_box(&formula.rows[0], 0x00ff00).x, formula.rows[0].width)
         };
         let (tight_parts, tight_after, tight_width) = found("lspace='0' rspace='0'");
         for (attributes, before, after) in [("", 40.0 / 9.0, 40.0 / 9.0), ("lspace='1em' rspace='3px'", 20.0, 3.0)] {
@@ -741,7 +741,7 @@ fn an_embellished_operators_space_is_around_the_whole() {
 fn a_fraction_with_an_operator_for_numerator_is_spaced_as_an_operator() {
     let Some(fonts) = stix() else { return };
     let (a, b) = (space(10.0, 10.0, 0xff0000), space(7.0, 7.0, 0x00ff00));
-    let after = |formula: &str, attributes: &str| the_box(&lay_out(&fonts, &formula.replace('@', attributes)).root, 0x00ff00).x;
+    let after = |formula: &str, attributes: &str| the_box(&lay_out(&fonts, &formula.replace('@', attributes)).rows[0], 0x00ff00).x;
     let added = |formula: &str| after(formula, "") - after(formula, "lspace='0' rspace='0'");
     let full = 2.0 * 4.0 / 18.0 * 20.0;
     // STIX Two Math's script size, and the smallest that layout makes a script at 20 points.
@@ -774,7 +774,7 @@ fn a_word_equation_keeps_its_spaces_within() {
     let equation = |attributes: &str| format!("<mrow>{before}<mtext>a</mtext><mo {attributes}>=</mo><mtext>b</mtext>{after}</mrow>");
     for place in ["@", "<mi>x</mi>@", "<msup>@<mn>2</mn></msup>", "<mi>x</mi><msub>@<mn>2</mn></msub>", "<mfrac>@<mn>2</mn></mfrac>", "<munder>@<mn>2</mn></munder>", "<mpadded lspace='1px'>@</mpadded>"] {
         let across = |attributes: &str| {
-            let root = lay_out(&fonts, &block(&place.replace('@', &equation(attributes)))).root;
+            let root = lay_out(&fonts, &block(&place.replace('@', &equation(attributes)))).rows.remove(0);
             the_box(&root, 0x00ff00).x - the_box(&root, 0xff0000).x
         };
         // `thickmathspace` on each side, 5/18 em.
@@ -840,8 +840,8 @@ fn a_script_follows_the_width_its_padded_base_gives() {
     for (width, expected) in [("-4px", 6.0), ("-50%", 5.0), ("-30px", 0.0), ("-300%", 0.0), ("0", 0.0)] {
         for element in ["msup", "msub"] {
             let formula = lay_out(&fonts, &math(&format!("<{element}><mpadded width='{width}'>{content}</mpadded>{script}</{element}>")));
-            near(the_box(&formula.root, 0x0000ff).x, expected, &format!("{element} {width}"));
-            near(the_box(&formula.root, 0xff0000).x, 0.0, width);
+            near(the_box(&formula.rows[0], 0x0000ff).x, expected, &format!("{element} {width}"));
+            near(the_box(&formula.rows[0], 0xff0000).x, 0.0, width);
         }
     }
 }
@@ -863,11 +863,11 @@ fn offsets_in_scripts_move_only_their_content() {
                 (drawn(&padded(&base, attributes), &padded(&script, "")), 0xff0000, 0x0000ff),
                 (drawn(&padded(&base, ""), &padded(&script, attributes)), 0x0000ff, 0xff0000),
             ] {
-                let (before, after) = (the_box(&plain.root, moved), the_box(&formula.root, moved));
+                let (before, after) = (the_box(&plain.rows[0], moved), the_box(&formula.rows[0], moved));
                 near(after.x - before.x, dx, attributes);
                 near(after.y - before.y, dy, attributes);
                 for color in [still, 0x00ff00] {
-                    assert_eq!(the_box(&formula.root, color), the_box(&plain.root, color), "{element} {attributes}");
+                    assert_eq!(the_box(&formula.rows[0], color), the_box(&plain.rows[0], color), "{element} {attributes}");
                 }
             }
         }
@@ -883,7 +883,7 @@ fn a_table_column_takes_the_width_a_padded_entry_gives() {
     let table = |entry: &str| {
         lay_out(&fonts, &math(&format!("<mtable columnalign='left' columnspacing='5px'><mtr><mtd>{entry}</mtd><mtd>{narrow}</mtd></mtr></mtable>")))
     };
-    let next = |formula: &Formula| the_box(&formula.root, 0x00ff00).x - the_box(&formula.root, 0xff0000).x;
+    let next = |formula: &DisplayList| the_box(&formula.rows[0], 0x00ff00).x - the_box(&formula.rows[0], 0xff0000).x;
     near(next(&table(&wide)), 35.0, "natural");
     for (width, expected) in [("-10px", 20.0), ("0", 0.0), ("-100px", 0.0)] {
         let formula = table(&format!("<mpadded width='{width}'>{wide}</mpadded>"));
@@ -912,14 +912,14 @@ fn a_negative_space_takes_back_room_beside_scripts_and_in_cells() {
     ] {
         let plain = lay_out(&fonts, &math(&body.replace(back, "")));
         let formula = lay_out(&fonts, &math(&body));
-        near(formula.root.width, plain.root.width - 6.0, &body);
+        near(formula.rows[0].width, plain.rows[0].width - 6.0, &body);
         if let Some(x) = script_x {
-            near(the_box(&formula.root, 0x0000ff).x, x, &body);
+            near(the_box(&formula.rows[0], 0x0000ff).x, x, &body);
         }
         if let Some(x) = next_x {
-            near(the_box(&formula.root, 0x00ff00).x, x, &body);
+            near(the_box(&formula.rows[0], 0x00ff00).x, x, &body);
         }
-        assert_mirrored(&formula.root, &lay_out(&fonts, &format!("<math dir='rtl'>{body}</math>")).root, &body);
+        assert_mirrored(&formula.rows[0], &lay_out(&fonts, &format!("<math dir='rtl'>{body}</math>")).rows[0], &body);
     }
 }
 
@@ -928,7 +928,7 @@ fn a_negative_space_takes_back_room_beside_scripts_and_in_cells() {
 /// The picture of each line of `markup` broken to `width`, with where the line is.
 fn broken(fonts: &FontStack, width: f64, markup: &str) -> Vec<(String, (Vec<String>, String))> {
     let lines = lines(&parse(markup.as_bytes()).unwrap(), fonts, &Style::new(20.0), width, None).unwrap();
-    lines.rows.iter().map(|row| (format!("{:.6} {:.6}", row.origin.x, row.origin.y), picture(&row.content))).collect()
+    lines.rows.iter().map(|row| (format!("{:.6} {:.6}", row.origin.x, row.origin.y), picture(row))).collect()
 }
 
 /// Terms joined by `+`, each a box of its own color from `first` on.
@@ -954,11 +954,11 @@ fn lines_of_a_right_to_left_formula_mirror_those_of_a_left_to_right_one() {
             let rows = |dir: &str| lines(&parse(format!("<math dir='{dir}'>{body}</math>").as_bytes()).unwrap(), &fonts, &Style::new(20.0), width, None).unwrap().rows;
             let (left, right) = (rows("ltr"), rows("rtl"));
             let baselines: std::collections::BTreeSet<i64> =
-                left.iter().flat_map(|row| boxes(&row.content).into_iter().map(move |(_, part)| (row.origin.y + part.y).round() as i64)).collect();
+                left.iter().flat_map(|row| boxes(row).into_iter().map(move |(_, part)| (row.origin.y + part.y).round() as i64)).collect();
             assert!(baselines.len() > 1, "{width}: {body}");
             assert_eq!(right.len(), left.len(), "{width}: {body}");
             for (index, (left, right)) in left.iter().zip(&right).enumerate() {
-                assert_mirrored(&left.content, &right.content, &format!("{width}, line {index}: {body}"));
+                assert_mirrored(&left, &right, &format!("{width}, line {index}: {body}"));
                 near(right.origin.y, left.origin.y, &body);
             }
         }
@@ -1004,7 +1004,7 @@ fn a_forced_or_forbidden_break_at_an_embellished_operator() {
         let forced = formula("newline", 1000.0);
         assert_eq!(forced.rows.len(), 2, "{wrapper}");
         // The break is before the operator, as `+` breaks by default.
-        assert_eq!(boxes(&forced.rows[0].content).len(), 1, "{wrapper}");
+        assert_eq!(boxes(&forced.rows[0]).len(), 1, "{wrapper}");
         assert_eq!(formula("auto", 40.0).rows.len(), 2, "{wrapper}");
         assert_eq!(formula("nobreak", 40.0).rows.len(), 1, "{wrapper}");
     }

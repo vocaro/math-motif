@@ -11,7 +11,7 @@
 //! that never part, the stops between them where a row may end, and what a break at each costs.
 //! [`flatten`] makes a paragraph from a laid-out row, [`assemble`] builds the row between two
 //! stops, [`search`] chooses the stops and places the rows, [`result`] stacks the rows into the
-//! lines a host gets, and [`entry`] is [`lines`], which a host calls.
+//! [`Line`]s of a formula or a part of one, and [`entry`] is [`lines`], which a host calls.
 
 mod assemble;
 mod entry;
@@ -29,7 +29,7 @@ use crate::geometry::{Point, Rect};
 use crate::operator::BreakClass;
 
 pub use entry::lines;
-pub use result::{Line, Lines};
+pub(crate) use result::Line;
 
 /// Floating-point slack when a width is compared with a limit: a formula fits the width it measured.
 pub(crate) const SLOP: f64 = 0.001;

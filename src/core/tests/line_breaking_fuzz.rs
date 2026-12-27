@@ -25,10 +25,10 @@ use std::sync::{Arc, LazyLock};
 use common::drawn::{Setting, near};
 use common::fuzz::{Random, assert_cpu_scaling, checksum_of_all, images, on_thread};
 use math_motif::Error;
-use math_motif::display::{Color, DrawCommand, Item, flatten};
+use math_motif::display::{Color, DisplayList, DrawCommand, Item, Row, flatten};
 use math_motif::font::{Face, FontStack};
 use math_motif::geometry::{Affine, Point, Rect};
-use math_motif::layout::{Images, Line, Lines, Style, lines};
+use math_motif::layout::{Images, Style, lines};
 use math_motif::limits::EXTENT;
 use math_motif::mathml::{Node, parse};
 use math_motif::speech::{Catalog, read};
@@ -578,9 +578,9 @@ fn token(color: Color) -> Option<(usize, bool)> {
 
 /// What a row draws, as a binding gets it: every item but the groups, each with the origin it is
 /// drawn at from the left end of the row's baseline.
-fn commands(row: &Line) -> Vec<DrawCommand<'_>> {
+fn commands(row: &Row) -> Vec<DrawCommand<'_>> {
     let mut commands = Vec::new();
-    flatten(&row.content.items, Point::default(), &mut commands);
+    flatten(&row.items, Point::default(), &mut commands);
     commands
 }
 
@@ -592,7 +592,7 @@ fn is_boxed(command: &DrawCommand) -> bool {
 
 /// Everything the rows of `layout` draw, in drawing order. Space glyphs are left out: a line that
 /// breaks at a space in an `mtext` drops it.
-fn marks(layout: &Lines) -> Vec<Mark> {
+fn marks(layout: &DisplayList) -> Vec<Mark> {
     // Each face by a number that is the same in every layout of a formula, and its space.
     let name = |face: &Arc<Face>| (common::fuzz::hash(face.postscript_name().unwrap_or_default().bytes()) & 0xFFFF) as i64;
     let faces: Vec<(i64, Option<u16>)> = layout.fonts.iter().map(|face| (name(face), face.glyph(' '))).collect();
@@ -637,7 +637,7 @@ fn marks(layout: &Lines) -> Vec<Mark> {
 }
 
 /// How many backgrounds of each annotation marker the rows of `layout` draw.
-fn provenance_counts(layout: &Lines) -> HashMap<usize, usize> {
+fn provenance_counts(layout: &DisplayList) -> HashMap<usize, usize> {
     let mut counts = HashMap::new();
     for row in &layout.rows {
         for command in commands(row) {
@@ -658,7 +658,7 @@ struct DecorationCounts {
     frames: usize,
 }
 
-fn decoration_counts(layout: &Lines) -> DecorationCounts {
+fn decoration_counts(layout: &DisplayList) -> DecorationCounts {
     let mut counts = DecorationCounts::default();
     for row in &layout.rows {
         for command in commands(row) {
@@ -681,7 +681,7 @@ fn decoration_counts(layout: &Lines) -> DecorationCounts {
 }
 
 /// A background or an error frame may repeat, once for each row its content is on, and is never lost.
-fn check_decoration(before: &Lines, after: &Lines, decorations: &BTreeMap<usize, Decoration>) -> Vec<String> {
+fn check_decoration(before: &DisplayList, after: &DisplayList, decorations: &BTreeMap<usize, Decoration>) -> Vec<String> {
     let (original, output) = (decoration_counts(before), decoration_counts(after));
     let mut failures = Vec::new();
     for (id, kind) in decorations {
@@ -759,9 +759,9 @@ fn style(size: f64, display: bool) -> Style<'static> {
 }
 
 /// The numbers of a result, for comparing two of them.
-fn geometry(layout: &Lines) -> Vec<f64> {
-    let rows = layout.rows.iter().flat_map(|row| [row.origin.x, row.origin.y, row.content.width, row.content.ascent, row.content.descent]);
-    [layout.width, layout.ascent, layout.descent, layout.widest_unbreakable, layout.axis_height].into_iter().chain(rows).collect()
+fn geometry(layout: &DisplayList) -> Vec<f64> {
+    let rows = layout.rows.iter().flat_map(|row| [row.origin.x, row.origin.y, row.width, row.ascent, row.descent]);
+    [layout.width, layout.ascent, layout.descent, layout.widest_unbreakable_width, layout.axis_height].into_iter().chain(rows).collect()
 }
 
 /// The limits that a maximum width and a first row's maximum width stand for.
@@ -898,7 +898,7 @@ fn violations(fonts: &FontStack, input: &Node, style: &Style, width: f64, first:
         found.push(format!("first baseline: {}", layout.rows[0].origin.y));
     }
     for (index, row) in layout.rows.iter().enumerate() {
-        let (origin, content) = (row.origin, &row.content);
+        let (origin, content) = (row.origin, row);
         if content.width.min(content.ascent).min(content.descent).min(origin.x) < 0.0 || origin.y > 0.0 {
             found.push(format!("row {index} box: {origin:?} {} {} {}", content.width, content.ascent, content.descent));
         }
@@ -920,15 +920,15 @@ fn violations(fonts: &FontStack, input: &Node, style: &Style, width: f64, first:
             if origin.x > 1e-6 {
                 found.push(format!("row {index} overflows {room} indented by {}", origin.x));
             }
-            if content.width > layout.widest_unbreakable + 0.01 {
-                found.push(format!("row {index} is {} wide in {room}, wider than the widest unbreakable {}", content.width, layout.widest_unbreakable));
+            if content.width > layout.widest_unbreakable_width + 0.01 {
+                found.push(format!("row {index} is {} wide in {room}, wider than the widest unbreakable {}", content.width, layout.widest_unbreakable_width));
             }
         }
     }
     // Without a width or a forced break: one row, which is the layout.
     if limit == f64::INFINITY && first_limit == f64::INFINITY && !facts.forces {
         if let [row] = &layout.rows[..] {
-            if [layout.width, layout.ascent, layout.descent] != [row.origin.x + row.content.width, row.content.ascent, row.content.descent] {
+            if [layout.width, layout.ascent, layout.descent] != [row.origin.x + row.width, row.ascent, row.descent] {
                 found.push(format!("one row's layout: {numbers:?}"));
             }
             if !facts.indents && row.origin != Point::default() {
@@ -1007,14 +1007,14 @@ fn violations(fonts: &FontStack, input: &Node, style: &Style, width: f64, first:
         Err(_) => found.push("deterministic: refused the second time".to_string()),
     }
     // At the width of the widest unbreakable stretch nothing overflows.
-    let widest = layout.widest_unbreakable;
+    let widest = layout.widest_unbreakable_width;
     if std::env::var_os("MATHML_FUZZ_SKIP_WIDEST").is_none() && widest > 0.0 {
         match lines(&root, fonts, style, widest, None) {
             Ok(exact) => {
                 for (index, row) in exact.rows.iter().enumerate() {
-                    let reach = row.origin.x + row.content.width;
+                    let reach = row.origin.x + row.width;
                     if reach > widest + 0.01 {
-                        found.push(format!("at its widest unbreakable width {widest} row {index} reaches {reach} (then widest {})", exact.widest_unbreakable));
+                        found.push(format!("at its widest unbreakable width {widest} row {index} reaches {reach} (then widest {})", exact.widest_unbreakable_width));
                     }
                 }
             }
@@ -1242,8 +1242,8 @@ fn drawing_failures(fonts: &FontStack, seed: u64) -> Vec<String> {
         let mut whole: Option<Rect> = None;
         for (index, row) in layout.rows.iter().enumerate() {
             let Some(ink) = rendered(&layout.fonts, &commands(row)) else { continue };
-            if index < 6 && !is_within(ink, row.content.width, row.content.ascent, row.content.descent) {
-                result.push(format!("{place}: row {index} draws {ink:?} outside its box {} {} {}", row.content.width, row.content.ascent, row.content.descent));
+            if index < 6 && !is_within(ink, row.width, row.ascent, row.descent) {
+                result.push(format!("{place}: row {index} draws {ink:?} outside its box {} {} {}", row.width, row.ascent, row.descent));
             }
             let ink = ink.offset(row.origin.x, row.origin.y);
             whole = Some(whole.map_or(ink, |whole| whole.union(&ink)));
@@ -1478,7 +1478,7 @@ fn dashed_table_lines_are_dashed_as_they_are_drawn() {
     );
     let layout = lines(&math(&hostile, false), &fonts, &style(20.0, false), f64::INFINITY, None).unwrap();
     let row = &layout.rows[0];
-    assert!(row.content.width > 999.0);
+    assert!(row.width > 999.0);
     let segments = |command: &DrawCommand| match command.item {
         Item::Path { path, .. } | Item::Dashes { path, .. } => path.elements.len(),
         _ => 0,
@@ -1493,7 +1493,7 @@ fn dashed_table_lines_are_dashed_as_they_are_drawn() {
     };
     let (dashed, solid, bare) = (table("dashed"), table("solid"), table("none"));
     // What each stroked line covers, and the lengths of its dashes where it has them.
-    let strokes = |layout: &Lines| -> Vec<(Rect, Option<Vec<f64>>)> {
+    let strokes = |layout: &DisplayList| -> Vec<(Rect, Option<Vec<f64>>)> {
         let stroke = |command: &DrawCommand| {
             let (path, line_width, lengths) = match command.item {
                 Item::Path { path, line_width, fill: false, .. } => (path, line_width, None),
@@ -1538,8 +1538,8 @@ fn a_line_wider_than_any_formula_is_no_limit() {
     let terms = "<mi>alpha</mi><mo>=</mo><mi>beta</mi><mo linebreak='newline'>+</mo><mi>gamma</mi>";
     let style = style(20.0, true);
     let lay_out = |root: &Node, width: f64, first: Option<f64>| lines(root, &fonts, &style, width, first).unwrap();
-    let origins = |layout: &Lines| layout.rows.iter().map(|row| row.origin).collect::<Vec<_>>();
-    let widths = |layout: &Lines| layout.rows.iter().map(|row| row.content.width).collect::<Vec<_>>();
+    let origins = |layout: &DisplayList| layout.rows.iter().map(|row| row.origin).collect::<Vec<_>>();
+    let widths = |layout: &DisplayList| layout.rows.iter().map(|row| row.width).collect::<Vec<_>>();
     let indents = ["", "indentalign='center'", "indentalign='right'", "indentshift='10%'", "indentalign='center' indentshift='-5%'", "indentshift='99999%' lineleading='200%'"];
     for attributes in indents {
         let root = math(&format!("<mstyle {attributes}>{terms}</mstyle><mo>+</mo><menclose notation='circle'>{terms}</menclose>"), true);
@@ -1555,7 +1555,7 @@ fn a_line_wider_than_any_formula_is_no_limit() {
         }
         // The first row's width is its own: unbounded where the line is not.
         let narrow = lay_out(&root, 60.0, Some(f64::MAX));
-        assert_eq!(narrow.rows[0].content.width, endless.rows[0].content.width, "{attributes}");
+        assert_eq!(narrow.rows[0].width, endless.rows[0].width, "{attributes}");
     }
 }
 
@@ -1567,7 +1567,7 @@ fn a_font_size_that_is_no_number_is_the_smallest() {
     let root = math("<mi>x</mi><mo>+</mo><mfrac><mn>1</mn><msqrt><mi>y</mi></msqrt></mfrac><mtext>some words</mtext>", false);
     let measures = |size: f64, width: f64| {
         let layout = lines(&root, &fonts, &style(size, false), width, None).unwrap();
-        [layout.width, layout.ascent, layout.descent, layout.axis_height, layout.widest_unbreakable, layout.rows.len() as f64]
+        [layout.width, layout.ascent, layout.descent, layout.axis_height, layout.widest_unbreakable_width, layout.rows.len() as f64]
     };
     for width in [f64::INFINITY, 4.0] {
         let least = measures(1.0, width);
@@ -1600,13 +1600,13 @@ fn a_formula_fits_the_width_it_says_it_needs() {
     for body in &bodies {
         let root = math(&format!("<mi>y</mi><mo>=</mo>{body}"), true);
         let lay_out = |width: f64| lines(&root, &fonts, &style, width, None).unwrap();
-        let reach = |row: &Line| row.origin.x + row.content.width;
+        let reach = |row: &Row| row.origin.x + row.width;
         let natural = lay_out(f64::INFINITY).width;
         let mut overflowed = 0;
         for divisor in [1.5, 2.0, 3.0, 5.0, 8.0, 13.0, 30.0, 100.0] {
             let limit = natural / divisor;
             let narrow = lay_out(limit);
-            let needed = narrow.widest_unbreakable;
+            let needed = narrow.widest_unbreakable_width;
             for row in &narrow.rows {
                 assert!(reach(row) <= limit.max(needed) + 0.01, "{divisor} {body}");
             }
@@ -1618,15 +1618,15 @@ fn a_formula_fits_the_width_it_says_it_needs() {
             for row in &exact.rows {
                 assert!(reach(row) <= needed + 0.01, "{divisor} {body}");
             }
-            assert!(exact.widest_unbreakable <= needed + 0.01, "{divisor} {body}");
+            assert!(exact.widest_unbreakable_width <= needed + 0.01, "{divisor} {body}");
         }
         assert!(overflowed > 1, "lines too narrow however it wraps");
         // A line with room for it wrapped holds it, and wrapped not much further than that: over
         // half the line, where each term on a line of its own would be a fifth of it.
         for share in [0.75, 0.5, 0.34] {
             let fitted = lay_out(natural * share);
-            assert!(fitted.widest_unbreakable <= natural * share + 0.01, "{share} {body}");
-            assert!(fitted.rows.iter().map(|row| row.content.width).fold(f64::MIN, f64::max) > natural * share * 0.55, "{share} {body}");
+            assert!(fitted.widest_unbreakable_width <= natural * share + 0.01, "{share} {body}");
+            assert!(fitted.rows.iter().map(|row| row.width).fold(f64::MIN, f64::max) > natural * share * 0.55, "{share} {body}");
         }
     }
 }

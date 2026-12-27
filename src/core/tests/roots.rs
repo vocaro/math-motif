@@ -4,10 +4,10 @@ mod common;
 
 use std::sync::Arc;
 
-use math_motif::display::{DrawCommand, Item, flatten};
+use math_motif::display::{DisplayList, DrawCommand, Item, flatten};
 use math_motif::font::{Face, FontStack};
 use math_motif::geometry::{Path, PathElement, Point, Rect};
-use math_motif::layout::{Formula, Style, layout};
+use math_motif::layout::{Style, layout};
 use math_motif::mathml::parse;
 
 fn stix() -> Option<FontStack> {
@@ -15,15 +15,15 @@ fn stix() -> Option<FontStack> {
     Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[])?)))
 }
 
-fn lay_out(fonts: &FontStack, markup: &str) -> Formula {
+fn lay_out(fonts: &FontStack, markup: &str) -> DisplayList {
     layout(&parse(markup.as_bytes()).unwrap(), fonts, &Style::new(100.0)).unwrap()
 }
 
 /// The first path drawn, which is the outermost sign's in a formula whose parts are glyphs, where it is
 /// drawn, and the ink of the first run, which is the index's.
-fn sign_and_index(formula: &Formula) -> (Path, Rect) {
+fn sign_and_index(formula: &DisplayList) -> (Path, Rect) {
     let mut commands: Vec<DrawCommand> = Vec::new();
-    flatten(&formula.root.items, Point::new(0.0, 0.0), &mut commands);
+    flatten(&formula.rows[0].items, Point::new(0.0, 0.0), &mut commands);
     let mut sign = None;
     let mut index: Option<Rect> = None;
     for command in commands {
@@ -103,8 +103,8 @@ fn an_index_is_over_the_tail_and_clear_of_the_sign() {
                 let bounds = sign.bounds().unwrap();
                 let reach = if dir == "rtl" { bounds.max_x() - ink.x } else { ink.max_x() - bounds.x };
                 assert!(reach > 40.0, "{name}: {reach} of {ink:?}");
-                assert!(ink.x >= -0.01 && ink.max_x() <= formula.root.width + 0.01, "{name}: {ink:?}");
-                assert!(ink.max_y() <= formula.root.ascent + 0.01, "{name}");
+                assert!(ink.x >= -0.01 && ink.max_x() <= formula.rows[0].width + 0.01, "{name}: {ink:?}");
+                assert!(ink.max_y() <= formula.rows[0].ascent + 0.01, "{name}");
             }
         }
     }
@@ -135,7 +135,7 @@ fn every_index_is_in_the_middle_of_the_gap() {
         for index in ["<mn>2</mn>", "<mn>3</mn>", "<mn>4</mn>", "<mn>7</mn>", "<mi>n</mi>", "<mi>k</mi>"] {
             let formula = lay_out(&fonts, &format!("<math><mroot>{radicand}{index}</mroot></math>"));
             let mut commands: Vec<DrawCommand> = Vec::new();
-            flatten(&formula.root.items, Point::new(0.0, 0.0), &mut commands);
+            flatten(&formula.rows[0].items, Point::new(0.0, 0.0), &mut commands);
             let (sign, ink) = sign_and_index(&formula);
             let command = &commands[0];
             let Item::Glyphs(run) = command.item else { panic!("the index is drawn first") };
@@ -167,7 +167,7 @@ fn every_index_is_in_the_middle_of_the_gap() {
 #[test]
 fn a_short_index_adds_no_width_and_a_long_one_moves_the_sign() {
     let Some(fonts) = stix() else { return };
-    let width = |body: &str| lay_out(&fonts, &format!("<math>{body}</math>")).root.width;
+    let width = |body: &str| lay_out(&fonts, &format!("<math>{body}</math>")).rows[0].width;
     let square = width("<msqrt><mi>x</mi></msqrt>");
     assert!((width("<mroot><mi>x</mi><mn>3</mn></mroot>") - square).abs() < 0.001);
     assert!(width("<mroot><mi>x</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></mroot>") > square + 50.0);
@@ -182,7 +182,7 @@ fn a_sign_and_its_bar_are_one_shape() {
             let formula = lay_out(&fonts, &format!("<math dir='{dir}'><msqrt>{radicand}</msqrt></math>"));
             let (sign, _) = sign_and_index(&formula);
             let bounds = sign.bounds().unwrap();
-            assert!((bounds.width - formula.root.width).abs() < 10.0, "{name}: {bounds:?} {}", formula.root.width);
+            assert!((bounds.width - formula.rows[0].width).abs() < 10.0, "{name}: {bounds:?} {}", formula.rows[0].width);
             // Along the middle of the bar there is no gap, and along its edges no step.
             let corner = points(&sign).into_iter().filter(|p| (p.y - bounds.max_y()).abs() < 0.001).map(|p| p.x);
             let (left, right) = corner.fold((f64::MAX, f64::MIN), |(left, right), x| (left.min(x), right.max(x)));
@@ -204,14 +204,14 @@ fn a_drawn_sign_goes_on_as_its_bar() {
     for dir in ["ltr", "rtl"] {
         let formula = lay_out(&fonts, &format!("<math dir='{dir}'><mroot><mi>x</mi><mn>3</mn></mroot></math>"));
         let mut commands = Vec::new();
-        flatten(&formula.root.items, Point::new(0.0, 0.0), &mut commands);
+        flatten(&formula.rows[0].items, Point::new(0.0, 0.0), &mut commands);
         assert!(!commands.iter().any(|command| matches!(command.item, Item::Rect(..))), "{dir}: a bar of its own");
         let (path, half) = commands.iter().find_map(|command| match command.item {
             Item::Path { path, line_width, fill: false, .. } => Some((path.transformed(&math_motif::geometry::Affine::translation(command.origin.x, command.origin.y)), line_width / 2.0)),
             _ => None,
         }).expect("a stroked sign");
         let bounds = path.bounds().unwrap();
-        let end = if dir == "rtl" { bounds.x - half } else { formula.root.width - bounds.max_x() - half };
+        let end = if dir == "rtl" { bounds.x - half } else { formula.rows[0].width - bounds.max_x() - half };
         assert!(end.abs() < 0.001, "{dir}: the bar ends {end} from the box");
     }
 }

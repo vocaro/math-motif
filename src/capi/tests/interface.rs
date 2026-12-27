@@ -240,17 +240,17 @@ fn layouts_are_the_cores() {
             assert!(detail.is_null());
             let metrics = unsafe { mml_layout_metrics(layout) };
             assert_eq!((metrics.width, metrics.ascent, metrics.descent), (theirs.width, theirs.ascent, theirs.descent));
-            assert_eq!((metrics.axis_height, metrics.widest_unbreakable_width), (theirs.axis_height, theirs.widest_unbreakable));
+            assert_eq!((metrics.axis_height, metrics.widest_unbreakable_width), (theirs.axis_height, theirs.widest_unbreakable_width));
             assert_eq!(unsafe { mml_layout_row_count(layout) }, theirs.rows.len());
             broken += usize::from(theirs.rows.len() > 1);
             for (index, line) in theirs.rows.iter().enumerate() {
                 let row = unsafe { mml_layout_row(layout, index) };
                 assert!(same_point(row.origin, line.origin));
-                assert_eq!((row.width, row.ascent, row.descent), (line.content.width, line.content.ascent, line.content.descent));
+                assert_eq!((row.width, row.ascent, row.descent), (line.width, line.ascent, line.descent));
                 let mut count = 0;
                 let commands = array(unsafe { mml_layout_commands(layout, index, &mut count) }, count);
                 let mut drawn = Vec::new();
-                flatten(&line.content.items, Point::default(), &mut drawn);
+                flatten(&line.items, Point::default(), &mut drawn);
                 assert_eq!(count, drawn.len());
                 for (command, theirs) in commands.iter().zip(drawn) {
                     assert_same(command, theirs.item, theirs.origin);

@@ -3,10 +3,10 @@
 
 use std::sync::Arc;
 
-use math_motif::display::{Color, Item};
+use math_motif::display::{Color, DisplayList, Item};
 use math_motif::font::{Face, FontStack};
 use math_motif::geometry::{Point, Rect};
-use math_motif::layout::{Formula, Style, layout};
+use math_motif::layout::{Style, layout};
 use math_motif::mathml::parse;
 
 mod common;
@@ -19,12 +19,12 @@ fn stix() -> Option<FontStack> {
     Some(FontStack::new(face))
 }
 
-fn lay_out(fonts: &FontStack, markup: &str) -> Formula {
+fn lay_out(fonts: &FontStack, markup: &str) -> DisplayList {
     layout(&parse(format!("<math>{markup}</math>").as_bytes()).unwrap(), fonts, &Style::new(20.0)).unwrap()
 }
 
 /// The backgrounds of one color, in the formula's coordinates, y up.
-fn rects(formula: &Formula, color: &str) -> Vec<Rect> {
+fn rects(formula: &DisplayList, color: &str) -> Vec<Rect> {
     fn walk(items: &[Item], origin: Point, color: Color, found: &mut Vec<Rect>) {
         for item in items {
             match item {
@@ -35,7 +35,7 @@ fn rects(formula: &Formula, color: &str) -> Vec<Rect> {
         }
     }
     let mut found = Vec::new();
-    walk(&formula.root.items, Point::new(0.0, 0.0), Color::parse(color).unwrap(), &mut found);
+    walk(&formula.rows[0].items, Point::new(0.0, 0.0), Color::parse(color).unwrap(), &mut found);
     found
 }
 
@@ -58,7 +58,7 @@ fn element(element: &str, attributes: &str) -> String {
 }
 
 /// How far below the baseline the subscripts stand, and above it the superscripts.
-fn shifts(formula: &Formula) -> (Option<f64>, Option<f64>) {
+fn shifts(formula: &DisplayList) -> (Option<f64>, Option<f64>) {
     let shift = |colors: [&str; 2], sign: f64| {
         let found: Vec<f64> = colors.iter().flat_map(|color| rects(formula, color)).map(|rect| sign * rect.y).collect();
         assert!(found.iter().all(|shift| (shift - found[0]).abs() < 1e-9), "scripts on one side share a baseline: {found:?}");
@@ -82,13 +82,13 @@ fn a_longer_length_raises_the_shift_on_each_element() {
         let (sub, sup) = shifts(&formula);
         if auto_sub.is_some() {
             near(sub, 40.0, name);
-            near(Some(formula.root.descent), 40.0, name);
+            near(Some(formula.rows[0].descent), 40.0, name);
         }
         if auto_sup.is_some() {
             near(sup, 60.0, name);
-            near(Some(formula.root.ascent), 65.0, name);
+            near(Some(formula.rows[0].ascent), 65.0, name);
         }
-        assert_eq!(formula.root.width, automatic.root.width, "{name}");
+        assert_eq!(formula.rows[0].width, automatic.rows[0].width, "{name}");
 
         // Each attribute moves its own scripts only.
         let (sub, sup) = shifts(&lay_out(&fonts, &element(name, "subscriptshift='2em'")));
@@ -113,8 +113,8 @@ fn a_shorter_or_invalid_length_changes_nothing() {
             let formula = lay_out(&fonts, &element(name, &format!("subscriptshift='{value}' superscriptshift='{value}'")));
             assert_eq!(shifts(&formula), shifts(&automatic), "{name} {value}");
             assert_eq!(
-                (formula.root.width, formula.root.ascent, formula.root.descent),
-                (automatic.root.width, automatic.root.ascent, automatic.root.descent),
+                (formula.rows[0].width, formula.rows[0].ascent, formula.rows[0].descent),
+                (automatic.rows[0].width, automatic.rows[0].ascent, automatic.rows[0].descent),
                 "{name} {value}"
             );
         }
@@ -155,7 +155,7 @@ fn a_raised_shift_keeps_the_gap_between_scripts() {
     let tall = |attributes: &str| {
         lay_out(&fonts, &format!("<msubsup {attributes}><mi>x</mi><mspace width='5px' height='20px' mathbackground='red'/><mspace width='5px' height='5px' depth='15px' mathbackground='blue'/></msubsup>"))
     };
-    let gap = |formula: &Formula| rects(formula, "blue")[0].y - rects(formula, "red")[0].max_y();
+    let gap = |formula: &DisplayList| rects(formula, "blue")[0].y - rects(formula, "red")[0].max_y();
     let automatic = tall("");
     let (sub, sup) = (rects(&automatic, "red")[0].y, rects(&automatic, "blue")[0].y);
     for attributes in ["subscriptshift='4em'", "superscriptshift='4em'", "subscriptshift='4em' superscriptshift='4em'"] {

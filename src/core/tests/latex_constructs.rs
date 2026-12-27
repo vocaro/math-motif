@@ -233,7 +233,7 @@ fn constructs_are_drawn_as_they_are_placed_and_sized() {
     let fonts = FontStack::new(Arc::new(Face::new(Arc::from(font), 0, &[]).unwrap()));
     let size = |input: &str, display: bool| {
         let style = Style { display, ..Style::new(20.0) };
-        let root = layout(&parse(input.as_bytes()).unwrap(), &fonts, &style).unwrap().root;
+        let root = layout(&parse(input.as_bytes()).unwrap(), &fonts, &style).unwrap().rows.remove(0);
         (root.width, root.ascent + root.descent)
     };
     // Limits are as tall in inline style as a command puts them, and beside the operator are lower.

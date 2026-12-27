@@ -9,9 +9,9 @@ use std::cell::Cell;
 use std::ptr::null_mut;
 use std::sync::Arc;
 
-use math_motif::display::{DrawCommand, Item, flatten};
+use math_motif::display::{DisplayList, DrawCommand, Item, flatten};
 use math_motif::font::{Face, FontStack};
-use math_motif::layout::{Lines, Style, lines};
+use math_motif::layout::{Style, lines};
 use math_motif::mathml::parse;
 
 /// The system's allocator, but that each thread keeps the small blocks it frees, by size, and takes
@@ -66,20 +66,20 @@ fn stix() -> Option<FontStack> {
     Some(FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[])?)))
 }
 
-fn lay_out(fonts: &FontStack, markup: &str, width: f64) -> Lines {
+fn lay_out(fonts: &FontStack, markup: &str, width: f64) -> DisplayList {
     lines(&parse(markup.as_bytes()).unwrap(), fonts, &Style::new(20.0), width, None).unwrap()
 }
 
-fn commands(formula: &Lines) -> Vec<DrawCommand<'_>> {
+fn commands(formula: &DisplayList) -> Vec<DrawCommand<'_>> {
     let mut commands = Vec::new();
     for row in &formula.rows {
-        flatten(&row.content.items, row.origin, &mut commands);
+        flatten(&row.items, row.origin, &mut commands);
     }
     commands
 }
 
 /// The glyphs of a formula, in drawing order.
-fn glyphs(formula: &Lines) -> Vec<u16> {
+fn glyphs(formula: &DisplayList) -> Vec<u16> {
     let run = |command: &DrawCommand| match &command.item {
         Item::Glyphs(run) => run.glyphs.to_vec(),
         _ => Vec::new(),

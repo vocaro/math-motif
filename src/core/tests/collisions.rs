@@ -127,7 +127,7 @@ struct Shape {
 
 fn shapes(commands: &[DrawCommand], faces: &[Arc<Face>], step: f64, size: f64) -> Vec<Shape> {
     let mut found = Vec::new();
-    for (command, DrawCommand { item, origin }) in commands.iter().enumerate() {
+    for (command, DrawCommand { item, origin, .. }) in commands.iter().enumerate() {
         let mut add = |name: String, outline: Vec<(Point, Point)>| {
             let outline: Vec<_> = outline.into_iter().map(|(a, b)| (Point::new(a.x + origin.x, a.y + origin.y), Point::new(b.x + origin.x, b.y + origin.y))).collect();
             // A test of limits can ask for a part as large as it likes.
@@ -226,7 +226,7 @@ fn scan(markup: &str, fonts: &FontStack, images: &Images, size: f64, width: f64)
     let formula = lines(&node, fonts, &style, width, None).ok()?;
     let mut commands = Vec::new();
     for row in &formula.rows {
-        flatten(&row.content.items, row.origin, &mut commands);
+        flatten(&row.items, row.origin, &mut commands);
     }
     let step = size / LINES;
     Some(collisions(&shapes(&commands, &formula.fonts, step, size), step, size))

@@ -7,10 +7,10 @@
 
 use std::sync::Arc;
 
-use math_motif::display::{Color, Item, flatten};
+use math_motif::display::{Color, DisplayList, Item, PlacedElement, Row, flatten};
 use math_motif::font::{Face, FontStack};
 use math_motif::geometry::{Point, Rect};
-use math_motif::layout::{Line, Lines, PlacedElement, Style, layout, lines};
+use math_motif::layout::{Style, layout, lines};
 use math_motif::mathml::parse;
 
 mod common;
@@ -26,7 +26,7 @@ fn stix() -> Option<FontStack> {
 }
 
 /// The rows of `markup`, which is a formula or what is in one.
-fn rows(fonts: &FontStack, markup: &str, width: f64, first: Option<f64>) -> Lines {
+fn rows(fonts: &FontStack, markup: &str, width: f64, first: Option<f64>) -> DisplayList {
     let formula = if markup.starts_with("<math") { markup.to_string() } else { format!("<math>{markup}</math>") };
     lines(&parse(formula.as_bytes()).unwrap(), fonts, &Style::new(20.0), width, first).unwrap()
 }
@@ -66,7 +66,7 @@ fn union(a: Option<Rect>, b: Option<Rect>) -> Option<Rect> {
 }
 
 /// The boxes of the element whose `id` is `id` on `row`.
-fn boxes(row: &Line, id: &str) -> Vec<Rect> {
+fn boxes(row: &Row, id: &str) -> Vec<Rect> {
     row.elements.iter().filter(|element| element.id.as_deref() == Some(id)).map(|element| element.frame).collect()
 }
 
@@ -89,7 +89,7 @@ fn check(fonts: &FontStack, case: &str, width: f64, first: Option<f64>) -> Vec<u
     let mut counts = Vec::new();
     for (index, (row, colored)) in plain.rows.iter().zip(&painted.rows).enumerate() {
         let found = boxes(row, "e");
-        let red = ink(&row.content.items, "red");
+        let red = ink(&row.items, "red");
         // One that is not drawn on a row has no box there.
         assert_eq!(found.is_empty(), red.is_none(), "row {index} of {what}: {found:?}, ink {red:?}");
         let around = found.iter().copied().map(Some).reduce(union).flatten();
@@ -97,7 +97,7 @@ fn check(fonts: &FontStack, case: &str, width: f64, first: Option<f64>) -> Vec<u
             assert!(contains(&around, &red), "row {index} of {what}: {found:?} leaves out ink {red:?}");
         }
         // With a background the element's layout box is drawn: its boxes are what is red and yellow.
-        let drawn = union(ink(&colored.content.items, "red"), ink(&colored.content.items, "yellow"));
+        let drawn = union(ink(&colored.items, "red"), ink(&colored.items, "yellow"));
         let with_background = boxes(colored, "e");
         let around_drawn = with_background.iter().copied().map(Some).reduce(union).flatten();
         match (around_drawn, drawn) {
@@ -106,14 +106,14 @@ fn check(fonts: &FontStack, case: &str, width: f64, first: Option<f64>) -> Vec<u
             other => panic!("row {index} of {what}: {other:?}"),
         }
         // Each box is around one piece of the background, which follows the element onto each line.
-        let pieces = pieces_of(&colored.content.items, "yellow");
+        let pieces = pieces_of(&colored.items, "yellow");
         assert_eq!(pieces.len(), with_background.len(), "row {index} of {what}: {with_background:?} for {pieces:?}");
         for piece in &pieces {
             assert!(with_background.iter().any(|found| contains(found, piece)), "row {index} of {what}: {with_background:?} leave out {piece:?}");
         }
         // Where the background moves nothing, as beside a script it may, they are the boxes
         // without one.
-        if ink(&colored.content.items, "red").zip(red).is_none_or(|(a, b)| near(&a, &b)) {
+        if ink(&colored.items, "red").zip(red).is_none_or(|(a, b)| near(&a, &b)) {
             assert_eq!(found.len(), with_background.len(), "row {index} of {what}");
             for (a, b) in found.iter().zip(&with_background) {
                 assert!(near(a, b), "row {index} of {what}: {a:?} without a background, {b:?} with one");
@@ -271,13 +271,13 @@ fn an_operator_repeated_at_a_line_break_has_both_boxes() {
     let inside = "<mrow id='e' mathcolor='red'><mi>a</mi><mo linebreak='newline' linebreakstyle='duplicate'>+</mo><mi>b</mi></mrow>";
     let broken = rows(&fonts, inside, f64::INFINITY, None);
     for line in &broken.rows {
-        assert!(near(&boxes(line, "e")[0], &union(Some(boxes(line, "e")[0]), ink(&line.content.items, "red")).unwrap()));
-        assert_eq!(ink(&line.content.items, "black"), None, "{inside}");
+        assert!(near(&boxes(line, "e")[0], &union(Some(boxes(line, "e")[0]), ink(&line.items, "red")).unwrap()));
+        assert_eq!(ink(&line.items, "black"), None, "{inside}");
     }
     let outside = "<mi>a</mi><mo linebreak='newline' linebreakstyle='duplicate'>+</mo><mrow id='e' mathcolor='red'><mi>b</mi><mi>c</mi></mrow>";
     let broken = rows(&fonts, outside, f64::INFINITY, None);
     assert!(boxes(&broken.rows[0], "e").is_empty());
-    let (found, plus) = (boxes(&broken.rows[1], "e")[0], ink(&broken.rows[1].content.items, "black").unwrap());
+    let (found, plus) = (boxes(&broken.rows[1], "e")[0], ink(&broken.rows[1].items, "black").unwrap());
     assert!(found.x >= plus.max_x(), "the repeated + is before the row: {found:?}, {plus:?}");
     // An invisible times that shows where the line breaks is drawn there, and nowhere else. The
     // sign is drawn in the row's color, so here it is all that is black.
@@ -285,7 +285,7 @@ fn an_operator_repeated_at_a_line_break_has_both_boxes() {
         let markup = format!("<mi mathcolor='blue'>a</mi><mo id='e' linebreakmultchar='&#xD7;' {attributes}>&#x2062;</mo><mi mathcolor='blue'>b</mi>{rest}");
         let found = rows(&fonts, &markup, f64::INFINITY, None);
         for line in &found.rows {
-            let (found, sign) = (boxes(line, "e"), ink(&line.content.items, "black"));
+            let (found, sign) = (boxes(line, "e"), ink(&line.items, "black"));
             assert_eq!(found.len(), usize::from(sign.is_some()), "{markup}");
             assert!(found.iter().all(|found| contains(found, &sign.unwrap())), "{markup}");
         }
@@ -322,10 +322,10 @@ fn what_is_not_drawn_has_no_box() {
     }
     // A space that is drawn, by its background, has its box.
     let space = rows(&fonts, "<mi>a</mi><mspace id='e' width='1em' height='1ex' mathbackground='yellow'/>", f64::INFINITY, None);
-    assert!(near(&boxes(&space.rows[0], "e")[0], &ink(&space.rows[0].content.items, "yellow").unwrap()));
+    assert!(near(&boxes(&space.rows[0], "e")[0], &ink(&space.rows[0].items, "yellow").unwrap()));
     // And a phantom's background is drawn, though nothing in the phantom is.
     let hidden = rows(&fonts, "<mi>a</mi><mphantom id='e' mathbackground='yellow'><mi id='f'>b</mi></mphantom>", f64::INFINITY, None);
-    assert!(near(&boxes(&hidden.rows[0], "e")[0], &ink(&hidden.rows[0].content.items, "yellow").unwrap()));
+    assert!(near(&boxes(&hidden.rows[0], "e")[0], &ink(&hidden.rows[0].items, "yellow").unwrap()));
     assert!(boxes(&hidden.rows[0], "f").is_empty());
 }
 
@@ -366,7 +366,7 @@ fn elementary_math_has_boxes_for_its_rows_groups_numbers_rules_and_carries() {
         let stack = rows(&fonts, &case.replace('@', PLAIN), f64::INFINITY, None);
         let found = boxes(&stack.rows[0], "e");
         assert_eq!(found.len(), 1, "{case}");
-        let red = ink(&stack.rows[0].content.items, "red").unwrap();
+        let red = ink(&stack.rows[0].items, "red").unwrap();
         assert!(contains(&found[0], &red), "{case}: {found:?} leaves out {red:?}");
         assert!(found[0].width < red.width + 25.0 && found[0].height < red.height + 25.0, "{case}: {found:?} around {red:?}");
     }
@@ -392,8 +392,8 @@ fn elements_are_in_document_order_with_their_ids_and_links() {
     assert_eq!(named(&found.rows[0].elements), expected);
     // The formula laid out as one box has the same.
     let formula = layout(&parse(format!("<math>{markup}</math>").as_bytes()).unwrap(), &fonts, &Style::new(20.0)).unwrap();
-    assert_eq!(named(&formula.elements), expected);
-    for (one, other) in formula.elements.iter().zip(&found.rows[0].elements) {
+    assert_eq!(named(&formula.rows[0].elements), expected);
+    for (one, other) in formula.rows[0].elements.iter().zip(&found.rows[0].elements) {
         assert!(near(&one.frame, &other.frame));
     }
     // Two elements may share an `id` or a link: each has its box.
@@ -403,9 +403,9 @@ fn elements_are_in_document_order_with_their_ids_and_links() {
 }
 
 /// A row's drawing: every item with where it is drawn.
-fn drawing(row: &Line) -> Vec<(Item, Point)> {
+fn drawing(row: &Row) -> Vec<(Item, Point)> {
     let mut commands = Vec::new();
-    flatten(&row.content.items, Point::new(0.0, 0.0), &mut commands);
+    flatten(&row.items, Point::new(0.0, 0.0), &mut commands);
     commands.into_iter().map(|command| (command.item.clone(), command.origin)).collect()
 }
 
@@ -426,9 +426,9 @@ fn marking_elements_changes_no_layout_and_no_drawing() {
             let marked = rows(&fonts, &case.replace('@', "id='e' href='#e' mathcolor='red'"), width, first);
             let bare = rows(&fonts, &case.replace('@', UNMARKED), width, first);
             assert_eq!(marked.rows.len(), bare.rows.len(), "{case} at {width}");
-            assert_eq!((marked.width, marked.ascent, marked.descent, marked.widest_unbreakable), (bare.width, bare.ascent, bare.descent, bare.widest_unbreakable), "{case} at {width}");
+            assert_eq!((marked.width, marked.ascent, marked.descent, marked.widest_unbreakable_width), (bare.width, bare.ascent, bare.descent, bare.widest_unbreakable_width), "{case} at {width}");
             for (a, b) in marked.rows.iter().zip(&bare.rows) {
-                assert_eq!((a.origin, a.content.width, a.content.ascent, a.content.descent), (b.origin, b.content.width, b.content.ascent, b.content.descent), "{case} at {width}");
+                assert_eq!((a.origin, a.width, a.ascent, a.descent), (b.origin, b.width, b.ascent, b.descent), "{case} at {width}");
                 assert_eq!(drawing(a), drawing(b), "{case} at {width}");
                 // A formula with no marked element has no boxes.
                 assert!(b.elements.is_empty());

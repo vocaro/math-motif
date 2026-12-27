@@ -441,7 +441,7 @@ The first two refuse a table that differs from its pin. To move to another revis
 
 ### Layout
 
-`layout::layout(node, fonts, style)` lays a `mathml::Node` tree out into nested boxes of glyph runs and rectangles. The layout modules handle the following elements and attributes.
+`layout::layout(node, fonts, style)` lays a `mathml::Node` tree out as one row. The engine builds nested boxes, each a `MathBox`, which is private to the crate: it has what an enclosing element or the line breaker still needs of the box. `layout::finished_row` takes from a row's box what a host gets, a `display::Row`, and shares the box's items with it. The layout modules handle the following elements and attributes.
 
 - tokens (`mi`, `mn`, `mo`, `mtext`, `ms`) and `mspace`
 - rows (`math`, `mrow`, `mstyle`, `mphantom`, `mfenced`, `semantics`, `maction`). `defaults::resolve_marking` gives each `mfenced` the row it abbreviates as its children, so that layout meets the formula's own nodes there and not copies
@@ -455,12 +455,12 @@ The first two refuse a table that differs from its pin. To move to another revis
 - `mpadded` with relative values and pseudo-units, `menclose` and `merror` (`layout/enclose.rs`)
 - tables (`layout/table.rs`, which reads the element, with the grid, the authored column widths, the wrapping of cells, the stretching of operators and the assembly of the box each in a module of `layout/table/`): `mtable`, `mtr` and `mlabeledtr` with row and column spans, `rowalign`, `columnalign`, `align`, spacing, lines, frame, labels on either side, `columnwidth`, `width`, `equalrows` and `equalcolumns`, and cells that are stretchy operators stretched to cover their row or column. A nested table is measured once in a pass, and kept by its `TableId`, which `Rows` gives only to the formula's own tables: never key what layout keeps by the address of a node that may be a copy
 - alignment groups in tables (`layout/align.rs`): `maligngroup`, `malignmark` in rows and tokens, `groupalign` on the table, its rows, cells and groups and on `mstyle`, `decimalpoint` and `alignmentscope`, with groups that break across rows aligned as broken
-- element boxes: `Formula.elements` and `Line.elements` say where each row draws the elements with an `id` or an `href`. `defaults::resolve_marking` numbers them in document order, each box that is built for one carries a frame (`MathBox::mark`), and the frames travel with their boxes in the display list's groups. The line breaker gives a row that it flattened a frame for each line from the places of its members (`layout/paragraph/assemble.rs`), a table gives each `mtr` its band and a stack its rows, groups and carries. A formula without a marked element builds no frames
+- element boxes: `display::Row::elements` says where each row draws the elements with an `id` or an `href`. `defaults::resolve_marking` numbers them in document order, each box that is built for one carries a frame (`MathBox::mark`), and the frames travel with their boxes in the display list's groups. The line breaker gives a row that it flattened a frame for each line from the places of its members (`layout/paragraph/assemble.rs`), a table gives each `mtr` its band and a stack its rows, groups and carries. A formula without a marked element builds no frames
 - elementary math (`layout/stack.rs`): `mstack` with `msgroup`, `msrow`, `mscarries`, `mscarry` and `msline`, their columns, positions, carries, crossouts and rules, and `mlongdiv` in its ten `longdivstyle`s. A number takes a column for each grapheme cluster, found with [unicode-segmentation](https://github.com/unicode-rs/unicode-segmentation)
 
 #### Line breaking in the core
 
-`layout::lines(node, fonts, style, maximum_width, first_row_maximum_width)` breaks a formula into rows. The following rules apply in `layout/lines.rs`, which has what a laid-out row keeps for breaking, and in `layout/paragraph.rs`, which has the model of a row that may break. The modules of `layout/paragraph/` flatten a row into that model (`flatten.rs`), build the row between two breaks (`assemble.rs`), choose the breaks (`search.rs`), stack the rows (`result.rs`) and hold `layout::lines` itself (`entry.rs`).
+`layout::lines(node, fonts, style, maximum_width, first_row_maximum_width)` breaks a formula into rows. It returns a `display::DisplayList`, as `layout::layout` does. The following rules apply in `layout/lines.rs`, which has what a laid-out row keeps for breaking, and in `layout/paragraph.rs`, which has the model of a row that may break. The modules of `layout/paragraph/` flatten a row into that model (`flatten.rs`), build the row between two breaks (`assemble.rs`), choose the breaks (`search.rs`), stack the rows (`result.rs`) and hold `layout::lines` itself (`entry.rs`).
 
 - breaks at operators, relations sooner than sums and sums sooner than products, an outer level sooner than an inner, with no break beside a sign, a fence, a script or a function application
 - `linebreak` (`newline`, `nobreak`, `goodbreak`, `badbreak`) on `mo`, `mspace` and `mstyle`, `linebreakstyle` and `infixlinebreakstyle` (`before`, `after`, `duplicate`), `linebreakmultchar` and `lineleading`
@@ -519,7 +519,7 @@ For a returned structured response, compare it against the original generated JS
 
 ### Display list
 
-`display::DisplayList` is what a layout draws, in points with y up: glyph runs naming their face, filled rectangles, stroked or filled paths, dashed paths and image placeholders, nested in offset groups as boxes are in the engine. A group also has the frames of the marked elements that its box is for, which `display::frames` finds with their final places. `geometry` holds the points, rectangles, transforms and paths; rounded rectangles, ellipses and arcs become cubic Béziers, so any renderer can draw them.
+`display::DisplayList` is the result of a layout: its size, its rows and the faces it draws with. The C interface builds an `MMLLayout` from it. A row has what it draws, in points with y up: glyph runs naming their face, filled rectangles, stroked or filled paths, dashed paths and image placeholders, nested in offset groups as boxes are in the engine. A group also has the frames of the marked elements that its box is for, which `display::frames` finds with their final places. `geometry` holds the points, rectangles, transforms and paths; rounded rectangles, ellipses and arcs become cubic Béziers, so any renderer can draw them.
 
 ## C interface
 

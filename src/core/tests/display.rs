@@ -93,18 +93,22 @@ fn transforms_compose_in_order() {
     assert_eq!(Affine::IDENTITY.apply(p), p);
 }
 
+fn row(origin: Point, items: Vec<Item>) -> Row {
+    let mut row = Row::default();
+    (row.origin, row.items) = (origin, Arc::new(items));
+    row
+}
+
 #[test]
 fn draw_commands_flatten_groups_in_order() {
     let red = Color { red: 1.0, ..Color::BLACK };
     let inner = Item::Group { items: Arc::new(vec![Item::Rect(Rect::new(0.0, 0.0, 1.0, 1.0), red)]), at: Point::new(5.0, 6.0), frames: Vec::new() };
     let outer = Item::Group { items: Arc::new(vec![inner, Item::Rect(Rect::new(0.0, 0.0, 2.0, 2.0), Color::BLACK)]), at: Point::new(1.0, 1.0), frames: Vec::new() };
-    let list = DisplayList {
-        rows: vec![
-            Row { items: vec![outer, Item::Rect(Rect::new(0.0, 0.0, 3.0, 3.0), Color::BLACK)], ..Row::default() },
-            Row { origin: Point::new(0.0, -20.0), items: vec![Item::Rect(Rect::new(0.0, 0.0, 4.0, 4.0), red)], ..Row::default() },
-        ],
-        ..DisplayList::default()
-    };
+    let mut list = DisplayList::default();
+    list.rows = vec![
+        row(Point::default(), vec![outer, Item::Rect(Rect::new(0.0, 0.0, 3.0, 3.0), Color::BLACK)]),
+        row(Point::new(0.0, -20.0), vec![Item::Rect(Rect::new(0.0, 0.0, 4.0, 4.0), red)]),
+    ];
     let commands = list.draw_commands(Point::new(100.0, 0.0));
     let origins: Vec<Point> = commands.iter().map(|c| c.origin).collect();
     assert_eq!(origins, vec![Point::new(106.0, 7.0), Point::new(101.0, 1.0), Point::new(100.0, 0.0), Point::new(100.0, -20.0)]);
@@ -118,7 +122,7 @@ fn deep_nesting_flattens_without_recursion() {
     for _ in 0..200_000 {
         item = Item::Group { items: Arc::new(vec![item]), at: Point::new(1.0, 0.0), frames: Vec::new() };
     }
-    let row = Row { items: vec![item], ..Row::default() };
+    let row = row(Point::default(), vec![item]);
     let commands = row.draw_commands(Point::default());
     assert_eq!(commands.len(), 1);
     assert_eq!(commands[0].origin, Point::new(200_000.0, 0.0));

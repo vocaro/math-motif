@@ -373,7 +373,7 @@ impl Fixture {
                 }
                 for row in &layout.rows {
                     let mut commands = Vec::new();
-                    flatten(&row.content.items, row.origin, &mut commands);
+                    flatten(&row.items, row.origin, &mut commands);
                     std::hint::black_box(&commands);
                 }
             }

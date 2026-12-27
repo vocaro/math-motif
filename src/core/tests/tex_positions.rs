@@ -76,7 +76,7 @@ fn drawn(formula: &Value, fonts: &FontStack) -> BTreeMap<String, Bounds> {
     }
     let laid_out = layout(&node, fonts, &Style { display: formula["display"] == true, ..Style::new(SIZE) }).unwrap();
     let mut commands = Vec::new();
-    flatten(&laid_out.root.items, Point::new(0.0, 0.0), &mut commands);
+    flatten(&laid_out.rows[0].items, Point::new(0.0, 0.0), &mut commands);
     let mut parts: BTreeMap<String, Rect> = BTreeMap::new();
     for (color, bounds) in commands.iter().filter_map(|command| ink(command, &laid_out.fonts)) {
         let index = [color.red, color.green, color.blue].iter().fold(0, |index, part| index * 256 + (part * 255.0).round() as usize);
