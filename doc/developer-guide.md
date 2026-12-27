@@ -1178,7 +1178,15 @@ This writes five PNGs to `doc/renderings/`. Each uses STIX Two Math at 28 points
 
 ## Releasing
 
-First [test the 32-bit Android library on a phone](#testing-the-32-bit-library-before-a-release), which no lane or workflow does. Then, from a clean checkout of `main` on a Mac with GitHub CLI authenticated and Queuekeeper configured, run the release command with the intended version number:
+First [test the 32-bit Android library on a phone](#testing-the-32-bit-library-before-a-release), which no lane or workflow does. Next, read the repository's draft security advisories, which only its administrators see and no issue mentions:
+
+```sh
+gh api repos/vocaro/math-motif/security-advisories -f state=draft -X GET --jq '.[] | "\(.ghsa_id) \(.severity) \(.summary)"'
+```
+
+For each one, check that its fix is on `main`, or decide that it waits for a later release. A draft says what else depends on it, such as work to hold back or a line that the release notes need once it is published.
+
+Then, from a clean checkout of `main` on a Mac with GitHub CLI authenticated and Queuekeeper configured, run the release command with the intended version number:
 
 ```sh
 scripts/release.py VERSION
