@@ -245,6 +245,12 @@ static void call_back(JavaCall call, void *argument) {
     release_reference(inner.failure);
 }
 
+// A pointer of the core's as Java has it, with zeros above it where a pointer has 32 bits: `bytes.rs` writes
+// the address of a face so, and `Fonts.kt` finds the face by that number.
+static jlong java_pointer(const void *pointer) {
+    return (jlong)(uintptr_t)pointer;
+}
+
 // MARK: Text
 
 // UTF-16 for `text`, in `units`, which has room for one unit for each of its bytes. What is not
@@ -408,7 +414,7 @@ static bool tree_text(JNIEnv *env, jstring string, char **owned, MMLString *text
 JNIEXPORT jlong JNICALL Java_com_vocaro_mathmotif_Native_treeNew(JNIEnv *env, jclass type) {
     (void)env, (void)type;
     note_stack();
-    return (jlong)(intptr_t)mml_tree_new();
+    return java_pointer(mml_tree_new());
 }
 
 JNIEXPORT void JNICALL Java_com_vocaro_mathmotif_Native_treeFree(JNIEnv *env, jclass type, jlong tree) {
@@ -736,7 +742,7 @@ JNIEXPORT jlong JNICALL Java_com_vocaro_mathmotif_Native_faceNew(JNIEnv *env, jc
         .context = keep,
         .outline = NULL,
     };
-    return (jlong)(intptr_t)mml_face_new(data, (uint32_t)index, variations, (size_t)count);
+    return java_pointer(mml_face_new(data, (uint32_t)index, variations, (size_t)count));
 }
 
 JNIEXPORT void JNICALL Java_com_vocaro_mathmotif_Native_faceRelease(JNIEnv *env, jclass type, jlong face) {
@@ -795,7 +801,7 @@ JNIEXPORT jlong JNICALL Java_com_vocaro_mathmotif_Native_fontsNew(JNIEnv *env, j
         .release = release_reference,
     };
     const MMLFace *faces[1] = {(const MMLFace *)(intptr_t)face};
-    return (jlong)(intptr_t)mml_fonts_new(faces, 1, &host);
+    return java_pointer(mml_fonts_new(faces, 1, &host));
 }
 
 JNIEXPORT void JNICALL Java_com_vocaro_mathmotif_Native_fontsFree(JNIEnv *env, jclass type, jlong fonts) {
@@ -986,7 +992,7 @@ JNIEXPORT jlong JNICALL Java_com_vocaro_mathmotif_Native_catalogNew(JNIEnv *env,
     free(names);
     free(made);
     free(before);
-    return (jlong)(intptr_t)catalog;
+    return java_pointer(catalog);
 }
 
 JNIEXPORT void JNICALL Java_com_vocaro_mathmotif_Native_catalogFree(JNIEnv *env, jclass type, jlong catalog) {
