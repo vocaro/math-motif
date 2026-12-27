@@ -44,11 +44,14 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - name: Fetch the test fonts
+        uses: ./.github/actions/test-fonts
+        with:
+          directory: ${{ runner.temp }}/fonts
       - name: Build and test both Windows backends
         run: |
           rustup toolchain install "$TOOLCHAIN" --profile minimal --target "${{ matrix.target }}"
           rustup default "$TOOLCHAIN"
-          scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
           dotnet build src/bindings/windows/dotnet/MathMotif.Tests -c Release
           backends=(native rust)
           if [[ $COMPONENT == combined ]]; then backends=(auto rust); fi
