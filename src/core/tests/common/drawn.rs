@@ -199,6 +199,7 @@ impl Drawn {
             }
             Item::Image { rect, .. } => Drawn::Image(rect.offset(origin.x, origin.y)),
             Item::Group { .. } => return None,
+            other => panic!("an item these tests do not know: {other:?}"),
         })
     }
 

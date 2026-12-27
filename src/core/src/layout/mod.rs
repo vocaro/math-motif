@@ -51,7 +51,6 @@ pub(crate) use context::Context;
 pub use image::{Image, Images, StretchDirection};
 pub(crate) use lines::{BreakPoint, BreakableRow, FenceLayout, FragmentKind, IndentAlign, Words};
 pub use paragraph::lines;
-pub use crate::semantics::{CarryLocation, LongDivision, StackAlignment};
 
 /// What the host asks of a formula. Make one with [`Style::new`] and the `with_` functions, or set its
 /// fields.

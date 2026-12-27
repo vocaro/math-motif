@@ -149,6 +149,7 @@ pub struct Frame {
 
 /// One drawing operation. Paths and dashes are stroked with round caps and joins.
 #[derive(Clone, PartialEq, Debug)]
+#[non_exhaustive]
 pub enum Item {
     /// Glyphs of one face at one size and color.
     Glyphs(GlyphRun),
