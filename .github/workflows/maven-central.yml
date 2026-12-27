@@ -65,11 +65,7 @@ jobs:
           trap 'rm -rf "$GNUPGHOME"' EXIT
           test -n "$MAVEN_GPG_PRIVATE_KEY"
           printf '%s\n' "$MAVEN_GPG_PRIVATE_KEY" | gpg --batch --import
-          if [[ "$VERSION" == 2.0.0 && -d repository/io/github/vocaro ]]; then
-            python3 scripts/maven_bundle.py repository "$VERSION" --aar published.aar --companion --relocate-2-0 --bundle bundle.zip
-          else
-            python3 scripts/maven_bundle.py repository "$VERSION" --aar published.aar --companion --bundle bundle.zip
-          fi
+          python3 scripts/maven_bundle.py repository "$VERSION" --aar published.aar --companion --bundle bundle.zip
       - name: Publish and verify the Central Portal deployment
         env:
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}

@@ -7,7 +7,6 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
@@ -16,7 +15,6 @@ import zipfile
 
 GROUP_ID = 'com.vocaro'
 GROUP = Path('com/vocaro')
-LEGACY_GROUP_ID = 'io.github.vocaro'
 ARTIFACT = 'math-motif'
 STIX_ARTIFACT = 'math-motif-font-stix'
 STIX_ASSET_DIRECTORY = 'assets/math-motif-font-stix/'
@@ -29,10 +27,10 @@ NAMESPACE = {'m': 'http://maven.apache.org/POM/4.0.0'}
 ABIS = ('arm64-v8a', 'armeabi-v7a', 'x86_64')
 
 
-def verify(repository, version, aar=None, group_id=GROUP_ID):
+def verify(repository, version, aar=None):
     if not re.fullmatch(r'\d+\.\d+\.\d+', version):
         raise ValueError('Expected MAJOR.MINOR.PATCH')
-    directory = repository / Path(*group_id.split('.')) / ARTIFACT / version
+    directory = repository / GROUP / ARTIFACT / version
     stem = f'{ARTIFACT}-{version}'
     files = [directory / f'{stem}{suffix}' for suffix in
              ('.aar', '.pom', '.module', '-sources.jar', '-javadoc.jar')]
@@ -40,14 +38,14 @@ def verify(repository, version, aar=None, group_id=GROUP_ID):
         if not file.is_file() or not file.stat().st_size:
             raise ValueError(f'Missing publication file: {file}')
     pom = ET.parse(files[1]).getroot()
-    for name, expected in {'groupId': group_id, 'artifactId': ARTIFACT,
+    for name, expected in {'groupId': GROUP_ID, 'artifactId': ARTIFACT,
                            'version': version, 'packaging': 'aar'}.items():
         if pom.findtext(f'm:{name}', namespaces=NAMESPACE) != expected:
             raise ValueError(f'Incorrect POM {name}')
     for name in ('name', 'description', 'url', 'licenses', 'developers', 'scm', 'dependencies'):
         if pom.find(f'm:{name}', NAMESPACE) is None:
             raise ValueError(f'Missing POM {name}')
-    verify_module(files[2], group_id, directory.name, files)
+    verify_module(files[2], directory.name, files)
     with zipfile.ZipFile(files[0]) as archive:
         names = set(archive.namelist())
         if any(name.lower().endswith(('.otf', '.ttf', '.ttc')) for name in names):
@@ -70,10 +68,10 @@ def verify(repository, version, aar=None, group_id=GROUP_ID):
     return files
 
 
-def verify_stix(repository, version, group_id=GROUP_ID):
+def verify_stix(repository, version):
     if not re.fullmatch(r'\d+\.\d+\.\d+', version):
         raise ValueError('Expected MAJOR.MINOR.PATCH')
-    directory = repository / Path(*group_id.split('.')) / STIX_ARTIFACT / version
+    directory = repository / GROUP / STIX_ARTIFACT / version
     stem = f'{STIX_ARTIFACT}-{version}'
     files = [directory / f'{stem}{suffix}' for suffix in
              ('.aar', '.pom', '.module', '-sources.jar', '-javadoc.jar')]
@@ -81,7 +79,7 @@ def verify_stix(repository, version, group_id=GROUP_ID):
         if not file.is_file() or not file.stat().st_size:
             raise ValueError(f'Missing STIX publication file: {file}')
     pom = ET.parse(files[1]).getroot()
-    for name, expected in {'groupId': group_id, 'artifactId': STIX_ARTIFACT,
+    for name, expected in {'groupId': GROUP_ID, 'artifactId': STIX_ARTIFACT,
                            'version': version, 'packaging': 'aar'}.items():
         if pom.findtext(f'm:{name}', namespaces=NAMESPACE) != expected:
             raise ValueError(f'Incorrect STIX POM {name}')
@@ -92,7 +90,7 @@ def verify_stix(repository, version, group_id=GROUP_ID):
         raise ValueError('STIX publication must declare the OFL')
     if pom.findall('m:dependencies/m:dependency', NAMESPACE):
         raise ValueError('STIX companion must not depend on other libraries')
-    verify_module(files[2], group_id, directory.name, files)
+    verify_module(files[2], directory.name, files)
     with zipfile.ZipFile(files[0]) as archive:
         names = set(archive.namelist())
         with zipfile.ZipFile(io.BytesIO(archive.read('classes.jar'))) as classes:
@@ -113,12 +111,12 @@ def verify_stix(repository, version, group_id=GROUP_ID):
     return files
 
 
-def verify_module(module, group_id, version, files):
+def verify_module(module, version, files):
     metadata = json.loads(module.read_text())
     component = metadata.get('component', {})
     artifact = module.parent.parent.name
     if any(component.get(key) != expected for key, expected in
-           {'group': group_id, 'module': artifact, 'version': version}.items()):
+           {'group': GROUP_ID, 'module': artifact, 'version': version}.items()):
         raise ValueError('Incorrect Gradle module coordinates')
     publication = {file.name: file for file in files}
     for variant in metadata['variants']:
@@ -129,42 +127,6 @@ def verify_module(module, group_id, version, files):
             raw = file.read_bytes()
             if entry['size'] != len(raw) or entry['sha256'] != hashlib.sha256(raw).hexdigest():
                 raise ValueError('Incorrect Gradle module artifact size or checksum')
-
-
-def relocate_2_0(repository, version, aar):
-    """Use the exact verified 2.0.0 release artifacts with the first public Maven coordinates."""
-    if version != '2.0.0' or aar is None:
-        raise ValueError('Relocation requires the published 2.0.0 AAR')
-    legacy = verify(repository, version, aar, LEGACY_GROUP_ID)
-    legacy += verify_stix(repository, version, LEGACY_GROUP_ID)
-    destination = repository / GROUP
-    if destination.exists():
-        raise ValueError('Destination Maven group already exists')
-
-    for source in legacy:
-        artifact = source.parent.parent.name
-        target = destination / artifact / version / source.name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        if source.suffix == '.pom':
-            # Preserve the Gradle metadata marker comment in the published POM.
-            target.write_text(source.read_text().replace(
-                f'<groupId>{LEGACY_GROUP_ID}</groupId>', f'<groupId>{GROUP_ID}</groupId>', 1))
-        elif source.suffix == '.module':
-            metadata = json.loads(source.read_text())
-            metadata['component']['group'] = GROUP_ID
-            target.write_text(json.dumps(metadata, indent=2) + '\n')
-        elif source.name.endswith('-javadoc.jar') or (artifact == STIX_ARTIFACT and source.name.endswith('-sources.jar')):
-            # The documentation artifacts include installation instructions.
-            with zipfile.ZipFile(source) as old, zipfile.ZipFile(target, 'w') as new:
-                for entry in old.infolist():
-                    raw = old.read(entry)
-                    if entry.filename in ('README.md', 'user-guide.md'):
-                        raw = raw.replace(LEGACY_GROUP_ID.encode(), GROUP_ID.encode())
-                    new.writestr(entry, raw)
-        else:
-            shutil.copyfile(source, target)
-    verify(repository, version, aar)
-    verify_stix(repository, version)
 
 
 def bundle(repository, files, output):
@@ -190,10 +152,7 @@ def main():
     parser.add_argument('--aar', type=Path, help='Require the exact AAR included in the release ZIP')
     parser.add_argument('--companion', action='store_true', help='Verify the optional STIX font publication too')
     parser.add_argument('--bundle', type=Path, help='Sign and zip the verified files')
-    parser.add_argument('--relocate-2-0', action='store_true', help='Relocate the verified 2.0.0 staging metadata before first publication')
     args = parser.parse_args()
-    if args.relocate_2_0:
-        relocate_2_0(args.repository, args.version, args.aar)
     files = verify(args.repository, args.version, args.aar)
     if args.companion:
         files += verify_stix(args.repository, args.version)
