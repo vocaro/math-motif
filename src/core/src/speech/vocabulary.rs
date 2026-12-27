@@ -5,14 +5,14 @@ use std::borrow::Cow;
 
 use crate::grapheme::graphemes;
 
-use super::flat::{self, Phrase, WordId};
+use super::flat::{self, Phrase, Word};
 use super::numbers::digit;
 use crate::semantics::{CarryLocation, LongDivision, StackAlignment};
 
 /// A word or a phrase, built in or a host's.
-pub type Word = Cow<'static, str>;
+pub type Spoken = Cow<'static, str>;
 
-pub(super) const fn word(text: &'static str) -> Word {
+pub(super) const fn word(text: &'static str) -> Spoken {
     Cow::Borrowed(text)
 }
 
@@ -24,7 +24,7 @@ pub(super) const fn before(name: &'static str) -> Accent {
     Accent::Before(word(name))
 }
 
-/// `words!(Type { field: "text", … })` and `words!["text", …]`, each text as a [`Word`].
+/// `words!(Type { field: "text", … })` and `words!["text", …]`, each text as a [`Spoken`].
 macro_rules! words {
     ($type:ident { $($field:ident: $text:literal),+ $(,)? }) => { $type { $($field: $crate::speech::vocabulary::word($text)),+ } };
     ($($text:literal),+ $(,)?) => { [$($crate::speech::vocabulary::word($text)),+] };
@@ -164,12 +164,12 @@ pub trait Vocabulary: Send + Sync {
 
     /// The vocabulary's word for `word`: a name of its [`Vocabulary::symbols`],
     /// [`Vocabulary::accents`] or [`Vocabulary::spatial`], or what one of its own functions returns.
-    fn word(&self, word: WordId) -> &str {
+    fn word(&self, word: Word) -> &str {
         flat::word(self, word)
     }
     /// Whether `accent` is an accent that is said before its base, as "vecteur" is. False for one that
     /// is said after it, and for a word that is no accent.
-    fn is_before(&self, accent: WordId) -> bool {
+    fn is_before(&self, accent: Word) -> bool {
         flat::is_before(self, accent)
     }
     /// What the vocabulary says for `phrase`, asked for in flat form: `parts`, `number` and `flag` are
@@ -220,7 +220,7 @@ macro_rules! names {
 names! {
     /// The names of operators, relations and fences in one language. Characters that read alike
     /// share one, so a language cannot name the minus sign and forget the hyphen.
-    Symbols, Word,
+    Symbols, Spoken,
     plus: "+", minus: "\u{2212}" | "-", plus_or_minus: "±", minus_or_plus: "∓",
     times: "×" | "·" | "\u{387}" | "⋅" | "∗" | "*", divided_by: "÷", slash: "/", equals: "=",
     not_equal: "≠" | "=\u{338}", less: "<", greater: ">", less_or_equal: "≤", greater_or_equal: "≥",
@@ -258,9 +258,9 @@ impl Accents {
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Accent {
     /// A name said after the base: "x hat".
-    After(Word),
+    After(Spoken),
     /// A name said before the base: "vecteur x".
-    Before(Word),
+    Before(Spoken),
 }
 
 impl Accent {
@@ -284,54 +284,54 @@ impl Accent {
 #[derive(Clone, Debug)]
 pub struct SpatialWords {
     /// Zero to nine.
-    pub digits: [Word; 10],
+    pub digits: [Spoken; 10],
     /// A `.` in a number.
-    pub point: Word,
+    pub point: Spoken,
     /// A `,` in a number.
-    pub comma: Word,
+    pub comma: Spoken,
     /// A space in a number.
-    pub space: Word,
+    pub space: Spoken,
     /// A `:` in a number.
-    pub colon: Word,
+    pub colon: Spoken,
     /// A `;` in a number.
-    pub semicolon: Word,
+    pub semicolon: Spoken,
     /// Introduces a column's number.
-    pub column: Word,
+    pub column: Spoken,
     /// Introduces what the lines of a stack line up by.
-    pub alignment: Word,
+    pub alignment: Spoken,
     /// Follows an `msline` as wide as its stack.
-    pub full_width: Word,
+    pub full_width: Spoken,
     /// Introduces a row of carries.
-    pub carries_or_borrows: Word,
+    pub carries_or_borrows: Spoken,
     /// Left, center, right and decimal point.
-    pub alignments: [Word; 4],
+    pub alignments: [Spoken; 4],
     /// The compass points clockwise from west, a carry's place around its character: left, above left, above, above
     /// right, right, below right, below and below left.
-    pub locations: [Word; 8],
+    pub locations: [Spoken; 8],
     /// Upward diagonal, downward diagonal, vertical and horizontal.
-    pub strikes: [Word; 4],
+    pub strikes: [Spoken; 4],
     /// The `longdivstyle`s: `lefttop`, `stackedrightright`, `mediumstackedrightright`, `shortstackedrightright`,
     /// `righttop`, `left/\right`, `left)(right`, `:right=right`, `stackedleftleft` and `stackedleftlinetop`.
-    pub frames: [Word; 10],
+    pub frames: [Spoken; 10],
 }
 
 impl SpatialWords {
     /// No word for anything.
     pub(super) fn empty() -> Self {
-        fn none<const COUNT: usize>() -> [Word; COUNT] {
-            std::array::from_fn(|_| Word::default())
+        fn none<const COUNT: usize>() -> [Spoken; COUNT] {
+            std::array::from_fn(|_| Spoken::default())
         }
         SpatialWords {
             digits: none(),
-            point: Word::default(),
-            comma: Word::default(),
-            space: Word::default(),
-            colon: Word::default(),
-            semicolon: Word::default(),
-            column: Word::default(),
-            alignment: Word::default(),
-            full_width: Word::default(),
-            carries_or_borrows: Word::default(),
+            point: Spoken::default(),
+            comma: Spoken::default(),
+            space: Spoken::default(),
+            colon: Spoken::default(),
+            semicolon: Spoken::default(),
+            column: Spoken::default(),
+            alignment: Spoken::default(),
+            full_width: Spoken::default(),
+            carries_or_borrows: Spoken::default(),
             alignments: none(),
             locations: none(),
             strikes: none(),

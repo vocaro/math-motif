@@ -7,14 +7,14 @@
 use crate::limits::TEXT_LENGTH;
 use crate::semantics::StackAlignment;
 
-use super::vocabulary::{Accent, Accents, ScriptPosition, SpatialWords, Symbols, Vocabulary, Word};
+use super::vocabulary::{Accent, Accents, ScriptPosition, SpatialWords, Spoken, Symbols, Vocabulary};
 
-/// Defines [`WordId`] from the name of each word and where a vocabulary has it: a field of its
+/// Defines [`Word`] from the name of each word and where a vocabulary has it: a field of its
 /// [`Symbols`], of its [`Accents`] or of its [`SpatialWords`], or a function of its own. From them come
 /// both ways between a vocabulary's words and the flat form: `word` and `is_before`, behind the
 /// functions of [`Vocabulary`] with those names, and `Words`, which a [`FlatVocabulary`] keeps its
 /// words in. A word is numbered by its place here, so a word that a vocabulary gains is added here.
-macro_rules! word_ids {
+macro_rules! word_numbers {
     (
         symbols { $($symbol:ident: $symbol_field:ident),+ $(,)? }
         accents { $($accent:ident: $accent_field:ident),+ $(,)? }
@@ -25,32 +25,32 @@ macro_rules! word_ids {
         /// the digits, punctuation and places of elementary math, then the words that end a stack or
         /// stand for a line or for nothing in one. [`Vocabulary::word`] is a vocabulary's word for one.
         #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-        pub enum WordId {
+        pub enum Word {
             $(#[doc = concat!("The word of [`Symbols::", stringify!($symbol_field), "`].")] $symbol,)+
             $(#[doc = concat!("The name of the accent of [`Accents::", stringify!($accent_field), "`], on whichever side of its base it is said.")] $accent,)+
             $(#[doc = concat!("The word of [`SpatialWords::", stringify!($spatial_field), "`]" $(, "`[", stringify!($index), "]`")?, ".")] $place,)+
             $(#[doc = concat!("The word that [`Vocabulary::", stringify!($function), "`] returns.")] $own,)+
         }
 
-        impl WordId {
+        impl Word {
             /// Every word, each at the place of its number.
-            pub const ALL: &[WordId] = &[$(WordId::$symbol,)+ $(WordId::$accent,)+ $(WordId::$place,)+ $(WordId::$own,)+];
+            pub const ALL: &[Word] = &[$(Word::$symbol,)+ $(Word::$accent,)+ $(Word::$place,)+ $(Word::$own,)+];
         }
 
         /// What `vocabulary` has for `word`.
-        pub(super) fn word<V: Vocabulary + ?Sized>(vocabulary: &V, word: WordId) -> &str {
+        pub(super) fn word<V: Vocabulary + ?Sized>(vocabulary: &V, word: Word) -> &str {
             match word {
-                $(WordId::$symbol => &vocabulary.symbols().$symbol_field,)+
-                $(WordId::$accent => vocabulary.accents().$accent_field.name(),)+
-                $(WordId::$place => &vocabulary.spatial().$spatial_field $([$index])?,)+
-                $(WordId::$own => vocabulary.$function(),)+
+                $(Word::$symbol => &vocabulary.symbols().$symbol_field,)+
+                $(Word::$accent => vocabulary.accents().$accent_field.name(),)+
+                $(Word::$place => &vocabulary.spatial().$spatial_field $([$index])?,)+
+                $(Word::$own => vocabulary.$function(),)+
             }
         }
 
         /// Whether `word` is an accent that `vocabulary` says before its base.
-        pub(super) fn is_before<V: Vocabulary + ?Sized>(vocabulary: &V, word: WordId) -> bool {
+        pub(super) fn is_before<V: Vocabulary + ?Sized>(vocabulary: &V, word: Word) -> bool {
             let accent = match word {
-                $(WordId::$accent => &vocabulary.accents().$accent_field,)+
+                $(Word::$accent => &vocabulary.accents().$accent_field,)+
                 _ => return false,
             };
             matches!(accent, Accent::Before(_))
@@ -58,7 +58,7 @@ macro_rules! word_ids {
 
         /// The words that a vocabulary has in functions of its own.
         struct Own {
-            $($function: Word),+
+            $($function: Spoken),+
         }
 
         /// Every word of a vocabulary, where a [`Vocabulary`] has it.
@@ -72,21 +72,21 @@ macro_rules! word_ids {
         impl Words {
             /// `word` is asked for each word once, in the order of their numbers, and `is_before` for each
             /// accent.
-            fn new(mut word: impl FnMut(WordId) -> Word, is_before: impl Fn(WordId) -> bool) -> Self {
+            fn new(mut word: impl FnMut(Word) -> Spoken, is_before: impl Fn(Word) -> bool) -> Self {
                 // A field that has no word here does not compile.
-                let symbols = Symbols { $($symbol_field: word(WordId::$symbol)),+ };
+                let symbols = Symbols { $($symbol_field: word(Word::$symbol)),+ };
                 let mut accent = |accent| if is_before(accent) { Accent::Before(word(accent)) } else { Accent::After(word(accent)) };
-                let accents = Accents { $($accent_field: accent(WordId::$accent)),+ };
+                let accents = Accents { $($accent_field: accent(Word::$accent)),+ };
                 let mut spatial = SpatialWords::empty();
-                $(spatial.$spatial_field $([$index])? = word(WordId::$place);)+
-                let own = Own { $($function: word(WordId::$own)),+ };
+                $(spatial.$spatial_field $([$index])? = word(Word::$place);)+
+                let own = Own { $($function: word(Word::$own)),+ };
                 Words { symbols, accents, spatial, own }
             }
         }
     };
 }
 
-word_ids! {
+word_numbers! {
     symbols {
         Plus: plus, Minus: minus, PlusOrMinus: plus_or_minus, MinusOrPlus: minus_or_plus, Times: times, DividedBy: divided_by,
         Slash: slash, Equals: equals, NotEqual: not_equal, Less: less, Greater: greater, LessOrEqual: less_or_equal,
@@ -277,7 +277,7 @@ phrases! {
     Accent = accent,
     /// No parts. `number`: the column, which may be negative.
     Column = column(; number number: i64),
-    /// The alignment's word. `number`: which alignment it is, from 0 for [`WordId::AlignmentLeft`].
+    /// The alignment's word. `number`: which alignment it is, from 0 for [`Word::AlignmentLeft`].
     Alignment = alignment,
     /// The radicand and the index's ordinal.
     OrdinalRoot = ordinal_root(radicand, ordinal),
@@ -337,7 +337,7 @@ fn phrase<V: Vocabulary + ?Sized>(vocabulary: &V, parts: &[&str], _: i64, _: boo
 /// [`Phrase::Accent`], whose accent is the name with its side.
 fn accent<V: Vocabulary + ?Sized>(vocabulary: &V, parts: &[&str], _: i64, is_before: bool) -> String {
     let [name, base] = parts else { return String::new() };
-    let name = Word::Owned(name.to_string());
+    let name = Spoken::Owned(name.to_string());
     vocabulary.accent(&if is_before { Accent::Before(name) } else { Accent::After(name) }, base)
 }
 
@@ -349,7 +349,7 @@ fn alignment<V: Vocabulary + ?Sized>(vocabulary: &V, parts: &[&str], number: i64
     }
 }
 
-/// A vocabulary that is given in flat form: each word by its [`WordId`], and one function that
+/// A vocabulary that is given in flat form: each word by its [`Word`], and one function that
 /// composes every [`Phrase`]. What the reader asks of it, it asks of that function, with the parts, the
 /// number and the flag that [`Phrase`] says the phrase has.
 pub struct FlatVocabulary {
@@ -371,8 +371,8 @@ impl FlatVocabulary {
     /// once, and what it returns must stay in proportion to its parts.
     pub fn new(
         language: impl Into<String>,
-        word: impl FnMut(WordId) -> Word,
-        is_before: impl Fn(WordId) -> bool,
+        word: impl FnMut(Word) -> Spoken,
+        is_before: impl Fn(Word) -> bool,
         ordinals: Vec<(String, String)>,
         compose: impl Fn(Phrase, &[&str], i64, bool) -> String + Send + Sync + 'static,
     ) -> Self {

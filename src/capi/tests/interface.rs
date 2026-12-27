@@ -12,7 +12,7 @@ use math_motif::font::{Face, FontStack};
 use math_motif::geometry::{Affine, PathElement, Point};
 use math_motif::layout::{Image, Images, StackAlignment, StretchDirection, Style, lines};
 use math_motif::mathml::{Node, parse};
-use math_motif::speech::{Accent, Accents, Catalog, English, Phrase, ScriptPosition, Vocabulary, WordId, read};
+use math_motif::speech::{Accent, Accents, Catalog, English, Phrase, ScriptPosition, Vocabulary, Word, read};
 use math_motif_c::common::*;
 use math_motif_c::font::*;
 use math_motif_c::layout::*;
@@ -379,8 +379,8 @@ fn a_host_supplies_fallback_faces() {
 /// number that the core gives it.
 #[test]
 fn words_and_phrases_are_numbered_as_the_core_has_them() {
-    assert_eq!(WordId::ALL.len(), MMLWord::Count as usize);
-    for (number, &word) in WordId::ALL.iter().enumerate() {
+    assert_eq!(Word::ALL.len(), MMLWord::Count as usize);
+    for (number, &word) in Word::ALL.iter().enumerate() {
         // The enum is contiguous from zero, and the number within it.
         let ours: MMLWord = unsafe { std::mem::transmute(number as u32) };
         assert_eq!((format!("{ours:?}"), ours as usize), (format!("{word:?}"), word as usize));

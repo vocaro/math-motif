@@ -1,11 +1,11 @@
 //! Reading formulas aloud, in the built-in vocabularies or a host's. The words and the phrases are the
-//! core's, `math_motif::speech::WordId` and `Phrase`: the header has them as `MMLWord` and `MMLPhrase`,
+//! core's, `math_motif::speech::Word` and `Phrase`: the header has them as `MMLWord` and `MMLPhrase`,
 //! with the same values at the same numbers, and the functions here hand each call on.
 
 use std::ffi::c_void;
 use std::sync::Arc;
 
-use math_motif::speech::{Catalog, FlatVocabulary, Phrase, Vocabulary, Word, WordId, read};
+use math_motif::speech::{Catalog, FlatVocabulary, Phrase, Spoken, Vocabulary, Word, read};
 
 use crate::common::{Context, MMLString, MMLText, free, give, numbered, own, slice};
 use crate::guard;
@@ -201,7 +201,7 @@ pub enum MMLPhrase {
 }
 
 // The core's words, one for one: `tests/interface.rs` holds each name to the number that the core gives it.
-const _: () = assert!(MMLWord::Count as usize == WordId::ALL.len());
+const _: () = assert!(MMLWord::Count as usize == Word::ALL.len());
 
 /// Gives `MMLPhrase` the way from a number, and both ways between it and the core's `Phrase`. A phrase that
 /// one of the two has and the other lacks does not compile.
@@ -296,10 +296,10 @@ unsafe fn flat(host: &MMLVocabulary, context: Context) -> Option<FlatVocabulary>
     let composer = Composer { compose: host.compose?, context };
     let text = |string: MMLString| unsafe { string.text() }.into_owned();
     let words = unsafe { slice(host.words, MMLWord::Count as usize) };
-    let word = |word: WordId| Word::Owned(words.get(word as usize).map_or_else(String::new, |&word| text(word)));
+    let word = |word: Word| Spoken::Owned(words.get(word as usize).map_or_else(String::new, |&word| text(word)));
     // Bit 0 is for the first accent. A word that is no accent has no bit.
     let first = MMLWord::AccentHat as u32;
-    let is_before = |accent: WordId| host.accents_before.checked_shr((accent as u32).wrapping_sub(first)).is_some_and(|bits| bits & 1 == 1);
+    let is_before = |accent: Word| host.accents_before.checked_shr((accent as u32).wrapping_sub(first)).is_some_and(|bits| bits & 1 == 1);
     let ordinals = unsafe { slice(host.ordinals, host.ordinal_count) }.iter().map(|ordinal| (text(ordinal.index), text(ordinal.name))).collect();
     Some(FlatVocabulary::new(text(host.language), word, is_before, ordinals, move |phrase, parts, number, flag| composer.say(phrase, parts, number, flag)))
 }
@@ -388,7 +388,7 @@ pub unsafe extern "C" fn mml_builtin_words(language: MMLString, words: *mut MMLS
             return false;
         }
         let mut before = 0;
-        for (number, &word) in WordId::ALL.iter().enumerate() {
+        for (number, &word) in Word::ALL.iter().enumerate() {
             unsafe { words.add(number).write(MMLString::lend(vocabulary.word(word))) };
             // Only an accent is said before anything, and bit 0 is for the first of them.
             if vocabulary.is_before(word) {
