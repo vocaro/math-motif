@@ -200,6 +200,15 @@ The Rust tests are built for Android and run on the emulator [as the hosted Andr
 
 Prepare the platform gate Mac with Homebrew LLVM, CMake, .NET 10, Gradle 9.9.1, the Android SDK and NDK from [Android builds](#android-builds), and an API 35 `default` arm64-v8a AVD named `mathml-motif`. A different AVD name can be set in `MATH_MOTIF_GATE_ANDROID_AVD`. The SDK discovery supports the Android Studio SDK and Homebrew command-line tools. Set `ANDROID_HOME`, `ANDROID_NDK_HOME`, or `MATH_MOTIF_GATE_LLVM` (LLVM’s `bin` directory) for other locations. Install Rust’s `x86_64-pc-windows-msvc` and `aarch64-linux-android` targets for 1.95.0. Run `qk run provision` to fetch the test fonts and warm the Android Gradle dependencies by building and testing once using the commands below. The gate starts and stops its own read-only headless emulator, lets `adb` reach no other device, and runs Cargo and Gradle offline. Missing prerequisites or a failed test block landing.
 
+The `platform-gate-tools` toolchain in [queuekeeper.json](../queuekeeper.json) declares these tools with their versions. For another Mac of the farm, the first command says what it lacks, and the second prints the steps that would install it:
+
+```sh
+qk remote setup --check --toolchain platform-gate-tools --host NAME
+qk remote setup --plan --toolchain platform-gate-tools --host NAME
+```
+
+Two steps are left to a person: accepting the Android SDK license, and one build and test of the Android package without `--offline`, which fetches the Gradle dependencies.
+
 ## Android builds
 
 The Android package needs the pinned Rust toolchain with the three Android targets `aarch64-linux-android`, `armv7-linux-androideabi` and `x86_64-linux-android`, the NDK, Gradle 9 and the SDK packages `platforms;android-36` and `build-tools;36.0.0`. `scripts/build-android.sh` links the core and [JNI layer](../src/bindings/android/src/main/jni) into `libmath_motif.so` for each ABI under `src/target/android/jni`. Gradle packages the results.

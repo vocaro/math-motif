@@ -31,6 +31,29 @@ class PlatformGateTests(unittest.TestCase):
         self.assertIn('gate-platform', config['queue']['lanes'])
         self.assertTrue(config['lanes']['gate-platform']['here'])
 
+    def test_the_declared_toolchain_names_what_the_gate_uses(self):
+        """A Mac is prepared and checked from the declaration, so a version that only the gate changes would leave
+        it with other tools."""
+        tools = json.loads((gate.ROOT / 'queuekeeper.json').read_text())['toolchains']['platform-gate-tools']['tools']
+        for name, target in (('rust-for-windows', gate.MSVC), ('rust-for-android', gate.ANDROID_TARGET)):
+            with self.subTest(name):
+                self.assertIn(gate.RUST, tools[name]['install'])
+                self.assertIn(target, tools[name]['install'])
+                self.assertIn(f'/{gate.RUST}-', tools[name]['verify']['path'])
+                self.assertTrue(tools[name]['verify']['path'].endswith(f'/{target}'))
+        build = (gate.ANDROID / 'build.gradle.kts').read_text()
+        platform = re.search(r'compileSdk = (\d+)', build)[1]
+        build_tools = re.search(r'buildToolsVersion = "([\d.]+)"', build)[1]
+        plugin = re.search(r'id\("com\.android\.library"\) version "([\d.]+)"', build)[1]
+        for name, package in (('android-ndk', f'ndk;{gate.NDK}'), ('android-platform', f'platforms;android-{platform}'),
+                              ('android-build-tools', f'build-tools;{build_tools}')):
+            with self.subTest(name):
+                self.assertEqual(tools[name]['install'][-1], package)
+                # In Homebrew's SDK folder or in Android Studio's, as the gate finds it.
+                folder = '/' + package.replace(';', '/')
+                self.assertEqual(sum(word.endswith(folder) for word in tools[name]['verify']['command']), 2)
+        self.assertTrue(tools['android-gradle-plugin']['verify']['path'].endswith(f'/{plugin}'))
+
     def test_portable_counts_must_report_success_and_nonzero_tests(self):
         self.assertEqual(gate.cpp_count('38 of 38 tests passed, 100 checks\n'), 38)
         self.assertEqual(gate.csharp_count('38 passed, 0 failed, 8 skipped (Windows only)\n'), (38, 8))
