@@ -307,7 +307,7 @@
       "src/bindings/android/src/androidTest/kotlin/com/vocaro/mathmotif/FontComparisonProbe.kt": "On-demand drawings for doc/math-font-comparison.md, which says how to make them.",
       "src/bindings/android/src/androidTest/kotlin/com/vocaro/mathmotif/PackageProbe.kt": "On-demand timing of the package, collected by tools/layoutperformance/platform_probe.py.",
       "src/bindings/android/src/androidTest/kotlin/com/vocaro/mathmotif/RenderingProbe.kt": "On-demand drawings for review, which the hosted Android workflow also makes.",
-      "doc/examples/native/android/": "The sample app's smoke test of a packaged library, run as doc/examples/native/README.md says and by the hosted release workflows.",
+      "doc/examples/native/android/": "The sample app's tests of a packaged library, as it is and minified, run as doc/examples/native/README.md says and by the hosted release workflows.",
       "tools/layoutperformance/androidmath/": "On-demand comparison with AndroidMath on a phone, run by tools/layoutperformance/androidmath/run_physical.py."
     }
   },
