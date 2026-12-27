@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests of contact_sheet.py's formulas and sheet; they start no renderer."""
+import re
 import unittest
 from unittest import mock
 
@@ -82,20 +83,28 @@ class ContactSheetTests(unittest.TestCase):
         self.assertEqual(first[-1] + 20, second[-1])
         self.assertTrue(result.crop((2 * column, 140, 3 * column, result.height)).getcolors(1 << 20)[1:])
 
-    def test_a_pair_shares_a_baseline_and_a_missing_drawing_is_marked(self):
+    def test_the_pictures_of_a_pair_share_a_width_and_a_baseline(self):
         case = formula('x', 'X', '<menclose><mi>x</mi></menclose>', 'x')
-        drawn = {'Math Motif': {'x': picture((50, 60, 89, 99), 100)}, 'Firefox': {'x': picture((10, 170, 49, 219), 200)},
-                 'Chrome': {}}
-        versions = {name: {'version': '1'} for name in drawn}
-        result = contact_sheet.pair_sheet([('Firefox', case), ('Chrome', case)], drawn, versions)
-        column = result.width // 2
-        rows = lambda left: [y for y in range(result.height)
-                             if result.getpixel((left + contact_sheet.PAD + 20, y)) == (0x77, 0x77, 0x77)]
-        peer, native = rows(0), rows(column)
-        self.assertEqual((len(peer), len(native)), (50, 80))   # Math Motif is in both rows
-        self.assertEqual(native[39] + 20, peer[-1])
-        below = result.crop((0, native[40] - 5, column - 2, result.height))
-        self.assertTrue(below.getcolors(1 << 20)[1:])
+        other = formula('y', 'Y', '<menclose><mi>y</mi></menclose>', 'y')
+        drawn = {'Math Motif': {'x': picture((50, 60, 89, 99), 100), 'y': picture((50, 60, 249, 99), 100)},
+                 'Firefox': {'x': picture((10, 170, 49, 219), 200)}, 'Chrome': {}}
+        result = contact_sheet.pair_pictures([('Firefox', case), ('Chrome', other)], drawn)
+        self.assertEqual(set(result), {'x-firefox.png', 'x-math-motif.png', 'y-math-motif.png'})   # Chrome has no drawing
+        self.assertEqual({p.width for p in result.values()}, {200 + 2 * contact_sheet.MARGIN})
+        peer, native = result['x-firefox.png'], result['x-math-motif.png']
+        self.assertEqual(peer.size, native.size)
+        rows = lambda image: [y for y in range(image.height) if image.getpixel((contact_sheet.MARGIN, y)) == (0x77, 0x77, 0x77)]
+        self.assertEqual((len(rows(peer)), len(rows(native))), (50, 40))
+        self.assertEqual(rows(native)[-1] + 20, rows(peer)[-1])
+
+    def test_the_readme_shows_every_picture_in_the_order_of_the_pairs(self):
+        folder = contact_sheet.README_PICTURES
+        shown = re.findall(rf'src="{folder.relative_to(contact_sheet.ROOT)}/([^"]+)"', (contact_sheet.ROOT / 'README.md').read_text())
+        self.assertEqual(set(shown), {path.name for path in folder.glob('*.png')})
+        cases = {c['id']: c for c in FORMULAS}
+        expected = [contact_sheet.picture_name(name, cases[f]) for r, f in PAIRS for name in (r, 'Math Motif')
+                    if not contact_sheet.unsupported(name, cases[f])]
+        self.assertEqual(shown, expected)
 
 
 if __name__ == '__main__':

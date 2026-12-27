@@ -152,24 +152,53 @@ The [MathML files](doc/examples/mathml), [LaTeX files](doc/examples/latex), and 
 
 ### Comparison with other renderers
 
-Each row has one formula, drawn by another renderer on the left and by Math Motif on the right.
+Math Motif aims to be fast and portable, and also to set math correctly and well. A dot belongs just above its letter, a bar over the whole expression that it covers, and a limit at the corner of its bracket, as in a carefully typeset book. Established renderers miss some of these details, even in everyday notation, as these selected examples show.
 
-<p align="center"><img src="doc/renderings/contact-sheet.png" alt="Eight formulas, one to a row, each drawn by Chrome, Safari, Firefox, SwiftMath, MathJax or KaTeX on the left and by Math Motif on the right"></p>
+<table>
+<thead><tr><th align="left">Renderer</th><th align="left">Its drawing</th><th align="left">Math Motif</th></tr></thead>
+<tbody><tr>
+<td>Chrome 159</td>
+<td><img src="doc/renderings/comparison/de-morgan-chrome.png" width="300" alt="De Morgan's law drawn by Chrome"></td>
+<td><img src="doc/renderings/comparison/de-morgan-math-motif.png" width="300" alt="De Morgan's law drawn by Math Motif"></td>
+</tr></tbody>
+<tbody><tr>
+<td>Safari 27.3</td>
+<td><img src="doc/renderings/comparison/oscillator-safari.png" width="300" alt="Damped oscillator drawn by Safari"></td>
+<td><img src="doc/renderings/comparison/oscillator-math-motif.png" width="300" alt="Damped oscillator drawn by Math Motif"></td>
+</tr></tbody>
+<tbody><tr>
+<td>Firefox 162</td>
+<td><img src="doc/renderings/comparison/cube-roots-firefox.png" width="300" alt="Sum of cube roots drawn by Firefox"></td>
+<td><img src="doc/renderings/comparison/cube-roots-math-motif.png" width="300" alt="Sum of cube roots drawn by Math Motif"></td>
+</tr></tbody>
+<tbody><tr>
+<td>SwiftMath c4e9bd8</td>
+<td><img src="doc/renderings/comparison/cardano-swiftmath.png" width="300" alt="Cardano's formula drawn by SwiftMath"></td>
+<td><img src="doc/renderings/comparison/cardano-math-motif.png" width="300" alt="Cardano's formula drawn by Math Motif"></td>
+</tr></tbody>
+<tbody><tr>
+<td>SwiftMath c4e9bd8</td>
+<td><img src="doc/renderings/comparison/integral-evaluated-swiftmath.png" width="300" alt="Definite integral drawn by SwiftMath"></td>
+<td><img src="doc/renderings/comparison/integral-evaluated-math-motif.png" width="300" alt="Definite integral drawn by Math Motif"></td>
+</tr></tbody>
+<tbody><tr>
+<td>MathJax 4.1</td>
+<td><img src="doc/renderings/comparison/rtl-quadratic-mathjax.png" width="300" alt="Quadratic formula in Arabic drawn by MathJax"></td>
+<td><img src="doc/renderings/comparison/rtl-quadratic-math-motif.png" width="300" alt="Quadratic formula in Arabic drawn by Math Motif"></td>
+</tr></tbody>
+<tbody><tr>
+<td>Chrome 159</td>
+<td><em>not supported</em></td>
+<td><img src="doc/renderings/comparison/cancellation-math-motif.png" width="300" alt="Cancellation drawn by Math Motif"></td>
+</tr></tbody>
+<tbody><tr>
+<td>KaTeX 0.19</td>
+<td><em>not supported</em></td>
+<td><img src="doc/renderings/comparison/long-division-short-math-motif.png" width="300" alt="Long division drawn by Math Motif"></td>
+</tr></tbody>
+</table>
 
-These formulas were chosen because Math Motif draws them better. The notation in them is not exotic, though: accents, overlines, *n*th roots and limits are in everyday math. In the versions shown:
-
-- **De Morgan's law.** Chrome does not stretch a bar written as U+00AF, so the bar over *A* ∪ *B* covers only the ∪. It does stretch one written as U+203E.
-- **Damped oscillator.** Safari draws the dots of the derivatives far above their letters.
-- **Sum of cube roots.** Firefox draws the index of the root over its sign.
-- **Cardano's formula.** SwiftMath draws the index as large as the text, and the tall root sign with an upright stroke.
-- **Definite integral.** SwiftMath bunches the limits at the middle of the bracket instead of its corners.
-- **Quadratic formula in Arabic.** MathJax scatters the terms and draws the root as a corner. Its right-to-left layout is an extension that it calls experimental.
-- **Cancellation.** Chrome does not support `menclose`, the MathML element that strikes out a term.
-- **Long division.** KaTeX has no LaTeX command for it.
-
-MathJax has its own build of STIX Two and SwiftMath its default font, Latin Modern Math. The other drawings use STIX Two Math. TeX, the reference for typesetting, is not in the picture.
-
-The [record of the run](doc/renderings/contact-sheet.json) has every version, the font and the markup. See [how the sheet is made](doc/developer-guide.md#contact-sheet).
+The [record of the run](doc/renderings/comparison/report.json) has every version, font and formula's markup. See [how the pictures are made](doc/developer-guide.md#contact-sheet).
 
 ## Documentation
 
