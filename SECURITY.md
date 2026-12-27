@@ -4,7 +4,7 @@
 
 Report a vulnerability privately, not in a public issue or pull request. Use GitHub's **Report a vulnerability** button under the Security tab of [vocaro/math-motif](https://github.com/vocaro/math-motif/security/advisories/new) (private vulnerability reporting). Include the MathML or code that triggers it, the platform and the library version, and what you expected to happen.
 
-We aim to acknowledge a report within a few days and will coordinate a fix and its disclosure with you.
+Reports are normally acknowledged within a few days, and a fix and its disclosure are coordinated with you.
 
 ## Supported versions
 

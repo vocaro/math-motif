@@ -1,6 +1,6 @@
 {
  "reasons": {
-  "root index": {"verdict": "deliberate", "reason": "The font's place for the index is on the tail of a small root sign and far from the tail of a tall one. Math Motif sets it in the gap beside the upstroke, as close to both at every size, so a long index also takes less room before the sign."},
+  "root index": {"verdict": "deliberate", "reason": "The font's place for the index is on the tail of a small root sign and far from the tail of a tall one. Math Motif centers it in the gap between the tail and the upstroke, or ends it at the upstroke if it is too wide for that, so a long index also takes less room before the sign."},
   "minimum size": {"verdict": "deliberate", "reason": "Scripts are at least 0.6 of the text size, or 8 points: this script of a script is 0.6 of it, where the font asks for 0.55. The other formulas turn the minimum off with scriptminsize."},
   "fraction room": {"verdict": "deliberate", "reason": "The room beside a fraction is 0.08em of the fraction's own size. TeX's does not shrink in a script."},
   "script shifts": {"verdict": "specification", "reason": "The shifts of scripts keep to the ink of any base (MathML Core 3.4.1.2 to 3.4.1.4, with the font's SubscriptBaselineDropMin and SuperscriptBaselineDropMax). TeX leaves those two limits out when the base is a single character, accented or not, as OpenType's description of them allows, so beside a tall or deep letter its scripts are closer to the baseline."},
@@ -22,7 +22,7 @@
   "root-power/sign": {"observed": [0.0, -0.222, 0.235, 0.445], "reason": "root of script"},
   "root-power/two": {"observed": [0.235, 0.223, 0.235, 0.223], "reason": "root of script"},
   "root-cube/three": {"observed": [0.204, 0.07, 0.204, 0.07], "reason": "root index"},
-  "root-cube-fraction/three": {"observed": [0.415, -0.19, 0.415, -0.19], "reason": "root index"},
+  "root-cube-fraction/three": {"observed": [0.32, -0.19, 0.32, -0.19], "reason": "root index"},
   "root-long-index/n": {"observed": [0.0, 0.09, 0.0, 0.09], "reason": "root index"},
   "root-long-index/one": {"observed": [0.0, 0.09, 0.0, 0.09], "reason": "root index"},
   "root-long-index/plus": {"observed": [0.0, 0.09, 0.0, 0.09], "reason": "root index"},
