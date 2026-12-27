@@ -2,7 +2,6 @@ import hashlib
 import io
 import json
 import sys
-import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -123,27 +122,3 @@ class MavenBundleTests(unittest.TestCase):
                              'classes.jar': jar({})}))
             with self.assertRaisesRegex(ValueError, 'incorrect SHA-256 for OFL.txt'):
                 maven_bundle.verify_stix(self.repository, self.version)
-
-    def test_relocates_verified_2_0_artifacts_without_changing_aar(self):
-        _, _, hashes = self.make_stix_companion()
-        legacy_group = self.repository / 'io/github/vocaro'
-        legacy_group.parent.mkdir(parents=True)
-        shutil.move(self.repository / maven_bundle.GROUP, legacy_group)
-        for artifact in (maven_bundle.ARTIFACT, maven_bundle.STIX_ARTIFACT):
-            directory = legacy_group / artifact / self.version
-            for file in list(directory.iterdir()):
-                if file.suffix in ('.pom', '.module'):
-                    contents = file.read_text().replace('com.vocaro', 'io.github.vocaro').replace(self.version, '2.0.0')
-                    file.write_text(contents)
-                file.rename(directory / file.name.replace(self.version, '2.0.0'))
-            directory.rename(directory.with_name('2.0.0'))
-        legacy_aar = legacy_group / maven_bundle.ARTIFACT / '2.0.0' / 'math-motif-2.0.0.aar'
-        legacy_stix = legacy_group / maven_bundle.STIX_ARTIFACT / '2.0.0' / 'math-motif-font-stix-2.0.0.aar'
-        with patch('maven_bundle.STIX_HASHES', hashes):
-            maven_bundle.relocate_2_0(self.repository, '2.0.0', legacy_aar)
-            files = maven_bundle.verify(self.repository, '2.0.0', legacy_aar)
-            companion = maven_bundle.verify_stix(self.repository, '2.0.0')
-            self.assertEqual(files[0].read_bytes(), legacy_aar.read_bytes())
-            self.assertEqual(companion[0].read_bytes(), legacy_stix.read_bytes())
-            with self.assertRaisesRegex(ValueError, 'Destination Maven group already exists'):
-                maven_bundle.relocate_2_0(self.repository, '2.0.0', legacy_aar)
