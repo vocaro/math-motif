@@ -26,6 +26,8 @@ Judge a change by drawing it in several formulas, not only in the one that promp
 
 Use American spelling in code, comments, documentation and commit messages. Localized text that users see follows its own locale.
 
+Write the README and the documentation without "we", "our" or "us". Reword the sentence, or use the passive: "These formulas were chosen because...".
+
 Document current behavior and actionable instructions. Omit commentary about the project's evolution, release status, work in progress, and roadmap or future plans unless the user explicitly requests it.
 
 <!-- queuekeeper:agents begin sha256=a8b15fc8f1023fe7 -- written by `qk agents setup`; `qk agents remove` takes it out -->
