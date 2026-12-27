@@ -12,7 +12,7 @@ public sealed class SharedTreeTests
     [Test]
     public void SharedTrees()
     {
-        string[] lines = File.ReadAllLines(Fixture("tests/fixtures/ExternalFixtures/layout/shared-trees.tsv"));
+        string[] lines = File.ReadAllLines(Fixture("tests/fixtures/formulas/shared-trees.tsv"));
         Check.Equal(15, lines.Length);
         int layouts = 0, refusals = 0;
         foreach (string line in lines)

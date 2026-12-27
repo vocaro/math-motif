@@ -1,4 +1,4 @@
-//! The operator dictionary, against the Swift engine's table (`tests/fixtures/core/swift-operator-dictionary.json`;
+//! The operator dictionary, against the Swift engine's table (`tests/fixtures/swift-engine/swift-operator-dictionary.json`;
 //! see doc/developer-guide.md#rust-core). Every difference is listed in
 //! `REVIEWED` with its reason; MathML Core's values are taken where it lists the operator.
 
@@ -27,7 +27,7 @@ fn break_class(name: &str) -> BreakClass {
 }
 
 fn swift() -> Value {
-    serde_json::from_str(include_str!("../../../tests/fixtures/core/swift-operator-dictionary.json")).unwrap()
+    serde_json::from_str(include_str!("../../../tests/fixtures/swift-engine/swift-operator-dictionary.json")).unwrap()
 }
 
 fn swift_entry(value: &Value) -> (String, Form, Entry) {

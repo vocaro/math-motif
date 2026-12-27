@@ -360,7 +360,7 @@ class LaneTests(unittest.TestCase):
         for path, expected in (
                 # The core, the C interface and the fixtures: every lane builds or links them.
                 ("src/core/src/layout/mod.rs", both), ("src/core/tests/layout.rs", both), ("src/Cargo.lock", both),
-                ("src/capi/include/math_motif.h", both), ("tests/fixtures/core/swift-speech.jsonl", both),
+                ("src/capi/include/math_motif.h", both), ("tests/fixtures/swift-engine/swift-speech.jsonl", both),
                 ("scripts/gate.py", both), ("scripts/fetch-test-fonts.sh", both), (".gitignore", both),
                 # The document that a test of the core includes: every lane that builds the Rust tests.
                 ("doc/supported-attributes.md", both),

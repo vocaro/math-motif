@@ -22,7 +22,7 @@ const SEEN: char = '\u{633}';
 const LAM: char = '\u{644}';
 
 fn test_font() -> Vec<u8> {
-    std::fs::read(common::repository().join("tests/fixtures/ExternalFixtures/fonts/MathMLBidiTest.ttf")).unwrap()
+    std::fs::read(common::repository().join("tests/fixtures/fonts/MathMLBidiTest.ttf")).unwrap()
 }
 
 /// The test font with a `cmap` of its own: each character draws the glyph that the test font has

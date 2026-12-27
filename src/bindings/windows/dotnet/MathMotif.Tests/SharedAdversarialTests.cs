@@ -8,7 +8,7 @@ public sealed class SharedAdversarialTests
     [Test]
     public void SharedAdversarialMarkup()
     {
-        string[] lines = File.ReadAllLines(Fixture("tests/fixtures/ExternalFixtures/layout/shared-adversarial.tsv"));
+        string[] lines = File.ReadAllLines(Fixture("tests/fixtures/formulas/shared-adversarial.tsv"));
         Check.Equal(81, lines.Length);
         int layouts = 0, refusals = 0;
         foreach (string line in lines)

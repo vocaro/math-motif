@@ -1,4 +1,4 @@
-//! Readings against the Swift engine's (`tests/fixtures/core/swift-speech.jsonl`; see doc/developer-guide.md#rust-core), and what the fixture cannot show: language selection, a host's
+//! Readings against the Swift engine's (`tests/fixtures/swift-engine/swift-speech.jsonl`; see doc/developer-guide.md#rust-core), and what the fixture cannot show: language selection, a host's
 //! vocabulary, and the bounds. Some formulas and readings in the fixture are adapted from MathCAT (MIT)
 //! and Speech Rule Engine (Apache-2.0); see doc/licenses/THIRD_PARTY_NOTICES.md.
 
@@ -40,7 +40,7 @@ fn nested(levels: usize, name: &str) -> Node {
 
 /// The fixture's cases: a tree, and its reading in each language.
 fn cases() -> Vec<Value> {
-    let fixture = std::fs::read_to_string(common::repository().join("tests/fixtures/core/swift-speech.jsonl")).unwrap();
+    let fixture = std::fs::read_to_string(common::repository().join("tests/fixtures/swift-engine/swift-speech.jsonl")).unwrap();
     let case = |line: &str| {
         let mut reader = serde_json::Deserializer::from_str(line);
         reader.disable_recursion_limit();
@@ -80,7 +80,7 @@ fn the_message_of_a_tooltip_or_status_line_is_not_read() {
 fn a_presentation_annotation_stands_for_content_markup() {
     let annotated = |child: &str| speak(&format!("<semantics>{child}<annotation>t</annotation><annotation-xml encoding='MathML-Presentation'><mi>a</mi></annotation-xml></semantics>"), "en");
     assert_eq!(annotated("<ci>y</ci>"), "a");
-    let table: Value = serde_json::from_str(include_str!("../../../tests/fixtures/core/mathml3-attributes.json")).unwrap();
+    let table: Value = serde_json::from_str(include_str!("../../../tests/fixtures/formulas/mathml3-attributes.json")).unwrap();
     for element in table["elements"].as_array().unwrap() {
         assert_ne!(annotated(&format!("<{}/>", element.as_str().unwrap())), "a", "{element}");
     }

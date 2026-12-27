@@ -30,7 +30,7 @@ fn fractions_scripts_radicals_and_matrices() {
 #[test]
 fn equivalent_mathml_has_identical_tree_and_speech() {
     let cases: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../tests/fixtures/core/input-formats.json"
+        "../../../tests/fixtures/formulas/input-formats.json"
     ))
     .unwrap();
     use math_motif::{
@@ -38,7 +38,7 @@ fn equivalent_mathml_has_identical_tree_and_speech() {
         layout::{Style, layout},
     };
     use std::sync::Arc;
-    let font = include_bytes!("../../../tests/fixtures/ExternalFixtures/fonts/MathMLBidiTest.ttf");
+    let font = include_bytes!("../../../tests/fixtures/fonts/MathMLBidiTest.ttf");
     let fonts = FontStack::new(Arc::new(
         Face::new(Arc::from(font.as_slice()), 0, &[]).unwrap(),
     ));

@@ -1,5 +1,5 @@
-//! Layout of tokens and rows, against the Swift engine (`tests/fixtures/core/swift-layout.json`, what that
-//! engine drew of `tests/fixtures/core/swift-layout-manifest.json`; see doc/developer-guide.md#rust-core), with STIX Two
+//! Layout of tokens and rows, against the Swift engine (`tests/fixtures/swift-engine/swift-layout.json`, what that
+//! engine drew of `tests/fixtures/swift-engine/swift-layout-manifest.json`; see doc/developer-guide.md#rust-core), with STIX Two
 //! Math at 20 points. The cases avoid the operators whose spacing changed with MathML Core's
 //! dictionary.
 
@@ -24,7 +24,7 @@ fn stix() -> Option<FontStack> {
 
 /// Hebrew and Arabic letters, with joining forms, 10 points wide at 20 points, and spaces of 5.
 fn bidi_font() -> FontStack {
-    let path = common::repository().join("tests/fixtures/ExternalFixtures/fonts/MathMLBidiTest.ttf");
+    let path = common::repository().join("tests/fixtures/fonts/MathMLBidiTest.ttf");
     FontStack::new(Arc::new(Face::new(Arc::from(std::fs::read(path).unwrap()), 0, &[]).unwrap()))
 }
 
@@ -146,8 +146,8 @@ const CROSSED_OUT: &str = "stack-cross-";
 #[test]
 fn layout_matches_the_swift_engine() {
     let Some(fonts) = stix() else { return };
-    let fixture: Value = serde_json::from_str(include_str!("../../../tests/fixtures/core/swift-layout.json")).unwrap();
-    let manifest: Value = serde_json::from_str(include_str!("../../../tests/fixtures/core/swift-layout-manifest.json")).unwrap();
+    let fixture: Value = serde_json::from_str(include_str!("../../../tests/fixtures/swift-engine/swift-layout.json")).unwrap();
+    let manifest: Value = serde_json::from_str(include_str!("../../../tests/fixtures/swift-engine/swift-layout-manifest.json")).unwrap();
     let (images, image_colors) = images(&manifest);
     let bidi = bidi_font();
     let mut failures = Vec::new();

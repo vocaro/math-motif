@@ -62,7 +62,7 @@ public sealed class SpeechTests
     public void TheFixturesFormulasReadAsTheCoreReadsThem()
     {
         int count = 0;
-        foreach (string line in File.ReadLines(Fixture("tests/fixtures/core/swift-speech.jsonl")).Where(line => line.Trim().Length > 0))
+        foreach (string line in File.ReadLines(Fixture("tests/fixtures/swift-engine/swift-speech.jsonl")).Where(line => line.Trim().Length > 0))
         {
             using JsonDocument fixture = JsonDocument.Parse(line, new JsonDocumentOptions { MaxDepth = 1024 });
             MathMLNode node = Tree(fixture.RootElement.GetProperty("tree"));

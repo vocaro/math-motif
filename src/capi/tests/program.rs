@@ -73,7 +73,7 @@ fn a_c_program_uses_the_library() {
         program.with_extension("exe")
     };
 
-    let font = Path::new(ROOT).join("../../tests/fixtures/ExternalFixtures/fonts/MathMLBidiTest.ttf");
+    let font = Path::new(ROOT).join("../../tests/fixtures/fonts/MathMLBidiTest.ttf");
     let formula = "<math><mi>A</mi><mo>=</mo><mfrac id='half' href='#half'><mn>1</mn><mn>2</mn></mfrac><mo linebreak='newline'>+</mo><mi>B</mi></math>";
     let said = succeed(Command::new(&program).arg(&font).arg(formula));
     assert_eq!(said.matches("row at (").count(), 2, "{said}");

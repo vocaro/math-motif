@@ -12,7 +12,7 @@ public sealed class SharedLayoutRegressionTests
     [Test]
     public void SharedGeometry()
     {
-        string[] lines = File.ReadAllLines(Fixture("tests/fixtures/ExternalFixtures/layout/shared-layout.tsv"));
+        string[] lines = File.ReadAllLines(Fixture("tests/fixtures/formulas/shared-layout.tsv"));
         Check.Equal(28, lines.Length);
         foreach (string line in lines)
         {
@@ -25,7 +25,7 @@ public sealed class SharedLayoutRegressionTests
                 MathImageStretchDirection.Horizontal, 2, 4);
             var style = Style(images: source => source == "shared-icon" ? icon : null) with
             {
-                FontFile = Fixture("tests/fixtures/ExternalFixtures/fonts/" + fields[1]),
+                FontFile = Fixture("tests/fixtures/fonts/" + fields[1]),
                 FontVariations = fields[2] == "-" ? null : new Dictionary<uint, float> { [0x77676874] = Number(fields[2]) },
             };
             using var layout = new MathLayout(Formula(fields[5]), style,
@@ -70,7 +70,7 @@ public sealed class SharedLayoutRegressionTests
         int accepted = 0, rejected = 0;
         foreach (string dataset in new[] { "openstax-precalculus", "sre-mathspeak" })
         {
-            using var manifest = JsonDocument.Parse(File.ReadAllText(Fixture($"tests/fixtures/ExternalFixtures/Corpus/{dataset}/manifest.json")));
+            using var manifest = JsonDocument.Parse(File.ReadAllText(Fixture($"tests/fixtures/corpora/{dataset}/manifest.json")));
             foreach (JsonElement sample in manifest.RootElement.GetProperty("cases").EnumerateArray())
             {
                 string id = sample.GetProperty("id").GetString()!;

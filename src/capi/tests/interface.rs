@@ -27,7 +27,7 @@ mod common;
 
 /// The project's bidirectional test font.
 fn font() -> String {
-    common::repository().join("tests/fixtures/ExternalFixtures/fonts/MathMLBidiTest.ttf").to_str().unwrap().into()
+    common::repository().join("tests/fixtures/fonts/MathMLBidiTest.ttf").to_str().unwrap().into()
 }
 
 fn string(text: &str) -> MMLString {
@@ -63,7 +63,7 @@ fn formulas() -> Vec<Node> {
         node.children = value["children"].as_array().into_iter().flatten().map(tree).collect();
         node
     }
-    let fixture = std::fs::read_to_string(common::repository().join("tests/fixtures/core/swift-speech.jsonl")).unwrap();
+    let fixture = std::fs::read_to_string(common::repository().join("tests/fixtures/swift-engine/swift-speech.jsonl")).unwrap();
     // The deepest are past what serde_json reads; the core's own test has them.
     let trees: Vec<Node> = fixture.lines().filter_map(|line| serde_json::from_str::<Value>(line).ok()).map(|case| tree(&case["tree"])).collect();
     assert!(trees.len() > 500, "{}", trees.len());
@@ -349,7 +349,7 @@ fn a_host_supplies_fallback_faces() {
     unsafe extern "C" fn release(context: *mut c_void) {
         unsafe { &*context.cast::<Host>() }.released.fetch_add(1, Ordering::SeqCst);
     }
-    let variations = common::repository().join("tests/fixtures/ExternalFixtures/fonts/MathMLVariationTest.ttf");
+    let variations = common::repository().join("tests/fixtures/fonts/MathMLVariationTest.ttf");
     let primary = face(variations.to_str().unwrap()).unwrap();
     let host = Host { face: face(&font()).unwrap(), asked: Default::default(), released: AtomicUsize::new(0) };
     let context = (&raw const host).cast_mut().cast();
@@ -783,7 +783,7 @@ fn a_host_reads_the_outline_of_a_root_sign() {
         true
     }
     // A font with a MATH table: the core strokes a sign of its own for one without.
-    let bytes = std::fs::read(common::repository().join("tests/fixtures/ExternalFixtures/fonts/radical-rulethickness8000.otf")).unwrap();
+    let bytes = std::fs::read(common::repository().join("tests/fixtures/fonts/radical-rulethickness8000.otf")).unwrap();
     for (outline, has_outline) in [(square as unsafe extern "C" fn(_, _, _, _) -> _, true), (none, false), (unknown, false)] {
         let data = MMLFontData { bytes: bytes.as_ptr(), length: bytes.len(), release: None, ink: None, outline: Some(outline), context: null_mut() };
         unsafe {
@@ -852,7 +852,7 @@ fn a_callback_lays_out_with_its_own_face() {
     let (sender, receiver) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         // A font with a MATH table, for the sign of a root to have an outline.
-        let bytes = std::fs::read(common::repository().join("tests/fixtures/ExternalFixtures/fonts/radical-rulethickness8000.otf")).unwrap();
+        let bytes = std::fs::read(common::repository().join("tests/fixtures/fonts/radical-rulethickness8000.otf")).unwrap();
         let host = Nesting::default();
         let data = MMLFontData { bytes: bytes.as_ptr(), length: bytes.len(), release: None, ink: Some(ink), outline: Some(outline), context: (&raw const host).cast_mut().cast() };
         unsafe {
@@ -955,7 +955,7 @@ fn several_threads_use_the_same_objects() {
 
     // A math font that the host measures and outlines, another of its faces for what that one lacks, and
     // its vocabulary: English's, with the built-in phrases.
-    let math = std::fs::read(common::repository().join("tests/fixtures/ExternalFixtures/fonts/radical-rulethickness8000.otf")).unwrap();
+    let math = std::fs::read(common::repository().join("tests/fixtures/fonts/radical-rulethickness8000.otf")).unwrap();
     let mut words = [string(""); MMLWord::Count as usize];
     let mut accents_before = 0;
     assert!(unsafe { mml_builtin_words(string("en"), words.as_mut_ptr(), &mut accents_before) });

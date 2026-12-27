@@ -118,7 +118,7 @@ import Testing
 
     /// The cases that every binding runs: the core reads the declaration, so each gives the same answer.
     @Test @MainActor func sharedEncodingDeclarations() throws {
-        let fixture = try #require(Bundle.module.url(forResource: "shared-encodings", withExtension: "tsv", subdirectory: "ExternalFixtures/layout"))
+        let fixture = try #require(Bundle.module.url(forResource: "shared-encodings", withExtension: "tsv", subdirectory: "fixtures/formulas"))
         let lines = try String(contentsOf: fixture, encoding: .utf8).split(separator: "\n")
         #expect(lines.count == 27)
         for line in lines {

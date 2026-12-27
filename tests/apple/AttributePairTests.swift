@@ -3,7 +3,7 @@ import Foundation
 @testable import MathMotif
 import Testing
 
-// The rows of tests/fixtures/core/mathml3-attributes.json, drawn and compared pixel by pixel. The
+// The rows of tests/fixtures/formulas/mathml3-attributes.json, drawn and compared pixel by pixel. The
 // core's attribute_pairs.rs compares what is to be drawn; this catches what the renderer makes
 // look alike, or unlike. It also has the rules for a row, its gaps and missing glyphs.
 
@@ -49,7 +49,7 @@ private func block(width: Int, height: Int) -> CGImage? {
 
 @Test(.timeLimit(.minutes(10))) @MainActor func attributePairsDrawTheirPixelsAsTheTableSays() throws {
     let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-        .appendingPathComponent("../fixtures/core/mathml3-attributes.json").standardized
+        .appendingPathComponent("../fixtures/formulas/mathml3-attributes.json").standardized
     let table = try JSONDecoder().decode(AttributeTable.self, from: Data(contentsOf: file))
     let blocks = table.images.compactMapValues { block(width: $0[0], height: $0[1]) }
     let images = MathImageProvider { blocks[$0] }

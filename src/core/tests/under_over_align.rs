@@ -17,7 +17,7 @@ const NEIGHBOR: &str = "#ffff00";
 
 /// A font with no MATH table; the geometry of `mspace` does not depend on it.
 fn plain_font() -> FontStack {
-    let path = common::repository().join("tests/fixtures/ExternalFixtures/fonts/MathMLBidiTest.ttf");
+    let path = common::repository().join("tests/fixtures/fonts/MathMLBidiTest.ttf");
     FontStack::new(Arc::new(Face::new(Arc::from(std::fs::read(path).unwrap()), 0, &[]).unwrap()))
 }
 

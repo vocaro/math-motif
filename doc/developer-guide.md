@@ -149,7 +149,7 @@ For the binding tests, see [Android builds](#android-builds) and [Windows builds
 
 ### Attribute pairs
 
-`tests/fixtures/core/mathml3-attributes.json` lists the presentation elements and attributes of MathML 3, chapter 3, as pairs of formulas. A row's `markup` is the body of a `math` element (or a whole `math` element), with `@` where the attribute in `set` goes. It is compared with one other formula:
+`tests/fixtures/formulas/mathml3-attributes.json` lists the presentation elements and attributes of MathML 3, chapter 3, as pairs of formulas. A row's `markup` is the body of a `math` element (or a whole `math` element), with `@` where the attribute in `set` goes. It is compared with one other formula:
 
 - `same`: markup that means the same, which must be drawn the same, to the same extents.
 - `differs`: markup that must be drawn differently. Without either key, it is `markup` without `set`.
@@ -365,7 +365,7 @@ The crate's API is what its [README](../src/core/README.md#modules) lists. What 
 
 The descriptions below assume the standalone Cargo defaults. See [native backends](#native-backends) for the services each application build delegates to the platform.
 
-The [`swift-*` fixtures](../tests/fixtures/core) contain reference measurements and readings from the pre-1.0 Swift engine. The current Swift package uses the Rust core, so it cannot regenerate these independent references.
+The [`swift-*` fixtures](../tests/fixtures/swift-engine) contain reference measurements and readings from the pre-1.0 Swift engine. The current Swift package uses the Rust core, so it cannot regenerate these independent references.
 
 Module paths such as `layout/table.rs` below are relative to [`src/core/src/`](../src/core/src).
 
@@ -385,7 +385,7 @@ The reader treats a truncated glyph construction or italics-correction array as 
 
 `font::Face` loads a font from its bytes with [skrifa](https://github.com/googlefonts/fontations): character-to-glyph mapping, advances, vertical metrics, exact ink bounds from the outlines, and the MATH table at the instance's variation settings. skrifa applies the variations to outlines and metrics, `avar` 2 included; the MATH table's own coordinates still come from `fvar` and `avar` 1.0. On Apple platforms the Swift wrapper finds installed fonts with CoreText and passes their bytes; elsewhere the host passes them. skrifa reads no outlines from Apple's `hvgl` table, which has PingFang's: for such a font, and for one of pictures, the host measures the ink (`Face::with_ink`).
 
-`src/core/tests/face.rs` checks every face against CoreText's measurements in `tests/fixtures/core/coretext-metrics.json`, for the project's test fonts and, when installed, the system's STIX Two Math. Tests take STIX Two Math and STIX Two Text from the folder that `MATHML_FONT_DIRECTORY` names when it is set, as on Linux, where `scripts/fetch-test-fonts.sh` fetches release v2.13 b171: the same files as macOS 27's, byte for byte. It also checks every MATH record of STIX Two Math against fontTools's ([external validation](#independently-decoded-font-data)). Regenerate the fixture on a Mac with `qk admit --here -- swift tests/fixtures/core/coretext_metrics.swift > tests/fixtures/core/coretext-metrics.json`.
+`src/core/tests/face.rs` checks every face against CoreText's measurements in `tests/fixtures/coretext/coretext-metrics.json`, for the project's test fonts and, when installed, the system's STIX Two Math. Tests take STIX Two Math and STIX Two Text from the folder that `MATHML_FONT_DIRECTORY` names when it is set, as on Linux, where `scripts/fetch-test-fonts.sh` fetches release v2.13 b171: the same files as macOS 27's, byte for byte. It also checks every MATH record of STIX Two Math against fontTools's ([external validation](#independently-decoded-font-data)). Regenerate the fixture on a Mac with `qk admit --here -- swift tests/fixtures/coretext/coretext_metrics.swift > tests/fixtures/coretext/coretext-metrics.json`.
 
 ### Shaping
 
@@ -397,7 +397,7 @@ For a right-to-left override (U+202E), the shaper kerns Latin letters in visual 
 
 HarfBuzz spaces text by the `trak` table of a font that has one and a `STAT`, such as PingFang, and CoreText does not. harfrust has no switch for it, so it shapes with a copy of such a font without the table.
 
-`src/core/tests/shaping.rs` checks 22 cases against CoreText in `tests/fixtures/core/coretext-shaping.json`: glyphs, positions and clusters of the case's own font, and that characters CoreText takes from a fallback fall back here too. Regenerate the fixture on this Mac with `qk admit --here -- swift tests/fixtures/core/coretext_shaping.swift > tests/fixtures/core/coretext-shaping.json`. Without `--here`, [Queuekeeper](https://github.com/vocaro/queuekeeper) may run it on another Mac and mix that Mac's status lines into its output.
+`src/core/tests/shaping.rs` checks 22 cases against CoreText in `tests/fixtures/coretext/coretext-shaping.json`: glyphs, positions and clusters of the case's own font, and that characters CoreText takes from a fallback fall back here too. Regenerate the fixture on this Mac with `qk admit --here -- swift tests/fixtures/coretext/coretext_shaping.swift > tests/fixtures/coretext/coretext-shaping.json`. Without `--here`, [Queuekeeper](https://github.com/vocaro/queuekeeper) may run it on another Mac and mix that Mac's status lines into its output.
 
 ### Input formats
 
@@ -454,7 +454,7 @@ A math alphabet command takes one token or brace group and sets `mathvariant` on
 
 Inside `\mathrm`, adjacent letters without scripts form one identifier, so `\mathrm{kg}` is `<mi mathvariant="normal">kg</mi>`. The other commands keep one identifier for each letter. Speech reads the letters without naming their alphabet, and reads an integral with limits as other large operators.
 
-The shared `tests/fixtures/core/input-formats.json` corpus records equivalent formulas and their intended display mode for parser, layout and speech regression tests.
+The shared `tests/fixtures/formulas/input-formats.json` corpus records equivalent formulas and their intended display mode for parser, layout and speech regression tests.
 
 ### Parser
 
@@ -734,7 +734,7 @@ The selection is the core's `encodings` feature, and nothing else in a build dep
 
 `scripts/build-android.sh` records its selection in the generated JNI directory, and rebuilds previously built ABIs when switching selections. The `math-motif-windows` package forwards the feature as `rust-encodings`. Switch back with `MATH_MOTIF_ENCODINGS=native` and repeat the build command. Published Apple archives use the native default. Standalone Rust and C builds continue to use their Cargo feature defaults; the C++ and C# packages have no decoder outside Windows, and read legacy encodings there only from a library with the feature.
 
-The legacy character set names and mappings are those of the selected decoder, so they can vary between implementations and OS versions. The shared XML parser enforces the same MathML tree contract, input limits and rejection of document type declarations in both configurations. [`shared-encodings.tsv`](../tests/fixtures/ExternalFixtures/layout/README.md) has the declarations that every binding's tests read, with the answer that each must give.
+The legacy character set names and mappings are those of the selected decoder, so they can vary between implementations and OS versions. The shared XML parser enforces the same MathML tree contract, input limits and rejection of document type declarations in both configurations. [`shared-encodings.tsv`](../tests/fixtures/formulas/README.md) has the declarations that every binding's tests read, with the answer that each must give.
 
 ### Build-time grapheme segmentation selection
 
@@ -818,9 +818,9 @@ The harness checks selected standards cases, font data, and real-world inputs.
 
 ### Pinned standards subset
 
-[`ExternalFixtures/manifest.json`](../tests/fixtures/ExternalFixtures/manifest.json) contains **81 individual numeric assertions from five WPT files**, at revision `38d608e1005d6d7f0fecefb3b7b14109ab3c3b1d`. Cases cover fraction/stack parameters, script shifts/gaps, under/over limits, and radical parameters. This is a count of assertions, not 81 distinct upstream HTML documents.
+[`wpt/manifest.json`](../tests/fixtures/wpt/manifest.json) contains **81 individual numeric assertions from five WPT files**, at revision `38d608e1005d6d7f0fecefb3b7b14109ab3c3b1d`. Cases cover fraction/stack parameters, script shifts/gaps, under/over limits, and radical parameters. This is a count of assertions, not 81 distinct upstream HTML documents.
 
-[`supplemental.json`](../tests/fixtures/ExternalFixtures/supplemental.json) adds eight checks from two more WPT files at that revision: six grouping-operator spacing cases and two table-cell `mrow` equivalences. The original Ahem font is included unchanged for operator measurements. Source markup, hashes and transformations are recorded separately from the 81-case numeric manifest. These checks run in the same `ExternalValidationTests` class; set `MATHML_EXTERNAL_SUPPLEMENT_REPORT` to export their measurements. Their expectations are upstream geometry assertions, not library baselines.
+[`supplemental.json`](../tests/fixtures/wpt/supplemental.json) adds eight checks from two more WPT files at that revision: six grouping-operator spacing cases and two table-cell `mrow` equivalences. The original Ahem font is included unchanged for operator measurements. Source markup, hashes and transformations are recorded separately from the 81-case numeric manifest. These checks run in the same `ExternalValidationTests` class; set `MATHML_EXTERNAL_SUPPLEMENT_REPORT` to export their measurements. Their expectations are upstream geometry assertions, not library baselines.
 
 Each case carries its upstream provenance (file, revision and test identifier), and the original upstream HTML files and BSD license are included. Thirty-six purpose-built fonts are repackaged from WOFF as sfnt using fontTools, with unchanged MATH bytes and glyph metrics, and recorded with their PostScript names. No STIX font is distributed.
 
@@ -838,7 +838,7 @@ The renderer is a Swift package of its own in `tools/externalvalidation/renderer
 
 ```sh
 swift run --package-path tools/externalvalidation/renderer MathMLExternalRender \
-  tests/fixtures/ExternalFixtures/manifest.json external-validation-output
+  tests/fixtures/wpt/manifest.json external-validation-output
 ```
 
 The renderer exports PNGs and `mathmotif.json`: root width/ascent/descent, rows, unbreakable width, ink bounds by color, measured background rectangles, readings, clipping observations, registered font identity, platform, a hash of the input manifest, and the actual baseline origin in each PNG's pixel coordinates. Per-case errors, the batch raster budget and the distinct measurements are kept separate: ink bounds, advances and reference boxes are different quantities, and an oversized image is rejected by the batch raster budget rather than drawn.
@@ -851,7 +851,7 @@ pnpm install --frozen-lockfile
 pnpm exec playwright install chromium
 cd ../..
 node tools/externalvalidation/references.cjs \
-  tests/fixtures/ExternalFixtures/manifest.json external-validation-output chromium
+  tests/fixtures/wpt/manifest.json external-validation-output chromium
 ```
 
 Use `firefox` or `webkit` as the final argument after installing those Playwright engines. The published reference results cover Chromium only. The tool loads every fixture font explicitly before measuring, parses input as XML into an isolated DOM, and reports anything the adapter cannot reproduce as a per-case reference error rather than a library failure; its allowlist admits only MathML presentation elements and attributes.
@@ -868,7 +868,7 @@ Use a Python 3.14 virtual environment for the gallery, which imports the shared 
 python3.14 -m venv /tmp/mathml-validation-venv
 /tmp/mathml-validation-venv/bin/pip install -r tools/externalvalidation/requirements.txt
 /tmp/mathml-validation-venv/bin/python tools/externalvalidation/gallery.py \
-  tests/fixtures/ExternalFixtures/manifest.json external-validation-output
+  tests/fixtures/wpt/manifest.json external-validation-output
 ```
 
 Open `external-validation-output/index.html`. It is a standalone gallery with source markup, engine metadata, side-by-side images, baseline-aligned overlays, absolute RGB difference maps, outcome filtering, and numeric discrepancies. `comparison.json` groups results by feature and includes exclusions, errors and issue links. Clipped results and changed/newly passing known discrepancies require review; a failed reference assertion is categorized as an unsuitable reference/test. The shared report rules also cover report validation and how geometry and pixels decide outcomes.
@@ -955,10 +955,10 @@ python3 tools/externalvalidation/test_peers.py
 
 ### Comparison with TeX
 
-`src/core/tests/tex_positions.rs` compares where Math Motif and LuaTeX draw the parts of the formulas in [`tex-formulas.json`](../tests/fixtures/core/tex-formulas.json), with STIX Two Math on both sides. They cover rows, fractions, roots, scripts, large operators, delimiters, accents and matrices. TeX's results are stored, so the test needs no TeX.
+`src/core/tests/tex_positions.rs` compares where Math Motif and LuaTeX draw the parts of the formulas in [`tex-formulas.json`](../tests/fixtures/tex/tex-formulas.json), with STIX Two Math on both sides. They cover rows, fractions, roots, scripts, large operators, delimiters, accents and matrices. TeX's results are stored, so the test needs no TeX.
 
 - **Parts.** An element with an `id` in a formula's `markup` is the part that `\P{id}{...}` marks in its `latex`. A part's bounds are those of the ink it draws outside the parts within it, in ems, from the formula's leftmost ink and its baseline.
-- **Differences.** An edge more than 0.02 em from TeX's needs a review in [`tex-differences.json`](../tests/fixtures/core/tex-differences.json), with what was observed (Math Motif minus TeX: left, bottom, right and top, y up) and the name of a reason. The test also fails when a reviewed difference changes by more than 0.005 em or goes away.
+- **Differences.** An edge more than 0.02 em from TeX's needs a review in [`tex-differences.json`](../tests/fixtures/tex/tex-differences.json), with what was observed (Math Motif minus TeX: left, bottom, right and top, y up) and the name of a reason. The test also fails when a reviewed difference changes by more than 0.005 em or goes away.
 - **Reasons.** Each has a verdict: `deliberate` for a chosen departure from TeX, `specification` where MathML or OpenType says otherwise, `acceptable` for a choice that none of them settles, and `suspected fault` for what looks wrong in Math Motif. Compare the drawings before recording one, and do not excuse a fault.
 - **Settings.** Scripts have no minimum size, except in a formula with `defaultMinimumSize`. TeX's `\nulldelimiterspace` and `\arraycolsep` have Math Motif's values, which `tex-positions.json` records with the versions of TeX and its packages and the font's hash.
 
@@ -999,7 +999,7 @@ MATHML_FONT_ORACLE=/tmp/stix-oracle.json MATHML_REQUIRE_FONT_ORACLE=1 \
 
 Every valid bundled input checks its hash, finite/bounded dimensions, deterministic layout and raster ink containment. A bounds rejection or raster-budget exclusion fails the bundled check. These are robustness checks. Each corpus is pinned by byte count and SHA-256 with its license recorded, and tests never download anything. The textbook sample includes 52 inline and 48 display formulas; it covers functions, complex numbers, logarithms, trigonometric identities, matrices, geometric sequences, limits and derivatives. The SRE corpus adds nested roots, embellished operators, annotations and tensors. This is broader structural coverage, not a claim of representative coverage of all mathematical documents.
 
-They are test-target resources, bundled with their full licenses, notices, source license evidence and per-case provenance. See the [corpus files](../tests/fixtures/ExternalFixtures/Corpus) and [third-party notices](licenses/THIRD_PARTY_NOTICES.md). `MATHML_CORPUS_REPORT` exports the combined results. `MATHML_CORPUS_MANIFEST` adds a local manifest to the bundled cases, preserving the external importer/report workflow.
+They are test-target resources, bundled with their full licenses, notices, source license evidence and per-case provenance. See the [corpus files](../tests/fixtures/corpora) and [third-party notices](licenses/THIRD_PARTY_NOTICES.md). `MATHML_CORPUS_REPORT` exports the combined results. `MATHML_CORPUS_MANIFEST` adds a local manifest to the bundled cases, preserving the external importer/report workflow.
 
 ##### Regenerating the bundled corpora
 
@@ -1066,7 +1066,7 @@ Corpus tests verify each markup hash and check finite/bounded dimensions, determ
 
 ### W3C MathML test suite
 
-[W3C's MathML test suite](https://www.w3.org/Math/testsuite/) supplies formulas with sample renderings. Its [overview](https://www.w3.org/Math/testsuite/) places the tests under the [W3C Document License](https://www.w3.org/copyright/document-license-2023/), which allows unmodified copies but not adapted ones, and the harness adapts the markup before rendering it. No file of the suite is therefore in the repository. [`w3c-suite-pins.json`](../tools/externalvalidation/w3c-suite-pins.json) lists the tests and the SHA-256 of each file, and [`w3c-suite-outcomes.json`](../tests/fixtures/ExternalFixtures/w3c-suite-outcomes.json) records one outcome per test.
+[W3C's MathML test suite](https://www.w3.org/Math/testsuite/) supplies formulas with sample renderings. Its [overview](https://www.w3.org/Math/testsuite/) places the tests under the [W3C Document License](https://www.w3.org/copyright/document-license-2023/), which allows unmodified copies but not adapted ones, and the harness adapts the markup before rendering it. No file of the suite is therefore in the repository. [`w3c-suite-pins.json`](../tools/externalvalidation/w3c-suite-pins.json) lists the tests and the SHA-256 of each file, and [`w3c-suite-outcomes.json`](../tests/fixtures/w3c-suite/w3c-suite-outcomes.json) records one outcome per test.
 
 Fetch the files, measure every formula, and compare the measurements with the record:
 
@@ -1101,11 +1101,11 @@ Obtain a WPT checkout at the exact manifest revision, including the selected `ma
 
 ```sh
 /tmp/mathml-validation-venv/bin/python tools/externalvalidation/import_wpt.py \
-  /path/to/pinned/wpt tests/fixtures/ExternalFixtures
+  /path/to/pinned/wpt tests/fixtures/wpt
 /tmp/mathml-validation-venv/bin/python tools/externalvalidation/convert_fonts.py \
-  /path/to/pinned/wpt tests/fixtures/ExternalFixtures
+  /path/to/pinned/wpt tests/fixtures/wpt
 /tmp/mathml-validation-venv/bin/python tools/externalvalidation/import_wpt_supplement.py \
-  /path/to/pinned/wpt tests/fixtures/ExternalFixtures
+  /path/to/pinned/wpt tests/fixtures/wpt
 /tmp/mathml-validation-venv/bin/python -m unittest discover \
   -s tools/externalvalidation -p 'test_*.py'
 ```

@@ -8,7 +8,7 @@ std::vector<std::string> split_fixture(std::string text, char separator) {
 }
 
 TEST(shared_layout_geometry_and_rendering) {
-  std::ifstream file(root + "/tests/fixtures/ExternalFixtures/layout/shared-layout.tsv", std::ios::binary);
+  std::ifstream file(root + "/tests/fixtures/formulas/shared-layout.tsv", std::ios::binary);
   CHECK(static_cast<bool>(file));
   std::string line;
   std::size_t count = 0;
@@ -59,7 +59,7 @@ TEST(shared_layout_geometry_and_rendering) {
 TEST(shared_external_corpus_is_bounded_and_repeatable) {
   std::size_t accepted = 0, rejected = 0;
   for (const std::string dataset : {"openstax-precalculus", "sre-mathspeak"}) {
-    std::ifstream file(root + "/tests/fixtures/ExternalFixtures/Corpus/" + dataset + "/manifest.json", std::ios::binary);
+    std::ifstream file(root + "/tests/fixtures/corpora/" + dataset + "/manifest.json", std::ios::binary);
     CHECK(static_cast<bool>(file));
     std::ostringstream buffer;
     buffer << file.rdbuf();
@@ -97,7 +97,7 @@ TEST(shared_external_corpus_is_bounded_and_repeatable) {
 }
 
 TEST(shared_trees) {
-  std::ifstream file(root + "/tests/fixtures/ExternalFixtures/layout/shared-trees.tsv", std::ios::binary);
+  std::ifstream file(root + "/tests/fixtures/formulas/shared-trees.tsv", std::ios::binary);
   CHECK(static_cast<bool>(file));
   std::string line;
   std::size_t layouts = 0, refusals = 0;
@@ -153,7 +153,7 @@ TEST(shared_trees) {
 }
 
 TEST(shared_adversarial_markup) {
-  std::ifstream file(root + "/tests/fixtures/ExternalFixtures/layout/shared-adversarial.tsv", std::ios::binary);
+  std::ifstream file(root + "/tests/fixtures/formulas/shared-adversarial.tsv", std::ios::binary);
   CHECK(static_cast<bool>(file));
   std::string line;
   std::size_t layouts = 0, refusals = 0;
@@ -202,7 +202,7 @@ TEST(shared_adversarial_markup) {
 
 // The cases that every binding runs: the core reads the declaration, so each gives the same answer.
 TEST(shared_encoding_declarations) {
-  std::ifstream file(root + "/tests/fixtures/ExternalFixtures/layout/shared-encodings.tsv", std::ios::binary);
+  std::ifstream file(root + "/tests/fixtures/formulas/shared-encodings.tsv", std::ios::binary);
   CHECK(static_cast<bool>(file));
   // Windows decodes. Elsewhere only a library that is built with the tables reads a legacy encoding.
 #if defined(_WIN32)

@@ -14,7 +14,7 @@ use math_motif::speech::{Catalog, read};
 mod common;
 
 fn fonts() -> FontStack {
-    let path = common::repository().join("tests/fixtures/ExternalFixtures/fonts/MathMLBidiTest.ttf");
+    let path = common::repository().join("tests/fixtures/fonts/MathMLBidiTest.ttf");
     FontStack::new(Arc::new(Face::new(Arc::from(std::fs::read(path).unwrap()), 0, &[]).unwrap()))
 }
 

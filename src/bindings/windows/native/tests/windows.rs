@@ -24,7 +24,7 @@ fn text(string: MMLString) -> String {
 }
 
 fn font_file(name: &str) -> String {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../tests/fixtures/ExternalFixtures/fonts").join(name);
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../tests/fixtures/fonts").join(name);
     root.to_str().unwrap().to_string()
 }
 
@@ -245,7 +245,7 @@ fn encodings_are_decoded_by_windows() {
     let _ = NONE;
 
     // The cases that every binding runs: `%` and two hexadecimal digits are one byte of a document.
-    let file = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../tests/fixtures/ExternalFixtures/layout/shared-encodings.tsv");
+    let file = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../tests/fixtures/formulas/shared-encodings.tsv");
     let file = std::fs::read_to_string(file).unwrap();
     assert_eq!(file.lines().count(), 27);
     for line in file.lines() {

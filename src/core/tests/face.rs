@@ -1,8 +1,8 @@
 //! Font faces read from bytes, checked against CoreText.
 //!
-//! `tests/fixtures/core/coretext-metrics.json` records CoreText's measurements of the test fonts in
-//! `tests/fixtures/ExternalFixtures/fonts` and of the system's STIX Two Math, at a size
-//! equal to units per em, made by `tests/fixtures/core/coretext_metrics.swift`. Fonts that are not on this
+//! `tests/fixtures/coretext/coretext-metrics.json` records CoreText's measurements of the test fonts in
+//! `tests/fixtures/fonts` and of the system's STIX Two Math, at a size
+//! equal to units per em, made by `tests/fixtures/coretext/coretext_metrics.swift`. Fonts that are not on this
 //! machine are skipped and counted.
 
 use std::path::PathBuf;
@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 
 mod common;
 
-const FONT_DIRECTORY: &str = "tests/fixtures/ExternalFixtures/fonts";
+const FONT_DIRECTORY: &str = "tests/fixtures/fonts";
 
 /// CoreText reports vertical metrics through a point-size conversion that is off by a few
 /// thousandths of a design unit.
@@ -24,7 +24,7 @@ const METRIC_TOLERANCE: f64 = 0.01;
 const INK_TOLERANCE: f64 = 1.0;
 
 fn fixture() -> Value {
-    serde_json::from_str(include_str!("../../../tests/fixtures/core/coretext-metrics.json")).expect("fixture parses")
+    serde_json::from_str(include_str!("../../../tests/fixtures/coretext/coretext-metrics.json")).expect("fixture parses")
 }
 
 /// A project font, or with `system:`, a system font, which may be missing.
@@ -169,7 +169,7 @@ fn the_math_table_agrees_with_fonttools() {
         return;
     };
     let oracle = std::env::var("MATHML_FONT_ORACLE").map(PathBuf::from).unwrap_or_else(|_| {
-        common::repository().join("tests/fixtures/ExternalFixtures/stix-fonttools.json")
+        common::repository().join("tests/fixtures/fonts/stix-fonttools.json")
     });
     let oracle: Value = serde_json::from_slice(&std::fs::read(oracle).unwrap()).unwrap();
     let math = FontRef::new(&data).unwrap().data_for_tag(read_fonts::types::Tag::new(b"MATH")).unwrap().as_bytes().to_vec();

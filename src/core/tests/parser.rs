@@ -194,7 +194,7 @@ fn host(name: &str, bytes: &[u8]) -> Option<String> {
 /// The cases that every binding runs: the same answer whoever decodes, the core's tables or a host.
 #[test]
 fn shared_encoding_declarations() {
-    let file = common::repository().join("tests/fixtures/ExternalFixtures/layout/shared-encodings.tsv");
+    let file = common::repository().join("tests/fixtures/formulas/shared-encodings.tsv");
     let lines: Vec<String> = std::fs::read_to_string(file).unwrap().lines().map(str::to_string).collect();
     assert_eq!(lines.len(), 27);
     for line in &lines {

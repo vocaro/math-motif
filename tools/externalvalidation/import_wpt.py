@@ -107,7 +107,7 @@ def main():
                 root = copy.deepcopy(roots[0])
                 family = re.search(r'font-family:\s*([\w-]+)', root.get('style', '')).group(1)
                 font_path = families[family]
-                fonts[font_path] = {'path': 'fonts/' + Path(font_path).stem + '.otf',
+                fonts[font_path] = {'path': '../fonts/' + Path(font_path).stem + '.otf',
                                     'upstreamPath': font_path}
                 for element in root.iter():
                     # WPT's math,mspace {font-size:10px} holds script boxes at 10px.

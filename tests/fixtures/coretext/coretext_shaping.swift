@@ -2,7 +2,7 @@
 //
 // Usage, from the checkout root under Queuekeeper:
 //   scripts/fetch-test-fonts.sh /tmp/fonts
-//   MATHML_FONT_DIRECTORY=/tmp/fonts qk admit -- swift tests/fixtures/core/coretext_shaping.swift > tests/fixtures/core/coretext-shaping.json
+//   MATHML_FONT_DIRECTORY=/tmp/fonts qk admit -- swift tests/fixtures/coretext/coretext_shaping.swift > tests/fixtures/coretext/coretext-shaping.json
 //
 // A `system:` font is the file of that name in MATHML_FONT_DIRECTORY, which must hold the fonts that
 // scripts/fetch-test-fonts.sh fetches: the Noto fonts are not on macOS, and the STIX Two fonts there are the same.
@@ -17,7 +17,7 @@
 import CoreText
 import Foundation
 
-let projectFonts = "tests/fixtures/ExternalFixtures/fonts/"
+let projectFonts = "tests/fixtures/fonts/"
 
 struct Case {
     let font: String
@@ -124,7 +124,7 @@ func shape(_ item: Case) -> [String: Any]? {
 }
 
 let output = try JSONSerialization.data(withJSONObject: [
-    "generator": "tests/fixtures/core/coretext_shaping.swift",
+    "generator": "tests/fixtures/coretext/coretext_shaping.swift",
     "os": ProcessInfo.processInfo.operatingSystemVersionString,
     "cases": cases.compactMap(shape),
 ], options: [.prettyPrinted, .sortedKeys])

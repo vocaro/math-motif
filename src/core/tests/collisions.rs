@@ -327,7 +327,7 @@ fn generated_in(dir: &str, fonts: &FontStack) -> (usize, Found) {
 /// The collisions of the other fixtures' formulas, in STIX Two Math.
 fn recorded() -> Option<(usize, Found)> {
     let stix = FontStack::new(Arc::new(Face::new(Arc::from(common::read_system_font("Supplemental/STIXTwoMath.otf")?), 0, &[])?));
-    let own = std::fs::read(common::repository().join("tests/fixtures/ExternalFixtures/fonts/MathMLBidiTest.ttf")).unwrap();
+    let own = std::fs::read(common::repository().join("tests/fixtures/fonts/MathMLBidiTest.ttf")).unwrap();
     let own = FontStack::new(Arc::new(Face::new(Arc::from(own), 0, &[])?));
     let (mut count, mut found) = (0, Found::new());
     let mut add = |name: String, markup: &str, fonts: &FontStack, images: &Images, width: Option<f64>| {
@@ -344,7 +344,7 @@ fn recorded() -> Option<(usize, Found)> {
         }
     };
 
-    let manifest: Value = serde_json::from_str(include_str!("../../../tests/fixtures/core/swift-layout-manifest.json")).unwrap();
+    let manifest: Value = serde_json::from_str(include_str!("../../../tests/fixtures/swift-engine/swift-layout-manifest.json")).unwrap();
     let images = manifest["images"].as_object().unwrap().iter()
         .map(|(source, image)| (source.clone(), Image::new(image["width"].as_f64().unwrap(), image["height"].as_f64().unwrap())))
         .collect();
@@ -353,7 +353,7 @@ fn recorded() -> Option<(usize, Found)> {
         add(format!("layout {}", case["id"].as_str().unwrap()), case["markup"].as_str().unwrap(), fonts, &images, case["maximumWidth"].as_f64());
     }
 
-    let attributes: Value = serde_json::from_str(include_str!("../../../tests/fixtures/core/mathml3-attributes.json")).unwrap();
+    let attributes: Value = serde_json::from_str(include_str!("../../../tests/fixtures/formulas/mathml3-attributes.json")).unwrap();
     let images = attributes["images"].as_object().unwrap().iter()
         .map(|(source, size)| (source.clone(), Image::new(size[0].as_f64().unwrap(), size[1].as_f64().unwrap())))
         .collect();
@@ -363,7 +363,7 @@ fn recorded() -> Option<(usize, Found)> {
         add(name, &row["markup"].as_str().unwrap().replace('@', set), &stix, &images, row["width"].as_f64());
     }
 
-    let formats: Value = serde_json::from_str(include_str!("../../../tests/fixtures/core/input-formats.json")).unwrap();
+    let formats: Value = serde_json::from_str(include_str!("../../../tests/fixtures/formulas/input-formats.json")).unwrap();
     for case in formats.as_array().unwrap() {
         add(format!("format {}", case["name"].as_str().unwrap()), case["mathml"].as_str().unwrap(), &stix, &Images::new(), None);
     }

@@ -1,5 +1,5 @@
 //! The cases that the Swift, Kotlin, C# and C++ tests share, in
-//! `tests/fixtures/ExternalFixtures/layout`, whose README.md says what each column means. What a
+//! `tests/fixtures/formulas`, whose README.md says what each column means. What a
 //! binding checks of a case is checked here of the core's own layout, except the pixels: the core
 //! draws none, so the ink of its drawing commands stands in for them.
 //!
@@ -126,7 +126,7 @@ fn cases<Case>(file: &str, text: &str, read_case: impl Fn([&str; 7]) -> Result<C
 }
 
 fn load<Case>(file: &str, read_case: impl Fn([&str; 7]) -> Result<Case, String>) -> Vec<Case> {
-    let path = common::repository().join("tests/fixtures/ExternalFixtures/layout").join(file);
+    let path = common::repository().join("tests/fixtures/formulas").join(file);
     let text = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
     cases(file, &text, read_case).unwrap_or_else(|error| panic!("{error}"))
 }
@@ -134,7 +134,7 @@ fn load<Case>(file: &str, read_case: impl Fn([&str; 7]) -> Result<Case, String>)
 /// The repository's own font `name`, with nothing to fall back to: the bindings' tests cover the
 /// platforms' fallback.
 fn repository_font(name: &str, weight: Option<f64>) -> FontStack {
-    let path = common::repository().join("tests/fixtures/ExternalFixtures/fonts").join(name);
+    let path = common::repository().join("tests/fixtures/fonts").join(name);
     let data = std::fs::read(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
     let variations: Vec<_> = weight.map(|weight| (Tag::new(b"wght"), weight)).into_iter().collect();
     FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &variations).unwrap_or_else(|| panic!("{name} is not a font"))))

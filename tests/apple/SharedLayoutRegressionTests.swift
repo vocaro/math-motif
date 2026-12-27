@@ -7,7 +7,7 @@ import Testing
 @Suite(.timeLimit(.minutes(10))) struct SharedLayoutRegressionTests: MathTestCase {
     @Test @MainActor func sharedLayoutAndRendering() throws {
         let fixture = try #require(Bundle.module.url(forResource: "shared-layout", withExtension: "tsv",
-                                                       subdirectory: "ExternalFixtures/layout"))
+                                                       subdirectory: "fixtures/formulas"))
         let lines = try String(contentsOf: fixture, encoding: .utf8).split(separator: "\n")
         #expect(lines.count == 28)
         var fonts: [String: String] = [:]
@@ -25,7 +25,7 @@ import Testing
             let label = Comment(rawValue: fields[0])
             if fonts[fields[1]] == nil {
                 let url = try #require(Bundle.module.url(forResource: fields[1], withExtension: nil,
-                                                             subdirectory: "ExternalFixtures/fonts"))
+                                                             subdirectory: "fixtures/fonts"))
                 var error: Unmanaged<CFError>?
                 if !CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error) {
                     #expect(CFErrorGetCode(try #require(error).takeRetainedValue()) == CTFontManagerError.alreadyRegistered.rawValue)

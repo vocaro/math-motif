@@ -6,7 +6,7 @@ import Testing
 
 @Suite(.timeLimit(.minutes(10))) struct TextShapingOwnershipTests {
     private func register(_ name: String) throws {
-        let url = try #require(Bundle.module.url(forResource: name, withExtension: "ttf", subdirectory: "ExternalFixtures/fonts"))
+        let url = try #require(Bundle.module.url(forResource: name, withExtension: "ttf", subdirectory: "fixtures/fonts"))
         var error: Unmanaged<CFError>?
         if !CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error) {
             #expect(error.map { CFErrorGetCode($0.takeRetainedValue()) } == CTFontManagerError.alreadyRegistered.rawValue)

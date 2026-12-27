@@ -104,7 +104,7 @@ fn a_host_decodes_what_the_library_has_no_tables_for() {
         return;
     }
     let refused = Err((MMLStatus::InvalidMarkup, "encoding".to_string()));
-    let file = std::fs::read_to_string(common::repository().join("tests/fixtures/ExternalFixtures/layout/shared-encodings.tsv")).unwrap();
+    let file = std::fs::read_to_string(common::repository().join("tests/fixtures/formulas/shared-encodings.tsv")).unwrap();
     assert_eq!(file.lines().count(), 27);
     for line in file.lines() {
         let fields: Vec<&str> = line.split('\t').collect();
@@ -146,7 +146,7 @@ fn a_host_decodes_what_the_library_has_no_tables_for() {
 
 #[test]
 fn the_font_services_are_those_the_features_name() {
-    let bytes = std::fs::read(common::repository().join("tests/fixtures/ExternalFixtures/fonts/MathMLBidiTest.ttf")).unwrap();
+    let bytes = std::fs::read(common::repository().join("tests/fixtures/fonts/MathMLBidiTest.ttf")).unwrap();
     unsafe extern "C" fn ink(_: *mut std::ffi::c_void, _: u16, _: *mut math_motif_c::layout::MMLRect) -> bool {
         false
     }

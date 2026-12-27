@@ -21,7 +21,7 @@ import Testing
     @Test("testSampledCorpusInvariants") @MainActor func testSampledCorpusInvariants() throws {
         var inputs: [(url: URL, required: Bool)] = try ["openstax-precalculus", "sre-mathspeak"].map { dataset in
             (try #require(Bundle.module.url(forResource: "manifest", withExtension: "json",
-                                            subdirectory: "ExternalFixtures/Corpus/" + dataset)), true)
+                                            subdirectory: "fixtures/corpora/" + dataset)), true)
         }
         if let path = ProcessInfo.processInfo.environment["MATHML_CORPUS_MANIFEST"] {
             inputs.append((URL(fileURLWithPath: path), false))

@@ -25,7 +25,6 @@ let package = Package(
         .target(name: "MathMotif", dependencies: ["CMathMotif"],
                 path: "src/bindings/apple/Sources/MathMotif"),
         .testTarget(name: "MathMotifTests", dependencies: ["MathMotif"],
-                    path: "tests", exclude: ["fixtures/core"], sources: ["apple"],
-                    resources: [.copy("fixtures/ExternalFixtures")]),
+                    path: "tests", sources: ["apple"], resources: [.copy("fixtures")]),
     ]
 )

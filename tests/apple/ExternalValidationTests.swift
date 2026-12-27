@@ -43,7 +43,7 @@ func writeReport(_ object: Any, to path: String) throws {
             from: Data(contentsOf: root.appendingPathComponent("supplemental.json")))
         #expect(supplement.cases.count == 8)
         let font = try #require(supplement.fonts.first)
-        let url = root.appendingPathComponent(font.path)
+        let url = root.appendingPathComponent(font.path).standardized
         #expect(hash(try Data(contentsOf: url)) == font.sha256)
         var error: Unmanaged<CFError>?
         if !CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error) {
@@ -152,7 +152,7 @@ func writeReport(_ object: Any, to path: String) throws {
     }
 
     private func fixtures() throws -> URL {
-        try #require(Bundle.module.url(forResource: "ExternalFixtures", withExtension: nil))
+        try #require(Bundle.module.url(forResource: "wpt", withExtension: nil, subdirectory: "fixtures"))
     }
 
     private func manifest() throws -> Manifest {
@@ -164,10 +164,11 @@ func writeReport(_ object: Any, to path: String) throws {
     }
 
     private func register(_ font: Font, at root: URL) throws {
-        let url = root.appendingPathComponent(font.path)
+        let url = root.appendingPathComponent(font.path).standardized
         #expect(hash(try Data(contentsOf: url)) == font.sha256, Comment(rawValue: font.path))
         var error: Unmanaged<CFError>?
-        // Register once for the process. On subsequent runs CoreText reports already registered.
+        // Register once for the process. On subsequent runs CoreText reports already registered, if the
+        // path has the same spelling: on iOS one through `..` is another font of that name.
         if !CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error) {
             let code = error.map { CFErrorGetCode($0.takeRetainedValue()) }
             #expect(code == CTFontManagerError.alreadyRegistered.rawValue, Comment(rawValue: font.path))

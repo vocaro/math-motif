@@ -7,7 +7,7 @@ import Testing
 @Suite(.timeLimit(.minutes(10))) struct SharedAdversarialTests {
     @Test @MainActor func sharedAdversarialMarkup() throws {
         let fixture = try #require(Bundle.module.url(forResource: "shared-adversarial", withExtension: "tsv",
-                                                       subdirectory: "ExternalFixtures/layout"))
+                                                       subdirectory: "fixtures/formulas"))
         let lines = try String(contentsOf: fixture, encoding: .utf8).split(separator: "\n")
         #expect(lines.count == 81)
         var layouts = 0
