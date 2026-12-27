@@ -16,7 +16,7 @@ if ! git -C "$root" diff --quiet HEAD -- src/core src/capi src/Cargo.toml src/Ca
 fi
 
 MATH_MOTIF_INPUT_FORMATS=both MATH_MOTIF_ENCODINGS=native MATH_MOTIF_GRAPHEMES=auto MATH_MOTIF_BIDI=auto MATH_MOTIF_XML=auto MATH_MOTIF_INK=auto "$root/scripts/build-rust-core.sh" macos ios-simulator ios
-platforms=$(sed -n 2p "$root/src/bindings/apple/generated/built-from")
+platforms=$("$root/scripts/build-rust-core.sh" --record platforms)
 for platform in macos ios-simulator ios; do
     [[ " $platforms " == *" $platform "* ]] || { echo "the core was not built for $platform" >&2; exit 1; }
 done
