@@ -14,7 +14,7 @@ is 0.01 units. Raster checks permit two device pixels of antialiasing and grid
 quantization; they check containment and repeated rendering.
 
 For corpus coverage the bindings also consume the existing pinned
-`../Corpus` manifests. These cases check bounded deterministic geometry and the
+`../corpora` manifests. These cases check bounded deterministic geometry and the
 three specified invalid-markup outcomes, with the existing Apple corpus tests
 also checking raster containment. The corpus is robustness coverage; with platform
 font fallback the exact geometry may differ.

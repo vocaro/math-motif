@@ -1,5 +1,5 @@
 //! Pairs of formulas for each element and attribute of MathML 3's presentation markup (chapter 3),
-//! listed in `tests/fixtures/core/mathml3-attributes.json` and laid out with STIX Two Math at 20
+//! listed in `tests/fixtures/formulas/mathml3-attributes.json` and laid out with STIX Two Math at 20
 //! points. See doc/developer-guide.md#attribute-pairs.
 //!
 //! A row's `markup` is the body of a `math` element, with `@` where `set` goes. It is compared with
@@ -19,7 +19,7 @@ use serde_json::Value;
 
 mod common;
 
-const TABLE: &str = include_str!("../../../tests/fixtures/core/mathml3-attributes.json");
+const TABLE: &str = include_str!("../../../tests/fixtures/formulas/mathml3-attributes.json");
 const DOCUMENT: &str = include_str!("../../../doc/supported-attributes.md");
 
 /// What a formula draws: what is seen, its extents, and whether any of it is a missing-character
@@ -162,7 +162,7 @@ fn each_row_draws_as_the_specification_expects() {
             }
         }
     }
-    assert!(failures.is_empty(), "{} rows of tests/fixtures/core/mathml3-attributes.json:\n{}", failures.len(), failures.join("\n"));
+    assert!(failures.is_empty(), "{} rows of tests/fixtures/formulas/mathml3-attributes.json:\n{}", failures.len(), failures.join("\n"));
 }
 
 #[test]
@@ -189,7 +189,7 @@ fn document(table: &Value) -> String {
     let mut result = String::from(
         "# Supported presentation elements and attributes\n\n\
          This lists the elements and attributes of [MathML 3, chapter 3](https://www.w3.org/TR/MathML3/chapter3.html), and what Math Motif draws of each. \
-         It is written from the table that tests them, `tests/fixtures/core/mathml3-attributes.json` ([developer guide](developer-guide.md#attribute-pairs)). \
+         It is written from the table that tests them, `tests/fixtures/formulas/mathml3-attributes.json` ([developer guide](developer-guide.md#attribute-pairs)). \
          The [user guide](user-guide.md#supported-markup) describes how they are drawn.\n",
     );
     let rows = table["rows"].as_array().unwrap();

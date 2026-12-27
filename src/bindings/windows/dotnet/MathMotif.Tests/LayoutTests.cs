@@ -171,7 +171,7 @@ public sealed class LayoutTests
     [Test]
     public void AVariableFontHasTheAxisItWasMadeWith()
     {
-        string file = Fixture("tests/fixtures/ExternalFixtures/fonts/MathMLVariationTest.ttf");
+        string file = Fixture("tests/fixtures/fonts/MathMLVariationTest.ttf");
         MathMLNode formula = Formula("<math><mn>1</mn></math>");
         MathStyle Weighted(float weight) => Style() with { FontFile = file, FontVariations = new Dictionary<uint, float> { [0x77676874] = weight } };
         Check.Near(4.0, new MathLayout(formula, Weighted(400)).AxisHeight, 0.01);

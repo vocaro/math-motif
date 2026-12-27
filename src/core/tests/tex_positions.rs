@@ -1,4 +1,4 @@
-//! Where the parts of formulas go, against LuaTeX with the same font. `tests/fixtures/core/tex-formulas.json` has
+//! Where the parts of formulas go, against LuaTeX with the same font. `tests/fixtures/tex/tex-formulas.json` has
 //! the formulas, in LaTeX and in MathML with their parts named; `tex-positions.json` the ink bounds of
 //! each part as LuaTeX draws it, which `tools/externalvalidation/tex_positions.py` records; and
 //! `tex-differences.json` the reviewed differences. See doc/developer-guide.md#comparison-with-tex.
@@ -24,9 +24,9 @@ const CHANGE: f64 = 0.005;
 /// The part that is not marked.
 const UNMARKED: &str = "unmarked";
 
-const FORMULAS: &str = include_str!("../../../tests/fixtures/core/tex-formulas.json");
-const POSITIONS: &str = include_str!("../../../tests/fixtures/core/tex-positions.json");
-const DIFFERENCES: &str = include_str!("../../../tests/fixtures/core/tex-differences.json");
+const FORMULAS: &str = include_str!("../../../tests/fixtures/tex/tex-formulas.json");
+const POSITIONS: &str = include_str!("../../../tests/fixtures/tex/tex-positions.json");
+const DIFFERENCES: &str = include_str!("../../../tests/fixtures/tex/tex-differences.json");
 
 /// The left, bottom, right and top of a part's ink in ems, x from the formula's leftmost ink and y up
 /// from its baseline.

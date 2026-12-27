@@ -160,7 +160,7 @@ jobs:
           python3 - <<'PYTHON'
           import os
           from pathlib import Path
-          names = {line.split('\t')[0] + '.png' for line in Path('tests/fixtures/ExternalFixtures/layout/rendering-probe.tsv').read_text(encoding='utf-8').splitlines()}
+          names = {line.split('\t')[0] + '.png' for line in Path('tests/fixtures/formulas/rendering-probe.tsv').read_text(encoding='utf-8').splitlines()}
           for font in ('system', 'stix'):
               files = list((Path(os.environ['RUNNER_TEMP']) / 'android-renderings' / font).glob('*.png'))
               assert {path.name for path in files} == names, f'Missing renderings for {font}'

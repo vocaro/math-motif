@@ -50,7 +50,7 @@ import Testing
 
     private func outcomes() throws -> Outcomes {
         let file = try #require(Bundle.module.url(forResource: "w3c-suite-outcomes", withExtension: "json",
-                                                  subdirectory: "ExternalFixtures"))
+                                                  subdirectory: "fixtures/w3c-suite"))
         return try JSONDecoder().decode(Outcomes.self, from: Data(contentsOf: file))
     }
 

@@ -77,7 +77,7 @@ The custom control passes the available width to `MathLayout` in device-independ
 
 ### Comparing Windows and Android renderings
 
-The C# gallery also renders the [five probe formulas](../../../tests/fixtures/ExternalFixtures/layout/rendering-probe.tsv) used by the Android package's rendering probe. This command writes separate PNGs at 56 device-independent pixels using the system math font or an explicitly selected font file:
+The C# gallery also renders the [five probe formulas](../../../tests/fixtures/formulas/rendering-probe.tsv) used by the Android package's rendering probe. This command writes separate PNGs at 56 device-independent pixels using the system math font or an explicitly selected font file:
 
 ```sh
 dotnet run --project doc/examples/native/windows-dotnet/Gallery.csproj --no-restore -c Release -p:MathMotifVersion=2.0.1 -- --renderings renderings/system

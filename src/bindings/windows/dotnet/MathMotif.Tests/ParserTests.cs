@@ -128,7 +128,7 @@ public sealed class ParserTests
     [Test]
     public void SharedEncodingDeclarations()
     {
-        string[] lines = File.ReadAllLines(Fixture("tests/fixtures/ExternalFixtures/layout/shared-encodings.tsv"));
+        string[] lines = File.ReadAllLines(Fixture("tests/fixtures/formulas/shared-encodings.tsv"));
         Check.Equal(27, lines.Length);
         foreach (string line in lines)
         {

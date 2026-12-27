@@ -40,7 +40,7 @@ fn is_empty(string: MMLString) -> bool {
 }
 
 fn font(name: &str) -> Vec<u8> {
-    std::fs::read(common::repository().join("tests/fixtures/ExternalFixtures/fonts").join(name)).unwrap()
+    std::fs::read(common::repository().join("tests/fixtures/fonts").join(name)).unwrap()
 }
 
 fn face(bytes: &[u8], outline: MMLFontData) -> *const MMLFace {

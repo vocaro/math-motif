@@ -22,7 +22,7 @@ def main():
     parser.add_argument('destination', type=Path)
     args = parser.parse_args()
     (args.destination / 'upstream').mkdir(parents=True, exist_ok=True)
-    (args.destination / 'fonts').mkdir(parents=True, exist_ok=True)
+    (args.destination / '../fonts').mkdir(parents=True, exist_ok=True)
     pins = json.loads((Path(__file__).parent / 'wpt-pins.json').read_text())
     sources = ['operators/embellished-operator-001.html', 'tables/table-cell-mrow-layout.html']
     cases = []
@@ -63,7 +63,7 @@ def main():
                     record(element_id, original, root, feature='embellished operators', kind='operator',
                         upstreamTest=f'{tag} ({"embellished operator" if embellished else "not embellished operator"})',
                         specification='https://www.w3.org/TR/mathml-core/#embellished-operators',
-                        fontSize=25, font='fonts/Ahem.ttf', expectedOuterGap=50 if embellished else 0,
+                        fontSize=25, font='../fonts/Ahem.ttf', expectedOuterGap=50 if embellished else 0,
                         expectedInnerGap=0 if embellished else 50,
                         normalization=['CSS font:25px/1 Ahem replaced by fixed mathsize on all nodes',
                             'CSS blue backgrounds and colored glyphs identify wrapper and core operator; DOM positions compared via Ahem ink',
@@ -86,9 +86,9 @@ def main():
                         'cell comparison uses colored child geometry relative to the first child, excluding table axis placement'])
     font = args.checkout / 'fonts/Ahem.ttf'
     if sha(font.read_bytes()) != pins['files']['fonts/Ahem.ttf']: raise ValueError('Ahem pin mismatch')
-    shutil.copyfile(font, args.destination / 'fonts/Ahem.ttf')
+    shutil.copyfile(font, args.destination / '../fonts/Ahem.ttf')
     result = dict(revision=pins['revision'], cases=cases,
-        fonts=[dict(path='fonts/Ahem.ttf', postScriptName='Ahem', sha256=sha(font.read_bytes()),
+        fonts=[dict(path='../fonts/Ahem.ttf', postScriptName='Ahem', sha256=sha(font.read_bytes()),
                     license='Public domain / CC0; declaration retained in font name table')])
     (args.destination / 'supplemental.json').write_text(json.dumps(result, indent=2) + '\n')
     print(f'Imported {len(cases)} supplemental WPT cases')

@@ -91,7 +91,7 @@ public static class Support
     /// Ahem: every glyph is a square an em wide, from 0.2 em below the baseline to 0.8 em above. It has
     /// ASCII and no MATH table, so a formula of ASCII in it is laid out the same on every system.
     /// </summary>
-    public static string Ahem { get; } = Fixture("tests/fixtures/ExternalFixtures/fonts/Ahem.ttf");
+    public static string Ahem { get; } = Fixture("tests/fixtures/fonts/Ahem.ttf");
 
     public static MathMLNode Formula(string markup) => MathMLNode.Parse(System.Text.Encoding.UTF8.GetBytes(markup));
 

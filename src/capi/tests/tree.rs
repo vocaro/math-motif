@@ -202,7 +202,7 @@ fn formulas() -> Vec<Node> {
         node.children = value["children"].as_array().into_iter().flatten().map(tree).collect();
         node
     }
-    let fixture = std::fs::read_to_string(common::repository().join("tests/fixtures/core/swift-speech.jsonl")).unwrap();
+    let fixture = std::fs::read_to_string(common::repository().join("tests/fixtures/swift-engine/swift-speech.jsonl")).unwrap();
     // The deepest are past what serde_json reads; the core's own test has them.
     let mut trees: Vec<Node> = fixture.lines().filter_map(|line| serde_json::from_str::<Value>(line).ok()).map(|case| tree(&case["tree"])).collect();
     assert!(trees.len() > 500, "{}", trees.len());
@@ -229,7 +229,7 @@ fn formulas() -> Vec<Node> {
 /// The fonts of the tests: STIX Two Math where it is installed, then the project's test font.
 fn fonts() -> *mut MMLFonts {
     let stix = common::system_font("Supplemental/STIXTwoMath.otf");
-    let test = common::repository().join("tests/fixtures/ExternalFixtures/fonts/MathMLBidiTest.ttf");
+    let test = common::repository().join("tests/fixtures/fonts/MathMLBidiTest.ttf");
     let faces: Vec<*const MMLFace> = stix
         .into_iter()
         .chain([test])
@@ -675,7 +675,7 @@ struct Case {
 /// The cases of `shared-trees.tsv`. A line that does not read as one fails with its number.
 fn cases() -> Vec<Case> {
     let name = "shared-trees.tsv";
-    let file = std::fs::read_to_string(common::repository().join("tests/fixtures/ExternalFixtures/layout").join(name)).unwrap();
+    let file = std::fs::read_to_string(common::repository().join("tests/fixtures/formulas").join(name)).unwrap();
     let case = |(index, line): (usize, &str)| {
         let place = format!("{name}:{}", index + 1);
         let fields: Vec<&str> = line.split('\t').collect();
@@ -705,7 +705,7 @@ fn shared_trees_have_their_outcome() {
     assert_eq!(cases.len(), TREE_CASES, "shared-trees.tsv: change the count here and in the four bindings' tests");
     // Ahem, as the Kotlin, C# and C++ tests lay the trees out, and a math font, as the Swift tests do.
     let ahem = {
-        let bytes = std::fs::read(common::repository().join("tests/fixtures/ExternalFixtures/fonts/Ahem.ttf")).unwrap();
+        let bytes = std::fs::read(common::repository().join("tests/fixtures/fonts/Ahem.ttf")).unwrap();
         let data = MMLFontData { bytes: bytes.as_ptr(), length: bytes.len(), release: None, ink: None, outline: None, context: null_mut() };
         let face = unsafe { mml_face_new(data, 0, null(), 0) };
         let fonts = unsafe { mml_fonts_new(&face, 1, null()) };

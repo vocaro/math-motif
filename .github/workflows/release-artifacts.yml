@@ -239,7 +239,7 @@ jobs:
           dotnet run --project "$gallery" --no-restore -c Release -p:MathMotifVersion="$VERSION" -- --renderings "$PWD/renderings/stix" "$RUNNER_TEMP/fonts/STIXTwoMath.otf"
           python3 - <<'PYTHON'
           from pathlib import Path
-          names = {line.split('\t')[0] + '.png' for line in Path('tests/fixtures/ExternalFixtures/layout/rendering-probe.tsv').read_text(encoding='utf-8').splitlines()}
+          names = {line.split('\t')[0] + '.png' for line in Path('tests/fixtures/formulas/rendering-probe.tsv').read_text(encoding='utf-8').splitlines()}
           for font in ('system', 'stix'):
               files = list((Path('renderings') / font).glob('*.png'))
               assert {path.name for path in files} == names, f'Missing renderings for {font}'

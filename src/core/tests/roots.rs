@@ -199,7 +199,7 @@ fn a_sign_and_its_bar_are_one_shape() {
 /// A font without a MATH table has a stroked sign, whose stroke goes on as the bar.
 #[test]
 fn a_drawn_sign_goes_on_as_its_bar() {
-    let data = std::fs::read(common::repository().join("tests/fixtures/ExternalFixtures/fonts/Ahem.ttf")).unwrap();
+    let data = std::fs::read(common::repository().join("tests/fixtures/fonts/Ahem.ttf")).unwrap();
     let fonts = FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[]).unwrap()));
     for dir in ["ltr", "rtl"] {
         let formula = lay_out(&fonts, &format!("<math dir='{dir}'><mroot><mi>x</mi><mn>3</mn></mroot></math>"));

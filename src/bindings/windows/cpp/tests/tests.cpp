@@ -99,7 +99,7 @@ namespace {
 // MARK: Support
 
 const std::string root = MATH_MOTIF_ROOT;
-const std::string fonts_directory = root + "/tests/fixtures/ExternalFixtures/fonts/";
+const std::string fonts_directory = root + "/tests/fixtures/fonts/";
 const std::string ahem = fonts_directory + "Ahem.ttf";
 
 Node math(const std::string &markup) { return Node::parse(markup); }
@@ -713,7 +713,7 @@ TEST(the_fixtures_formulas_read_as_the_core_reads_them) {
   std::vector<std::shared_ptr<const Vocabulary>> built_ins;
   for (const auto &locale : supported_locales()) built_ins.push_back(std::make_shared<BuiltInVocabulary>(locale));
   const VocabularyCatalog inherited(built_ins);
-  std::ifstream file(root + "/tests/fixtures/core/swift-speech.jsonl", std::ios::binary);
+  std::ifstream file(root + "/tests/fixtures/swift-engine/swift-speech.jsonl", std::ios::binary);
   CHECK(static_cast<bool>(file));
   std::string line;
   int count = 0;

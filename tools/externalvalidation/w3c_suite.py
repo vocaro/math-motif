@@ -23,7 +23,7 @@ import urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
 PINS = HERE / "w3c-suite-pins.json"
-OUTCOMES = HERE.parents[1] / "tests/fixtures/ExternalFixtures/w3c-suite-outcomes.json"
+OUTCOMES = HERE.parents[1] / "tests/fixtures/w3c-suite/w3c-suite-outcomes.json"
 BASE = "https://www.w3.org/Math/testsuite/build/main/"
 # The folders of the full suite's table of contents whose tests use Presentation MathML.
 FOLDERS = ("Characters", "ErrorHandling", "General", "Presentation", "Topics", "TortureTests")

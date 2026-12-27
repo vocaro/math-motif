@@ -203,7 +203,7 @@ fn phantoms_keep_their_dimensions() {
         layout::{Style, layout},
     };
     use std::sync::Arc;
-    let font = include_bytes!("../../../tests/fixtures/ExternalFixtures/fonts/MathMLBidiTest.ttf");
+    let font = include_bytes!("../../../tests/fixtures/fonts/MathMLBidiTest.ttf");
     let fonts = FontStack::new(Arc::new(Face::new(Arc::from(font.as_slice()), 0, &[]).unwrap()));
     let size = |input: &str| {
         let root = layout(&parse(input.as_bytes()).unwrap(), &fonts, &Style::new(20.0)).unwrap().rows.remove(0);

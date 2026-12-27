@@ -1,17 +1,17 @@
 // Records CoreText's metrics for fonts, as the oracle for the Rust face tests.
 //
 // Usage, from the checkout root under Queuekeeper:
-//   qk admit -- swift tests/fixtures/core/coretext_metrics.swift > tests/fixtures/core/coretext-metrics.json
+//   qk admit -- swift tests/fixtures/coretext/coretext_metrics.swift > tests/fixtures/coretext/coretext-metrics.json
 //
 // Every value is in design units: each font is measured at a size equal to its units per em.
-// Fonts are the WPT and project test fonts in tests/fixtures/ExternalFixtures/fonts,
+// Fonts are the WPT and project test fonts in tests/fixtures/fonts,
 // plus the system's STIX Two Math when it is installed. Only measurements are recorded, never
 // font data. A variable font is also measured at the maximum of each axis.
 
 import CoreText
 import Foundation
 
-let fontDirectory = URL(fileURLWithPath: "tests/fixtures/ExternalFixtures/fonts")
+let fontDirectory = URL(fileURLWithPath: "tests/fixtures/fonts")
 let system = URL(fileURLWithPath: "/System/Library/Fonts/Supplemental/STIXTwoMath.otf")
 let sample = Array("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ+=−×÷()[]{}|/∑∏∫∮√∞∂∇αβγπΣΩ→←↑↓⟨⟩‖𝑥𝑦𝐀ℝ")
 
@@ -75,7 +75,7 @@ for url in files {
 }
 
 let output = try JSONSerialization.data(withJSONObject: [
-    "generator": "tests/fixtures/core/coretext_metrics.swift",
+    "generator": "tests/fixtures/coretext/coretext_metrics.swift",
     "os": ProcessInfo.processInfo.operatingSystemVersionString,
     "fonts": results,
 ], options: [.prettyPrinted, .sortedKeys])

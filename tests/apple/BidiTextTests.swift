@@ -10,7 +10,7 @@ import Testing
 
     init() throws {
         let url = try #require(Bundle.module.url(forResource: "MathMLBidiTest", withExtension: "ttf",
-                                                 subdirectory: "ExternalFixtures/fonts"))
+                                                 subdirectory: "fixtures/fonts"))
         #expect(SHA256.hash(data: try Data(contentsOf: url)).map { String(format: "%02x", $0) }.joined() == "bb045c01ab5c80d784fa71d299d0828ab572b2a8ced8563e33b595a5a56fed78")
         var error: Unmanaged<CFError>?
         if !CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error) {

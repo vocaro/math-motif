@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Records where LuaTeX draws the parts of the formulas in tests/fixtures/core/tex-formulas.json.
+"""Records where LuaTeX draws the parts of the formulas in tests/fixtures/tex/tex-formulas.json.
 
 Each `\\P{name}{...}` in a formula's `latex` is a part, as each element with an `id` is in its
 `markup`. The tool typesets the formulas with STIX Two Math, reads every glyph and rule that LuaTeX
-places, and writes the ink bounds of each part to tests/fixtures/core/tex-positions.json, which
+places, and writes the ink bounds of each part to tests/fixtures/tex/tex-positions.json, which
 src/core/tests/tex_positions.rs compares Math Motif with. See doc/developer-guide.md.
 """
 import argparse
@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-FIXTURES = ROOT / 'tests/fixtures/core'
+FIXTURES = ROOT / 'tests/fixtures/tex'
 FONT = Path('/System/Library/Fonts/Supplemental/STIXTwoMath.otf')
 FONT_HASH = '3a5f3f26f40d5698b3c62dd085d48d6663696a3f80825aab8b553d5097518e8c'
 UNMARKED = 'unmarked'

@@ -1,7 +1,7 @@
 //! Shaping, checked against CoreText.
 //!
-//! `tests/fixtures/core/coretext-shaping.json` records how CoreText shapes each case as the Swift engine
-//! does, at a size equal to units per em, made by `tests/fixtures/core/coretext_shaping.swift`. Glyphs from
+//! `tests/fixtures/coretext/coretext-shaping.json` records how CoreText shapes each case as the Swift engine
+//! does, at a size equal to units per em, made by `tests/fixtures/coretext/coretext_shaping.swift`. Glyphs from
 //! the case's own font must match CoreText's in identity, position and cluster. Glyphs CoreText
 //! takes from its fallback cascade must come from a fallback here too, though the system may
 //! choose another font for them. Fonts not on this machine are skipped and counted.
@@ -17,7 +17,7 @@ use serde_json::Value;
 const TOLERANCE: f64 = 0.01;
 
 fn fixture() -> Value {
-    serde_json::from_str(include_str!("../../../tests/fixtures/core/coretext-shaping.json")).expect("fixture parses")
+    serde_json::from_str(include_str!("../../../tests/fixtures/coretext/coretext-shaping.json")).expect("fixture parses")
 }
 
 mod common;
@@ -194,7 +194,7 @@ fn shaping_matches_coretext() {
 
 #[test]
 fn empty_and_unshapeable_text() {
-    let face = load("tests/fixtures/ExternalFixtures/fonts/Ahem.ttf").unwrap();
+    let face = load("tests/fixtures/fonts/Ahem.ttf").unwrap();
     let fonts = FontStack::new(face);
     let line = shape("", &fonts, 10.0, BaseDirection::Natural, 0);
     assert_eq!(line.width, 0.0);
@@ -231,13 +231,13 @@ fn ssty_selects_script_forms() {
 /// shaped as by a face that has shaped nothing else.
 #[test]
 fn shaping_does_not_depend_on_what_a_face_shaped_before() {
-    let used = FontStack::new(load("tests/fixtures/ExternalFixtures/fonts/MathMLBidiTest.ttf").unwrap());
+    let used = FontStack::new(load("tests/fixtures/fonts/MathMLBidiTest.ttf").unwrap());
     let texts = ["AB", "אב", "بت", "αβ", "бг", "ab", "กข", "अआ", "가나", "あい", "漢字", "աբ"];
     for _ in 0..2 {
         for text in texts {
             for level in 0..3 {
                 for direction in [BaseDirection::LeftToRight, BaseDirection::RightToLeft] {
-                    let fresh = FontStack::new(load("tests/fixtures/ExternalFixtures/fonts/MathMLBidiTest.ttf").unwrap());
+                    let fresh = FontStack::new(load("tests/fixtures/fonts/MathMLBidiTest.ttf").unwrap());
                     let drawn = |fonts: &FontStack| {
                         let line = shape(text, fonts, 20.0, direction, level);
                         (line.width, line.runs.into_iter().map(|run| (run.glyphs, run.positions, run.right_to_left)).collect::<Vec<_>>())
@@ -252,7 +252,7 @@ fn shaping_does_not_depend_on_what_a_face_shaped_before() {
 #[test]
 fn marks_and_joiners_keep_their_base_face() {
     let Some(face) = load("system:Supplemental/STIXTwoMath.otf") else { return };
-    let ahem = load("tests/fixtures/ExternalFixtures/fonts/Ahem.ttf").unwrap();
+    let ahem = load("tests/fixtures/fonts/Ahem.ttf").unwrap();
     // Ahem first: it has `x` but not the combining circumflex, which must stay with its `x`.
     let fonts = FontStack::new(ahem.clone()).with_face(face);
     let line = shape("x\u{0302}", &fonts, 1000.0, BaseDirection::Natural, 0);
@@ -283,7 +283,7 @@ fn a_mark_without_a_base_has_room_of_its_own() {
 #[test]
 fn system_fallback_joins_emoji_and_has_the_math_alphabets() {
     let Some(fallback) = system() else { return };
-    let fonts = FontStack::new(load("tests/fixtures/ExternalFixtures/fonts/Ahem.ttf").unwrap()).with_fallback(fallback);
+    let fonts = FontStack::new(load("tests/fixtures/fonts/Ahem.ttf").unwrap()).with_fallback(fallback);
     let family = shape("👨\u{200d}👩\u{200d}👧", &fonts, 20.0, BaseDirection::Natural, 0);
     assert_eq!(family.runs.iter().map(|run| run.glyphs.len()).sum::<usize>(), 1);
     // Double-struck, script and fraktur letters.
@@ -309,7 +309,7 @@ fn shaping_is_shareable_across_threads() {
 /// HarfBuzz spaces text by a font's `trak` table where there is a `STAT` too; CoreText does not.
 #[test]
 fn text_is_not_tracked() {
-    let plain = std::fs::read(path("tests/fixtures/ExternalFixtures/fonts/MathMLBidiTest.ttf")).unwrap();
+    let plain = std::fs::read(path("tests/fixtures/fonts/MathMLBidiTest.ttf")).unwrap();
     let count = u16::from_be_bytes([plain[4], plain[5]]);
     // One track, of 500 units at every size.
     let trak = [0u16, 1, 0, 12, 0, 0, 1, 1, 0, 32, 0, 0, 0, 36, 0, 0, 0, 12, 500, 0];

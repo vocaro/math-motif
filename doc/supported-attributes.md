@@ -1,6 +1,6 @@
 # Supported presentation elements and attributes
 
-This lists the elements and attributes of [MathML 3, chapter 3](https://www.w3.org/TR/MathML3/chapter3.html), and what Math Motif draws of each. It is written from the table that tests them, `tests/fixtures/core/mathml3-attributes.json` ([developer guide](developer-guide.md#attribute-pairs)). The [user guide](user-guide.md#supported-markup) describes how they are drawn.
+This lists the elements and attributes of [MathML 3, chapter 3](https://www.w3.org/TR/MathML3/chapter3.html), and what Math Motif draws of each. It is written from the table that tests them, `tests/fixtures/formulas/mathml3-attributes.json` ([developer guide](developer-guide.md#attribute-pairs)). The [user guide](user-guide.md#supported-markup) describes how they are drawn.
 
 ## `math`
 
