@@ -906,8 +906,8 @@ size_t mml_word_count(void);
 size_t mml_phrase_count(void);
 
 // `count` vocabularies of a host's, ahead of the built-in ones. The first for a tag wins. One with a
-// malformed tag, a word missing or no `compose` is left out, and released. Free the catalog with
-// `mml_catalog_free`.
+// malformed tag, a word missing, an ordinal without a name or no `compose` is left out, and released.
+// Free the catalog with `mml_catalog_free`.
 struct MMLCatalog *mml_catalog_new(const struct MMLVocabulary *vocabularies,
                                    size_t count);
 

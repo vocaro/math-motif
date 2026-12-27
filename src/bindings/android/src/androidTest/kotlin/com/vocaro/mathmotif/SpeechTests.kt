@@ -75,10 +75,10 @@ class SpeechTests {
     }
 
     /** A vocabulary whose words are their names, and whose phrases show what they were given. */
-    private class Named(override val language: String, private val missing: MathWord? = null) : MathVocabulary {
+    private class Named(override val language: String, private val missing: MathWord? = null, fourth: String = "fourth") : MathVocabulary {
         override val words = MathWord.entries.filter { it != missing }.associateWith { it.name.lowercase() }
         override val accentsBefore = setOf(MathWord.ACCENT_VECTOR)
-        override val ordinalRoots = mapOf("4" to "fourth")
+        override val ordinalRoots = mapOf("4" to fourth)
 
         override fun compose(phrase: MathPhrase, parts: List<String>, number: Long, flag: Boolean): String = when (phrase) {
             MathPhrase.JOIN -> parts.filter(String::isNotEmpty).joinToString(" ")
@@ -88,8 +88,8 @@ class SpeechTests {
 
     @Test
     fun aHostsVocabularyReadsInItsOwnWords() {
-        val catalog = MathVocabularyCatalog(listOf(Named("tlh"), Named("vo", missing = MathWord.PLUS)))
-        // The one with a word missing is left out.
+        val catalog = MathVocabularyCatalog(listOf(Named("tlh"), Named("vo", missing = MathWord.PLUS), Named("eo", fourth = "")))
+        // The one with a word missing is left out, and so is the one with an empty ordinal.
         assertEquals(listOf("tlh") + MathReading.supportedLocales, catalog.languages)
         val formula = math("<math><msup><mi>𝔸</mi><mn>2</mn></msup><mo>+</mo><mroot><mi>é</mi><mn>4</mn></mroot><mo>+</mo><mover><mi>v</mi><mo>→</mo></mover></math>")
         val reading = formula.accessibilityDescription(Locale.forLanguageTag("tlh"), catalog)

@@ -1054,6 +1054,7 @@ class Vocabulary {
   virtual std::set<Word> accents_before() const { return {}; }
 
   /// Ordinals for the roots of indices: "4" to "fourth". An index without one is read by `Phrase::root`.
+  /// A vocabulary with an empty ordinal is left out of a catalog.
   virtual std::map<std::string, std::string> ordinal_roots() const { return {}; }
 
   /// Composes a phrase of parts that are already read, as long in proportion as they are. It must not

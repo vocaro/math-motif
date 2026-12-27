@@ -363,7 +363,7 @@ impl FlatVocabulary {
     /// A vocabulary for `language`, a BCP 47 tag.
     ///
     /// `word` gives each word and is asked once for each, in the order of their numbers. A vocabulary
-    /// with an empty word is one that [`Catalog::new`](super::Catalog::new) leaves out. `is_before` says
+    /// with an empty word or ordinal is one that [`Catalog::new`](super::Catalog::new) leaves out. `is_before` says
     /// of each accent whether it is said before its base. `ordinals` has the index of a root with its
     /// ordinal, as "4" with "fourth", for each index that has one.
     ///

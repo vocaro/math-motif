@@ -172,7 +172,7 @@ public interface IMathVocabulary
     /// <summary>The accents, of <see cref="MathWord.AccentHat"/> through <see cref="MathWord.AccentUnderbrace"/>, that are said before their base.</summary>
     IReadOnlySet<MathWord> AccentsBefore => new HashSet<MathWord>();
 
-    /// <summary>Ordinals for the roots of indices: "4" to "fourth". An index without one is read by <see cref="MathPhrase.Root"/>.</summary>
+    /// <summary>Ordinals for the roots of indices: "4" to "fourth". An index without one is read by <see cref="MathPhrase.Root"/>. A vocabulary with an empty ordinal is left out of a catalog.</summary>
     IReadOnlyDictionary<string, string> OrdinalRoots => new Dictionary<string, string>();
 
     /// <summary>
