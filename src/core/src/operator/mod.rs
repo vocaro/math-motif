@@ -172,7 +172,8 @@ pub fn is_horizontal(text: &str) -> bool {
     }
 }
 
-/// Every entry, for tests and tools: (text, form, entry).
+/// Every entry, for tests: (text, form, entry).
+#[cfg(feature = "internals")]
 pub fn entries() -> impl Iterator<Item = (&'static str, Form, Entry)> {
     let mut all: Vec<_> = table()
         .iter()

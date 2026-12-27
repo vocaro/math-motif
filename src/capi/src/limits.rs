@@ -3,7 +3,6 @@
 //! reads a number and no path into another crate, so each is written out here, and this file does not
 //! compile when one differs from its definition.
 
-use math_motif::font::face::MAX_VARIATIONS;
 use math_motif::limits;
 
 /// How many elements deep a formula may be. `mml_node_parse` and `mml_layout_new` refuse a deeper
@@ -44,7 +43,7 @@ const _: () = {
     assert!(MML_LIMIT_TEXT_WORK == limits::TEXT_WORK);
     assert!(MML_LIMIT_EXTENT as f64 == limits::EXTENT);
     assert!(MML_LIMIT_MARKUP_BYTES == limits::MARKUP_BYTES);
-    assert!(MML_LIMIT_VARIATIONS == MAX_VARIATIONS);
+    assert!(MML_LIMIT_VARIATIONS == limits::VARIATIONS);
     assert!(MML_LIMIT_TREE_DEPTH == limits::DEPTH + 2);
     assert!(MML_LIMIT_TREE_NODES == 4 * limits::NODES);
     assert!(MML_LIMIT_TREE_BYTES == limits::MARKUP_BYTES);

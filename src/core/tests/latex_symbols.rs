@@ -2,10 +2,10 @@
 
 use math_motif::{
     Error,
+    internals::operator::{Form, entry},
     latex::parse,
     limits,
     mathml::Node,
-    operator::{Form, entry},
     speech::{Catalog, read},
 };
 

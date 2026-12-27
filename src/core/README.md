@@ -50,7 +50,7 @@ let fonts = FontStack::new(Arc::new(face));
 
 let formula = latex::parse(br"x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}").unwrap();
 // A displayed formula at 20 points, in rows at most 300 points wide.
-let style = Style { display: true, ..Style::new(20.0) };
+let style = Style::new(20.0).with_display(true);
 let layout = lines(&formula, &fonts, &style, 300.0, None).unwrap();
 assert!(layout.rows.len() == 1 && layout.width <= 300.0);
 
@@ -91,11 +91,58 @@ With the `system-fonts` feature, `font::SystemFonts` is a `font::Fallback` that 
 characters a stack's faces lack in the fonts of the operating system. Pass it to
 `FontStack::with_fallback`.
 
+## Modules
+
+| Module | What it has |
+| --- | --- |
+| `latex` | `parse`, with the `latex` feature |
+| `mathml` | `parse`, `parse_with_decoder` for a host that decodes legacy encodings itself, and the tree of `Node`s, which a host can also build |
+| `font` | `Face`, `FontStack`, `Fallback`, `SystemFonts`, and `Tag`, which names the axis of a variation setting |
+| `layout` | `layout`, `lines`, `Style`, and the `Image`s that a host has for `mglyph` elements |
+| `display` | `DisplayList`, its `Row`s and what they draw: `Item`, `GlyphRun`, `Color` |
+| `geometry` | Points, rectangles, transforms and paths |
+| `speech` | `read`, `Reading`, the `Catalog` of vocabularies, the built-in ones, and the `Vocabulary` trait for one of your own |
+| `semantics` | What layout and speech both read of the tree: which elements are annotations or draw nothing, and the values of the attributes of elementary math |
+| `limits` | The bounds on untrusted input |
+| `error` | `Error`, which is also at the root of the crate |
+
+`Error`, `Style`, `Image`, `Node`, `Reading`, `GlyphRun` and the types of a layout's result can gain
+cases and fields in a minor version. Match an `Error` with a wildcard arm, and make a `Style`, an
+`Image` or a `Node` with its `new` and `with_` functions:
+
+```rust
+use math_motif::Error;
+use math_motif::display::Color;
+use math_motif::layout::{Image, Images, Style};
+use math_motif::mathml::Node;
+
+let images = Images::from([("icon.png".to_string(), Image::new(16.0, 12.0).with_italic_correction(1.0))]);
+let red = Color::parse("red").unwrap();
+let style = Style::new(12.0).with_color(red).with_images(&images).with_device_scale(2.0);
+assert!(!style.display);
+
+let identifier = Node::new("mi").with_text("x").with_attribute("mathvariant", "bold");
+let formula = Node::new("math").with_children(vec![identifier]);
+assert_eq!(formula.children[0].text, "x");
+
+fn explain(error: &Error) -> &'static str {
+    match error {
+        Error::Unsupported(_) => "show the alternative text",
+        Error::LimitExceeded => "the formula is too large",
+        _ => "the formula cannot be shown",
+    }
+}
+assert_eq!(explain(&Error::LimitExceeded), "the formula is too large");
+```
+
 ## Features
 
 The default features enable LaTeX, system font discovery, and Rust implementations
 of text segmentation, directionality, encoding, and XML parsing. Native backend
 features are for hosts that supply the corresponding platform services.
+
+The `internals` feature opens parts of the engine to the crate's own tests. What it adds is
+outside the API, and any version may change or remove it.
 
 See the [source repository](https://github.com/vocaro/math-motif) for the platform
 bindings, user guide, developer guide, and shared integration tests.

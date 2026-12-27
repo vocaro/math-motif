@@ -74,7 +74,7 @@ fn drawn(formula: &Value, fonts: &FontStack) -> BTreeMap<String, Bounds> {
     if formula["defaultMinimumSize"] != true {
         node.attributes.insert("scriptminsize".into(), "1pt".into());
     }
-    let laid_out = layout(&node, fonts, &Style { display: formula["display"] == true, ..Style::new(SIZE) }).unwrap();
+    let laid_out = layout(&node, fonts, &Style::new(SIZE).with_display(formula["display"] == true)).unwrap();
     let mut commands = Vec::new();
     flatten(&laid_out.rows[0].items, Point::new(0.0, 0.0), &mut commands);
     let mut parts: BTreeMap<String, Rect> = BTreeMap::new();

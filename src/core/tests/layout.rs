@@ -66,19 +66,17 @@ fn cpu_time() -> std::time::Duration {
 /// As the Swift engine lays it out, broken to `maximum_width`: without `ssty` script forms, which
 /// CoreText does not apply.
 fn lines_as_swift(fonts: &FontStack, images: &Images, markup: &str, maximum_width: f64) -> Result<DisplayList, Error> {
-    lines(&parse(markup.as_bytes())?, fonts, &Style { script_forms: false, images: Some(images), ..Style::new(20.0) }, maximum_width, None)
+    lines(&parse(markup.as_bytes())?, fonts, &Style::new(20.0).with_script_forms(false).with_images(images), maximum_width, None)
 }
 
 /// The images of the manifest, and the color of each.
 fn images(manifest: &Value) -> (Images, HashMap<String, Color>) {
     let (mut images, mut colors) = (Images::new(), HashMap::new());
     for (source, entry) in manifest["images"].as_object().unwrap() {
-        let image = Image {
-            stretch_direction: entry["stretchDirection"].as_str().map(|name| if name == "horizontal" { StretchDirection::Horizontal } else { StretchDirection::Vertical }),
-            italic_correction: entry["italicCorrection"].as_f64(),
-            top_accent_attachment: entry["topAccentAttachment"].as_f64(),
-            ..Image::new(entry["width"].as_f64().unwrap(), entry["height"].as_f64().unwrap())
-        };
+        let mut image = Image::new(entry["width"].as_f64().unwrap(), entry["height"].as_f64().unwrap());
+        image.stretch_direction = entry["stretchDirection"].as_str().map(|name| if name == "horizontal" { StretchDirection::Horizontal } else { StretchDirection::Vertical });
+        image.italic_correction = entry["italicCorrection"].as_f64();
+        image.top_accent_attachment = entry["topAccentAttachment"].as_f64();
         images.insert(source.clone(), image);
         colors.insert(source.clone(), Color::parse(entry["color"].as_str().unwrap_or("gray")).unwrap());
     }
@@ -430,8 +428,8 @@ fn bars_pair_within_their_brackets() {
 
 #[test]
 fn colors_lengths_and_variants() {
-    use math_motif::length::{Length, Unit, flag};
-    use math_motif::variant::Variant;
+    use math_motif::internals::length::{Length, Unit, flag};
+    use math_motif::internals::variant::Variant;
     let rgba = |value: &str| Color::parse(value).map(|c| [c.red, c.green, c.blue, c.alpha].map(|channel| (channel * 255.0).round() as u8));
     assert_eq!(rgba("#c00"), Some([0xCC, 0, 0, 0xFF]));
     assert_eq!(rgba("#11223344"), Some([0x11, 0x22, 0x33, 0x44]));
@@ -479,7 +477,7 @@ fn colors_lengths_and_variants() {
     for value in ["50%", "0%", "0width", "0height", "0depth", "2width"] {
         assert_eq!(Length::parse(value).unwrap().resolve(20.0, 9.0, None, None), None, "{value}");
     }
-    let content = math_motif::length::Content { width: 10.0, height: 6.0, depth: 4.0 };
+    let content = math_motif::internals::length::Content { width: 10.0, height: 6.0, depth: 4.0 };
     for (value, expected) in [
         ("2width", 20.0), ("0.5height", 3.0), ("3depth", 12.0), ("50%width", 5.0), ("150%height", 9.0), ("25% depth", 1.0), ("+50%width", 5.0),
         ("-2width", -20.0),
@@ -503,7 +501,7 @@ fn colors_lengths_and_variants() {
 /// The Swift engine's `MathVariant` arithmetic, which the generated tables must agree with.
 #[test]
 fn generated_variants_agree_with_the_swift_arithmetic() {
-    use math_motif::variant::Variant;
+    use math_motif::internals::variant::Variant;
     let styles: [(Variant, Option<u32>, Option<u32>, Option<u32>); 13] = [
         (Variant::Bold, Some(0x1D400), Some(0x1D6A8), Some(0x1D7CE)),
         (Variant::Italic, Some(0x1D434), Some(0x1D6E2), None),
@@ -944,7 +942,7 @@ fn arabic_decimals_align_in_stacks() {
 #[test]
 fn images_are_sized_bounded_and_named() {
     let Some(fonts) = stix() else { return };
-    let correction = |italic, accent| Image { italic_correction: Some(italic), top_accent_attachment: Some(accent), ..Image::new(20.0, 10.0) };
+    let correction = |italic, accent| Image::new(20.0, 10.0).with_italic_correction(italic).with_top_accent_attachment(accent);
     let images = Images::from([
         ("g".to_string(), Image::new(40.0, 20.0)),
         ("corrected".to_string(), correction(5.0, 10.0)),
@@ -953,7 +951,7 @@ fn images_are_sized_bounded_and_named() {
         ("endless".to_string(), Image::new(f64::INFINITY, 10.0)),
         ("extreme".to_string(), Image::new(f64::MAX, f64::MIN_POSITIVE)),
     ]);
-    let lay_out = |markup: &str| layout(&parse(format!("<math>{markup}</math>").as_bytes()).unwrap(), &fonts, &Style { images: Some(&images), ..Style::new(20.0) });
+    let lay_out = |markup: &str| layout(&parse(format!("<math>{markup}</math>").as_bytes()).unwrap(), &fonts, &Style::new(20.0).with_images(&images));
     fn drawn(items: &[Item], found: &mut Vec<(String, f64, f64, f64)>) {
         for item in items {
             match item {

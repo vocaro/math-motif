@@ -232,7 +232,7 @@ fn constructs_are_drawn_as_they_are_placed_and_sized() {
     };
     let fonts = FontStack::new(Arc::new(Face::new(Arc::from(font), 0, &[]).unwrap()));
     let size = |input: &str, display: bool| {
-        let style = Style { display, ..Style::new(20.0) };
+        let style = Style::new(20.0).with_display(display);
         let root = layout(&parse(input.as_bytes()).unwrap(), &fonts, &style).unwrap().rows.remove(0);
         (root.width, root.ascent + root.descent)
     };

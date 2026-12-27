@@ -38,7 +38,7 @@ use crate::error::Error;
 #[cfg(any(feature = "rust-xml", feature = "native-xml"))]
 use crate::limits;
 
-pub use tree::{GLYPH_MARKER, Node, TOKENS};
+pub use tree::{GLYPH_MARKER, Node};
 pub(crate) use tree::PRESENTATION;
 
 /// The namespaces whose attributes are read, beside those without one. MathML 3 (2.1.6) allows
@@ -89,7 +89,7 @@ pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
 /// As [`parse`]. An encoding that the decoder returns `None` for is not known.
 #[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
 pub fn parse_with_decoder(bytes: &[u8], decoder: Decoder) -> Result<Node, Error> {
-    parse_document(&decode_markup_with_decoder(bytes, decoder)?)
+    parse_document(&decode_markup(bytes, decoder)?)
 }
 
 /// What decodes a document in an encoding that is not Unicode's, where the build leaves the tables
@@ -100,16 +100,11 @@ pub fn parse_with_decoder(bytes: &[u8], decoder: Decoder) -> Result<Node, Error>
 #[cfg(any(feature = "rust-xml", feature = "native-xml"))]
 pub type Decoder<'a> = &'a mut dyn FnMut(&str, &[u8]) -> Option<String>;
 
-/// Decodes bounded XML bytes into Unicode for the selected XML parser.
+/// Decodes a document's bytes for the XML parser, with the host's decoder as [`parse_with_decoder`]
+/// takes it. The bound is on the bytes of the document, in whatever encoding, and is checked here for
+/// every way in.
 #[cfg(any(feature = "rust-xml", feature = "native-xml"))]
-pub fn decode_markup(bytes: &[u8]) -> Result<String, Error> {
-    decode_markup_with_decoder(bytes, &mut |_, _| None)
-}
-
-/// [`decode_markup`], with the host's decoder as [`parse_with_decoder`] takes it. The bound is on
-/// the bytes of the document, in whatever encoding, and is checked here for every way in.
-#[cfg(any(feature = "rust-xml", feature = "native-xml"))]
-pub fn decode_markup_with_decoder(bytes: &[u8], decoder: Decoder) -> Result<String, Error> {
+pub(crate) fn decode_markup(bytes: &[u8], decoder: Decoder) -> Result<String, Error> {
     if bytes.len() > limits::MARKUP_BYTES { return Err(Error::LimitExceeded); }
     decode(bytes, decoder)
 }

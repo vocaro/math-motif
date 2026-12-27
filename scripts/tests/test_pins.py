@@ -274,6 +274,8 @@ class FeatureTests(Comparison):
 
     # What an app's own platform supplies, so that the Windows library leaves the core's out by default.
     HOST_SUPPLIED = {"encodings", "system-fonts"}
+    # What only the core's own tests use. Its manifest turns it on for them, so nothing else names it.
+    TEST_ONLY = {"internals"}
 
     @classmethod
     def setUpClass(cls):
@@ -281,7 +283,9 @@ class FeatureTests(Comparison):
         cls.packages = packages()
 
     def test_the_c_interface_passes_every_feature_of_the_core_on(self):
-        core, interface = self.packages["math-motif"], self.packages["math-motif-c"]
+        core, interface = dict(self.packages["math-motif"]), self.packages["math-motif-c"]
+        for name in self.TEST_ONLY:
+            self.assertNotIn(name, core.pop(name) + core["default"])
         where = "the features of src/capi/Cargo.toml, and those of src/core/Cargo.toml"
         self.assertEqual(sorted(interface), sorted(core), where)
         self.assertEqual(sorted(interface["default"]), sorted(core["default"]), where)
@@ -351,7 +355,7 @@ class FeatureTests(Comparison):
         """Such a command names its features itself, so a feature that the manifests gain is one that it
         leaves out until it is added: tests that need the feature then compile to nothing there."""
         every = sorted({feature for features in self.packages.values() for feature in features
-                        if feature != "default" and not feature.startswith("native-")})
+                        if feature != "default" and feature not in self.TEST_ONLY and not feature.startswith("native-")})
         for path, text in self.texts.items():
             for command in commands(text):
                 if is_workflow(path) and re.search(r"\bcargo test\b", command) and "--workspace" in command \

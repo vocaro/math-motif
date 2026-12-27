@@ -1,15 +1,17 @@
-//! Math fonts: the OpenType MATH table and the variation data its values may reference.
+//! Fonts: a [`Face`] is one, loaded from bytes that the host supplies, and a [`FontStack`] the faces a
+//! formula is laid out with. The first face's OpenType MATH table says how.
 
-pub mod constants;
-pub mod face;
-pub mod fallback;
-pub mod table;
-pub mod variation;
+pub(crate) mod constants;
+mod face;
+mod fallback;
+pub(crate) mod table;
+mod tag;
+pub(crate) mod variation;
 
-pub use constants::MathConstants;
+pub(crate) use constants::MathConstants;
 pub use face::{Bounds, Face, FontBytes, MeasureInk, ReadOutline};
 #[cfg(feature = "system-fonts")]
 pub use fallback::SystemFonts;
 pub use fallback::{Fallback, FontStack};
-pub use table::{GlyphConstruction, MathKernCorner, MathTable, Part, Variant};
-pub use variation::{VariationStore, normalized_coordinates};
+pub(crate) use table::{GlyphConstruction, MathKernCorner, MathTable, Variant};
+pub use tag::Tag;

@@ -222,7 +222,7 @@ fn without_deliberate_overlaps(node: &mut Node) {
 fn scan(markup: &str, fonts: &FontStack, images: &Images, size: f64, width: f64) -> Option<Vec<Collision>> {
     let mut node = parse(markup.as_bytes()).ok()?;
     without_deliberate_overlaps(&mut node);
-    let style = Style { images: Some(images), ..Style::new(size) };
+    let style = Style::new(size).with_images(images);
     let formula = lines(&node, fonts, &style, width, None).ok()?;
     let mut commands = Vec::new();
     for row in &formula.rows {

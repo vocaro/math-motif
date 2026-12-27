@@ -10,12 +10,11 @@ use std::sync::Arc;
 
 use math_motif::Error;
 use math_motif::display::{DisplayList, flatten};
-use math_motif::font::{Face, FontStack};
+use math_motif::font::{Face, FontStack, Tag};
 use math_motif::geometry::{Point, Rect};
 use math_motif::layout::{Image, Images, StretchDirection, Style, lines};
 use math_motif::mathml::{Node, parse};
 use math_motif::speech::{Catalog, read};
-use read_fonts::types::Tag;
 
 mod common;
 
@@ -150,7 +149,7 @@ fn ink(layout: &DisplayList) -> Option<Rect> {
 /// What is wrong with the layout of `case`.
 fn check_layout(case: &LayoutCase, fonts: &FontStack, images: &Images) -> Result<(), String> {
     let node = parse(case.markup.as_bytes()).map_err(|error| error.to_string())?;
-    let style = Style { images: Some(images), ..Style::new(20.0) };
+    let style = Style::new(20.0).with_images(images);
     let lay_out = || lines(&node, fonts, &style, case.maximum_width.unwrap_or(f64::INFINITY), case.first_row_maximum_width).map_err(|error| error.to_string());
     let layout = lay_out()?;
     let mut actual = vec![[layout.width, layout.ascent, layout.descent, layout.axis_height, layout.widest_unbreakable_width]];
@@ -174,7 +173,7 @@ fn check_layout(case: &LayoutCase, fonts: &FontStack, images: &Images) -> Result
 fn shared_layouts_have_the_reference_geometry() {
     let cases = load(LAYOUT, layout_case);
     assert_eq!(cases.len(), LAYOUT_CASES, "{LAYOUT}: change the count here and in the four bindings' tests");
-    let icon = Image { stretch_direction: Some(StretchDirection::Horizontal), italic_correction: Some(2.0), top_accent_attachment: Some(4.0), ..Image::new(8.0, 4.0) };
+    let icon = Image::new(8.0, 4.0).with_stretch_direction(StretchDirection::Horizontal).with_italic_correction(2.0).with_top_accent_attachment(4.0);
     let images = Images::from([("shared-icon".to_string(), icon)]);
     let mut fonts = HashMap::new();
     let mut failures = Vec::new();
@@ -226,6 +225,7 @@ fn outcome(id: &str, node: Result<Node, Error>, fonts: &FontStack) -> &'static s
         Err(Error::InvalidMarkup(_)) => "invalid",
         Err(Error::LimitExceeded) => "limit",
         Err(Error::Unsupported(_)) => "unsupported",
+        Err(error) => panic!("{id}: {error}"),
     }
 }
 

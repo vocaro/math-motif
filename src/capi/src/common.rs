@@ -5,6 +5,7 @@ use std::ffi::{CStr, c_char, c_void};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use math_motif::Error;
+use math_motif::c_interface::Fault;
 
 /// Text that belongs to someone else.
 #[repr(C)]
@@ -184,14 +185,14 @@ pub(crate) unsafe fn finish<T>(result: *mut *mut T, detail: *mut *mut MMLText, w
     if result.is_null() {
         return MMLStatus::InvalidArgument;
     }
-    let (status, reason) = match work() {
+    let (status, reason) = match work().map_err(Fault::from) {
         Ok(value) => {
             unsafe { give(result, Some(value)) };
             return MMLStatus::Ok;
         }
-        Err(Error::Unsupported(name)) => (MMLStatus::Unsupported, name),
-        Err(Error::LimitExceeded) => return MMLStatus::LimitExceeded,
-        Err(Error::InvalidMarkup(reason)) => (MMLStatus::InvalidMarkup, reason),
+        Err(Fault::Unsupported(name)) => (MMLStatus::Unsupported, name),
+        Err(Fault::LimitExceeded) => return MMLStatus::LimitExceeded,
+        Err(Fault::InvalidMarkup(reason)) => (MMLStatus::InvalidMarkup, reason),
     };
     unsafe { give(detail, Some(MMLText(reason))) };
     status

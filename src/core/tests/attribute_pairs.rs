@@ -33,7 +33,7 @@ struct Picture {
 fn picture(fonts: &FontStack, images: &Images, markup: &str, width: f64) -> Result<Picture, String> {
     let markup = if markup.starts_with("<math") { markup.to_string() } else { format!("<math>{markup}</math>") };
     let node = parse(markup.as_bytes()).map_err(|error| format!("{error}: {markup}"))?;
-    let style = Style { images: Some(images), ..Style::new(20.0) };
+    let style = Style::new(20.0).with_images(images);
     let formula = lines(&node, fonts, &style, width, None).map_err(|error| format!("{error}: {markup}"))?;
     let (mut ink, mut missing) = (Vec::new(), false);
     let seen = |color: &Color| color.alpha > 0.0;

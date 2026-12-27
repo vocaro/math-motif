@@ -328,14 +328,12 @@ pub unsafe extern "C" fn mml_layout_new(
             finish(result, detail, || {
                 let images: Images = slice(style.images, style.image_count).iter().map(|image| (image.source.text().into_owned(), core_image(image))).collect();
                 let MMLColor { red, green, blue, alpha } = style.color;
-                let style = Style {
-                    font_size: style.font_size,
-                    color: Color { red, green, blue, alpha },
-                    display: style.display,
-                    script_forms: style.script_forms,
-                    images: Some(&images),
-                    device_scale: Some(style.device_scale),
-                };
+                let style = Style::new(style.font_size)
+                    .with_color(Color { red, green, blue, alpha })
+                    .with_display(style.display)
+                    .with_script_forms(style.script_forms)
+                    .with_images(&images)
+                    .with_device_scale(style.device_scale);
                 let first = (!first_row_maximum_width.is_nan()).then_some(first_row_maximum_width);
                 lines(root, &fonts.0, &style, maximum_width, first).map(MMLLayout::new)
             })
@@ -345,17 +343,15 @@ pub unsafe extern "C" fn mml_layout_new(
 
 fn core_image(image: &MMLImage) -> Image {
     let present = |value: f64| (!value.is_nan()).then_some(value);
-    Image {
-        width: image.width,
-        height: image.height,
-        stretch_direction: match image.stretch {
-            direction if direction == MMLStretch::Horizontal as u32 => Some(StretchDirection::Horizontal),
-            direction if direction == MMLStretch::Vertical as u32 => Some(StretchDirection::Vertical),
-            _ => None,
-        },
-        italic_correction: present(image.italic_correction),
-        top_accent_attachment: present(image.top_accent_attachment),
-    }
+    let mut result = Image::new(image.width, image.height);
+    result.stretch_direction = match image.stretch {
+        direction if direction == MMLStretch::Horizontal as u32 => Some(StretchDirection::Horizontal),
+        direction if direction == MMLStretch::Vertical as u32 => Some(StretchDirection::Vertical),
+        _ => None,
+    };
+    result.italic_correction = present(image.italic_correction);
+    result.top_accent_attachment = present(image.top_accent_attachment);
+    result
 }
 
 impl MMLLayout {

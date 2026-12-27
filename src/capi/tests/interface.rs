@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicUsize, Ordering};
 use std::sync::{Arc, Barrier};
 use std::time::Duration;
 
+use math_motif::c_interface::Fault;
 use math_motif::display::{Item, flatten};
 use math_motif::font::{Face, FontStack};
 use math_motif::geometry::{Affine, PathElement, Point};
@@ -209,10 +210,10 @@ fn layouts_are_the_cores() {
     );
     let two = MMLImage { stretch: MMLStretch::Vertical as u32, italic_correction: 2.0, top_accent_attachment: 3.0, ..mml_image(string("two"), 8.0, 9.0) };
     let images = [mml_image(string("one"), 20.0, 10.0), two];
-    let own_two = Image { stretch_direction: Some(StretchDirection::Vertical), italic_correction: Some(2.0), top_accent_attachment: Some(3.0), ..Image::new(8.0, 9.0) };
+    let own_two = Image::new(8.0, 9.0).with_stretch_direction(StretchDirection::Vertical).with_italic_correction(2.0).with_top_accent_attachment(3.0);
     let own_images = Images::from([("one".to_string(), Image::new(20.0, 10.0)), ("two".to_string(), own_two)]);
     let style = MMLStyle { display: true, images: images.as_ptr(), image_count: images.len(), ..mml_style(17.0) };
-    let own_style = Style { display: true, images: Some(&own_images), ..Style::new(17.0) };
+    let own_style = Style::new(17.0).with_display(true).with_images(&own_images);
     let (mut kinds, mut broken, mut failed, mut placed) = ([0; 4], 0, 0, Vec::new());
     for formula in &formulas {
         for (width, first) in [(f64::INFINITY, None), (120.0, Some(60.0))] {
@@ -223,12 +224,11 @@ fn layouts_are_the_cores() {
             let theirs = match lines(formula, &own, &own_style, width, first) {
                 Ok(theirs) => theirs,
                 Err(error) => {
-                    use math_motif::Error::*;
                     assert!(layout.is_null());
-                    let (expected, reason) = match error {
-                        Unsupported(reason) => (MMLStatus::Unsupported, Some(reason)),
-                        LimitExceeded => (MMLStatus::LimitExceeded, None),
-                        InvalidMarkup(reason) => (MMLStatus::InvalidMarkup, Some(reason)),
+                    let (expected, reason) = match Fault::from(error) {
+                        Fault::Unsupported(reason) => (MMLStatus::Unsupported, Some(reason)),
+                        Fault::LimitExceeded => (MMLStatus::LimitExceeded, None),
+                        Fault::InvalidMarkup(reason) => (MMLStatus::InvalidMarkup, Some(reason)),
                     };
                     assert_eq!(status, expected);
                     assert_eq!((!detail.is_null()).then(|| taken(detail)), reason);

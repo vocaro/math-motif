@@ -10,6 +10,8 @@
 - The C interface states its number, `MML_ABI_VERSION`, which is 5, and each package refuses a library with another. It adds `mml_word_count`, `mml_phrase_count` and `mml_node_child_token_text_offsets_utf16`.
 - In the Rust crate, renames `speech::WordId` to `speech::Word` and the text type `speech::Word` to `speech::Spoken`. Rust code that names them changes; the Swift, Kotlin, C++ and C# APIs are as they were.
 - In the Rust crate, `layout::layout` and `layout::lines` return a `display::DisplayList`: the size of the layout, its rows, each a `display::Row` with what it draws and where its marked elements are, and its faces. `layout::MathBox`, `Formula`, `Lines` and `Line`, and `display::Items` and `display::frames`, are no longer public, and `layout::PlacedElement` is `display::PlacedElement`.
+- The Rust crate's `Error`, `layout::Style`, `layout::Image`, `mathml::Node`, `speech::Reading` and `display::GlyphRun` are `#[non_exhaustive]`: match an `Error` with a wildcard arm, and make the others with their `new` and `with_` functions. `font::Tag` names a variation axis in place of the type of `read-fonts`.
+- The Rust crate no longer has the modules `operator`, `text`, `variant` and `length`, the types that read a font's MATH table, `Face::math_table`, `Face::normalized_location`, `font::face::MAX_VARIATIONS`, `geometry::Extent`, `mathml::TOKENS`, `mathml::decode_markup` and `mathml::decode_markup_with_decoder`. The items of `font` are at `font` alone, and `layout::TEXT_LENGTH` is `limits::TEXT_LENGTH`.
 - Documents every public item of the Rust crate.
 
 ## 2.0.1

@@ -151,7 +151,7 @@ impl SystemState {
         let font = family.match_font(width, style, weight, false)?;
         let blob = font.load(Some(&mut self.sources))?;
         let synthesis = font.synthesis(width, style, weight);
-        let variations: Vec<_> = synthesis.variation_settings().iter().map(|&(tag, value)| (read_fonts::types::Tag::new(&tag.into_bytes()), f64::from(value))).collect();
+        let variations: Vec<_> = synthesis.variation_settings().iter().map(|&(tag, value)| (super::Tag::new(&tag.into_bytes()), f64::from(value))).collect();
         Face::from_bytes(Arc::new(blob), font.index(), &variations).map(Arc::new)
     }
 

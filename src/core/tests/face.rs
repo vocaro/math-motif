@@ -8,8 +8,8 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use math_motif::font::{Face, MathKernCorner};
-use read_fonts::types::Tag;
+use math_motif::font::{Face, Tag};
+use math_motif::internals::font::MathKernCorner;
 use read_fonts::{FontRef, TableProvider};
 use serde_json::{Value, json};
 
@@ -40,7 +40,7 @@ fn load(record: &Value) -> Option<Face> {
     let variations: Vec<(Tag, f64)> = record["variation"]
         .as_object()?
         .iter()
-        .map(|(tag, value)| (Tag::new_checked(tag.as_bytes()).unwrap(), value.as_f64().unwrap()))
+        .map(|(tag, value)| (Tag::new(tag.as_bytes().try_into().unwrap()), value.as_f64().unwrap()))
         .collect();
     Face::new(Arc::from(data), 0, &variations)
 }
@@ -172,7 +172,7 @@ fn the_math_table_agrees_with_fonttools() {
         common::repository().join("tests/fixtures/ExternalFixtures/stix-fonttools.json")
     });
     let oracle: Value = serde_json::from_slice(&std::fs::read(oracle).unwrap()).unwrap();
-    let math = FontRef::new(&data).unwrap().data_for_tag(Tag::new(b"MATH")).unwrap().as_bytes().to_vec();
+    let math = FontRef::new(&data).unwrap().data_for_tag(read_fonts::types::Tag::new(b"MATH")).unwrap().as_bytes().to_vec();
     if Some(sha256(&math).as_str()) != oracle["mathSHA256"].as_str() {
         let message = "the installed STIX Two Math is not the oracle's: make a new one with font_oracle.py and name it in MATHML_FONT_ORACLE";
         assert!(std::env::var("MATHML_REQUIRE_FONT_ORACLE").as_deref() != Ok("1"), "{message}");

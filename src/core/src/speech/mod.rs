@@ -46,12 +46,20 @@ use crate::grapheme::graphemes;
 
 /// A formula's reading and the language it is in.
 #[derive(Clone, PartialEq, Eq, Debug)]
+#[non_exhaustive]
 pub struct Reading {
     /// What is said.
     pub text: String,
     /// The tag of the vocabulary that read it, which need not be the locale asked for, so that a
     /// host can choose a matching voice. The author's own text is never translated.
     pub language: String,
+}
+
+impl Reading {
+    /// A reading that says `text`, in the language of the tag `language`.
+    pub fn new(text: impl Into<String>, language: impl Into<String>) -> Self {
+        Reading { text: text.into(), language: language.into() }
+    }
 }
 
 /// Reads `node` in the vocabulary of `catalog` for `locale`: the exact language, script, region and

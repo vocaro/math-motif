@@ -93,6 +93,8 @@ Run the workspace tests from the repository root.
 cargo test --manifest-path src/Cargo.toml --locked
 ```
 
+The tests in `src/core/tests` are crates of their own, so they see only what is public. What they need of the engine beyond the API is in `math_motif::internals`, which the `internals` feature adds: the operator dictionary, shaping, lengths, math variants and the MATH table's reader. The crate names itself among its development dependencies with that feature, so every build of its tests has it and no other build does. Add what a new test needs to `src/core/src/internals.rs` and leave its module private. A function that only the tests call has `#[cfg(feature = "internals")]`, or a build without the feature warns that nothing uses it.
+
 Many of them use fonts and return early without them: STIX Two Math and STIX Two Text from macOS's font folder, and Noto Sans Arabic, Noto Sans Hebrew, Liberation Sans and Latin Modern Math, which macOS does not have. Fetch them, pinned and checked by hash, and name their folder (macOS has the STIX Two fonts itself, and finds the others in `src/target/test-fonts`):
 
 ```sh
@@ -309,6 +311,8 @@ Windows native tests run on the GitHub Actions x64 and ARM64 runners. The [Windo
 ## Rust core
 
 The [Rust crate](../src/core) parses markup into a tree. Layout turns the tree into boxes and a display list. Speech walks the same tree independently, so it needs neither fonts nor a drawing context. What both need to know of the tree alone, such as the child a `maction` shows or the columns of a stack, is in [`semantics.rs`](../src/core/src/semantics.rs), which imports neither. All three platform bindings call the core through the [C interface](#c-interface).
+
+The crate's API is what its [README](../src/core/README.md#modules) lists. What only the C interface needs of the core is in the hidden module `c_interface`, and what only the tests need in [`internals`](#rust-tests); neither is part of the API. Types that can gain cases or fields are `#[non_exhaustive]`: the C interface matches an `Error` through `c_interface::Fault`, which is not, so that it does not compile until a new case has a status. No type of a dependency is in a public signature.
 
 The descriptions below assume the standalone Cargo defaults. See [native backends](#native-backends) for the services each application build delegates to the platform.
 

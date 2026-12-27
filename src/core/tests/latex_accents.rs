@@ -22,7 +22,7 @@ fn stix() -> Option<FontStack> {
 
 /// The left edge, height and ink width of each run of glyphs or outline.
 fn runs(fonts: &FontStack, input: &str, display: bool) -> Vec<(f64, f64, f64)> {
-    let style = Style { display, ..Style::new(100.0) };
+    let style = Style::new(100.0).with_display(display);
     let root = layout(&parse(input.as_bytes()).unwrap(), fonts, &style).unwrap().rows.remove(0);
     let mut commands: Vec<DrawCommand> = Vec::new();
     flatten(&root.items, Point::new(0.0, 0.0), &mut commands);

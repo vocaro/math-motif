@@ -2,7 +2,7 @@
 
 use std::ffi::c_void;
 
-use math_motif::mathml::decode_markup_with_decoder;
+use math_motif::c_interface::decode_markup;
 use crate::common::{MMLStatus, MMLText, finish, internal, slice};
 use crate::guard;
 use crate::common::MMLString;
@@ -20,7 +20,7 @@ pub unsafe extern "C" fn mml_markup_decode(
 ) -> MMLStatus {
     guard!(unsafe { internal(result, detail) }, unsafe {
         finish::<MMLText>(result, detail, || {
-            decode_markup_with_decoder(slice(data, length), &mut |name, bytes| decoded(decode, context, name, bytes)).map(MMLText)
+            decode_markup(slice(data, length), &mut |name, bytes| decoded(decode, context, name, bytes)).map(MMLText)
         })
     })
 }

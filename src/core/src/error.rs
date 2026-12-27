@@ -5,6 +5,7 @@ use std::fmt;
 /// Why a parser or layout refuses markup. Speech refuses nothing: a reading leaves out what is past
 /// a bound.
 #[derive(Clone, PartialEq, Eq, Debug)]
+#[non_exhaustive]
 pub enum Error {
     /// An element the engine does not lay out, or a LaTeX command or construct it does not read,
     /// by its name; callers show `alttext` instead.

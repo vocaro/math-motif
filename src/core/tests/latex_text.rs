@@ -34,7 +34,7 @@ fn spoken(input: &str) -> String {
 fn drawn(input: &str, display: bool) -> Option<Row> {
     let font = common::read_system_font("Supplemental/STIXTwoMath.otf")?;
     let fonts = FontStack::new(Arc::new(Face::new(Arc::from(font), 0, &[]).unwrap()));
-    let style = Style { display, ..Style::new(20.0) };
+    let style = Style::new(20.0).with_display(display);
     Some(layout(&parse(input.as_bytes()).unwrap(), &fonts, &style).unwrap().rows.remove(0))
 }
 

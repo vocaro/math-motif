@@ -1,8 +1,8 @@
 //! GDEF variation deltas and fvar/avar coordinates for MATH values. Ported from the synthetic
 //! tests of `MathVariationTests.swift`; the CoreText instance test stays with the Swift wrapper.
 
-use math_motif::font::{VariationStore, normalized_coordinates};
-use read_fonts::types::Tag;
+use math_motif::font::Tag;
+use math_motif::internals::font::{VariationStore, normalized_coordinates};
 
 #[derive(Default)]
 struct Bytes(Vec<u8>);
@@ -153,7 +153,7 @@ fn fvar() -> Vec<u8> {
         data.u16(value);
     }
     for (tag, minimum, default, maximum) in [(WIDTH, 50, 100, 200), (WEIGHT, 100, 400, 900)] {
-        data.u32(u32::from_be_bytes(tag.to_be_bytes()) as i64);
+        data.u32(tag.to_u32() as i64);
         data.fixed(minimum);
         data.fixed(default);
         data.fixed(maximum);

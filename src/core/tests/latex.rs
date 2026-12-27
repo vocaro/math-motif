@@ -44,10 +44,7 @@ fn equivalent_mathml_has_identical_tree_and_speech() {
     ));
     for case in cases.as_array().unwrap() {
         let name = case["name"].as_str().unwrap();
-        let style = Style {
-            display: case["display"].as_bool().unwrap(),
-            ..Style::new(20.0)
-        };
+        let style = Style::new(20.0).with_display(case["display"].as_bool().unwrap());
         let latex = parse(case["latex"].as_str().unwrap().as_bytes()).unwrap();
         let mathml =
             math_motif::mathml::parse(case["mathml"].as_str().unwrap().as_bytes()).unwrap();
@@ -117,10 +114,7 @@ fn integrals_enlarge_in_display_style_and_are_read() {
     };
     let fonts = FontStack::new(Arc::new(Face::new(Arc::from(font), 0, &[]).unwrap()));
     let height = |input: &str, display: bool| {
-        let style = Style {
-            display,
-            ..Style::new(20.0)
-        };
+        let style = Style::new(20.0).with_display(display);
         let formula = parse(input.as_bytes()).unwrap();
         let root = layout(&formula, &fonts, &style).unwrap().rows.remove(0);
         root.ascent + root.descent

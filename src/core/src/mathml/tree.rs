@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 pub const GLYPH_MARKER: char = '\u{FFFC}';
 
 /// The elements whose text is drawn.
-pub const TOKENS: [&str; 5] = ["mi", "mn", "mo", "mtext", "ms"];
+const TOKENS: [&str; 5] = ["mi", "mn", "mo", "mtext", "ms"];
 
 /// The elements of Presentation MathML (MathML 3, chapter 3), apart from annotations. `semantics` is
 /// Content MathML too.
@@ -19,8 +19,9 @@ pub(crate) const PRESENTATION: [&str; 42] = [
     "semantics",
 ];
 
-/// One MathML element.
+/// One MathML element. Make one with [`Node::new`] and the `with_` functions, or set its fields.
 #[derive(Clone, PartialEq, Eq, Debug)]
+#[non_exhaustive]
 pub struct Node {
     /// The local name, such as `mfrac`.
     pub name: String,
@@ -60,7 +61,14 @@ impl Node {
         self
     }
 
-    /// Whether the element is one of [`TOKENS`], whose text is drawn.
+    /// The element with `offset` as its place in its token's text, a UTF-8 byte offset: for an
+    /// `malignmark`.
+    pub fn with_token_text_offset(mut self, offset: usize) -> Self {
+        self.token_text_offset = Some(offset);
+        self
+    }
+
+    /// Whether the element is a token, whose text is drawn: `mi`, `mn`, `mo`, `mtext` or `ms`.
     pub fn is_token(&self) -> bool {
         TOKENS.contains(&self.name.as_str())
     }

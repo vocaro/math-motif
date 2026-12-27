@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use harfrust::{Direction, Feature, Script, ShapePlan, ShapePlanKey};
-use read_fonts::types::{F2Dot14, Tag};
+use read_fonts::types::F2Dot14;
 use read_fonts::{FontRef, TableProvider};
 use skrifa::instance::{LocationRef, Size};
 #[cfg(not(feature = "native-ink"))]
@@ -21,11 +21,9 @@ use crate::limits;
 #[cfg(not(feature = "native-ink"))]
 use crate::geometry::{Extent, Point};
 
+use super::Tag;
 use super::table::{MathTable, is_device_scale};
 use super::variation::{VariationStore, normalized_coordinates};
-
-/// The most variation settings read for one instance.
-pub const MAX_VARIATIONS: usize = limits::VARIATIONS;
 
 /// A rectangle in design units, y up.
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
@@ -109,11 +107,11 @@ impl Face {
         let location = if axes.is_empty() {
             Vec::new()
         } else {
-            axes.location(variations.iter().map(|&(tag, value)| (tag, value as f32))).coords().to_vec()
+            axes.location(variations.iter().map(|&(tag, value)| (tag.for_tables(), value as f32))).coords().to_vec()
         };
         let math_coordinates = font.fvar().ok().and_then(|_| {
-            let fvar = font.table_data(Tag::new(b"fvar"))?;
-            let avar = font.table_data(Tag::new(b"avar"));
+            let fvar = font.table_data(Tag::new(b"fvar").for_tables())?;
+            let avar = font.table_data(Tag::new(b"avar").for_tables());
             normalized_coordinates(fvar.as_bytes(), avar.as_ref().map(|a| a.as_bytes()), &variations)
         });
         let shaping = match without_tracking(&font) {
@@ -189,11 +187,6 @@ impl Face {
     /// The variation settings the face was loaded with, in user coordinates.
     pub fn variations(&self) -> &[(Tag, f64)] {
         &self.variations
-    }
-
-    /// The normalized coordinates of this instance, in `fvar` axis order.
-    pub fn normalized_location(&self) -> &[F2Dot14] {
-        &self.location
     }
 
     /// The font's PostScript name, in English where it has one; `None` when it has no such name.
@@ -328,22 +321,27 @@ impl Face {
 
     /// The face's MATH table at this instance, if it has a usable one. `device_scale` opts into
     /// Device corrections as for [`MathTable::new`].
+    #[cfg(feature = "internals")]
     pub fn math_table(&self, device_scale: Option<f64>) -> Option<MathTable> {
+        self.read_math_table(device_scale)
+    }
+
+    fn read_math_table(&self, device_scale: Option<f64>) -> Option<MathTable> {
         let font = self.font();
-        let math = font.table_data(Tag::new(b"MATH"))?;
+        let math = font.table_data(Tag::new(b"MATH").for_tables())?;
         let variation = self.math_coordinates.as_ref().and_then(|coordinates| {
-            let gdef = font.table_data(Tag::new(b"GDEF"))?;
+            let gdef = font.table_data(Tag::new(b"GDEF").for_tables())?;
             VariationStore::new(gdef.as_bytes(), coordinates)
         });
         MathTable::new(math.as_bytes(), self.units_per_em(), variation, device_scale)
     }
 
-    /// [`Face::math_table`], read once for all the layouts without a device scale.
+    /// The face's MATH table at this instance, read once for all the layouts without a device scale.
     pub(crate) fn shared_math_table(&self, device_scale: Option<f64>) -> Option<Arc<MathTable>> {
         if device_scale.is_some_and(is_device_scale) {
-            return self.math_table(device_scale).map(Arc::new);
+            return self.read_math_table(device_scale).map(Arc::new);
         }
-        self.math_table.get_or_init(|| self.math_table(None).map(Arc::new)).clone()
+        self.math_table.get_or_init(|| self.read_math_table(None).map(Arc::new)).clone()
     }
 }
 
@@ -352,7 +350,7 @@ impl Face {
 /// copy without that table, and without the outlines in `hvgl`, 50 MB of them in PingFang, which
 /// harfrust does not read.
 fn without_tracking(font: &FontRef) -> Option<Vec<u8>> {
-    font.table_data(Tag::new(b"trak")).and(font.table_data(Tag::new(b"STAT")))?;
+    font.table_data(Tag::new(b"trak").for_tables()).and(font.table_data(Tag::new(b"STAT").for_tables()))?;
     let tags = font.table_directory().table_records().iter().map(|record| record.tag());
     let tables: Vec<_> = tags.filter(|tag| ![b"trak", b"hvgl"].contains(&&tag.to_be_bytes())).filter_map(|tag| Some((tag, font.table_data(tag)?))).collect();
     let mut file = Vec::new();
