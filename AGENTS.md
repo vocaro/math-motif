@@ -21,6 +21,8 @@ Builds and tests can run directly.
 
 Land changes on `main` through Queuekeeper. Commit the changes on a separate branch, submit it with `qk land <branch>`, and follow the queue to the landing result. Push directly to `main` only when the owner explicitly instructs you to do so.
 
+The queue fails a gate that runs fewer tests than its last passing run. A commit that removes tests says so with trailers: `Tests-Removed: gate`, and one `Tests-Removed: <lane>` line for each lane in `queuekeeper.json` that runs fewer tests, such as `Tests-Removed: gate-macos-debug`.
+
 The core is also packaged for Android (`src/bindings/android/`, Kotlin, with a JNI layer that `scripts/build-android.sh` builds) and for Windows (`src/bindings/windows/native`, the library apps load, with a C++ header and a C# library in `src/bindings/windows/`). [Android builds](doc/developer-guide.md#android-builds) and [Windows builds](doc/developer-guide.md#windows-builds) say how to build and test them. A change to what the Swift package offers belongs in all of them.
 
 ## Layout decisions
