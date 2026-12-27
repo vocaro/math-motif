@@ -16,6 +16,7 @@
 - The Swift package's built-in vocabulary types read their words and phrases from the core, through the new `MathBuiltInVocabulary`, and the core alone decides whether a vocabulary is complete. Every package leaves out a vocabulary with an empty ordinal. `EnglishUnitedKingdomVocabulary` is no longer a `MathRegionalVocabulary`, and the lookups by character of `MathSymbols`, `MathAccents` and `MathSpatialWords` are gone.
 - The Android package no longer has a library for the 32-bit `x86` ABI. It has `arm64-v8a`, `armeabi-v7a` and `x86_64`.
 - In the Android package, an exception from a host's vocabulary reaches the caller of the reading, where the phrase was left out without a trace. `MathVocabularyCatalog` is `Closeable`, a catalog that is not closed is freed soon after it is collected, and a vocabulary that refers to its own catalog no longer keeps both in memory.
+- The Swift package declares only its library: the validation tool `MathMLExternalRender` is a package of its own in the repository, so an app that depends on Math Motif no longer resolves it.
 
 ## 2.0.1
 

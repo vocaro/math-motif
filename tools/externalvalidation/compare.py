@@ -117,7 +117,7 @@ def draw_native(cases, size, output, executable):
     manifest = output / 'manifest.json'
     manifest.write_text(json.dumps({'cases': [{'id': c['id'], 'markup': c['native'], 'fontSize': size}
                                               for c in cases]}, indent=1, ensure_ascii=False))
-    command = [executable] if executable else ['swift', 'run', '--jobs', '2', '--package-path', str(ROOT),
+    command = [executable] if executable else ['swift', 'run', '--jobs', '2', '--package-path', str(HERE / 'renderer'),
                                                'MathMLExternalRender']
     subprocess.run([*command, str(manifest), str(directory)], check=True)
     report = json.loads((directory / 'mathmotif.json').read_text())

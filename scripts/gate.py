@@ -6,7 +6,7 @@ work on the machine. It runs its own tests, the
 documentation check and a check that no two tracked paths differ only in letter case,
 then its independent suites side by side, as queuekeeper.json's gate-suites lane group inside the
 gate's own admission: the full Swift suite in a macOS debug build followed by the validation-tool
-tests, which build in the same path; the suite in an optimized build; the Rust core's own tests;
+tests; the suite in an optimized build; the Rust core's own tests;
 the suite on a member of the
 project's iOS simulator pool; and deterministic regeneration of the bundled corpus. Each lane runs
 `gate.py --suite NAME` with its own log and outcome. `--serial` runs the lanes one after another:
@@ -357,7 +357,7 @@ def ios_suite():
             raise Unmeasured(f"no booted member of the {POOL} simulator pool: {error}")
         print(f"Simulator {device.udid}", flush=True)
         verify_runtime(device, runtime)
-        status, output = run(["xcodebuild", "test", "-scheme", "MathMotif-Package",
+        status, output = run(["xcodebuild", "test", "-scheme", "MathMotif",
                               "-destination", f"platform=iOS Simulator,id={device.udid}", "-destination-timeout", "600",
                               "-jobs", JOBS, "-parallel-testing-enabled", "NO", "-collect-test-diagnostics", "never",
                               *TEST_ALLOWANCE,
@@ -375,10 +375,11 @@ def tool_tests():
     """The validation tools' tests, which start no browser: browser_reference_test.py, which drives
     one, runs on request."""
     python = inspected(TOOLS)
-    if run(["swift", "build", "--product", "MathMLExternalRender", "--jobs", JOBS, "--scratch-path", BUILD / "debug"],
-           timeout=3600)[0]:
+    # The renderer is a package of its own, which depends on this checkout's.
+    package = ["--package-path", VALIDATION / "renderer", "--scratch-path", BUILD / "renderer"]
+    if run(["swift", "build", "--jobs", JOBS, *package], timeout=3600)[0]:
         raise Failed("the native renderer did not build")
-    binaries = subprocess.run(["swift", "build", "--show-bin-path", "--scratch-path", BUILD / "debug"],
+    binaries = subprocess.run(["swift", "build", "--show-bin-path", *package],
                               cwd=ROOT, capture_output=True, text=True, timeout=300, check=True).stdout.strip()
     return unittest_result(*run([python, "-m", "unittest", "discover", "-s", VALIDATION, "-p", "test_*.py", "-v"],
                                 timeout=1800, env={"MATHML_NATIVE_RENDERER": f"{binaries}/MathMLExternalRender"}))
@@ -441,7 +442,7 @@ CHECKS = [
     ("path case", path_case),
 ]
 # The suites that run side by side, each the lane gate-NAME of the GROUP, which runs its steps in
-# turn. The validation tools build in the debug suite's path, so they follow it in its lane.
+# turn. The validation tools follow the debug suite in its lane, which builds the core that both link.
 SUITES = {
     "macos-debug": [("macOS debug", lambda: swift_suite("debug")), ("validation tools", tool_tests)],
     "macos-optimized": [("macOS optimized",
