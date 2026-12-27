@@ -8,14 +8,11 @@
 #   --record KEY   prints what the record of the last build has for KEY: sources, platforms, or an option
 #   --test    runs the core's own tests with the same Rust
 #   --test-ios-limits UDID   runs the core stack-limit tests on a booted iOS simulator
-#   --test-native-graphemes    audits the platform grapheme backend with the same Rust
 #   --test-package   packages the math-motif crate, verifies that it builds, and runs its tests from the package
 #   --test-mathml-only, --test-latex-only   test the C interface built with one input format
 #   --setup   installs that Rust and its Apple targets if they are missing, and fetches the crates;
 #             nothing else here downloads when CARGO_NET_OFFLINE=true is set
 #   MATH_MOTIF_ENCODINGS=auto|native|rust selects the legacy XML encoding decoder.
-#   MATH_MOTIF_GRAPHEMES=auto|native|rust selects the extended grapheme cluster implementation.
-#   MATH_MOTIF_BIDI=auto|native|rust selects bidirectional analysis (Rust on Apple).
 #   MATH_MOTIF_XML=auto|native|rust selects the XML parser.
 # MATH_MOTIF_INPUT_FORMATS=mathml|latex|both selects input parsers.
 #   MATH_MOTIF_INK=auto|native|rust selects glyph ink measurement.
@@ -23,7 +20,6 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 source "$root/scripts/backend-options.sh" apple
-[[ $mathml_bidi_backend == rust ]] || { echo "Apple has no public bidi embedding-level API; select MATH_MOTIF_BIDI=rust" >&2; exit 2; }
 output="$root/src/bindings/apple/generated/CMathMotif.xcframework"
 # What the core was built from, for which platforms and with which options: a KEY=VALUE line for each.
 record="$root/src/bindings/apple/generated/built-from"
@@ -42,7 +38,7 @@ recorded() {
 }
 # The options that select what is built, as the record has them.
 options() {
-    printf '%s=%s\n' encodings "$mathml_encoding_backend" graphemes "$mathml_grapheme_backend" \
+    printf '%s=%s\n' encodings "$mathml_encoding_backend" \
         xml "$mathml_xml_backend" ink "$mathml_ink_backend" input_formats "$mathml_input_formats"
 }
 is_built_for() {
@@ -59,7 +55,7 @@ if [[ ${1:-} == --record ]]; then
 fi
 
 mode=build
-case ${1:-} in --check | --test | --test-native-graphemes | --test-package | --test-mathml-only | --test-latex-only | --test-ios-limits | --setup) mode=${1#--}; shift ;; esac
+case ${1:-} in --check | --test | --test-package | --test-mathml-only | --test-latex-only | --test-ios-limits | --setup) mode=${1#--}; shift ;; esac
 if [[ $mode == test-ios-limits ]]; then
     [[ $# -eq 1 && -n $1 ]] || { echo "usage: $0 --test-ios-limits UDID" >&2; exit 2; }
     simulator=$1
@@ -110,8 +106,6 @@ case $mode in
         export CARGO_TARGET_AARCH64_APPLE_IOS_SIM_RUNNER="xcrun simctl spawn $simulator"
         exec "$cargo" test --manifest-path "$root/src/Cargo.toml" --locked \
             -p math-motif --target aarch64-apple-ios-sim --lib limits:: -- --test-threads=1 ;;
-    test-native-graphemes) exec "$cargo" test --manifest-path "$root/src/Cargo.toml" --locked \
-        -p math-motif --no-default-features --features native-graphemes,rust-bidi,rust-xml --lib grapheme -- --nocapture ;;
     test-package)
         # Outside src: below the workspace's folder, Cargo refuses a package that is not a member. The files
         # are those of the checkout, committed or not, as for every other test here.
@@ -123,7 +117,7 @@ case $mode in
         parser=latex
         if [[ $mode == test-mathml-only ]]; then parser=rust-xml; fi
         exec "$cargo" test --manifest-path "$root/src/Cargo.toml" --locked \
-            -p math-motif-c --no-default-features --features "$parser,rust-graphemes,rust-bidi" --test formats ;;
+            -p math-motif-c --no-default-features --features "$parser" --test formats ;;
 esac
 installed=$(ls "$("$RUSTC" --print sysroot)/lib/rustlib")
 # The Mac's is left to the link below: in the environment it would also apply to Cargo's own build

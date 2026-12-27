@@ -306,8 +306,6 @@ After the GitHub release artifact workflow succeeds, the [registry publication w
 | Reading a font's bytes | `Font.getBuffer`, the mapped file, without a copy |
 | Measuring glyphs that are pictures or layers of color | `Font.getGlyphBounds` |
 | Markup in encodings other than Unicode's | `java.nio.charset.Charset` |
-| Resolving bidirectional character levels | ICU's bidirectional paragraph analysis |
-| Optional XML parsing | Android's SDK pull parser |
 | Drawing | `Canvas.drawGlyphs`, `drawPath`, `drawRect` and `drawBitmap` |
 
 Shaping and outline measurement stay in the core. The package's tests hold STIX Two Math layouts to the sizes the core gives on the other platforms.
@@ -344,7 +342,6 @@ On other systems the library is the C interface alone, and the same commands run
 | Measuring glyph ink | `IDWriteFontFace::GetDesignGlyphMetrics` |
 | Markup in encodings other than Unicode's | The registry's character sets and `MultiByteToWideChar` |
 | XML parsing | XmlLite |
-| Optional bidirectional analysis and grapheme segmentation | ICU on Windows 10 version 1903 or newer |
 | Drawing | `ID2D1RenderTarget`: glyph runs, with a color font's layers, geometries and bitmaps |
 
 Shaping and mathematics-specific metrics stay in the core. The native and Rust ink backends passed the platform's package tests and the shared geometry comparisons.
@@ -389,7 +386,7 @@ The reader treats a truncated glyph construction or italics-correction array as 
 
 ### Shaping
 
-`text::shape` turns a token's text into positioned glyphs. The default `unicode-bidi` backend resolves levels and visual runs. The core splits the text where the face or script changes, and [harfrust](https://github.com/harfbuzz/harfrust) shapes each piece, at 64 times the font's units per em so that variations keep fractional advances. A `font::FontStack` chooses each character's face: its own faces in order, then a `font::Fallback`. `font::SystemFonts`, behind the default `system-fonts` feature, asks the operating system through [fontique](https://github.com/linebender/parley). fontique is held at 0.13, the last release that builds with Rust 1.95; it reads fonts with its own read-fonts 0.46 and is only handed bytes. Where it knows no font for a character, as for mathematical alphanumerics, the math fonts in `font/fallback.rs` are tried by name.
+`text::shape` turns a token's text into positioned glyphs. `unicode-bidi` resolves levels and visual runs. The core splits the text where the face or script changes, and [harfrust](https://github.com/harfbuzz/harfrust) shapes each piece, at 64 times the font's units per em so that variations keep fractional advances. A `font::FontStack` chooses each character's face: its own faces in order, then a `font::Fallback`. `font::SystemFonts`, behind the default `system-fonts` feature, asks the operating system through [fontique](https://github.com/linebender/parley). fontique is held at 0.13, the last release that builds with Rust 1.95; it reads fonts with its own read-fonts 0.46 and is only handed bytes. Where it knows no font for a character, as for mathematical alphanumerics, the math fonts in `font/fallback.rs` are tried by name.
 
 At script levels 1 and 2, the shaper selects the OpenType `math` script and enables `ssty` for Latin, Greek and common text. STIX Two Math registers its script forms only under `math`. CoreText's automatic `latn` selection would leave those forms unused.
 
@@ -409,15 +406,15 @@ MATH_MOTIF_INPUT_FORMATS=latex scripts/build-android.sh
 MATH_MOTIF_INPUT_FORMATS=both scripts/build-windows.sh
 ```
 
-For Cargo builds, select `rust-xml` or `native-xml` for MathML and `latex` for LaTeX. Use `--no-default-features` to omit MathML and its XML decoding dependencies, selecting the desired bidi, grapheme and font features explicitly. `encodings` is only needed for legacy XML encodings. For example, from `src/`:
+For Cargo builds, select `rust-xml` or `native-xml` for MathML and `latex` for LaTeX. Use `--no-default-features` to omit MathML and its XML decoding dependencies, selecting the desired font features explicitly. `encodings` is only needed for legacy XML encodings. For example, from `src/`:
 
 ```sh
-cargo test -p math-motif-c --no-default-features --features rust-xml,rust-graphemes,rust-bidi --test formats
+cargo test -p math-motif-c --no-default-features --features rust-xml --test formats
 cargo test -p math-motif-c --test formats
-cargo test -p math-motif-c --no-default-features --features latex,rust-graphemes,rust-bidi --test formats
+cargo test -p math-motif-c --no-default-features --features latex --test formats
 cargo test -p math-motif --features latex --test latex
-cargo test -p math-motif --no-default-features --features latex,rust-graphemes,rust-bidi --test latex
-cargo tree -p math-motif-c --no-default-features --features latex,rust-graphemes,rust-bidi -e normal
+cargo test -p math-motif --no-default-features --features latex --test latex
+cargo tree -p math-motif-c --no-default-features --features latex -e normal
 ```
 
 The parser entry points select the input format explicitly: Rust `latex::parse` or `mathml::parse`, C `mml_node_parse_latex` or `mml_node_parse`, Swift `MathMLNode.parse(latex:)` or `parse(xml:)`, Kotlin `MathMLNode.parseLatex` or `parse`, C++ `Node::parse_latex` or `parse`, and C# `MathMLNode.ParseLatex` or `Parse`. C and platform bindings report an unsupported error when the requested parser is unavailable. Both parsers produce the same presentation tree for layout and speech.
@@ -635,7 +632,7 @@ cc -I capi/include capi/examples/describe.c target/release/libmath_motif_c.a \
 ./describe /System/Library/Fonts/Supplemental/STIXTwoMath.otf
 ```
 
-On other systems, `cargo rustc --release --package math-motif-c --lib --crate-type staticlib -- --print native-static-libs` lists what to link with the static library. The standalone core and C interface are also built in Linux, Android, Windows, and WebAssembly CI. `--no-default-features --features rust-graphemes,rust-bidi,rust-xml` leaves out the search of the system's fonts and legacy encoding tables, for a host that has its own. On Apple, Android or Windows, `--no-default-features --features native-graphemes,rust-bidi,rust-xml` uses the platform's Unicode segmentation. Android and Windows also support `native-bidi`. Apple and Windows support `native-xml`; the Android native XML option is specific to the Kotlin package, which supplies its parser. The `native-ink` feature requires an ink callback in every `MMLFontData` and is intended for hosts with an appropriate font service. See [native backends](#native-backends).
+On other systems, `cargo rustc --release --package math-motif-c --lib --crate-type staticlib -- --print native-static-libs` lists what to link with the static library. The standalone core and C interface are also built in Linux, Android, Windows, and WebAssembly CI. `--no-default-features --features rust-xml` leaves out the search of the system's fonts and legacy encoding tables, for a host that has its own. Apple and Windows support `native-xml`. The `native-ink` feature requires an ink callback in every `MMLFontData` and is intended for hosts with an appropriate font service. See [native backends](#native-backends).
 
 Build with `panic = "unwind"`, which the workspace's release profile states: the interface catches a panic and returns `MML_STATUS_INTERNAL`, NULL or zero, where `abort` would end the host's process.
 
@@ -698,16 +695,13 @@ The application build scripts accept independent `auto`, `native`, and `rust` se
 | Service | Apple | Android | Windows |
 | --- | --- | --- | --- |
 | Legacy XML encoding | Native | Native | Native |
-| Grapheme segmentation | Rust | Rust | Rust |
-| Bidirectional analysis | Rust | Native | Rust |
 | XML parsing | Native | Rust | Native |
 | Glyph ink measurement | Native | Rust | Native |
 
 A build using the complete set of Rust alternatives can be requested with:
 
 ```sh
-MATH_MOTIF_ENCODINGS=rust MATH_MOTIF_GRAPHEMES=rust MATH_MOTIF_BIDI=rust \
-    MATH_MOTIF_XML=rust MATH_MOTIF_INK=rust scripts/build-rust-core.sh
+MATH_MOTIF_ENCODINGS=rust MATH_MOTIF_XML=rust MATH_MOTIF_INK=rust scripts/build-rust-core.sh
 ```
 
 Use the same variables with `scripts/build-android.sh` or `scripts/build-windows.sh`. Standalone Cargo builds use the Rust implementations by default, and Linux CI explicitly exercises them together. The application bindings still use the platform's font discovery and graphics APIs to draw.
@@ -736,19 +730,13 @@ The selection is the core's `encodings` feature, and nothing else in a build dep
 
 The legacy character set names and mappings are those of the selected decoder, so they can vary between implementations and OS versions. The shared XML parser enforces the same MathML tree contract, input limits and rejection of document type declarations in both configurations. [`shared-encodings.tsv`](../tests/fixtures/formulas/README.md) has the declarations that every binding's tests read, with the answer that each must give.
 
-### Build-time grapheme segmentation selection
+### Unicode tables
 
-Extended grapheme clusters are used for stack columns, fences, spoken characters and locale matching. Select their implementation with `MATH_MOTIF_GRAPHEMES=auto|native|rust` in the same build scripts as the encoding decoder. The two selections are independent. `auto` currently selects Rust on every platform. The standalone Rust and C packages enable `rust-graphemes` by default; to build without its Unicode tables, select `--no-default-features --features native-graphemes,rust-bidi,rust-xml` on a supported platform.
-
-The native options use CoreFoundation composed-character ranges on Apple and the public ICU character break iterator on Android and Windows. Android's API is available from API 31, the package's minimum. The Windows native option requires Windows 10 version 1903 or newer, which provides the combined ICU library. The Rust option supports the package's full OS range and uses the same pinned Unicode rules across platforms. Native boundary rules can differ according to the OS Unicode version and character range API.
-
-### Build-time bidirectional analysis selection
-
-The core resolves embedding levels for each paragraph, resets trailing whitespace and controls on wrapped lines, and orders runs before shaping. Android and Windows provide the public ICU bidi APIs. Select the implementation with `MATH_MOTIF_BIDI=auto|native|rust`. Android defaults to native ICU, while Windows defaults to Rust to preserve support for Windows 10 releases before version 1903. Apple's SDK exposes direction through shaped CoreText runs. The public API lacks an operation for resolving the complete embedding levels independently of shaping, so Apple always uses the Rust implementation. Direct Cargo builds select `rust-bidi` or `native-bidi` in the same manner as grapheme segmentation.
+The core segments extended grapheme clusters with `unicode-segmentation` and resolves bidirectional text with `unicode-bidi`, on every platform. Clusters decide stack columns, fences, spoken characters and locale matching. The bidirectional levels decide the order in which a line's runs are shaped, and the core resets the levels of white space and controls at the end of each wrapped line. The tables are pinned in `src/Cargo.lock`, so a formula has the same columns, reading and order whatever version of Unicode the system has. The systems' own services are not used: their rules change with the version of the system, CoreFoundation's character ranges differ from Unicode's clusters, and Apple has no public call for a paragraph's levels. [What the tables cost](performance.md#shared-text-services) is in the performance report.
 
 ### Build-time XML parser selection
 
-The Rust parser and native streaming parsers share the same bounded byte decoding and MathML tree contract. `MATH_MOTIF_XML=auto|native|rust` selects the parser independently of the encoding and Unicode backends. The native options use Apple's libxml2 reader, Android's SDK pull parser in Kotlin, and Windows XmlLite. `auto` selects the native parser on Apple and Windows, and Rust on Android. In the Android application build the native parser is hosted by the Kotlin binding; standalone Rust and C builds use the Rust XML parser by default.
+The Rust parser and native streaming parsers share the same bounded byte decoding and MathML tree contract. `MATH_MOTIF_XML=auto|native|rust` selects the parser independently of the encoding backend. The native options use Apple's libxml2 reader and Windows XmlLite, which `auto` selects there. Android has the Rust parser alone, and standalone Rust and C builds use it by default.
 
 ### Build-time glyph ink selection
 

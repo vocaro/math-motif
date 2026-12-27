@@ -166,9 +166,6 @@ fn the_font_services_are_those_the_features_name() {
 /// These change no answer that the interface gives, so they are held to the build's own settings.
 #[test]
 fn the_platform_services_are_those_of_the_build() {
-    let is_windows_or_android = cfg!(any(target_os = "windows", target_os = "android"));
-    let is_supported = is_windows_or_android || cfg!(target_vendor = "apple");
+    let is_supported = cfg!(any(target_vendor = "apple", target_os = "windows"));
     assert_eq!(has(MMLFeature::NativeXml), cfg!(feature = "native-xml") && is_supported);
-    assert_eq!(has(MMLFeature::NativeGraphemes), cfg!(feature = "native-graphemes") && is_supported);
-    assert_eq!(has(MMLFeature::NativeBidi), cfg!(feature = "native-bidi") && is_windows_or_android);
 }

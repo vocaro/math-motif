@@ -5,8 +5,6 @@
 //! valid, objects from this interface that have not been freed, and callbacks that any thread may call.
 #![allow(clippy::missing_safety_doc)]
 
-#[cfg(all(target_os = "android", feature = "native-xml"))]
-mod android_xml;
 pub mod bytes;
 pub mod common;
 pub mod font;

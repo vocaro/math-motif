@@ -314,7 +314,7 @@ fn every_function_that_c_calls_is_guarded() {
     let windows = declared(&read(&workspace().join("bindings/windows/native/include/math_motif_windows.h")));
     assert!(expected.len() > 50 && windows.len() == 7, "{expected:?} {windows:?}");
     expected.extend(windows);
-    expected.extend(["mml_markup_decode", "mml_tree_bytes", "mml_layout_bytes", "add_elements", "measure_ink", "read_outline", "release_kept", "source_face_for", "source_face_named", "source_release"].map(String::from));
+    expected.extend(["mml_tree_bytes", "mml_layout_bytes", "add_elements", "measure_ink", "read_outline", "release_kept", "source_face_for", "source_face_named", "source_release"].map(String::from));
     let missed: Vec<_> = expected.difference(&found).collect();
     assert!(missed.is_empty(), "the scan did not find {missed:?}");
     let exported: Vec<_> = found.iter().filter(|name| name.starts_with("mml") && !expected.contains(*name)).collect();

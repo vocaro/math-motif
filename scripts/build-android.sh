@@ -4,9 +4,6 @@
 # (arm64-v8a, armeabi-v7a, x86_64). Git does not have the result, and Gradle packs what is there.
 # Name the NDK in ANDROID_NDK_HOME.
 # MATH_MOTIF_ENCODINGS=auto|native|rust selects the legacy XML encoding decoder.
-# MATH_MOTIF_GRAPHEMES=auto|native|rust selects the extended grapheme cluster implementation.
-# MATH_MOTIF_BIDI=auto|native|rust selects bidirectional analysis.
-# MATH_MOTIF_XML=auto|native|rust selects the XML parser.
 # MATH_MOTIF_INPUT_FORMATS=mathml|latex|both selects input parsers.
 # MATH_MOTIF_INK=auto|native|rust selects glyph ink measurement.
 #
@@ -16,6 +13,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 source "$root/scripts/backend-options.sh" android
 [[ $mathml_ink_backend == rust ]] || { echo "Android SDK glyph bounds do not meet the layout precision contract; select MATH_MOTIF_INK=rust" >&2; exit 2; }
+[[ $mathml_xml_backend != native ]] || { echo "Android has no native XML parser; select MATH_MOTIF_XML=rust" >&2; exit 2; }
 ndk=${ANDROID_NDK_HOME:?name the Android NDK in ANDROID_NDK_HOME}
 # The package's minSdk, in src/bindings/android/build.gradle.kts.
 api=31
@@ -40,16 +38,10 @@ previous_formats=mathml
 [[ ! -f $output/.input-formats ]] || previous_formats=$(cat "$output/.input-formats")
 previous=native
 [[ ! -f $output/.encoding-backend ]] || previous=$(cat "$output/.encoding-backend")
-previous_bidi=rust
-[[ ! -f $output/.bidi-backend ]] || previous_bidi=$(cat "$output/.bidi-backend")
-previous_xml=rust
-[[ ! -f $output/.xml-backend ]] || previous_xml=$(cat "$output/.xml-backend")
-previous_graphemes=rust
-[[ ! -f $output/.grapheme-backend ]] || previous_graphemes=$(cat "$output/.grapheme-backend")
 mkdir -p "$work"
 staging=$(mktemp -d "$work/jni.stage.XXXXXX")
 trap 'rm -rf "$staging"' EXIT
-if [[ $previous == "$mathml_encoding_backend" && $previous_graphemes == "$mathml_grapheme_backend" && $previous_bidi == "$mathml_bidi_backend" && $previous_xml == "$mathml_xml_backend" && $previous_formats == "$mathml_input_formats" ]]; then
+if [[ $previous == "$mathml_encoding_backend" && $previous_formats == "$mathml_input_formats" ]]; then
     [[ ! -d $output ]] || cp -R "$output/." "$staging/"
 else
     for abi in arm64-v8a armeabi-v7a x86_64; do
@@ -68,13 +60,6 @@ for abi in arm64-v8a armeabi-v7a x86_64; do
 done
 # Gradle would package a library for an ABI that this script does not build.
 rm -rf "$staging/x86"
-
-xml_flags=()
-if [[ $mathml_xml_backend == native ]]; then xml_flags=(-DMML_BUILD_NATIVE_XML); fi
-icu_libs=()
-if [[ $mathml_grapheme_backend == native || $mathml_bidi_backend == native ]]; then
-    icu_libs=(-licu)
-fi
 
 # By path: another Rust may come first in PATH.
 export RUSTUP_AUTO_INSTALL=0
@@ -100,14 +85,11 @@ for triple in arm64-v8a:aarch64-linux-android:aarch64-linux-android armeabi-v7a:
     mkdir -p "$staging/$abi"
     # Only what Java calls is visible. The pages are 16 KB, which devices since Android 15 may have.
     "$tools/$compiler$api-clang" -std=c11 -O2 -fPIC -fvisibility=hidden -Wall -Wextra -Werror -I "$root/src/capi/include" \
-        ${xml_flags[@]+"${xml_flags[@]}"} -shared "$root/src/bindings/android/src/main/jni/math_motif_jni.c" "$work/target/$target/release/libmath_motif_c.a" \
+        -shared "$root/src/bindings/android/src/main/jni/math_motif_jni.c" "$work/target/$target/release/libmath_motif_c.a" \
         -Wl,--exclude-libs,ALL -Wl,--gc-sections -Wl,--no-undefined -Wl,-z,max-page-size=16384 -Wl,-soname,libmath_motif.so \
-        -s -ldl -llog -lm ${icu_libs[@]+"${icu_libs[@]}"} -o "$staging/$abi/libmath_motif.so"
+        -s -ldl -llog -lm -o "$staging/$abi/libmath_motif.so"
 done
 printf '%s\n' "$mathml_encoding_backend" > "$staging/.encoding-backend"
-printf '%s\n' "$mathml_grapheme_backend" > "$staging/.grapheme-backend"
-printf '%s\n' "$mathml_bidi_backend" > "$staging/.bidi-backend"
-printf '%s\n' "$mathml_xml_backend" > "$staging/.xml-backend"
 printf '%s\n' "$mathml_input_formats" > "$staging/.input-formats"
 old="$work/jni.old.$$"
 [[ ! -d $output ]] || mv "$output" "$old"

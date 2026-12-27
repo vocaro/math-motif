@@ -213,14 +213,14 @@ class FindingTests(unittest.TestCase):
 
     def test_each_way_of_writing_a_feature_list_is_found(self):
         script = ('cargo test -p math-motif --features a,b --lib\n'
-                  'features=(--features "$mathml_grapheme_backend-graphemes,${bidi}-bidi")\n'
+                  'features=(--features "$mathml_xml_backend-xml,${ink}-ink")\n'
                   'features+=(--features latex)\n'
                   '"$cargo" test --locked \\\n    --package math-motif-c --features "$parser,c" --test formats\n'
                   'cargo build --features "$features" "${features[@]}"\n')
         python = "run('build', '--features', 'd,e')\nrun('check', '--features', features)\n"
         self.assertEqual(feature_lists({"a.sh": script, "a.py": python}),
                          [("a.sh", ("math-motif",), ["a", "b"]),
-                          ("a.sh", (), [("rust-graphemes", "native-graphemes"), ("rust-bidi", "native-bidi")]),
+                          ("a.sh", (), [("rust-xml", "native-xml"), ("rust-ink", "native-ink")]),
                           ("a.sh", (), ["latex"]), ("a.sh", ("math-motif-c",), ["c"]), ("a.py", (), ["d", "e"])])
 
 
@@ -335,7 +335,7 @@ class FeatureTests(Comparison):
                                   text=True, check=True, timeout=60).stdout.splitlines()
 
     def test_the_platform_gate_checks_the_features_that_the_windows_build_selects(self):
-        rust = {f"MATH_MOTIF_{name}": "rust" for name in ("ENCODINGS", "GRAPHEMES", "BIDI", "XML", "INK")}
+        rust = {f"MATH_MOTIF_{name}": "rust" for name in ("ENCODINGS", "XML", "INK")}
         for name, selection in (("native", {}), ("rust", rust)):
             with self.subTest(configuration=name):
                 arguments = self.windows_build(**selection)

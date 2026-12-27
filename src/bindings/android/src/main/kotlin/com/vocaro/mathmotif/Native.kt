@@ -8,10 +8,7 @@ import java.nio.ByteBuffer
  */
 internal object Native {
     /** The version of the core's C interface that this package is written for: the header's `MML_ABI_VERSION`. */
-    const val INTERFACE_VERSION = 5
-
-    /** What the loaded library was built with, as `MMLFeature`s. */
-    private val features: Int
+    const val INTERFACE_VERSION = 6
 
     init {
         System.loadLibrary("math_motif")
@@ -19,7 +16,6 @@ internal object Native {
         unregistered()?.let { throw UnsatisfiedLinkError(undeclared(it)) }
         mismatch(abiVersion())?.let { throw UnsatisfiedLinkError(it) }
         countMismatch(wordCount(), phraseCount())?.let { throw UnsatisfiedLinkError(it) }
-        features = features()
     }
 
     /** Why this package cannot use a library with `version` of the interface, or null when it can. */
@@ -41,12 +37,6 @@ internal object Native {
 
     private const val SAME_SOURCES = "Package the library that scripts/build-android.sh builds from the same sources."
 
-    /** Whether the core's own parser reads MathML: `MML_FEATURE_MATHML`. */
-    val hasMathMLParser: Boolean get() = features and 1 != 0
-
-    /** Whether Android's parser reads MathML, on what [decodeMarkup] gives: `MML_FEATURE_NATIVE_XML`. */
-    val hasPlatformParser: Boolean get() = features and 16 != 0
-
     /**
      * The name and the JNI signature of a function that the library has and this object does not declare
      * so, or null: the library registers each of its functions when it loads.
@@ -58,7 +48,6 @@ internal object Native {
     /** How many words and phrases the library has: `mml_word_count` and `mml_phrase_count`. */
     @JvmStatic external fun wordCount(): Int
     @JvmStatic external fun phraseCount(): Int
-    @JvmStatic external fun features(): Int
 
     /** The header's `MML_LIMIT_DEPTH`, `MML_LIMIT_NODES` and `MML_LIMIT_MARKUP_BYTES`, for [MathLimits]. */
     @JvmStatic external fun limitDepth(): Int
@@ -91,9 +80,6 @@ internal object Native {
 
     /** The `src`s of the tree's `mglyph`s, each once, in the markup's order. */
     @JvmStatic external fun treeSources(tree: Long): Array<String>?
-
-    /** Shared bounded byte decoding for the SDK XML parser. Only a library with [hasPlatformParser] has it. */
-    @JvmStatic external fun decodeMarkup(data: ByteArray): String
 
     /** Which face of the font file in `buffer` has this PostScript name, or -1. */
     @JvmStatic external fun fontIndexNamed(buffer: ByteBuffer, name: String): Int

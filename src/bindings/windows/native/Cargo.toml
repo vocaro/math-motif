@@ -19,12 +19,8 @@ math-motif-c = { path = "../../../capi", default-features = false }
 
 [features]
 latex = ["math-motif-c/latex"]
-default = ["latex", "rust-graphemes", "rust-bidi", "rust-xml"]
+default = ["latex", "rust-xml"]
 rust-encodings = ["math-motif-c/encodings"]
-rust-graphemes = ["math-motif-c/rust-graphemes"]
-native-graphemes = ["math-motif-c/native-graphemes"]
-rust-bidi = ["math-motif-c/rust-bidi"]
-native-bidi = ["math-motif-c/native-bidi"]
 rust-xml = ["math-motif-c/rust-xml"]
 native-xml = ["math-motif-c/native-xml"]
 native-ink = ["math-motif-c/native-ink"]

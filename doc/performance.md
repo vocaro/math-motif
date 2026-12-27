@@ -8,7 +8,7 @@ The tables here are what the repository keeps of a measurement. The raw records 
 
 - [Pipeline profile](#pipeline-profile) · [Rank the hotspots](#rank-the-hotspots)
 - [Comparison with peers](#comparison-with-peers) · [Measure the peers](#measure-the-peers)
-- [Combined builds](#combined-application-size-and-performance) · [Encoding](#encoding-measurements) · [Graphemes](#grapheme-measurements) · [Bidirectional text](#bidirectional-analysis-measurements) · [XML](#xml-parser-measurements) · [Glyph ink](#glyph-ink-measurements)
+- [Combined builds](#combined-application-size-and-performance) · [Encoding](#encoding-measurements) · [Text services](#shared-text-services) · [XML](#xml-parser-measurements) · [Glyph ink](#glyph-ink-measurements)
 - [Concurrent layout](#concurrent-layout-performance) · [Reproduce the measurements](#concurrent-layout-measurements) · [Apple package probe](#layouts-through-the-package) · [Android and Windows probes](#android-and-windows-package-baselines)
 
 ## Platform baselines
@@ -276,44 +276,21 @@ Apple scans the XML declaration as ASCII bytes. Android reuses a compiled patter
 
 Both decoders produced identical results. The Rust decoder parsed the legacy workload faster. The native decoder saves space and adds less than 20% to estimated parse-plus-layout time on each platform, so it is the default. For parsing-heavy apps, consider the [Rust decoder](developer-guide.md#build-time-encoding-selection).
 
-### Grapheme measurements
+### Shared text services
 
-Measured December 19, 2026, using the [grapheme workload](../tools/layoutperformance/data/graphemes.tsv) with three interleaved executions per configuration and five rounds per execution. Apple used 500 calls per round, Android and Windows 200. The [machine-readable comparison](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/baselines/graphemes-2026-12-19.json) contains timings for the complete workload, size measurements, and boundary audits. The hosted Android and Windows results are in the [comparison workflow](https://github.com/vocaro/math-motif/actions/runs/50521603214).
+The core carries its own Unicode tables for grapheme clusters and bidirectional text on every platform ([why](developer-guide.md#unicode-tables)). This is what each adds to a library over calling the platform's service, in bytes of the uncompressed library: the static archive on Apple, the native library on Android and the DLL on Windows.
 
-The native and Rust implementations produced the same results for each measured operation. Sizes are uncompressed core library bytes and times are median individual wall times in microseconds for the Arabic decimal-digit stack. The audit counts matching results out of 9,261 synthetic combinations of Unicode character classes, using the pinned Rust implementation (Unicode 18.0) as the oracle.
+| Library | Grapheme clusters | Bidirectional text |
+| --- | ---: | ---: |
+| macOS archive | 27,088 | Always the core's |
+| iOS simulator archive | 26,848 | Always the core's |
+| Android arm64-v8a | 24,960 | 41,840 |
+| Android armeabi-v7a | — | 35,704 |
+| Android x86_64 | 24,976 | 45,712 |
+| Windows x64 | 24,064 | 50,688 |
+| Windows ARM64 | 23,552 | 49,664 |
 
-| Platform and binding | Native bytes | Rust bytes | Layout, native / Rust (µs) | Reading, native / Rust (µs) | Native audit matches |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| macOS Swift | 3,849,416 | 3,876,504 | 75.00 / 73.96 | 9.75 / 8.25 | 7,248 |
-| iOS simulator Swift | 3,851,256 | 3,878,104 | 132.06 / 125.19 | 11.38 / 9.33 | — |
-| Android ARM64 Kotlin, API 35 | 2,229,472 | 2,254,432 | 105.15 / 94.02 | 18.67 / 9.04 | 9,215 |
-| Android x86_64 Kotlin, API 31 | 2,493,712 | 2,518,688 | 222.05 / 201.77 | 35.96 / 22.23 | 9,215 |
-| Android x86_64 Kotlin, API 35 | 2,493,712 | 2,518,688 | 170.88 / 161.81 | 22.43 / 15.29 | 9,215 |
-| Windows x64 C++ | 2,927,616 | 2,951,680 | 243.35 / 226.00 | 27.70 / 19.30 | 9,215 |
-| Windows x64 C# | 2,927,616 | 2,951,680 | 247.85 / 225.05 | 29.50 / 20.30 | 9,215 |
-| Windows ARM64 C++ | 2,569,728 | 2,593,280 | 247.50 / 228.75 | 30.90 / 21.00 | 9,215 |
-| Windows ARM64 C# | 2,569,728 | 2,593,280 | 262.00 / 239.90 | 32.80 / 22.50 | 9,215 |
-
-The native implementations save 23–27 KB per library, and the four-ABI Android AAR is about 39 KB smaller. Apple's separately measured stripped macOS executable saves about 16 KB. The native Android and Windows reading paths are 43–107 percent slower for the Arabic stack. The ICU adapter creates a break iterator per non-ASCII string, which is a likely source of overhead. CoreFoundation differs substantially from the pinned boundary rules, while the ICU versions tested differ mostly on Indic conjunct sequences. The Rust implementation matched every audit case. The Apple boundary audit ran on macOS; the iOS comparison exercised segmentation through the Swift package.
-
-The size savings are modest, the slower reading paths exceed the 20 percent performance threshold, and the boundary differences can change stack columns or spoken characters. Rust remains the default on all platforms. Developers who prefer the OS rules can explicitly choose `native`.
-### Bidirectional analysis measurements
-
-Measured December 19, 2026, using the [bidirectional workload](../tools/layoutperformance/data/bidi.tsv), with 200 calls in five rounds and three interleaved process executions per configuration. The [machine-readable comparison](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/baselines/bidi-2026-12-19.json) records the complete workload and Unicode audit. The [hosted comparison](https://github.com/vocaro/math-motif/actions/runs/50525205874) covers both Windows architectures and Android API 31 and 35. Sizes are uncompressed native-library bytes, and times are median individual layout wall times in microseconds.
-
-| Platform and binding | Native bytes | Rust bytes | Arabic and Latin, native / Rust (µs) | Wrapped text, native / Rust (µs) |
-| --- | ---: | ---: | ---: | ---: |
-| Android ARM64 Kotlin, API 35 | 2,212,656 | 2,254,416 | 117.48 / 117.81 | 638.92 / 640.98 |
-| Android x86_64 Kotlin, API 31 | 2,473,040 | 2,518,768 | 366.85 / 360.26 | 1,742.52 / 1,736.53 |
-| Android x86_64 Kotlin, API 35 | 2,473,040 | 2,518,768 | 200.92 / 203.13 | 1,176.66 / 1,164.13 |
-| Windows x64 C++ | 2,900,992 | 2,951,680 | 426.10 / 426.55 | 2,341.00 / 2,377.30 |
-| Windows x64 C# | 2,900,992 | 2,951,680 | 425.35 / 434.45 | 2,368.40 / 2,401.10 |
-| Windows ARM64 C++ | 2,543,616 | 2,593,280 | 321.30 / 324.25 | 1,894.60 / 1,868.95 |
-| Windows ARM64 C# | 2,543,616 | 2,593,280 | 330.25 / 329.70 | 1,888.45 / 1,874.65 |
-
-The native implementations save 42–51 KB per library. Their representative layout medians are within about two percent of the Rust medians. ICU ordinarily splits text at Unicode paragraph separators. The adapter analyzes these as segment separators to preserve the core's single-paragraph context. With that adjustment, every one of 12,288 stress cases matched the Rust visible-character order and direction on every tested runner. In 755 cases, the resolved levels or order still differed when the invisible directional formatting controls were included in the comparison. Both implementations produced the same package-probe results and passed the shared layout and shaping tests, including wrapped directional controls, along with the Android and Windows binding tests.
-
-Android's supported OS versions all expose the ICU APIs, so `auto` selects native bidi there. The Windows native option requires the combined ICU library from Windows 10 version 1903. The Rust default preserves support for earlier Windows 10 versions. Apple's CoreText exposes the direction of a shaped run, but the public SDK does not expose the pre-shaping embedding-level array this core needs to break lines independently of shaping.
+The Android sizes for bidirectional text were measured on December 27, 2026, with ICU and with the core's tables in otherwise equal builds. The other sizes are from the records of December 19, 2026, for [grapheme clusters](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/baselines/graphemes-2026-12-19.json) and [bidirectional text](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/baselines/bidi-2026-12-19.json), which also have the timings: the core's tables read the Arabic stack of the [grapheme workload](../tools/layoutperformance/data/graphemes.tsv) in 48 to 85% of the time that the platforms' services took, and laid out the [bidirectional workload](../tools/layoutperformance/data/bidi.tsv) within about two percent of ICU's time.
 
 ### XML parser measurements
 

@@ -4,16 +4,13 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-output=${1:?usage: android-backend-comparison.sh OUTPUT [encoding|graphemes|bidi|xml|combined]}
+output=${1:?usage: android-backend-comparison.sh OUTPUT [encoding|combined]}
 component=${2:-encoding}
 backends=(native rust)
 workload=$component.tsv
 runs=3
 case $component in
     encoding) selection=MATH_MOTIF_ENCODINGS ;;
-    graphemes) selection=MATH_MOTIF_GRAPHEMES ;;
-    bidi) selection=MATH_MOTIF_BIDI ;;
-    xml) selection=MATH_MOTIF_XML ;;
     combined) backends=(auto rust); workload=formulas.tsv; runs=8 ;;
     *) echo "unknown component: $component" >&2; exit 2 ;;
 esac
@@ -26,34 +23,10 @@ font=src/target/test-fonts/STIXTwoMath.otf
 
 for backend in "${backends[@]}"; do
     mkdir -p "$output/$backend"
-    if [[ $component == bidi || $component == graphemes ]]; then
-        case $("$adb" shell getprop ro.product.cpu.abi | tr -d '\r') in
-            arm64-v8a) target=aarch64-linux-android ;;
-            x86_64) target=x86_64-linux-android ;;
-            *) echo "unsupported audit device ABI" >&2; exit 2 ;;
-        esac
-        audit=bidi
-        features=rust-graphemes,"$backend-bidi",rust-xml
-        if [[ $component == graphemes ]]; then features="$backend-graphemes,rust-bidi,rust-xml"; audit=grapheme; fi
-        CARGO=$(rustup which --toolchain 1.95.0 cargo) RUSTC=$(rustup which --toolchain 1.95.0 rustc) \
-            PATH="$(dirname "$adb"):$PATH" ANDROID_API=31 scripts/android-cargo.sh test --manifest-path src/Cargo.toml \
-            --locked --target "$target" -p math-motif --no-default-features --features "$features" \
-            --lib "$audit" -- --nocapture > "$output/$backend/audit.log" 2>&1
-        tail -20 "$output/$backend/audit.log"
-        if [[ $component == bidi ]]; then
-            CARGO=$(rustup which --toolchain 1.95.0 cargo) RUSTC=$(rustup which --toolchain 1.95.0 rustc) \
-                PATH="$(dirname "$adb"):$PATH" ANDROID_API=31 MATHML_FONT_DIRECTORY="$root/src/target/test-fonts" \
-                MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf" MATHML_REQUIRE_FONT_ORACLE=1 \
-                scripts/android-cargo.sh test --manifest-path src/Cargo.toml --locked --target "$target" -p math-motif --no-default-features \
-                --features "$features,encodings,system-fonts" --test layout --test shaping > "$output/$backend/core-tests.log" 2>&1
-            tail -10 "$output/$backend/core-tests.log"
-        fi
-    fi
     if [[ $component == combined ]]; then
-        MATH_MOTIF_ENCODINGS=$backend MATH_MOTIF_GRAPHEMES=$backend MATH_MOTIF_BIDI=$backend \
-            MATH_MOTIF_XML=$backend MATH_MOTIF_INK=$backend scripts/build-android.sh
+        MATH_MOTIF_ENCODINGS=$backend MATH_MOTIF_XML=$backend MATH_MOTIF_INK=$backend scripts/build-android.sh
     else
-        MATH_MOTIF_BIDI=rust MATH_MOTIF_XML=rust MATH_MOTIF_INK=rust env "$selection=$backend" scripts/build-android.sh
+        MATH_MOTIF_XML=rust MATH_MOTIF_INK=rust env "$selection=$backend" scripts/build-android.sh
     fi
     gradle --no-daemon -p src/bindings/android -PperformanceProbe -Pkotlin.compiler.execution.strategy=in-process assembleRelease assembleReleaseAndroidTest
     apk=$(find src/bindings/android/build/outputs/apk/androidTest/release -name '*.apk' | head -1)
@@ -83,8 +56,7 @@ python3 tools/layoutperformance/platform_probe.py --compare "$output/builds.json
 
 # Restore the regular application build after the comparison.
 if [[ $component == combined ]]; then
-    MATH_MOTIF_ENCODINGS=auto MATH_MOTIF_GRAPHEMES=auto MATH_MOTIF_BIDI=auto \
-        MATH_MOTIF_XML=auto MATH_MOTIF_INK=auto scripts/build-android.sh
+    MATH_MOTIF_ENCODINGS=auto MATH_MOTIF_XML=auto MATH_MOTIF_INK=auto scripts/build-android.sh
 else
     env "$selection=auto" scripts/build-android.sh
 fi

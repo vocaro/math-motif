@@ -5,7 +5,7 @@ use crate::guard;
 
 /// The number of the interface that this header declares. It differs between any two versions of the
 /// interface whose declarations differ, in this header or in math_motif_windows.h.
-pub const MML_ABI_VERSION: u32 = 5;
+pub const MML_ABI_VERSION: u32 = 6;
 
 /// One bit each of what `mml_features` returns.
 #[repr(C)]
@@ -20,13 +20,8 @@ pub enum MMLFeature {
     Encodings = 4,
     /// `mml_fonts_new_with_system_fallback` finds the system's fonts.
     SystemFonts = 8,
-    /// The platform's XML parser reads MathML. On Android the host calls it, and `mml_node_parse`
-    /// reads MathML only with `MML_FEATURE_MATHML`.
+    /// The platform's XML parser reads MathML.
     NativeXml = 16,
-    /// The platform segments text into grapheme clusters.
-    NativeGraphemes = 32,
-    /// The platform resolves the levels of bidirectional text.
-    NativeBidi = 64,
     /// The host measures every glyph: `mml_face_new` needs `MMLFontData.ink`.
     NativeInk = 128,
 }
@@ -49,16 +44,14 @@ pub extern "C" fn mml_version() -> MMLString {
 #[unsafe(no_mangle)]
 pub extern "C" fn mml_features() -> u32 {
     guard!(0, {
-        let has_native_xml = cfg!(all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows", target_os = "android")));
-        let reads_mathml = cfg!(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))));
+        let has_native_xml = cfg!(all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows")));
+        let reads_mathml = cfg!(feature = "rust-xml") || has_native_xml;
         [
             (MMLFeature::Mathml, reads_mathml),
             (MMLFeature::Latex, cfg!(feature = "latex")),
-            (MMLFeature::Encodings, cfg!(feature = "encodings") && (reads_mathml || has_native_xml)),
+            (MMLFeature::Encodings, cfg!(feature = "encodings") && reads_mathml),
             (MMLFeature::SystemFonts, cfg!(feature = "system-fonts")),
             (MMLFeature::NativeXml, has_native_xml),
-            (MMLFeature::NativeGraphemes, cfg!(all(feature = "native-graphemes", any(target_vendor = "apple", target_os = "windows", target_os = "android")))),
-            (MMLFeature::NativeBidi, cfg!(all(feature = "native-bidi", any(target_os = "windows", target_os = "android")))),
             (MMLFeature::NativeInk, cfg!(feature = "native-ink")),
         ]
         .into_iter()
