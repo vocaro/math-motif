@@ -57,7 +57,6 @@ CHECKS_ONLY = {
     "tools/speechreview/**": "the speech review's tools, run by hand",
     "tools/layoutperformance/*": MEASUREMENT,
     "tools/layoutperformance/androidmath/**": MEASUREMENT,
-    "tools/layoutperformance/baselines/**": MEASUREMENT,
     "tools/layoutperformance/swiftmath/**": MEASUREMENT,
 }
 # What every lane that builds or links the core reads, beside its own scripts.

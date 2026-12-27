@@ -7,7 +7,7 @@ The same [UIKit comparison app](README.md#run-on-an-iphone-or-ipad) and signed R
 | iPhone 17 Pro Max | iPhone18,2 | 27.2.1 (24B156) | 3 | 95% | Charging |
 | Second iPhone | iPhone19,4 | 27.2.1 (24B91034) | 3 | 100% | Unplugged |
 
-Both devices reported nominal thermal state before and after both timed processes, and Low Power Mode was off. The phones were reserved separately in Queuekeeper, with notifications silenced via the owner's shortcut on the Pro Max and manually enabled Do Not Disturb on the second iPhone. Both [Pro Max](evidence/iphone-17-pro-max/comparison.png) and [second iPhone](evidence/iphone19-4/comparison.png) visual comparisons rendered all nine formulas successfully through both engines. The images crop the same region from both rasters at original scale. Inline addition matched exactly; the quadratic formula was closely comparable, with a 3.8% width difference. The other seven cases differ visibly in script position, radical geometry, delimiter placement, matrix gaps, integral limits, or fraction sizing and were excluded from timing.
+Both devices reported nominal thermal state before and after both timed processes, and Low Power Mode was off. The phones were reserved separately in Queuekeeper, with notifications silenced via the owner's shortcut on the Pro Max and manually enabled Do Not Disturb on the second iPhone. Both visual comparisons rendered all nine formulas successfully through both engines, and drew [the same image](comparison-ios.png) as the iPad. It crops the same region from both rasters at original scale. Inline addition matched exactly; the quadratic formula was closely comparable, with a 3.8% width difference. The other seven cases differ visibly in script position, radical geometry, delimiter placement, matrix gaps, integral limits, or fraction sizing and were excluded from timing.
 
 On each phone, two fresh Release app processes alternated which engine ran first. Each warmed stage had ten warm-up iterations, 200 retained iterations per formula and engine in each process, and 400 pooled samples per formula, stage, and engine. The opposite-order runs were separated by at least 15 seconds. The phones were measured sequentially. The Mac was running unrelated build work, but the timings were generated entirely inside the phone processes; the Mac only launched the apps and retrieved the JSON output. Unlike the iPad study, exclusive Mac admission was not used. Neither study measures full-view compositing or frame scheduling. Cold first-call data are included in the raw reports (two observations per formula) but excluded from these warmed statistics.
 
@@ -18,7 +18,7 @@ For each device, values are median / 95th percentile in microseconds. SwiftMath 
 
 ### iPhone 17 Pro Max
 
-Raw data: [Math Motif first](evidence/iphone-17-pro-max/motif-first.json), [SwiftMath first](evidence/iphone-17-pro-max/swiftmath-first.json), [visual geometry](evidence/iphone-17-pro-max/visual.json).
+Raw data: [Math Motif first](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/swiftmath/evidence/iphone-17-pro-max/motif-first.json), [SwiftMath first](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/swiftmath/evidence/iphone-17-pro-max/swiftmath-first.json), [visual geometry](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/swiftmath/evidence/iphone-17-pro-max/visual.json).
 
 | Formula | Stage | Math Motif p50 / p95 | SwiftMath p50 / p95 |
 | --- | --- | ---: | ---: |
@@ -35,7 +35,7 @@ Raw data: [Math Motif first](evidence/iphone-17-pro-max/motif-first.json), [Swif
 
 ### Second iPhone (iPhone19,4)
 
-Raw data: [Math Motif first](evidence/iphone19-4/motif-first.json), [SwiftMath first](evidence/iphone19-4/swiftmath-first.json), [visual geometry](evidence/iphone19-4/visual.json).
+Raw data: [Math Motif first](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/swiftmath/evidence/iphone19-4/motif-first.json), [SwiftMath first](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/swiftmath/evidence/iphone19-4/swiftmath-first.json), [visual geometry](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/swiftmath/evidence/iphone19-4/visual.json).
 
 | Formula | Stage | Math Motif p50 / p95 | SwiftMath p50 / p95 |
 | --- | --- | ---: | ---: |
@@ -54,9 +54,11 @@ Raw data: [Math Motif first](evidence/iphone19-4/motif-first.json), [SwiftMath f
 
 On the iPhone 17 Pro Max, median end-to-end formula render took 1.21 times as long in SwiftMath for inline addition, and 3.85 times as long for quadratic. On iPhone19,4, the ratios were 1.06 and 3.42. Inline-add redraw and draw times were nearly equal on both phones, and the p95 inline-add render time was essentially equal on Pro Max and modestly higher for Math Motif on iPhone19,4. These differences are specific to the two comparable formula workloads and the pinned public API paths. Raw results for each phone remain separate from one another and from the iPad measurements because hardware, OS build, and battery state differ.
 
-Reproduce the summary for each device independently:
+Reproduce the summary for each device independently, with the raw reports from the commit that has them:
 
 ```sh
-python3 tools/layoutperformance/swiftmath/summarize.py tools/layoutperformance/swiftmath/evidence/iphone-17-pro-max/*-first.json
-python3 tools/layoutperformance/swiftmath/summarize.py tools/layoutperformance/swiftmath/evidence/iphone19-4/*-first.json
+records=$(mktemp -d)
+git archive b3ba3aa tools/layoutperformance/swiftmath/evidence | tar -x -C "$records"
+python3 tools/layoutperformance/swiftmath/summarize.py "$records"/tools/layoutperformance/swiftmath/evidence/iphone-17-pro-max/*-first.json
+python3 tools/layoutperformance/swiftmath/summarize.py "$records"/tools/layoutperformance/swiftmath/evidence/iphone19-4/*-first.json
 ```
