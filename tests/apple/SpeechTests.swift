@@ -203,18 +203,25 @@ import Testing
 
     private static let vocabularies = MathReading.vocabularies
     /// Every operator text and accent text that has a name.
-    private static let symbols = MathSymbols.names.keys.sorted(), accents = MathAccents.names.keys.sorted()
+    private static let symbols = "+ \u{2212} - ± ∓ × · ⋅ ∗ * ÷ / = ≠ < > ≤ ≥ ≈ ≡ ∼ ∝ → ← ⇒ ⇔ ∈ ∉ ⊂ ⊆ ∪ ∩ ∑ ∏ ∫ ∮ ∂ ∇ √ ′ ″ ! % ° ∞ ( ) [ ] { } | ‖ ⟨ ⟩ … ⋯ ∀ ∃ ¬ ∧ ∨"
+        .split(separator: " ").map(String.init)
+    private static let accents = ["^", "ˆ", "\u{0302}", "~", "˜", "\u{0303}", "¯", "‾", "\u{0305}", "_", "\u{0332}", "˙", "\u{0307}",
+                                  "¨", "\u{0308}", "→", "\u{20D7}", "ˇ", "˘", "⏞", "⏟"]
 
     @Test("testEveryVocabularyNamesEverySymbolAndAccent") @MainActor func testEveryVocabularyNamesEverySymbolAndAccent() {
         #expect(Self.symbols.count > 55)
-        for words in Self.vocabularies {
+        let x = MathMLNode(name: "mi", text: "x")
+        for language in MathReading.supportedLocales {
+            func read(_ node: MathMLNode) -> String { node.accessibilityDescription(locale: Locale(identifier: language)).text }
             for text in Self.symbols {
-                #expect(!((words.symbols[text] ?? "").isEmpty), "\(words.language): \(text)")
+                let reading = read(MathMLNode(name: "mo", text: text))
+                #expect(!reading.isEmpty && reading != text, "\(language): \(text)")
             }
             for text in Self.accents {
-                let reading = words.accents[text]?.reading(on: "x") ?? ""
-                #expect(reading.hasPrefix("x ") || reading.hasSuffix(" x"), "\(words.language): \(text)")
-                #expect(reading.count > 3, "\(words.language): \(text)")
+                let accent = MathMLNode(name: "mo", text: text)
+                let reading = read(MathMLNode(name: "mover", children: [x, accent]))
+                #expect(reading.hasPrefix("x ") || reading.hasSuffix(" x"), "\(language): \(text)")
+                #expect(reading.count > 3 && !reading.contains(text), "\(language): \(text)")
             }
         }
     }

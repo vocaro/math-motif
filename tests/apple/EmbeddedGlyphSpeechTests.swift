@@ -89,7 +89,7 @@ import Testing
                 #expect(try read("<\(name)><mglyph alt='+'/><mglyph alt='∞'/></\(name)>", language: language) == "+ ∞")
             }
             let words = try #require(vocabularies.first { $0.language == language })
-            #expect(try read("<mo>+<mglyph alt='∞'/></mo>", language: language) == "\(words.symbols["+"]!) ∞")
+            #expect(try read("<mo>+<mglyph alt='∞'/></mo>", language: language) == "\(words.symbols.plus) ∞")
             let spatial = try read("<mstack stackalign='left'><mn><mglyph alt='23'/><mglyph alt='.'/></mn></mstack>", language: language)
             #expect(spatial.contains(words.phrase(words.column(0), "23", words.column(1), ".")))
         }

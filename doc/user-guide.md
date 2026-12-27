@@ -791,11 +791,11 @@ Tags support a language, optional script, optional region, and standard BCP 47 v
 
 Selection tries the exact canonical tag, then the unqualified base language, then built-in English for the **whole** reading. It never tries another region, strips only part of an unsupported script/region combination, or borrows English terms for a selected language. Thus `fr-CA` selects `fr`; `en-AU` selects `en`; `en-Latn-GB` selects `en` unless that exact script/region provider is registered. A complete `qaa-Latn-ZZ` fixture selects that exact tag, while `qaa-Cyrl-ZZ` uses `qaa`. Language codes retain Foundation’s normalization (including `fra`/`deu`/`spa` aliases). This is a deliberately bounded matching policy, not a full BCP 47 registry or grandfathered-tag lookup. Matching must not guess the language of authored text.
 
-Malformed provider tags, empty symbol/accent names, incomplete geometry maps, or a digit table that lacks exactly ten nonempty names make the provider ineligible. An empty `ordinalRoots` table is valid: unsupported indices use the provider's explicit `root` composition. The selected `MathReading.language` is canonical, rather than the requested locale's tag. The original `MathReading.languages` continues to list the five base languages; `supportedLocales` includes built-in regional providers.
+Malformed provider tags, empty symbol/accent names, incomplete geometry maps, a digit without a name, or an empty name in `ordinalRoots` make the provider ineligible. The core decides this, so every binding accepts the same providers. An empty `ordinalRoots` table is valid: an index without an entry uses the provider's explicit `root` composition. The selected `MathReading.language` is canonical, rather than the requested locale's tag. The original `MathReading.languages` continues to list the five base languages; `supportedLocales` includes built-in regional providers.
 
 ### Complete language providers
 
-Implement `MathVocabulary` directly for a new language. `MathSymbols` and `MathAccents` require all named fields in their public initializers, retaining the engine's symbol aliases. `MathSpatialWords` requires names for ten digits, literal punctuation, alignment and columns, carry/borrow positions, four strike directions, and all ten long-division frames. Maps must cover every public `MathStackAlignment`, `CarryLocation`, and `LongDivision` case. There is no implicit inherited English vocabulary for a new language.
+Implement `MathVocabulary` directly for a new language. `MathSymbols` and `MathAccents` require all named fields in their public initializers. The core knows which characters each field names. `MathSpatialWords` requires names for ten digits, literal punctuation, alignment and columns, carry/borrow positions, four strike directions, and all ten long-division frames. Maps must cover every public `MathStackAlignment`, `CarryLocation`, and `LongDivision` case. There is no implicit inherited English vocabulary for a new language.
 
 Every structural composition is a protocol requirement: fractions, powers and scripts, roots, limits and accents, tables and row-count agreement, stack introductions, carries, crossouts, and divisor/dividend/result labels. Already-spoken operands arrive in source order. The `simple`/`closed` flags say where the engine needs explicit boundaries. Put operands and generated words in the language's required order inside each function; select agreement using counts or operand text where that is sufficient. Presentation MathML does not provide arbitrary grammatical gender or the pronunciation/language of an author token.
 
@@ -807,13 +807,23 @@ Composers are trusted application code. They must return finite output proportio
 
 Implement `MathRegionalVocabulary` with `typealias Base = ExistingVocabulary` and a distinct `language` tag. Unchanged tables and construct functions forward to that complete base. Override only the regional terms and compositions required by the evidence. For example, a symbol change copies `Base.symbols` and changes a named field; it never rewrites the completed reading, so author text containing the same word remains intact. Author text is never rewritten.
 
-Inherited construct functions retain the base's internal joining. If a region needs different joining or agreement inside a fraction/root/etc., override that construct function as well as any row-level `phrase` policy. `EnglishUnitedKingdomVocabulary` is a concrete minimal example: its six bracket fields change, and its other complete English templates remain inherited.
+Inherited construct functions retain the base's internal joining. If a region needs different joining or agreement inside a fraction/root/etc., override that construct function as well as any row-level `phrase` policy.
+
+The base may be a provider of the app's or one of the package's built-in types, which conform to `MathBuiltInVocabulary`: `EnglishVocabulary`, `EnglishUnitedKingdomVocabulary`, `FrenchVocabulary`, `GermanVocabulary`, `SpanishVocabulary` and `ItalianVocabulary`. Their words and phrases are the core's, so a regional provider reads as the built-in vocabulary does except for what it overrides:
+
+```swift
+enum AustralianVocabulary: MathRegionalVocabulary {
+    typealias Base = EnglishUnitedKingdomVocabulary
+    static let language = "en-AU"
+    static func squared(_ base: String) -> String { phrase(base, "to the power of two") }
+}
+```
 
 ### British English bracket names
 
 The built-in `en-GB` provider uses **round bracket** for `( )`, **square bracket** for `[ ]`, and **curly bracket** for `{ }`. These terms are given for the actual mathematical notation in the [WJEC mathematics glossary, “brackets”](https://glossary.resources.wjec.co.uk/en/mathematics/brackets) (accessed 2026-10-12). The source lists round, rectangular/square, and curly brackets. This engine chooses square and adds its existing open/close boundary words. The UK's [Office for National Statistics punctuation guide](https://service-manual.ons.gov.uk/content/formatting-and-punctuation/punctuation) also distinguishes round and square brackets; that source supports names, not a mathematics speech utterance.
 
-The regional provider inherits all other wording from English. See the [wording audit](speech-wording-audit.md) for the source evidence and the [developer guide](developer-guide.md#testing-custom-vocabularies) for extension tests.
+All its other wording is that of English. See the [wording audit](speech-wording-audit.md) for the source evidence and the [developer guide](developer-guide.md#testing-custom-vocabularies) for extension tests.
 
 On Kotlin, C++ and C#, use the built-in vocabulary adapter with an exact supported tag or supply an existing custom provider as the base. A regional provider receives a distinct tag, a map of selected word overrides, and can override the composition method. For example, these providers inherit British English and demonstrate the extension points with illustrative wording.
 

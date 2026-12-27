@@ -156,10 +156,24 @@ private enum IncompleteSpatialFixture: MathRegionalVocabulary {
             alignments: s.alignments, locations: s.locations, strikes: s.strikes, frames: s.frames)
     }
 }
+private enum NamelessOrdinalFixture: MathRegionalVocabulary {
+    typealias Base = FixtureVocabulary
+    static let language = "qad"
+    static let ordinalRoots = ["4": "qa-fourth", "5": ""]
+}
+
+// Each built-in vocabulary as the base of a regional one that changes nothing.
+private enum RegionalEnglish: MathRegionalVocabulary { typealias Base = EnglishVocabulary; static let language = "qba" }
+private enum RegionalFrench: MathRegionalVocabulary { typealias Base = FrenchVocabulary; static let language = "qbb" }
+private enum RegionalGerman: MathRegionalVocabulary { typealias Base = GermanVocabulary; static let language = "qbc" }
+private enum RegionalSpanish: MathRegionalVocabulary { typealias Base = SpanishVocabulary; static let language = "qbd" }
+private enum RegionalItalian: MathRegionalVocabulary { typealias Base = ItalianVocabulary; static let language = "qbe" }
+private enum RegionalBritishEnglish: MathRegionalVocabulary { typealias Base = EnglishUnitedKingdomVocabulary; static let language = "qbf" }
 
 @Suite(.timeLimit(.minutes(10))) struct SpeechVocabularyAPITests {
     private let catalog = MathVocabularyCatalog(vocabularies: [FixtureVocabulary.self, FixtureRegion.self,
-        DuplicateFixture.self, ScriptFixture.self, InvalidFixture.self, IncompleteFixture.self, IncompleteSpatialFixture.self])
+        DuplicateFixture.self, ScriptFixture.self, InvalidFixture.self, IncompleteFixture.self, IncompleteSpatialFixture.self,
+        NamelessOrdinalFixture.self])
     private func node(_ body: String) throws -> MathMLNode { try MathMLNode.parse(xml: Data(("<math>" + body + "</math>").utf8)) }
     private func read(_ body: String, _ locale: String) throws -> MathReading {
         try node(body).accessibilityDescription(locale: Locale(identifier: locale), vocabularies: catalog)
@@ -173,6 +187,7 @@ private enum IncompleteSpatialFixture: MathRegionalVocabulary {
         #expect(try read(body, "ja-JP") == MathReading(text: "x squared plus 1", language: "en"))
         #expect(try read(body, "qab") == MathReading(text: "x squared plus 1", language: "en"))
         #expect(try read(body, "qac") == MathReading(text: "x squared plus 1", language: "en"))
+        #expect(try read(body, "qad") == MathReading(text: "x squared plus 1", language: "en"))
         #expect(try read(body, "qaa-Latn-ZZ").language == "qaa-Latn-ZZ")
         #expect(try read(body, "qaa-Cyrl-ZZ").language == "qaa")
         #expect(try read(body, "qaa-ZZ-u-nu-latn").language == "qaa-ZZ")
@@ -215,5 +230,40 @@ private enum IncompleteSpatialFixture: MathRegionalVocabulary {
         // Complete geometry tables and hooks work inside another expression.
         let stack = try read("<msqrt><mstack><mn>2</mn><msline length='1'/></mstack></msqrt>", "qaa").text
         #expect(stack == "qa-root[qa-stack[1]|qa-align[decimalpoint]|qa-row[1]|qa-column[-1]|qa-digit-2|qa-line|qa-column[-1]|qa-column[-1]|qa-end-stack;qa-close]")
+    }
+
+    /// A regional vocabulary has every word and phrase of the built-in one that it is based on: each
+    /// formula of the core's speech fixture reads the same in both, and as the fixture says.
+    @Test func aRegionalVocabularyReadsAsItsBuiltInBase() throws {
+        let bases: [(base: any MathVocabulary.Type, region: any MathVocabulary.Type)] = [
+            (EnglishVocabulary.self, RegionalEnglish.self), (FrenchVocabulary.self, RegionalFrench.self),
+            (GermanVocabulary.self, RegionalGerman.self), (SpanishVocabulary.self, RegionalSpanish.self),
+            (ItalianVocabulary.self, RegionalItalian.self), (EnglishUnitedKingdomVocabulary.self, RegionalBritishEnglish.self),
+        ]
+        #expect(bases.map { $0.base.language } == MathReading.supportedLocales)
+        let catalog = MathVocabularyCatalog(vocabularies: bases.map { $0.region })
+        #expect(catalog.languages == bases.map { $0.region.language } + MathReading.supportedLocales)
+
+        func tree(_ value: Any?) throws -> MathMLNode {
+            let element = try #require(value as? [String: Any])
+            return MathMLNode(name: try #require(element["name"] as? String), attributes: element["attributes"] as? [String: String] ?? [:],
+                              children: try (element["children"] as? [Any] ?? []).map(tree), text: element["text"] as? String ?? "")
+        }
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../fixtures/core/swift-speech.jsonl").standardized
+        var count = 0
+        for line in try String(contentsOf: file, encoding: .utf8).split(separator: "\n") {
+            let formula = try #require(try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
+            let node = try tree(formula["tree"]), readings = try #require(formula["readings"] as? [String: String])
+            for (base, region) in bases {
+                let expected = try #require(readings[base.language])
+                #expect(node.accessibilityDescription(locale: Locale(identifier: base.language)) == MathReading(text: expected, language: base.language))
+                #expect(node.accessibilityDescription(locale: Locale(identifier: region.language), vocabularies: catalog)
+                    == MathReading(text: expected, language: region.language))
+                count += 1
+            }
+        }
+        #expect(count > 4_000)
+        print("Regional vocabularies: \(count) readings compared")
     }
 }

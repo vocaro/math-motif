@@ -6,8 +6,31 @@ import Foundation
 @testable import MathMotif
 import Testing
 
+/// A vocabulary whose words are the numbers of their places in `MMLWord`.
+private enum NumberedVocabulary: MathRegionalVocabulary {
+    typealias Base = EnglishVocabulary
+    static let language = "qaa"
+    static let numbers = (0..<Int(MML_WORD_COUNT.rawValue)).map(String.init)
+    static let accentsBefore: UInt32 = 0b101_0011_0001
+    static let words = RustVocabulary(language, words: numbers, accentsBefore: accentsBefore, ordinalRoots: [:])
+    static var symbols: MathSymbols { words.symbols }
+    static var accents: MathAccents { words.accents }
+    static var spatial: MathSpatialWords { words.spatial }
+    static var endStack: String { words.endStack }
+    static var line: String { words.line }
+    static var blank: String { words.blank }
+    static var endLongDivision: String { words.endLongDivision }
+}
+
 /// What the package's bridge asks of the Rust core.
 struct RustCoreTests {
+    /// `scripts/tests/test_header_mirrors.py` holds the order that they go to the core in to the header.
+    @Test func aVocabularysWordsComeFromTheCoreInTheOrderTheyGoToIt() {
+        let (all, before) = RustCatalog.words(of: NumberedVocabulary.self)
+        #expect(all == NumberedVocabulary.numbers)
+        #expect(before == NumberedVocabulary.accentsBefore)
+    }
+
     @Test func theLinkedCoreHasTheInterfaceOfThesePackageSources() {
         #expect(mml_abi_version() == RustCore.interfaceVersion)
         #expect(RustCore.mismatch(mml_abi_version()) == nil)
