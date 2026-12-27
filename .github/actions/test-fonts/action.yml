@@ -1,0 +1,26 @@
+# Puts the fonts that the tests read into a directory on a hosted runner. The fonts come from the
+# workflow's cache when it has them, so that an outage of their hosts does not fail the job. The job checks
+# out the repository before it uses this action. The script checks the hash of each cached font, and
+# downloads the ones that are missing or differ.
+name: Test fonts
+description: Fetches the fonts that the tests read, and keeps them in the workflow's cache.
+
+inputs:
+  directory:
+    description: The directory to put the fonts in.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Restore the fonts from the cache
+      uses: actions/cache@v6
+      with:
+        path: ${{ inputs.directory }}
+        key: test-fonts-${{ hashFiles('scripts/fetch-test-fonts.sh') }}
+
+    - name: Fetch the fonts that the cache lacks
+      shell: bash
+      env:
+        DIRECTORY: ${{ inputs.directory }}
+      run: scripts/fetch-test-fonts.sh "$DIRECTORY"

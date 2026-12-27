@@ -99,6 +99,26 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertEqual(users, ['android', 'encoding-backends', 'grapheme-backends', 'maven-central',
                                  'platform-baseline', 'release-artifacts'])
 
+    def test_the_hosted_tests_take_their_fonts_from_the_cache(self):
+        action = (ROOT / '.github/actions/test-fonts/action.yml').read_text()
+        self.assertIn("key: test-fonts-${{ hashFiles('scripts/fetch-test-fonts.sh') }}", action)
+        # The script checks the hash of what the cache held, so it runs after the cache whatever that restored.
+        self.assertLess(action.index('uses: actions/cache@'), action.index('run: scripts/fetch-test-fonts.sh "$DIRECTORY"'))
+        self.assertNotIn('if:', action)
+        users = []
+        for name in ('android', 'linux', 'release-artifacts', 'windows'):
+            source = (WORKFLOWS / f'{name}.yml').read_text()
+            with self.subTest(workflow=name):
+                self.assertNotIn('scripts/fetch-test-fonts.sh "', source)
+                for use in re.finditer(r'^( +)uses: \./\.github/actions/test-fonts\n', source, re.M):
+                    users.append(name)
+                    self.assertIn('uses: actions/checkout@', source[:use.start()].rpartition('    steps:\n')[2])
+                    self.assertTrue(source[use.end():].startswith(
+                        f'{use[1]}with:\n{use[1]}  directory: ${{{{ runner.temp }}}}/fonts\n'))
+        self.assertEqual(users, ['android', 'linux', 'release-artifacts', 'release-artifacts', 'windows'])
+        paths = block(block(block(self.release, 'on:'), 'push:'), 'paths:').splitlines()
+        self.assertIn("- '.github/actions/test-fonts/**'", paths)
+
     def test_the_artifact_workflow_assembles_each_package_with_its_script(self):
         jobs = block(self.release, 'jobs:')
         version = 'VERSION: ${{ needs.version.outputs.version }}'
