@@ -92,10 +92,14 @@ jobs:
           scripts/build-android.sh
           ls -l src/target/android/jni/*/libmath_motif.so
 
-      # The package's tests carry STIX Two Math from where the core's tests look for fetched fonts.
       - name: Fetch the test fonts
+        uses: ./.github/actions/test-fonts
+        with:
+          directory: ${{ runner.temp }}/fonts
+
+      # The package's tests carry STIX Two Math from where the core's tests look for fetched fonts.
+      - name: Give the package's tests their font
         run: |
-          scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
           mkdir -p src/target/test-fonts
           cp "$RUNNER_TEMP/fonts/STIXTwoMath.otf" src/target/test-fonts/
 

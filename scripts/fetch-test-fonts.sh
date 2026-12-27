@@ -49,6 +49,12 @@ sha256() {
     if command -v sha256sum > /dev/null; then sha256sum; else shasum -a 256; fi < "$1" | cut -d' ' -f1
 }
 
+# curl waits 1 s before the first retry and twice as long before each later one: about four minutes in
+# all, for an outage of the host. It retries only errors that can pass, not a missing file.
+download() {
+    curl --fail --silent --show-error --location --retry 8 --output "$1" "$2"
+}
+
 mkdir -p "$directory"
 for font in "${fonts[@]}"; do
     read -r name path hash <<< "$font"
@@ -60,7 +66,7 @@ for font in "${fonts[@]}"; do
         http*) url=$path ;;
         *) url=$source/$path ;;
     esac
-    curl --fail --silent --show-error --location --retry 3 --output "$target.part" "$url"
+    download "$target.part" "$url"
     actual=$(sha256 "$target.part")
     if [[ $actual != "$hash" ]]; then
         rm -f "$target.part"
@@ -78,7 +84,7 @@ done
 if [[ $missing == 1 ]]; then
     scratch=$(mktemp -d)
     trap 'rm -rf "$scratch"' EXIT
-    curl --fail --silent --show-error --location --retry 3 --output "$scratch/archive.tar.gz" "$liberation"
+    download "$scratch/archive.tar.gz" "$liberation"
     actual=$(sha256 "$scratch/archive.tar.gz")
     if [[ $actual != "$liberation_hash" ]]; then
         echo "Liberation Fonts archive: SHA-256 $actual, not $liberation_hash" >&2

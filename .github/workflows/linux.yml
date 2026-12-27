@@ -43,7 +43,9 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends libfontconfig-dev fonts-wqy-microhei fonts-liberation
 
       - name: Fetch the test fonts
-        run: scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
+        uses: ./.github/actions/test-fonts
+        with:
+          directory: ${{ runner.temp }}/fonts
 
       - name: Test the Rust backends
         env:

@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/release-artifacts.yml'
       - '.github/actions/android-emulator/**'
+      - '.github/actions/test-fonts/**'
       - 'scripts/package-android.sh'
       - 'scripts/package-windows-sdk.sh'
       - 'scripts/package-nuget.sh'
@@ -120,11 +121,14 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - name: Fetch the test fonts
+        uses: ./.github/actions/test-fonts
+        with:
+          directory: ${{ runner.temp }}/fonts
       - name: Build and test the Windows native SDK
         run: |
           rustup toolchain install "$TOOLCHAIN" --profile minimal --target "${{ matrix.target }}"
           rustup default "$TOOLCHAIN"
-          scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
           scripts/build-windows.sh --target "${{ matrix.target }}"
           library="$PWD/src/target/${{ matrix.target }}/release"
           cmake -S src/bindings/windows/cpp -B .build/windows-cpp -DMATH_MOTIF_LIBRARY_DIR="$library"
@@ -212,11 +216,15 @@ jobs:
           dotnet restore "$gallery" --source "$PWD/packages" -p:MathMotifVersion="$VERSION"
           dotnet run --project "$gallery" --no-restore -c Release -p:MathMotifVersion="$VERSION" -- --smoke
 
+      - name: Fetch the test fonts
+        uses: ./.github/actions/test-fonts
+        with:
+          directory: ${{ runner.temp }}/fonts
+
       - name: Capture Windows rendering probe images
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          scripts/fetch-test-fonts.sh "$RUNNER_TEMP/fonts"
           gallery=doc/examples/native/windows-dotnet/Gallery.csproj
           dotnet run --project "$gallery" --no-restore -c Release -p:MathMotifVersion="$VERSION" -- --renderings "$PWD/renderings/system"
           dotnet run --project "$gallery" --no-restore -c Release -p:MathMotifVersion="$VERSION" -- --renderings "$PWD/renderings/stix" "$RUNNER_TEMP/fonts/STIXTwoMath.otf"
@@ -238,8 +246,7 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           fonts="$RUNNER_TEMP/fonts"
-          curl --fail --silent --show-error --location --retry 3 -o "$fonts/latinmodern-math.otf" https://raw.githubusercontent.com/mgriebling/SwiftMath/c4e9bd8c572266dfde749673e0119548ff25face/Sources/SwiftMath/mathFonts.bundle/latinmodern-math.otf
-          curl --fail --silent --show-error --location --retry 3 -o "$fonts/NotoSansMath-Regular.ttf" https://raw.githubusercontent.com/google/fonts/dbd1ab6e65dc59bcda3ca8de9fd372f58f98e0af/ofl/notosansmath/NotoSansMath-Regular.ttf
+          curl --fail --silent --show-error --location --retry 8 -o "$fonts/NotoSansMath-Regular.ttf" https://raw.githubusercontent.com/google/fonts/dbd1ab6e65dc59bcda3ca8de9fd372f58f98e0af/ofl/notosansmath/NotoSansMath-Regular.ttf
           (cd "$fonts" && sha256sum --check <<'HASHES'
           6075562b771f8b82f0c179e363389684f2dd09de30038269e2628e504bd7be0f  latinmodern-math.otf
           3f495fe933c06786e4d5f6d86b8ee70b6753a68ee3b9d87528726de0f6e2c47d  NotoSansMath-Regular.ttf
