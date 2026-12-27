@@ -8,16 +8,13 @@ SCRIPT = Path(__file__).resolve().parents[1] / "backend-options.sh"
 
 
 class BackendOptionsTests(unittest.TestCase):
-    def select(self, value=None, platform="", xml=None, ink=None, input_formats=None):
+    def select(self, value=None, platform="", ink=None, input_formats=None):
         environment = dict(os.environ)
         environment.pop("MATH_MOTIF_ENCODINGS", None)
-        environment.pop("MATH_MOTIF_XML", None)
         environment.pop("MATH_MOTIF_INK", None)
         environment.pop("MATH_MOTIF_INPUT_FORMATS", None)
         if value is not None:
             environment["MATH_MOTIF_ENCODINGS"] = value
-        if xml is not None:
-            environment["MATH_MOTIF_XML"] = xml
         if ink is not None:
             environment["MATH_MOTIF_INK"] = ink
         if input_formats is not None:
@@ -30,39 +27,34 @@ class BackendOptionsTests(unittest.TestCase):
             with self.subTest(value=value):
                 result = self.select(value)
                 self.assertEqual(result.returncode, 0)
-                self.assertEqual(result.stdout.strip(), "native --features rust-xml --features latex")
+                self.assertEqual(result.stdout.strip(), "native --features mathml --features latex")
 
     def test_rust_selects_the_cargo_feature(self):
         result = self.select("rust")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout.strip(), "rust --features rust-xml --features latex --features encodings")
-
-    def test_native_xml_selection(self):
-        result = self.select(xml="native")
-        self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout.strip(), "native --features native-xml --features latex")
+        self.assertEqual(result.stdout.strip(), "rust --features mathml --features latex --features encodings")
 
     def test_native_ink_selection(self):
         result = self.select(ink="native")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout.strip(), "native --features rust-xml --features latex --features native-ink")
+        self.assertEqual(result.stdout.strip(), "native --features mathml --features latex --features native-ink")
 
-    def test_apple_and_windows_use_the_native_xml_and_ink_defaults(self):
+    def test_apple_and_windows_use_the_native_ink_default(self):
         for platform in ("apple", "windows"):
             with self.subTest(platform=platform):
                 result = self.select(platform=platform)
                 self.assertEqual(result.returncode, 0)
-                self.assertEqual(result.stdout.strip(), "native --features native-xml --features latex --features native-ink")
-                result = self.select("rust", platform=platform, xml="rust", ink="rust")
-                self.assertEqual(result.stdout.strip(), "rust --features rust-xml --features latex --features encodings")
+                self.assertEqual(result.stdout.strip(), "native --features mathml --features latex --features native-ink")
+                result = self.select("rust", platform=platform, ink="rust")
+                self.assertEqual(result.stdout.strip(), "rust --features mathml --features latex --features encodings")
 
     def test_mathml_only_omits_latex(self):
-        result = self.select("rust", xml="native", input_formats="mathml")
+        result = self.select("rust", input_formats="mathml")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout.strip(), "rust --features native-xml --features encodings")
+        self.assertEqual(result.stdout.strip(), "rust --features mathml --features encodings")
 
     def test_latex_only_omits_xml_and_encodings(self):
-        result = self.select("rust", xml="native", input_formats="latex")
+        result = self.select("rust", input_formats="latex")
         self.assertEqual(result.returncode, 0)
         self.assertEqual(result.stdout.strip(), "none --features latex")
 
@@ -73,9 +65,6 @@ class BackendOptionsTests(unittest.TestCase):
         result = self.select("unknown")
         self.assertEqual(result.returncode, 2)
         self.assertIn("MATH_MOTIF_ENCODINGS", result.stderr)
-        result = self.select(xml="unknown")
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("MATH_MOTIF_XML", result.stderr)
         result = self.select(ink="unknown")
         self.assertEqual(result.returncode, 2)
         self.assertIn("MATH_MOTIF_INK", result.stderr)

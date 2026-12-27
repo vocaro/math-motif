@@ -341,7 +341,6 @@ On other systems the library is the C interface alone, and the same commands run
 | Reading a font's bytes | The font file's own stream, where DirectWrite has it mapped |
 | Measuring glyph ink | `IDWriteFontFace::GetDesignGlyphMetrics` |
 | Markup in encodings other than Unicode's | The registry's character sets and `MultiByteToWideChar` |
-| XML parsing | XmlLite |
 | Drawing | `ID2D1RenderTarget`: glyph runs, with a color font's layers, geometries and bitmaps |
 
 Shaping and mathematics-specific metrics stay in the core. The native and Rust ink backends passed the platform's package tests and the shared geometry comparisons.
@@ -406,10 +405,10 @@ MATH_MOTIF_INPUT_FORMATS=latex scripts/build-android.sh
 MATH_MOTIF_INPUT_FORMATS=both scripts/build-windows.sh
 ```
 
-For Cargo builds, select `rust-xml` or `native-xml` for MathML and `latex` for LaTeX. Use `--no-default-features` to omit MathML and its XML decoding dependencies, selecting the desired font features explicitly. `encodings` is only needed for legacy XML encodings. For example, from `src/`:
+For Cargo builds, select `mathml` for MathML and `latex` for LaTeX. Use `--no-default-features` to omit MathML and its XML decoding dependencies, selecting the desired font features explicitly. `encodings` is only needed for legacy XML encodings. For example, from `src/`:
 
 ```sh
-cargo test -p math-motif-c --no-default-features --features rust-xml --test formats
+cargo test -p math-motif-c --no-default-features --features mathml --test formats
 cargo test -p math-motif-c --test formats
 cargo test -p math-motif-c --no-default-features --features latex --test formats
 cargo test -p math-motif --features latex --test latex
@@ -632,7 +631,7 @@ cc -I capi/include capi/examples/describe.c target/release/libmath_motif_c.a \
 ./describe /System/Library/Fonts/Supplemental/STIXTwoMath.otf
 ```
 
-On other systems, `cargo rustc --release --package math-motif-c --lib --crate-type staticlib -- --print native-static-libs` lists what to link with the static library. The standalone core and C interface are also built in Linux, Android, Windows, and WebAssembly CI. `--no-default-features --features rust-xml` leaves out the search of the system's fonts and legacy encoding tables, for a host that has its own. Apple and Windows support `native-xml`. The `native-ink` feature requires an ink callback in every `MMLFontData` and is intended for hosts with an appropriate font service. See [native backends](#native-backends).
+On other systems, `cargo rustc --release --package math-motif-c --lib --crate-type staticlib -- --print native-static-libs` lists what to link with the static library. The standalone core and C interface are also built in Linux, Android, Windows, and WebAssembly CI. `--no-default-features --features latex,mathml` leaves out the search of the system's fonts and legacy encoding tables, for a host that has its own. The `native-ink` feature requires an ink callback in every `MMLFontData` and is intended for hosts with an appropriate font service. See [native backends](#native-backends).
 
 Build with `panic = "unwind"`, which the workspace's release profile states: the interface catches a panic and returns `MML_STATUS_INTERNAL`, NULL or zero, where `abort` would end the host's process.
 
@@ -695,18 +694,29 @@ The application build scripts accept independent `auto`, `native`, and `rust` se
 | Service | Apple | Android | Windows |
 | --- | --- | --- | --- |
 | Legacy XML encoding | Native | Native | Native |
-| XML parsing | Native | Rust | Native |
 | Glyph ink measurement | Native | Rust | Native |
 
 A build using the complete set of Rust alternatives can be requested with:
 
 ```sh
-MATH_MOTIF_ENCODINGS=rust MATH_MOTIF_XML=rust MATH_MOTIF_INK=rust scripts/build-rust-core.sh
+MATH_MOTIF_ENCODINGS=rust MATH_MOTIF_INK=rust scripts/build-rust-core.sh
 ```
 
 Use the same variables with `scripts/build-android.sh` or `scripts/build-windows.sh`. Standalone Cargo builds use the Rust implementations by default, and Linux CI explicitly exercises them together. The application bindings still use the platform's font discovery and graphics APIs to draw.
 
 The [performance report](performance.md#backend-comparisons) gives the measurements behind these choices.
+
+Each option of a build has a lane that runs the tests with it:
+
+| Option | Lanes that test it |
+| --- | --- |
+| `MATH_MOTIF_ENCODINGS=native` | `gate` on Apple platforms, `gate-platform` on Android |
+| `MATH_MOTIF_ENCODINGS=rust` | `gate-rust-core` for the core, `gate-apple-rust` on Apple platforms, `gate-platform` for the C++ and C# packages |
+| `MATH_MOTIF_INK=native` | `gate` on Apple platforms |
+| `MATH_MOTIF_INK=rust` | `gate-rust-core` for the core, `gate-apple-rust` on Apple platforms, `gate-platform` on Android |
+| `MATH_MOTIF_INPUT_FORMATS=mathml` and `latex` | `gate-rust-core`, through the C interface |
+
+On Windows, the [Windows workflow](../.github/workflows/windows.yml) tests the DLL with the native services and with the Rust ones. `gate-platform` type-checks both for Windows without running them.
 
 ### Build-time encoding selection
 
@@ -728,15 +738,15 @@ The selection is the core's `encodings` feature, and nothing else in a build dep
 
 `scripts/build-android.sh` records its selection in the generated JNI directory, and rebuilds previously built ABIs when switching selections. The `math-motif-windows` package forwards the feature as `rust-encodings`. Switch back with `MATH_MOTIF_ENCODINGS=native` and repeat the build command. Published Apple archives use the native default. Standalone Rust and C builds continue to use their Cargo feature defaults; the C++ and C# packages have no decoder outside Windows, and read legacy encodings there only from a library with the feature.
 
-The legacy character set names and mappings are those of the selected decoder, so they can vary between implementations and OS versions. The shared XML parser enforces the same MathML tree contract, input limits and rejection of document type declarations in both configurations. [`shared-encodings.tsv`](../tests/fixtures/formulas/README.md) has the declarations that every binding's tests read, with the answer that each must give.
+The legacy character set names and mappings are those of the selected decoder, so they can vary between implementations and OS versions. The [XML parser](#xml-parser) is the same in both configurations. [`shared-encodings.tsv`](../tests/fixtures/formulas/README.md) has the declarations that every binding's tests read, with the answer that each must give.
 
 ### Unicode tables
 
 The core segments extended grapheme clusters with `unicode-segmentation` and resolves bidirectional text with `unicode-bidi`, on every platform. Clusters decide stack columns, fences, spoken characters and locale matching. The bidirectional levels decide the order in which a line's runs are shaped, and the core resets the levels of white space and controls at the end of each wrapped line. The tables are pinned in `src/Cargo.lock`, so a formula has the same columns, reading and order whatever version of Unicode the system has. The systems' own services are not used: their rules change with the version of the system, CoreFoundation's character ranges differ from Unicode's clusters, and Apple has no public call for a paragraph's levels. [What the tables cost](performance.md#shared-text-services) is in the performance report.
 
-### Build-time XML parser selection
+### XML parser
 
-The Rust parser and native streaming parsers share the same bounded byte decoding and MathML tree contract. `MATH_MOTIF_XML=auto|native|rust` selects the parser independently of the encoding backend. The native options use Apple's libxml2 reader and Windows XmlLite, which `auto` selects there. Android has the Rust parser alone, and standalone Rust and C builds use it by default.
+The core reads XML with [roxmltree](https://github.com/RazrFalcon/roxmltree) on every platform, behind the `mathml` feature, and no option selects another parser. The systems' parsers disagree about which documents are malformed and what to say of them, so one parser gives an app the same tree, or the same refusal with the same reason, everywhere. The rules on top of it, such as the bounds and the refusal of document type declarations, are in [`mathml.rs`](../src/core/src/mathml.rs). [`shared-parser.tsv`](../tests/fixtures/formulas/README.md) has the documents that the tests of the core and of every binding read, with the tree or the reason that each must give. [What the parser costs](performance.md#xml-parser) is in the performance report.
 
 ### Build-time glyph ink selection
 

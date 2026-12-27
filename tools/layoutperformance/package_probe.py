@@ -69,7 +69,7 @@ def build(args):
     core = checkout / "scripts/build-rust-core.sh"
     subprocess.run([core, args.platform], check=True)
     record = {key: command(core, "--record", key)
-              for key in ("sources", "platforms", "encodings", "xml", "ink")}
+              for key in ("sources", "platforms", "encodings", "ink")}
     if args.platform not in record["platforms"].split() or not (checkout / "src/bindings/apple/generated/CMathMotif.xcframework").is_dir():
         raise RuntimeError(f"{checkout} has no core built for {args.platform}")
     work = BUILD / name / args.platform
@@ -98,8 +98,7 @@ def build(args):
         "name": name, "platform": args.platform, "checkout": str(checkout),
         "revision": command("git", "rev-parse", "HEAD", cwd=checkout),
         "diffSHA256": sha256(command("git", "diff", "HEAD", "--", cwd=checkout).encode()),
-        "coreBuiltFrom": record["sources"], "encodingBackend": record["encodings"],
-        "xmlBackend": record["xml"], "inkBackend": record["ink"],
+        "coreBuiltFrom": record["sources"], "encodingBackend": record["encodings"], "inkBackend": record["ink"],
         "probeSHA256": sha256(SOURCE.read_bytes()),
         "workloadSHA256": sha256(args.workload.read_bytes()),
         "runnerSHA256": sha256(Path(__file__).read_bytes()),

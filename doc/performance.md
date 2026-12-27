@@ -1,6 +1,6 @@
 # Performance and benchmarks
 
-In paired builds, the [application defaults](developer-guide.md#native-backends) reduced the size of the Apple core archives by 14.7%, the Windows DLLs by 15.2–15.7% and the four-ABI Android AAR by 11.4% compared with selecting every Rust alternative. See [combined results](#combined-application-size-and-performance) for the corresponding latency and throughput measurements.
+The [application defaults](developer-guide.md#native-backends) make the Apple core archives 11.8–11.9% smaller and the Android libraries 5.6–7.6% smaller than a build that selects every Rust alternative. See [combined results](#combined-application-size-and-performance) for the sizes, and the sections after it for the latency of each choice.
 
 Use the [platform baselines](#platform-baselines) to compare a build against a fixed reference. For a backend decision, compare paired builds on the same host with the same fonts and workload. The [measurement tools](../tools/layoutperformance) run from the repository root.
 
@@ -8,7 +8,7 @@ The tables here are what the repository keeps of a measurement. The raw records 
 
 - [Pipeline profile](#pipeline-profile) · [Rank the hotspots](#rank-the-hotspots)
 - [Comparison with peers](#comparison-with-peers) · [Measure the peers](#measure-the-peers)
-- [Combined builds](#combined-application-size-and-performance) · [Encoding](#encoding-measurements) · [Text services](#shared-text-services) · [XML](#xml-parser-measurements) · [Glyph ink](#glyph-ink-measurements)
+- [Combined builds](#combined-application-size-and-performance) · [Encoding](#encoding-measurements) · [Text services](#shared-text-services) · [XML](#xml-parser) · [Glyph ink](#glyph-ink-measurements)
 - [Concurrent layout](#concurrent-layout-performance) · [Reproduce the measurements](#concurrent-layout-measurements) · [Apple package probe](#layouts-through-the-package) · [Android and Windows probes](#android-and-windows-package-baselines)
 
 ## Platform baselines
@@ -98,7 +98,7 @@ Shares of the samples of a loop that takes each formula from its MathML to a bit
 | Shaping: bidirectional analysis, font fallback, HarfRust | 13.2% | 20.7% | A face keeps its choice of character map. The rest is left alone: HarfRust has 5.7% of the current total, and the remainder is spread over preparing and splitting the text. |
 | Line breaking | 10.6% | 12.6% | Left alone: spread over building, measuring and assembling rows. |
 | Drawing glyphs, in CoreText | 5.1% | 7.2% | Left alone: the system's own work. |
-| MathML parsing in the core | 4.7% | 7.0% | Left alone: most of it is libxml2, which the [XML parser measurements](#xml-parser-measurements) compare with the alternative. |
+| MathML parsing in the core | 4.7% | 7.0% | Left alone. The profiled core read XML with libxml2, which takes longer than the [core's own parser](#xml-parser). |
 | Turning the core's commands into Swift boxes | 5.1% | 6.7% | Left alone: it is the package's own representation. |
 | Accessibility descriptions | 4.0% | 6.6% | Left alone. |
 | Copying, placing and dropping boxes, also counted in the rows for layout | 9.0% | 5.8% | Copies of a box share what it draws. |
@@ -199,59 +199,18 @@ This needs macOS, Firefox and Chrome, and Python with Pillow. `draw` writes `doc
 
 ### Combined application size and performance
 
-The [size measurements](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/baselines/combined-2026-12-19.json) compare the default build with a build selecting all Rust alternatives. Both builds use the same source and pinned toolchain. The Windows and Android binaries come from the [release workflow](https://github.com/vocaro/math-motif/actions/runs/50527956874) and [comparison workflow](https://github.com/vocaro/math-motif/actions/runs/50527956852).
+The default build and the build that selects all Rust alternatives differ in the decoder of legacy encodings and, on Apple and Windows, in the measuring of glyph ink. Both were built on December 27, 2026, from the same source with the pinned toolchain.
 
 | Platform or artifact | Application default bytes | All-Rust bytes | Saved bytes |
 | --- | ---: | ---: | ---: |
-| macOS core archive | 3,481,632 | 4,082,280 | 600,648 (14.7%) |
-| iOS simulator core archive | 3,483,488 | 4,084,904 | 601,416 (14.7%) |
-| iOS device core archive | 3,488,168 | 4,089,608 | 601,440 (14.7%) |
-| Windows x64 DLL | 2,641,920 | 3,117,056 | 475,136 (15.2%) |
-| Windows ARM64 DLL | 2,323,456 | 2,755,584 | 432,128 (15.7%) |
-| Android arm64-v8a library | 2,212,000 | 2,417,792 | 205,792 (8.5%) |
-| Android armeabi-v7a library | 1,645,860 | 1,835,036 | 189,176 (10.3%) |
-| Android x86_64 library | 2,472,504 | 2,687,688 | 215,184 (8.0%) |
-| Android x86 library | 2,575,036 | 2,789,256 | 214,220 (7.7%) |
-| Android four-ABI compressed AAR | 4,836,845 | 5,457,907 | 621,062 (11.4%) |
+| macOS core archive | 3,997,520 | 4,534,528 | 537,008 (11.8%) |
+| iOS simulator core archive | 3,999,056 | 4,537,160 | 538,104 (11.9%) |
+| iOS device core archive | 4,004,432 | 4,542,568 | 538,136 (11.8%) |
+| Android arm64-v8a library | 2,501,472 | 2,667,264 | 165,792 (6.2%) |
+| Android armeabi-v7a library | 1,863,208 | 2,015,576 | 152,368 (7.6%) |
+| Android x86_64 library | 2,801,384 | 2,968,424 | 167,040 (5.6%) |
 
-The stripped macOS probe executable saves 411,488 bytes. The release profile uses link-time optimization to discard unused code before the Apple build script combines the core into one object file.
-
-#### Apple latency and throughput
-
-On an M1 Max, the default configuration adds 1.0–2.6% to parse-plus-layout latency on macOS and 2.0–4.6% in the iOS simulator. Most of the difference comes from parsing. Each time below is the sum of the separate main-thread medians for parsing and layout.
-
-| Formula | macOS native / Rust (µs) | macOS change | iOS simulator native / Rust (µs) | iOS change |
-| --- | ---: | ---: | ---: | ---: |
-| `x+1` | 68.8 / 67.0 | +2.6% | 97.8 / 93.5 | +4.6% |
-| Quadratic formula | 153.2 / 149.3 | +2.6% | 196.7 / 189.0 | +4.1% |
-| Matrix | 194.9 / 190.3 | +2.5% | 261.0 / 255.8 | +2.0% |
-| Wrapped sum | 183.2 / 180.7 | +1.4% | 263.5 / 253.5 | +4.0% |
-| Mixed direction | 148.6 / 147.1 | +1.0% | 192.7 / 184.5 | +4.4% |
-| Unicode text | 131.2 / 129.0 | +1.7% | 175.4 / 167.9 | +4.4% |
-
-Layout alone was 0.5–1.8% faster with the defaults on macOS. Simulator layout ranged from 1.4% faster to 1.7% slower. Four workers completed 17,346 versus 17,253 layouts/s on macOS and 10,150 versus 10,113 in the simulator, with defaults listed first. Both configurations produced identical probe results.
-
-The [Apple measurements](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/baselines/apple-repeat-m1-max-2026-12-19.json) use macOS 27.2, Xcode 27.2 and an iPhone 17 Pro simulator running iOS 27.2. After warmup, each configuration ran eight interleaved processes with five rounds of 500 calls under exclusive admission. The table uses samples with one-minute host load below five at the start of timing. Simulator timings reflect the Mac’s hardware.
-
-#### Android and Windows latency and throughput
-
-The [hosted comparison](https://github.com/vocaro/math-motif/actions/runs/50536836231) uses the same runner for each pair of Windows or Android x86_64 builds. The Android 15 ARM64 emulator runs on an M1 Max under exclusive admission. Each configuration uses eight interleaved process executions with five rounds of 200 calls per operation, followed by 200 individually timed warmed calls.
-
-Each row shows the short-formula sum of median parse and layout wall times and the range of relative changes across all six formulas. Positive changes indicate higher latency with the application defaults. Four-worker throughput is the median layouts per second across the process executions.
-
-| Platform and binding | `x+1`, native / Rust (µs) | Parse + layout change | Four-worker layouts/s, native / Rust |
-| --- | ---: | ---: | ---: |
-| Android ARM64 Kotlin, API 35 | 95.2 / 95.4 | −0.5% to +1.7% | 3,468 / 3,394 |
-| Android x86_64 Kotlin, API 31 | 153.0 / 150.5 | −0.7% to +1.6% | 5,469 / 5,405 |
-| Android x86_64 Kotlin, API 35 | 119.8 / 119.1 | −0.7% to +8.9% | 5,524 / 5,438 |
-| Windows x64 C++ | 202.6 / 208.6 | −2.9% to +2.8% | 5,230 / 5,356 |
-| Windows x64 C# | 200.3 / 198.3 | −2.7% to +1.3% | 4,989 / 5,067 |
-| Windows ARM64 C++ | 136.8 / 135.0 | +1.0% to +1.5% | 9,648 / 9,815 |
-| Windows ARM64 C# | 154.7 / 152.1 | +0.1% to +2.9% | 9,328 / 9,229 |
-
-The largest Android wall-time difference was the API 35 emulator's mixed-direction formula. Its combined median thread CPU time was 1.3 percent lower with the native defaults, suggesting that scheduling contributed to the observed wall-time difference. The same formula on the exclusively admitted ARM64 emulator had a 0.5 percent lower combined wall-time median. The Windows combined median changes stayed within three percent. Windows parsing alone was slower on the shared formulas with native XML, but its absolute cost remained small relative to layout. Windows thread CPU accounting had coarse granularity, so the warmed call wall-time distributions are the comparison's main timing measure.
-
-Both configurations produced identical probe results. The [combined Windows and Android measurement record](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/baselines/combined-windows-android-2026-12-19.json) retains the binary sizes, host identities, per-formula summaries, individual process medians, and the ARM64 host's load readings.
+The release profile uses link-time optimization to discard unused code before the Apple build script combines the core into one object file. For Windows, the sections below have the size of each choice apart: 162 to 165 KB for the [decoder](#encoding-measurements) and 227 to 260 KB for [glyph ink](#glyph-ink-measurements). They also have the latency of each choice on every platform. The [combined comparison workflow](../.github/workflows/combined-backends.yml) builds, tests and times both configurations on Windows.
 
 ### Encoding measurements
 
@@ -292,27 +251,19 @@ The core carries its own Unicode tables for grapheme clusters and bidirectional 
 
 The Android sizes for bidirectional text were measured on December 27, 2026, with ICU and with the core's tables in otherwise equal builds. The other sizes are from the records of December 19, 2026, for [grapheme clusters](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/baselines/graphemes-2026-12-19.json) and [bidirectional text](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/baselines/bidi-2026-12-19.json), which also have the timings: the core's tables read the Arabic stack of the [grapheme workload](../tools/layoutperformance/data/graphemes.tsv) in 48 to 85% of the time that the platforms' services took, and laid out the [bidirectional workload](../tools/layoutperformance/data/bidi.tsv) within about two percent of ICU's time.
 
-### XML parser measurements
+### XML parser
 
-Measured December 19, 2026, with the [XML workload](../tools/layoutperformance/data/xml.tsv), which includes short markup, namespaces, flattened token content and a formula with a 4.5 KB comment. Apple used 500 calls per round and Android and Windows used 200, in five rounds and three interleaved process executions. The [machine-readable comparison](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/baselines/xml-2026-12-19.json) contains the complete results. The [hosted comparison](https://github.com/vocaro/math-motif/actions/runs/50525652286) covers both Windows architectures and Android API 31 and 35. All package-probe results matched.
+The core has one XML parser, in Rust, on every platform ([why](developer-guide.md#xml-parser)). This is what it adds to a library over calling the system's parser, libxml2 on Apple and XmlLite on Windows, in bytes of the uncompressed library.
 
-Sizes are uncompressed library bytes and parse times are median individual wall times in microseconds. The last column is the largest added parse time relative to the Rust parse-plus-layout median for any formula, estimating the end-to-end cost attributable to changing the parser.
+| Library | With the system's parser | With the core's parser | Added |
+| --- | ---: | ---: | ---: |
+| macOS archive | 3,932,320 | 3,997,536 | 65,216 (1.7%) |
+| iOS simulator archive | 3,934,160 | 3,999,064 | 64,904 (1.6%) |
+| iOS device archive | 3,939,592 | 4,004,424 | 64,832 (1.6%) |
+| Windows x64 DLL | 2,902,016 | 2,952,192 | 50,176 (1.7%) |
+| Windows ARM64 DLL | 2,550,272 | 2,594,304 | 44,032 (1.7%) |
 
-| Platform and binding | Native bytes | Rust bytes | Short parse, native / Rust (µs) | Comment parse, native / Rust (µs) | Maximum parse overhead |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| macOS Swift | 3,805,744 | 3,871,536 | 2.04 / 0.92 | 6.46 / 5.83 | 4.2% |
-| iOS simulator Swift | 3,807,592 | 3,873,168 | 4.92 / 1.21 | 12.62 / 6.79 | 6.8% |
-| Android ARM64 Kotlin, API 35 | 2,202,376 | 2,254,712 | 3.21 / 1.88 | 35.00 / 5.71 | 54.2% |
-| Android x86_64 Kotlin, API 31 | 2,460,320 | 2,518,856 | 14.93 / 5.49 | 66.30 / 9.85 | 51.7% |
-| Android x86_64 Kotlin, API 35 | 2,460,320 | 2,518,856 | 12.11 / 4.86 | 80.15 / 13.81 | 45.6% |
-| Windows x64 C++ | 2,902,016 | 2,952,192 | 5.00 / 3.80 | 9.30 / 11.80 | 0.8% |
-| Windows x64 C# | 2,902,016 | 2,952,192 | 5.70 / 4.40 | 9.00 / 11.60 | 0.8% |
-| Windows ARM64 C++ | 2,550,272 | 2,594,304 | 5.00 / 3.50 | 9.10 / 11.30 | 1.1% |
-| Windows ARM64 C# | 2,550,272 | 2,594,304 | 6.80 / 4.50 | 9.20 / 11.50 | 1.7% |
-
-The native XML implementations save 44–66 KB per library. The Android adapter checks XML characters and references explicitly because the SDK pull parser can accept malformed input. The Apple reader rejects DTDs before parsing, and Windows disables DTD processing in XmlLite.
-
-Apple and Windows have comparable end-to-end performance, so they use native XML parsing by default. The iOS token-content formula's separately timed parse-plus-layout medians differed by 21.9 percent, mostly during the layout operation whose inputs and implementation were identical. Its additional parse time accounts for 4.3 percent of the Rust combined median. On Android, the SDK parser crossed the performance threshold for the long-comment formula on all three runners. Android therefore retains the Rust XML parser by default, with the native parser available through the build override.
+The Apple archives were built on December 27, 2026, from sources that differ in the parser alone. The Windows sizes are from the [record of December 19, 2026](https://github.com/vocaro/math-motif/blob/b3ba3aa05319519847ce3415ba83a9410c090a32/tools/layoutperformance/baselines/xml-2026-12-19.json), which also has the times for the [XML workload](../tools/layoutperformance/data/xml.tsv). The core's parser read a short formula in 0.92 µs on macOS, where libxml2 took 2.04 µs, and in 3.5 to 4.5 µs on Windows, where XmlLite took 5.0 to 6.8 µs. For a formula with a 4.5 KB comment it took 5.83 µs against 6.46 µs on macOS, and 11.3 to 11.8 µs against 9.0 to 9.3 µs on Windows. Either is small beside the layout of the same formula.
 
 ### Glyph ink measurements
 

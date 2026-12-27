@@ -162,10 +162,3 @@ fn the_font_services_are_those_the_features_name() {
         mml_face_release(measured);
     }
 }
-
-/// These change no answer that the interface gives, so they are held to the build's own settings.
-#[test]
-fn the_platform_services_are_those_of_the_build() {
-    let is_supported = cfg!(any(target_vendor = "apple", target_os = "windows"));
-    assert_eq!(has(MMLFeature::NativeXml), cfg!(feature = "native-xml") && is_supported);
-}

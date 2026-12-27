@@ -63,6 +63,18 @@ tables there, a `text` case is an `encoding` case. `src/core/tests/parser.rs` an
 decoder of their own. The number of cases is in those two, in
 `src/bindings/windows/native/tests/windows.rs` and in the test of each binding.
 
+`shared-parser.tsv` has documents and what the parser makes of them. Each tab-separated row has a case
+ID, the expected outcome, the document and the result. In the document and in the result, `%` and two
+hexadecimal digits stand for one byte, as in `shared-encodings.tsv`. A `tree` case must parse to the
+tree of the result, an `invalid` case must report invalid markup with the result as its reason, and a
+`limit` case must report the public resource-limit error (the result is `-`).
+
+A tree is written on one line. An element is its name, then its attributes in brackets in the order of
+their names, its text in quotation marks, `@` and the text before it in its token for a `malignmark`,
+and its children in parentheses. Attributes, text and children that it does not have are left out:
+`math(mi[id="i"]"x" mrow)`. Each binding places a mark in its own units, so the case has the text and
+not a number. The tests of the core and of each binding run the cases, and each has their number.
+
 `src/core/tests/shared_fixtures.rs` runs `shared-layout.tsv` and `shared-adversarial.tsv` in the
 core's own tests. The core draws no pixels, so that test checks the ink of the drawing commands
 instead. `src/capi/tests/tree.rs` runs `shared-trees.tsv` through the C interface, where a host's

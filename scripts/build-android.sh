@@ -13,7 +13,6 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 source "$root/scripts/backend-options.sh" android
 [[ $mathml_ink_backend == rust ]] || { echo "Android SDK glyph bounds do not meet the layout precision contract; select MATH_MOTIF_INK=rust" >&2; exit 2; }
-[[ $mathml_xml_backend != native ]] || { echo "Android has no native XML parser; select MATH_MOTIF_XML=rust" >&2; exit 2; }
 ndk=${ANDROID_NDK_HOME:?name the Android NDK in ANDROID_NDK_HOME}
 # The package's minSdk, in src/bindings/android/build.gradle.kts.
 api=31

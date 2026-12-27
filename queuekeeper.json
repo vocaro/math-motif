@@ -198,7 +198,6 @@
       "command": [
         "env",
         "MATH_MOTIF_ENCODINGS=rust",
-        "MATH_MOTIF_XML=rust",
         "MATH_MOTIF_INK=rust",
         "MATHML_GATE_IOS_RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-2",
         "MATHML_GATE_IOS_BUILD=24B8117",

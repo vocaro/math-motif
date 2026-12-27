@@ -1,19 +1,12 @@
 #!/usr/bin/env bash
-# Build both implementations of a selected component and benchmark them on the same Android device.
+# Build the package with each decoder of legacy encodings and benchmark both on the same Android device.
 # The caller reserves the device or emulator, and provides ANDROID_HOME and ANDROID_NDK_HOME.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-output=${1:?usage: android-backend-comparison.sh OUTPUT [encoding|combined]}
-component=${2:-encoding}
+output=${1:?usage: android-backend-comparison.sh OUTPUT}
 backends=(native rust)
-workload=$component.tsv
-runs=3
-case $component in
-    encoding) selection=MATH_MOTIF_ENCODINGS ;;
-    combined) backends=(auto rust); workload=formulas.tsv; runs=8 ;;
-    *) echo "unknown component: $component" >&2; exit 2 ;;
-esac
+workload=encoding.tsv
 mkdir -p "$output"
 output=$(cd "$output" && pwd)
 cd "$root"
@@ -23,11 +16,7 @@ font=src/target/test-fonts/STIXTwoMath.otf
 
 for backend in "${backends[@]}"; do
     mkdir -p "$output/$backend"
-    if [[ $component == combined ]]; then
-        MATH_MOTIF_ENCODINGS=$backend MATH_MOTIF_XML=$backend MATH_MOTIF_INK=$backend scripts/build-android.sh
-    else
-        MATH_MOTIF_XML=rust MATH_MOTIF_INK=rust env "$selection=$backend" scripts/build-android.sh
-    fi
+    MATH_MOTIF_ENCODINGS=$backend scripts/build-android.sh
     gradle --no-daemon -p src/bindings/android -PperformanceProbe -Pkotlin.compiler.execution.strategy=in-process assembleRelease assembleReleaseAndroidTest
     apk=$(find src/bindings/android/build/outputs/apk/androidTest/release -name '*.apk' | head -1)
     cp "$apk" "$output/$backend/probe.apk"
@@ -52,12 +41,8 @@ config = [{"name": backend, "command": ["bash", "-c", command, "package-probe", 
 (output / "builds.json").write_text(json.dumps(config, indent=2) + "\n")
 PY
 python3 tools/layoutperformance/platform_probe.py --compare "$output/builds.json" --output "$output/comparison" \
-    --font "$font" --workload "tools/layoutperformance/data/$workload" --runs "$runs"
+    --font "$font" --workload "tools/layoutperformance/data/$workload" --runs 3
 
 # Restore the regular application build after the comparison.
-if [[ $component == combined ]]; then
-    MATH_MOTIF_ENCODINGS=auto MATH_MOTIF_XML=auto MATH_MOTIF_INK=auto scripts/build-android.sh
-else
-    env "$selection=auto" scripts/build-android.sh
-fi
+MATH_MOTIF_ENCODINGS=auto scripts/build-android.sh
 gradle --no-daemon -p src/bindings/android -Pkotlin.compiler.execution.strategy=in-process assembleRelease

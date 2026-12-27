@@ -13,7 +13,6 @@
 #   --setup   installs that Rust and its Apple targets if they are missing, and fetches the crates;
 #             nothing else here downloads when CARGO_NET_OFFLINE=true is set
 #   MATH_MOTIF_ENCODINGS=auto|native|rust selects the legacy XML encoding decoder.
-#   MATH_MOTIF_XML=auto|native|rust selects the XML parser.
 # MATH_MOTIF_INPUT_FORMATS=mathml|latex|both selects input parsers.
 #   MATH_MOTIF_INK=auto|native|rust selects glyph ink measurement.
 set -euo pipefail
@@ -38,8 +37,8 @@ recorded() {
 }
 # The options that select what is built, as the record has them.
 options() {
-    printf '%s=%s\n' encodings "$mathml_encoding_backend" \
-        xml "$mathml_xml_backend" ink "$mathml_ink_backend" input_formats "$mathml_input_formats"
+    printf '%s=%s\n' encodings "$mathml_encoding_backend" ink "$mathml_ink_backend" \
+        input_formats "$mathml_input_formats"
 }
 is_built_for() {
     [[ -d $output && $(recorded sources) == "$(sources)" ]] || return 1
@@ -114,10 +113,9 @@ case $mode in
         "$cargo" package --manifest-path "$root/src/core/Cargo.toml" --locked --allow-dirty --target-dir "$packaged"
         exec "$cargo" test --manifest-path "$packaged"/package/math-motif-*/Cargo.toml --locked --target-dir "$packaged" ;;
     test-mathml-only | test-latex-only)
-        parser=latex
-        if [[ $mode == test-mathml-only ]]; then parser=rust-xml; fi
+        format=${mode#test-} format=${format%-only}
         exec "$cargo" test --manifest-path "$root/src/Cargo.toml" --locked \
-            -p math-motif-c --no-default-features --features "$parser" --test formats ;;
+            -p math-motif-c --no-default-features --features "$format" --test formats ;;
 esac
 installed=$(ls "$("$RUSTC" --print sysroot)/lib/rustlib")
 # The Mac's is left to the link below: in the environment it would also apply to Cargo's own build
@@ -137,11 +135,7 @@ rm -rf "$work/staging"
 headers="$work/staging/headers/CMathMotif"
 mkdir -p "$headers" "$(dirname "$output")"
 cp "$root/src/capi/include/math_motif.h" "$headers/"
-{
-    printf 'module CMathMotif {\n    header "math_motif.h"\n    export *\n'
-    if [[ $mathml_xml_backend == native ]]; then printf '    link "xml2"\n'; fi
-    printf '}\n'
-} > "$headers/module.modulemap"
+printf 'module CMathMotif {\n    header "math_motif.h"\n    export *\n}\n' > "$headers/module.modulemap"
 echo '_mml_*' > "$work/staging/exported"
 
 libraries=() platforms=()

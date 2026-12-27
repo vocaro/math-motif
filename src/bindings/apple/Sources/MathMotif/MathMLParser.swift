@@ -7,9 +7,8 @@ extension MathMLNode {
     }
 
     /// Parses a MathML document or fragment (`<math>…</math>`), for callers that have no DOM of
-    /// their own. The Rust core reads the XML, with the system's libxml2 or, when it is built with
-    /// `MATH_MOTIF_XML=rust`, with a parser in Rust. Foundation decodes the legacy encoding that an
-    /// XML declaration names, unless the core is built with `MATH_MOTIF_ENCODINGS=rust`.
+    /// their own. The Rust core reads the XML. Foundation decodes the legacy encoding that an XML
+    /// declaration names, unless the core is built with `MATH_MOTIF_ENCODINGS=rust`.
     ///
     /// Namespaces are resolved and dropped, so a prefixed `<m:math>` reads the same. Only XML's
     /// predefined and numeric character references are known. Document type declarations are

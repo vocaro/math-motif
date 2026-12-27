@@ -3,13 +3,13 @@
 use std::ffi::c_void;
 
 use math_motif::mathml::Node;
-#[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
+#[cfg(feature = "mathml")]
 use math_motif::mathml::parse_with_decoder;
 
 use crate::common::{MMLStatus, MMLString, MMLText, finish, free, internal, own};
 use crate::guard;
 use crate::units;
-#[cfg(any(feature = "latex", feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
+#[cfg(any(feature = "latex", feature = "mathml"))]
 use crate::common::slice;
 
 /// One MathML element, with its attributes, text and children.
@@ -49,9 +49,9 @@ pub unsafe fn parse(
 ) -> MMLStatus {
     unsafe {
         finish::<Node>(result.cast(), detail, || {
-            #[cfg(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows"))))]
+            #[cfg(feature = "mathml")]
             { parse_with_decoder(slice(data, length), decoder) }
-            #[cfg(not(any(feature = "rust-xml", all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows")))))]
+            #[cfg(not(feature = "mathml"))]
             { let _ = (data, length, decoder); Err(math_motif::Error::Unsupported("MathML parser unavailable".into())) }
         })
     }

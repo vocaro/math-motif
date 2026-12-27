@@ -17,11 +17,10 @@ math-motif = { path = "../core", default-features = false }
 
 [features]
 latex = ["math-motif/latex"]
-default = ["latex", "encodings", "system-fonts", "rust-xml"]
+default = ["latex", "encodings", "system-fonts", "mathml"]
 encodings = ["math-motif/encodings"]
 system-fonts = ["math-motif/system-fonts"]
-rust-xml = ["math-motif/rust-xml"]
-native-xml = ["math-motif/native-xml"]
+mathml = ["math-motif/mathml"]
 native-ink = ["math-motif/native-ink"]
 
 [dev-dependencies]

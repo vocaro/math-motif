@@ -28,7 +28,7 @@ class BuildRecordTests(unittest.TestCase):
         return result.returncode, result.stdout
 
     def test_a_value_is_read_by_its_key(self):
-        self.write("xml=native\nsources=0a1b\nplatforms=macos ios-simulator\nink=\n")
+        self.write("encodings=native\nsources=0a1b\nplatforms=macos ios-simulator\nink=\n")
         self.assertEqual(self.read("platforms"), (0, "macos ios-simulator\n"))
         self.assertEqual(self.read("sources"), (0, "0a1b\n"))
         self.assertEqual(self.read("ink"), (0, "\n"))

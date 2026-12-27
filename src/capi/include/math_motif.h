@@ -177,8 +177,6 @@ typedef enum MMLFeature {
     MML_FEATURE_ENCODINGS = 4,
     // `mml_fonts_new_with_system_fallback` finds the system's fonts.
     MML_FEATURE_SYSTEM_FONTS = 8,
-    // The platform's XML parser reads MathML.
-    MML_FEATURE_NATIVE_XML = 16,
     // The host measures every glyph: `mml_face_new` needs `MMLFontData.ink`.
     MML_FEATURE_NATIVE_INK = 128,
 } MMLFeature;

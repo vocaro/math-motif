@@ -16,13 +16,7 @@ fn parser_availability_matches_features() {
                         *mut *mut MMLText,
                     ) -> MMLStatus,
                 b"<math><mi>x</mi></math>".as_slice(),
-                cfg!(any(
-                    feature = "rust-xml",
-                    all(
-                        feature = "native-xml",
-                        any(target_vendor = "apple", target_os = "windows")
-                    )
-                )),
+                cfg!(feature = "mathml"),
             ),
             (
                 mml_node_parse_latex

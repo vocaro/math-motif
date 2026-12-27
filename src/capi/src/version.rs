@@ -20,8 +20,6 @@ pub enum MMLFeature {
     Encodings = 4,
     /// `mml_fonts_new_with_system_fallback` finds the system's fonts.
     SystemFonts = 8,
-    /// The platform's XML parser reads MathML.
-    NativeXml = 16,
     /// The host measures every glyph: `mml_face_new` needs `MMLFontData.ink`.
     NativeInk = 128,
 }
@@ -44,14 +42,11 @@ pub extern "C" fn mml_version() -> MMLString {
 #[unsafe(no_mangle)]
 pub extern "C" fn mml_features() -> u32 {
     guard!(0, {
-        let has_native_xml = cfg!(all(feature = "native-xml", any(target_vendor = "apple", target_os = "windows")));
-        let reads_mathml = cfg!(feature = "rust-xml") || has_native_xml;
         [
-            (MMLFeature::Mathml, reads_mathml),
+            (MMLFeature::Mathml, cfg!(feature = "mathml")),
             (MMLFeature::Latex, cfg!(feature = "latex")),
-            (MMLFeature::Encodings, cfg!(feature = "encodings") && reads_mathml),
+            (MMLFeature::Encodings, cfg!(all(feature = "encodings", feature = "mathml"))),
             (MMLFeature::SystemFonts, cfg!(feature = "system-fonts")),
-            (MMLFeature::NativeXml, has_native_xml),
             (MMLFeature::NativeInk, cfg!(feature = "native-ink")),
         ]
         .into_iter()
