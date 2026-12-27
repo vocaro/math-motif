@@ -19,7 +19,7 @@ use crate::text::ShapedLine;
 /// Something alignment looks for, where a box has it. The path of item indices to it tells groups
 /// apart even where their positions coincide, as those of empty groups do.
 #[derive(Clone, Debug)]
-pub struct AlignmentEvent {
+pub(crate) struct AlignmentEvent {
     /// What was found.
     pub kind: AlignmentKind,
     /// Where it is, from the left edge of the box that has the event.
@@ -41,7 +41,7 @@ pub struct AlignmentEvent {
 
 /// What an [`AlignmentEvent`] found.
 #[derive(Clone, PartialEq, Debug)]
-pub enum AlignmentKind {
+pub(crate) enum AlignmentKind {
     /// A `maligngroup`, with its own `groupalign`.
     Group(Option<String>),
     /// A `malignmark`.
