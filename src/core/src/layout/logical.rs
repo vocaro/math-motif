@@ -34,6 +34,11 @@ impl TextWork {
         spent <= limits::TEXT_WORK
     }
 
+    /// Whether a quarter is spent.
+    pub(crate) fn is_strained(&self) -> bool {
+        self.spent.load(Ordering::Relaxed) > limits::TEXT_WORK / 4
+    }
+
     pub(crate) fn is_exhausted(&self) -> bool {
         self.spent.load(Ordering::Relaxed) > limits::TEXT_WORK
     }

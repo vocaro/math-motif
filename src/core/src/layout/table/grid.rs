@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use super::{Cell, Grid, sum};
 use crate::error::Error;
 use crate::layout::AlignmentKind;
-use crate::layout::align::{Columns, Scope, scope};
+use crate::layout::align::{AlignmentGroup, Columns, Scope, scope};
 use crate::limits;
 
 impl Grid {
@@ -126,14 +126,7 @@ impl Grid {
             }
         }
         for entries in columns.values() {
-            let count = entries.iter().map(|(_, _, groups)| groups.len()).max().unwrap_or(0);
-            let (mut left, mut right) = (vec![0.0f64; count], vec![0.0f64; count]);
-            for (_, _, groups) in entries {
-                for (index, group) in groups.iter().enumerate() {
-                    left[index] = left[index].max(group.point - group.start);
-                    right[index] = right[index].max(group.end - group.point);
-                }
-            }
+            let (left, right) = group_sides(entries.iter().map(|(_, _, groups)| groups.as_slice()));
             let width = sum(&left) + sum(&right);
             if !(width.is_finite() && width <= limits::EXTENT) {
                 return Err(Error::LimitExceeded);
@@ -165,6 +158,23 @@ impl Grid {
         }
         Ok(())
     }
+}
+
+/// The room each group takes on the left and on the right of its point, given the groups of every
+/// cell that lines up: that of the widest.
+pub(super) fn group_sides<'g>(cells: impl Iterator<Item = &'g [AlignmentGroup]>) -> (Vec<f64>, Vec<f64>) {
+    let (mut left, mut right) = (Vec::<f64>::new(), Vec::<f64>::new());
+    for groups in cells {
+        if groups.len() > left.len() {
+            left.resize(groups.len(), 0.0);
+            right.resize(groups.len(), 0.0);
+        }
+        for (index, group) in groups.iter().enumerate() {
+            left[index] = left[index].max(group.point - group.start);
+            right[index] = right[index].max(group.end - group.point);
+        }
+    }
+    (left, right)
 }
 
 pub(super) fn span_width(cell: &Cell, widths: &[f64], gaps: &[f64]) -> f64 {
