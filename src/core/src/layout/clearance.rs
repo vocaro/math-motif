@@ -11,6 +11,12 @@ const BAND: f64 = 0.01;
 const BANDS: usize = 512;
 /// What rounding may put past a box's edge, in points.
 const SLACK: f64 = 1e-6;
+/// How far above and below dots the ink beside them is looked at, in ems, and how many times the place
+/// where they are even is halved in on.
+const EVENING_HEIGHT: f64 = 2.0;
+const EVENING_STEPS: usize = 16;
+/// How far behind the front of the ink it is first looked at, in ems: far enough for most letters.
+const EVENING_START: f64 = 0.35;
 
 /// The farthest ink to one side, in each band of height.
 struct Profile {
@@ -18,17 +24,22 @@ struct Profile {
     band: f64,
     /// 1 for the right edge, -1 for the left: the edges are kept times this.
     side: f64,
+    /// Lines that do not reach past this, which is also times `side`, may be left out.
+    floor: f64,
     edges: Vec<f64>,
 }
 
 impl Profile {
     fn new(bottom: f64, height: f64, em: f64, side: f64) -> Profile {
         let count = ((height / (em * BAND)).ceil() as usize).clamp(1, BANDS);
-        Profile { bottom, band: height / count as f64, side, edges: vec![f64::NEG_INFINITY; count] }
+        Profile { bottom, band: height / count as f64, side, floor: f64::NEG_INFINITY, edges: vec![f64::NEG_INFINITY; count] }
     }
 
     /// Adds a line drawn with a pen that reaches `pen` past it.
     fn include(&mut self, a: Point, b: Point, pen: f64) {
+        if (a.x * self.side).max(b.x * self.side) + pen <= self.floor {
+            return;
+        }
         let (low, high) = if a.y <= b.y { (a, b) } else { (b, a) };
         let last = self.edges.len() as f64 - 1.0;
         let (from, to) = (((low.y - pen - self.bottom) / self.band).floor(), ((high.y + pen - self.bottom) / self.band).floor());
@@ -178,4 +189,75 @@ fn rectangle(rect: Rect) -> Path {
     let mut path = Path::new();
     path.add_rect(rect);
     path
+}
+
+impl Engine<'_> {
+    /// How far right `dots` have to go for the first of them to be as far from the ink of `left` as the
+    /// last is from that of `right`, or `reach` where that is less. The distance is from the middle of
+    /// a dot to the nearest ink in any direction, so that what is high above dots on the baseline, or
+    /// low beside centered ones, counts for as little as it does to the eye.
+    ///
+    /// The boxes beside the dots come with their ink, from their own origins.
+    pub(crate) fn evening(&self, left: (&MathBox, Point, Rect), dots: (&MathBox, Point), right: (&MathBox, Point, Rect), reach: f64, em: f64) -> f64 {
+        let Some(dots) = items_ink(&dots.0.items).map(|ink| ink.offset(dots.1.x, dots.1.y)) else { return 0.0 };
+        let (left_ink, right_ink) = (left.2.offset(left.1.x, left.1.y), right.2.offset(right.1.x, right.1.y));
+        let (middle, radius) = (dots.y + dots.height / 2.0, dots.height / 2.0);
+        // Ink farther above or below than this is not the nearest.
+        let bottom = left_ink.y.min(right_ink.y).max(middle - EVENING_HEIGHT * em);
+        let height = left_ink.max_y().max(right_ink.max_y()).min(middle + EVENING_HEIGHT * em) - bottom;
+        if !(height > 0.0 && height.is_finite() && em > 0.0) {
+            return 0.0;
+        }
+        let (first, last) = (dots.x + radius, dots.max_x() - radius);
+        // Each side counts x toward the dots, so that the right one is the left one mirrored. What is
+        // nearest is among a few bands, for the dots at any place within reach.
+        let bands = |part: (&MathBox, Point), ink: f64, dot: f64, side: f64| {
+            let (close, far) = (dot - reach, dot + reach);
+            let mut limit = ink.min(close) - EVENING_START * em;
+            loop {
+                let mut profile = Profile::new(bottom, height, em, side);
+                profile.floor = limit;
+                self.profile(part, &mut profile, limit * side);
+                let edges = profile.edges.iter().enumerate().filter(|(_, edge)| edge.is_finite());
+                let mut bands: Vec<(f64, f64)> = edges.map(|(index, &edge)| (edge, bottom + (index as f64 + 0.5) * profile.band - middle)).collect();
+                // The nearest ink is no farther than this from the dot at any of its places, as between
+                // two places it is no farther from a point than at one of them, with a band for rounding.
+                // Ink before `close` that is farther from there cannot be the nearest, and cannot hide
+                // ink that is, as it is behind it.
+                let farthest = |&(edge, height): &(f64, f64)| (edge - close).hypot(height).max((edge - far).hypot(height));
+                let bound = bands.iter().map(farthest).fold(f64::INFINITY, f64::min) + em * BAND;
+                if limit == f64::NEG_INFINITY || limit <= close - bound {
+                    bands.retain(|&(edge, height)| edge > close || (edge - close).hypot(height) <= bound);
+                    return bands;
+                }
+                limit = close - bound;
+            }
+        };
+        let left = bands((left.0, left.1), left_ink.max_x(), first, 1.0);
+        let right = bands((right.0, right.1), -right_ink.x, -last, -1.0);
+        if left.is_empty() || right.is_empty() {
+            return 0.0;
+        }
+        let (mut low, mut high) = (-reach, reach);
+        for _ in 0..EVENING_STEPS {
+            let shift = (low + high) / 2.0;
+            if is_nearer(&left, first + shift, &right, -(last + shift)) { low = shift } else { high = shift }
+        }
+        // At the reach itself, not a step short of it.
+        if low == -reach { low } else if high == reach { high } else { (low + high) / 2.0 }
+    }
+}
+
+/// How far a dot at `x` is from the nearest of `bands`, each the edge of its ink and its height from the
+/// middle of the dot.
+fn distance(bands: &[(f64, f64)], x: f64) -> f64 {
+    bands.iter().map(|&(edge, height)| (edge - x).hypot(height)).fold(f64::INFINITY, f64::min)
+}
+
+/// Whether a dot at `x` is nearer to `bands` than one at `other_x` is to `others`. Squares decide it, and
+/// the distances themselves only where the squares are too close to tell.
+fn is_nearer(bands: &[(f64, f64)], x: f64, others: &[(f64, f64)], other_x: f64) -> bool {
+    let square = |bands: &[(f64, f64)], x: f64| bands.iter().map(|&(edge, height)| (edge - x) * (edge - x) + height * height).fold(f64::INFINITY, f64::min);
+    let (one, other) = (square(bands, x), square(others, other_x));
+    if (one - other).abs() > one * 1e-12 { one < other } else { distance(bands, x) < distance(others, other_x) }
 }
