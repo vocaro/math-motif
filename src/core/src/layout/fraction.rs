@@ -1,6 +1,7 @@
 //! Fractions and radicals (MathML Core 3.3.2 and 3.3.3), with OpenType MATH constants. A
 //! numerator, denominator or radicand too wide for the line wraps inside it ([`super::wrap`]).
 
+use super::clearance::backgrounds;
 use super::lines::IndentAlign;
 use super::{Context, Embellishment, Engine, MathBox};
 use crate::display::{Frame, Item};
@@ -174,8 +175,9 @@ impl Engine<'_> {
     }
 
     /// The corners of what `items` draw, with each curve as a few lines: of a glyph's ink where the
-    /// font has no outline to give.
+    /// font has no outline to give. A background has none.
     fn corners(&self, items: &[Item], at: Point, corners: &mut Vec<Point>) {
+        let items = &items[backgrounds(items)..];
         let mut path_corners = |path: &Path, pen: f64, at: Point| {
             for (_, end) in flattened(path) {
                 corners.extend([-pen, pen].map(|pen| Point::new(at.x + end.x + pen, at.y + end.y)));

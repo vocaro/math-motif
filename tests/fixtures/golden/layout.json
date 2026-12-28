@@ -488,29 +488,29 @@
    "width": 27.26, "ascent": 19.65, "descent": 5.65, "widestUnbreakable": 27.26,
    "rows": [
     {"x": 0, "y": 0, "width": 27.26, "ascent": 19.65, "descent": 5.65,
-     "glyphs": [[2.761,-8.826],[15.88,0]],
+     "glyphs": [[4.17,-8.826],[15.88,0]],
      "rectangles": {
       "black": {"left": 0.36, "right": 27.26, "top": -18.09, "bottom": 5.65},
       "blue": {"left": 15.88, "right": 27.26, "top": -9.58, "bottom": 0.2},
-      "red": {"left": 2.761, "right": 9.493, "top": -17.142, "bottom": -8.67}}}]},
+      "red": {"left": 4.17, "right": 10.902, "top": -17.142, "bottom": -8.67}}}]},
   {"id": "root-of-fraction", "markup": "<math><mroot><mfrac><mn>1</mn><mi mathbackground='blue'>x</mi></mfrac><mi mathbackground='red'>n</mi></mroot></math>",
    "width": 33.05, "ascent": 26.229, "descent": 12.411, "widestUnbreakable": 33.05,
    "rows": [
     {"x": 0, "y": 0, "width": 33.05, "ascent": 26.229, "descent": 12.411,
-     "glyphs": [[3.49,-5.773],[23.372,-11.7],[22.42,11.7]],
+     "glyphs": [[4.292,-5.773],[23.372,-11.7],[22.42,11.7]],
      "rectangles": {
       "black": {"left": 0.6, "right": 33.05, "top": -24.669, "bottom": 12.411},
       "blue": {"left": 22.42, "right": 31.45, "top": 4.462, "bottom": 11.84},
-      "red": {"left": 3.49, "right": 12.142, "top": -12.373, "bottom": -5.629}}}]},
+      "red": {"left": 4.292, "right": 12.944, "top": -12.373, "bottom": -5.629}}}]},
   {"id": "right-to-left-root", "markup": "<math dir='rtl'><mroot><mi mathbackground='blue'>x</mi><mn mathbackground='red'>3</mn></mroot></math>",
    "width": 27.26, "ascent": 19.65, "descent": 5.65, "widestUnbreakable": 27.26,
    "rows": [
     {"x": 0, "y": 0, "width": 27.26, "ascent": 19.65, "descent": 5.65,
-     "glyphs": [[17.767,-8.826],[0,0]],
+     "glyphs": [[16.877,-8.826],[0,0]],
      "rectangles": {
       "black": {"left": 0, "right": 26.9, "top": -18.09, "bottom": 5.65},
       "blue": {"left": 0, "right": 11.38, "top": -9.58, "bottom": 0.2},
-      "red": {"left": 17.767, "right": 24.499, "top": -17.142, "bottom": -8.67}}}]},
+      "red": {"left": 16.877, "right": 23.609, "top": -17.142, "bottom": -8.67}}}]},
   {"id": "right-to-left-beveled", "markup": "<math dir='rtl'><mfrac bevelled='true'><mi mathbackground='red'>a</mi><mi mathbackground='blue'>b</mi></mfrac></math>",
    "width": 26.244, "ascent": 16.154, "descent": 9.026, "widestUnbreakable": 26.244,
    "rows": [
@@ -544,12 +544,12 @@
       "blue": {"left": 11.38, "right": 18.716, "top": -16.994, "bottom": -7.6},
       "red": {"left": 11.18, "right": 16.024, "top": -4.6, "bottom": 5.592}}}]},
   {"id": "italic-subscript", "markup": "<math><msub><mi mathbackground='red'>f</mi><mi mathbackground='blue'>k</mi></msub></math>",
-   "width": 20.95, "ascent": 14.22, "descent": 7.882, "widestUnbreakable": 20.95,
+   "width": 16.97, "ascent": 14.22, "descent": 7.882, "widestUnbreakable": 16.97,
    "rows": [
-    {"x": 0, "y": 0, "width": 20.95, "ascent": 14.22, "descent": 7.882,
-     "glyphs": [[0,0],[11.54,7.7]],
+    {"x": 0, "y": 0, "width": 16.97, "ascent": 14.22, "descent": 7.882,
+     "glyphs": [[0,0],[7.56,7.7]],
      "rectangles": {
-      "blue": {"left": 11.54, "right": 20.15, "top": -2.744, "bottom": 7.882},
+      "blue": {"left": 7.56, "right": 16.17, "top": -2.744, "bottom": 7.882},
       "red": {"left": 0, "right": 11.94, "top": -14.22, "bottom": 4.5}}}]},
   {"id": "kerned-superscript", "markup": "<math><msup><mi mathbackground='red'>P</mi><mi mathbackground='blue'>T</mi></msup></math>",
    "width": 23.546, "ascent": 18.382, "descent": 0, "widestUnbreakable": 23.546,
