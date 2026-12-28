@@ -3,6 +3,8 @@ package com.vocaro.mathmotif
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.fonts.Font
+import android.graphics.fonts.FontVariationAxis
 import com.vocaro.mathmotif.Support.math
 import com.vocaro.mathmotif.Support.render
 import com.vocaro.mathmotif.Support.style
@@ -170,6 +172,70 @@ class OwnershipTests {
         closer.join()
     }
 
+    @Test
+    fun equalSettingsOfAFontHaveEqualKeys() {
+        fun settings(vararg axes: Pair<String, Float>) = FontKey.settings(axes.map { (tag, value) -> FontVariationAxis(tag, value) })
+        assertEquals(settings("wght" to 400f, "wdth" to 0f), settings("wdth" to -0f, "wght" to 400f))
+        assertEquals(settings(), settings("wght" to Float.NaN, "wdth" to Float.POSITIVE_INFINITY))
+        assertNotEquals(settings("wght" to 400f), settings("wght" to 401f))
+    }
+
+    // The bytes of a font of the test's own, whose source no other has.
+    private fun ownFont(): Font = Font.Builder(Support.ahem.buffer).build()
+
+    @Test
+    fun theFontNotUsedForTheLongestGoesFirst() {
+        MathLayout.emptyFontCache()
+        val fonts = List(17) { ownFont() }
+        val made = fonts.take(16).map { Fonts.with(it)!! }
+        assertSame(made[0], Fonts.with(fonts[0]))
+        Fonts.with(fonts[16])
+        assertSame(made[0], Fonts.with(fonts[0]))
+        assertSame(made[2], Fonts.with(fonts[2]))
+        assertNotSame(made[1], Fonts.with(fonts[1]))
+    }
+
+    private fun isThere(reference: WeakReference<*>): Boolean = reference.get() != null
+
+    private fun droppedObject() = WeakReference(Any())
+
+    /** The cache's fonts for a font of the test's own, a layout with them, and what they fall back to. */
+    private fun droppedFonts(font: Font): Pair<WeakReference<Fonts>, MathLayout> {
+        val layout = MathLayout(math("<math><mn>1</mn><mi>\u05D0</mi></math>"), Support.style().copy(font = font))
+        return WeakReference(Fonts.with(font)!!) to layout
+    }
+
+    @Test
+    fun anEmptiedCacheLetsGoOfItsFontsAndALayoutKeepsItsOwn() {
+        val font = ownFont()
+        val (fonts, layout) = droppedFonts(font)
+        val expected = render(layout, 10f, 40f, 100, 80)
+        val dropped = droppedObject()
+        assertTrue("nothing is collected", collectUntil { dropped.get() == null })
+        assertTrue("the cache does not keep the fonts", isThere(fonts))
+        MathLayout.emptyFontCache()
+        assertTrue("the fonts are still there", collectUntil { fonts.get() == null })
+        assertTrue(expected.sameAs(render(layout, 10f, 40f, 100, 80)))
+        assertEquals(layout.width, droppedFonts(font).second.width, 0f)
+    }
+
+    @Test
+    fun theFontCacheIsEmptiedWhileOthersLayOut() {
+        val node = math("<math><mn>1</mn><mo>+</mo><mi>\u05D0</mi></math>")
+        val expected = MathLayout(node, style()).width
+        val executor = Executors.newFixedThreadPool(4)
+        try {
+            val jobs = List(4) { executor.submit { repeat(50) { assertEquals(expected, MathLayout(node, style()).width, 0f) } } }
+            while (jobs.any { !it.isDone }) {
+                MathLayout.emptyFontCache()
+                Thread.sleep(1)
+            }
+            jobs.forEach { it.get() }
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
     /** Neither object is what the package gives the core, so each callback throws. */
     @Test
     fun anExceptionOfAFontCallbackReachesTheCallerOfLayout() {
@@ -189,7 +255,7 @@ class OwnershipTests {
         try {
             layout("<math><mn>1</mn></math>", plain, Any())
             Support.refused<ClassCastException> { layout("<math><mi>\u05D0</mi></math>", plain, Any()) }
-            Support.refused<ClassCastException> { layout("<math><mn>1</mn></math>", measured, FontLibrary) }
+            Support.refused<ClassCastException> { layout("<math><mn>1</mn></math>", measured, FontLibrary()) }
         } finally {
             Native.faceRelease(plain)
             Native.faceRelease(measured)

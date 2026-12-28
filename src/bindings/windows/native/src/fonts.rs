@@ -5,7 +5,7 @@ use std::ffi::c_void;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use math_motif_c::common::MMLString;
-use math_motif_c::font::{MMLFace, MMLFallback, MMLFontData, MMLFonts, MMLVariation, mml_face_new, mml_face_release, mml_face_retain, mml_fonts_free, mml_fonts_new};
+use math_motif_c::font::{MMLFace, MMLFallback, MMLFontData, MMLVariation, mml_face_new, mml_face_release, mml_face_retain, mml_fonts_new};
 use math_motif_c::guard;
 use math_motif_c::layout::{MMLPathElement, MMLPathVerb, MMLPoint, MMLRect};
 use math_motif_c::limits::MML_LIMIT_VARIATIONS;
@@ -14,6 +14,8 @@ use windows::Win32::Graphics::Direct2D::Common::*;
 use windows::Win32::Graphics::DirectWrite::*;
 use windows::core::{BOOL, HSTRING, Interface, PCWSTR, implement, w};
 use windows_numerics::Vector2;
+
+use crate::font_cache::MMLWFonts;
 
 /// The most characters whose fallback face is remembered.
 const REMEMBERED_CHARACTERS: usize = 4_096;
@@ -207,7 +209,7 @@ fn variations(face: &IDWriteFontFace) -> Vec<MMLVariation> {
 
 /// `face` at these variation settings, where it has the axes; `face` itself without settings or axes.
 fn varied(face: IDWriteFontFace, variations: &[MMLVariation]) -> IDWriteFontFace {
-    let settings: Vec<_> = variations.iter().filter(|axis| axis.value.is_finite()).take(MML_LIMIT_VARIATIONS).map(|axis| DWRITE_FONT_AXIS_VALUE { axisTag: DWRITE_FONT_AXIS_TAG(axis.tag.swap_bytes()), value: axis.value as f32 }).collect();
+    let settings: Vec<_> = variations.iter().map(|axis| DWRITE_FONT_AXIS_VALUE { axisTag: DWRITE_FONT_AXIS_TAG(axis.tag.swap_bytes()), value: axis.value as f32 }).collect();
     if settings.is_empty() {
         return face;
     }
@@ -426,22 +428,6 @@ unsafe extern "C" fn source_release(context: *mut c_void) {
     guard!((), drop(unsafe { Arc::from_raw(context.cast::<Source>()) }))
 }
 
-/// The fonts a formula is laid out and drawn with: a math font, and the fonts DirectWrite falls back
-/// to for characters it lacks. Keep it for as long as a layout made with it is drawn.
-pub struct MMLWFonts {
-    fonts: *mut MMLFonts,
-    pub(crate) source: Arc<Source>,
-}
-
-unsafe impl Send for MMLWFonts {}
-unsafe impl Sync for MMLWFonts {}
-
-impl Drop for MMLWFonts {
-    fn drop(&mut self) {
-        unsafe { mml_fonts_free(self.fonts) }
-    }
-}
-
 /// Fonts whose math font is `font`. `None` when the core cannot read it.
 fn fonts(factory: &IDWriteFactory3, font: IDWriteFontFace) -> Option<MMLWFonts> {
     let primary = Arc::new(Face::new(font)?);
@@ -457,54 +443,35 @@ fn fonts(factory: &IDWriteFactory3, font: IDWriteFontFace) -> Option<MMLWFonts> 
     (!fonts.is_null()).then_some(MMLWFonts { fonts, source })
 }
 
-/// Fonts for C to own, or NULL for none.
-fn own(fonts: Option<MMLWFonts>) -> *mut MMLWFonts {
-    fonts.map_or(std::ptr::null_mut(), |fonts| Box::into_raw(Box::new(fonts)))
-}
-
-/// # Safety
-/// `text` must have `length` bytes, and `variations` `variation_count` settings.
-unsafe fn arguments<'a>(text: MMLString, variations: *const MMLVariation, variation_count: usize) -> (String, &'a [MMLVariation]) {
-    let bytes = if text.data.is_null() { &[][..] } else { unsafe { std::slice::from_raw_parts(text.data.cast::<u8>(), text.length) } };
-    let variations = if variations.is_null() { &[][..] } else { unsafe { std::slice::from_raw_parts(variations, variation_count) } };
-    (String::from_utf8_lossy(bytes).into_owned(), variations)
-}
-
-/// Fonts whose math font is the installed font with this PostScript name, with these variation settings
-/// if it has the axes. Without a name, or a font of that name, it is the first that is installed of
-/// STIX Two Math, Latin Modern Math and Cambria Math, which Windows comes with, and without those a
-/// serif. NULL only where DirectWrite gives no font at all. Free it with `mmlw_fonts_free`.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn mmlw_fonts_new(name: MMLString, variations: *const MMLVariation, variation_count: usize) -> *mut MMLWFonts {
-    guard!(std::ptr::null_mut(), {
-        let (name, variations) = unsafe { arguments(name, variations, variation_count) };
-        own(named_fonts(&name, variations))
-    })
-}
-
 /// Fonts whose math font is the installed font with this PostScript name, or the first of the defaults.
-fn named_fonts(name: &str, variations: &[MMLVariation]) -> Option<MMLWFonts> {
+pub(crate) fn installed_fonts(name: &str, variations: &[MMLVariation]) -> Option<MMLWFonts> {
     let factory = factory()?;
     let names = (!name.is_empty()).then_some(name).into_iter().chain(DEFAULT_NAMES).chain([FALLBACK_NAME]);
     // A font that the core cannot read is as one that is not installed.
     names.filter_map(|name| installed(factory, DWRITE_FONT_PROPERTY_ID_POSTSCRIPT_NAME, name)).find_map(|font| fonts(factory, varied(font, variations)))
 }
 
-/// Fonts whose math font is the face at `index` of the font file at `path`, which need not be
-/// installed. NULL when it is no font file.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn mmlw_fonts_new_from_file(path: MMLString, index: u32, variations: *const MMLVariation, variation_count: usize) -> *mut MMLWFonts {
-    guard!(std::ptr::null_mut(), {
-        let (path, variations) = unsafe { arguments(path, variations, variation_count) };
-        own(file_fonts(&path, index, variations))
-    })
+/// A font file that DirectWrite has a copy of in memory. A file that it opens by its path stays open for as
+/// long as DirectWrite has a use for the font, and the host can then not replace it. `None` before Windows 10
+/// 1703.
+fn in_memory(factory: &IDWriteFactory3, bytes: &[u8]) -> Option<IDWriteFontFile> {
+    // The shared factory keeps it registered for as long as the process runs.
+    static LOADER: OnceLock<Option<Shared<IDWriteInMemoryFontFileLoader>>> = OnceLock::new();
+    let register = || unsafe {
+        let loader = factory.cast::<IDWriteFactory5>().ok()?.CreateInMemoryFontFileLoader().ok()?;
+        factory.RegisterFontFileLoader(&loader).ok()?;
+        Some(Shared(loader))
+    };
+    let loader = LOADER.get_or_init(register).as_ref()?;
+    // Without an owner of the bytes, the loader copies them.
+    unsafe { loader.0.CreateInMemoryFontFileReference(factory, bytes.as_ptr().cast(), bytes.len().try_into().ok()?, None).ok() }
 }
 
 /// Fonts whose math font is the face at `index` of the font file at `path`, if it is one.
-fn file_fonts(path: &str, index: u32, variations: &[MMLVariation]) -> Option<MMLWFonts> {
+pub(crate) fn file_fonts(path: &str, index: u32, variations: &[MMLVariation]) -> Option<MMLWFonts> {
     let factory = factory()?;
     let font = unsafe {
-        let file = factory.CreateFontFileReference(&HSTRING::from(path), None).ok()?;
+        let file = std::fs::read(path).ok().and_then(|bytes| in_memory(factory, &bytes)).or_else(|| factory.CreateFontFileReference(&HSTRING::from(path), None).ok())?;
         let (mut is_supported, mut file_type, mut face_type, mut count) = (BOOL(0), DWRITE_FONT_FILE_TYPE_UNKNOWN, DWRITE_FONT_FACE_TYPE_UNKNOWN, 0);
         file.Analyze(&mut is_supported, &mut file_type, Some(&mut face_type), &mut count).ok()?;
         if !is_supported.as_bool() || index >= count {
@@ -513,19 +480,4 @@ fn file_fonts(path: &str, index: u32, variations: &[MMLVariation]) -> Option<MML
         factory.CreateFontFace(face_type, &[Some(file)], index, DWRITE_FONT_SIMULATIONS_NONE).ok()?
     };
     fonts(factory, varied(font, variations))
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn mmlw_fonts_free(fonts: *mut MMLWFonts) {
-    guard!((), {
-        if !fonts.is_null() {
-            drop(unsafe { Box::from_raw(fonts) });
-        }
-    })
-}
-
-/// The fonts as `mml_layout_new` takes them. They belong to `fonts`.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn mmlw_fonts_core(fonts: *const MMLWFonts) -> *const MMLFonts {
-    guard!(std::ptr::null(), unsafe { fonts.as_ref() }.map_or(std::ptr::null(), |fonts| fonts.fonts.cast_const()))
 }

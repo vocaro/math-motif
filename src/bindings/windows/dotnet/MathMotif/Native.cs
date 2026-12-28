@@ -24,7 +24,6 @@ internal enum MMLStatus : int
 internal struct MMLNode { }
 internal struct MMLTree { }
 internal struct MMLText { }
-internal struct MMLFace { }
 internal struct MMLFonts { }
 internal struct MMLLayout { }
 internal struct MMLCatalog { }
@@ -44,30 +43,10 @@ internal struct MMLRect
 }
 
 [StructLayout(LayoutKind.Sequential)]
-internal unsafe struct MMLFontData
-{
-    public byte* Bytes;
-    public nuint Length;
-    public delegate* unmanaged<void*, void> Release;
-    public delegate* unmanaged<void*, ushort, MMLRect*, byte> Ink;
-    public void* Context;
-    public delegate* unmanaged<void*, ushort, void*, delegate* unmanaged<void*, void*, nuint, void>, byte> Outline;
-}
-
-[StructLayout(LayoutKind.Sequential)]
 internal struct MMLVariation
 {
     public uint Tag;
     public double Value;
-}
-
-[StructLayout(LayoutKind.Sequential)]
-internal unsafe struct MMLFallback
-{
-    public void* Context;
-    public delegate* unmanaged<void*, uint, MMLFace*> FaceFor;
-    public delegate* unmanaged<void*, MMLString, byte, byte, MMLFace*> FaceNamed;
-    public delegate* unmanaged<void*, void> Release;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -278,18 +257,6 @@ internal static unsafe class Native
     public static extern MMLString mml_tree_source(MMLTree* tree, nuint index);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    public static extern MMLFace* mml_face_new(MMLFontData data, uint index, MMLVariation* variations, nuint variationCount);
-
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    public static extern void mml_face_release(MMLFace* face);
-
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    public static extern MMLFonts* mml_fonts_new(MMLFace** faces, nuint count, MMLFallback* fallback);
-
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    public static extern void mml_fonts_free(MMLFonts* fonts);
-
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern MMLImage mml_image(MMLString source, double width, double height);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
@@ -339,8 +306,6 @@ internal static unsafe class Native
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern MMLText* mml_node_read(MMLNode* node, MMLString locale, MMLCatalog* catalog, MMLText** language, MMLString* exceeded);
 
-    // Only the Windows build of the library has these.
-
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern MMLWFonts* mmlw_fonts_new(MMLString name, MMLVariation* variations, nuint variationCount);
 
@@ -352,6 +317,11 @@ internal static unsafe class Native
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern MMLFonts* mmlw_fonts_core(MMLWFonts* fonts);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void mmlw_fonts_empty_cache();
+
+    // Only the Windows build of the library has these.
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern MMLStatus mmlw_node_parse(byte* data, nuint length, MMLNode** result, MMLText** detail);

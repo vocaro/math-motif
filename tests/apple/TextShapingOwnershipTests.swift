@@ -39,4 +39,61 @@ import Testing
         }
         #expect(Rendering(layout).pixels == pixels)
     }
+
+    private let weight: UInt32 = 0x77676874, width: UInt32 = 0x77647468
+
+    @Test @MainActor func equalSettingsOfAFontAreTheSame() {
+        let effective = MathFont.Variation.effective
+        #expect(effective([weight: 400, width: 0]) == effective([width: -0.0, weight: 400]))
+        #expect(effective([width: -0.0]).first?.value.sign == .plus)
+        #expect(effective([weight: .nan, width: .infinity]).isEmpty)
+        #expect(effective([weight: 400]) != effective([weight: 401]))
+    }
+
+    @Test @MainActor func theValueNotUsedForTheLongestGoesFirst() {
+        var cache = RecentlyUsed<Int, String>(capacity: 3)
+        for key in 0..<3 { #expect(cache.add("\(key)", for: key) == nil) }
+        #expect(cache.value(for: 0) == "0")
+        #expect(cache.add("3", for: 3) == "1")
+        #expect([0, 1, 2, 3].map { cache.value(for: $0) } == ["0", nil, "2", "3"])
+        #expect(cache.emptied == 0)
+        #expect(cache.empty().sorted() == ["0", "2", "3"])
+        #expect(cache.value(for: 0) == nil && cache.emptied == 1)
+    }
+
+    /// The settings are ones that no other test has, so no other test uses these fonts.
+    @Test @MainActor func anEmptiedCacheLetsGoOfItsFontsAndALayoutKeepsItsOwn() throws {
+        try register("MathMLVariationTest")
+        let name = "MathMLVariationTest-Regular", settings: [UInt32: CGFloat] = [weight: 431.25]
+        let root = try mathML("<mfrac><mn>1</mn><mn>2</mn></mfrac>")
+        let style = MathStyle(fontSize: 20, color: black, fontName: name, fontVariations: settings)
+        weak var used: RustFonts?
+        weak var unused: RustFonts?
+        try autoreleasepool {
+            let layout = try MathLayout(root, style: style)
+            let pixels = Rendering(layout).pixels
+            used = try #require(RustFonts.named(name, variations: settings))
+            unused = try #require(RustFonts.named(name, variations: [weight: 431.5]))
+            MathLayout.emptyFontCache()
+            #expect(unused == nil)
+            #expect(Rendering(layout).pixels == pixels)
+            #expect(try MathLayout(root, style: style).width == layout.width)
+        }
+        MathLayout.emptyFontCache()
+        #expect(used == nil)
+    }
+
+    @Test @MainActor func theFontCacheIsEmptiedWhileOthersLayOut() throws {
+        let root = try mathML("<mn>1</mn><mo>+</mo><mi>\u{5D0}</mi>")
+        let style = MathStyle(fontSize: 20, color: black)
+        let expected = try MathLayout(root, style: style).width
+        nonisolated(unsafe) var differing = 0
+        let lock = NSLock()
+        DispatchQueue.concurrentPerform(iterations: 100) { index in
+            if index % 4 == 0 { MathLayout.emptyFontCache() }
+            let width = try? MathLayout(root, style: style).width
+            if width != expected { lock.withLock { differing += 1 } }
+        }
+        #expect(differing == 0)
+    }
 }

@@ -58,6 +58,7 @@ What each binding promises, and what it asks of the host:
 | Images | Immutable | Copies the bitmap | Copies the pixels | Copies the pixels |
 | Margin around a box to clip to | 2 device pixels | 2 device pixels | 2 device pixels | 2 device pixels |
 | Freeing a layout | Automatic | Automatic | With the last copy of the `Layout` | `Dispose`, or else the finalizer |
+| Letting go of the fonts kept for reuse | `MathLayout.emptyFontCache()` | `MathLayout.emptyFontCache()` | `Layout::empty_font_cache()` | `MathLayout.EmptyFontCache()` |
 | Drawing one row | The row draws itself, also without its layout | The row draws itself, also without its layout | `draw_row` on a layout | The row draws itself until its layout is disposed |
 | Errors of parsing and layout | `MathLayoutError` | `MathLayoutException` | `LayoutError` | `MathLayoutException` |
 | Errors of drawing | None | None of its own | `std::system_error` when Direct2D fails, `std::out_of_range` for a row that does not exist | An exception for the `HRESULT` when Direct2D fails, `ObjectDisposedException`, `PlatformNotSupportedException` outside Windows |
@@ -66,6 +67,7 @@ In every binding:
 
 - **Text offsets.** `tokenTextOffset` places a `malignmark` in the text of its parent. An offset past the end means the end, and one inside a surrogate pair or a UTF-8 sequence means the start of that character.
 - **Threads.** A layout does not change after it is made. Any thread may make one, and several may draw the same one at once, each into its own context, canvas or render target. Do not change a C++ node or style on one thread while another reads it.
+- **Fonts kept for reuse.** A process keeps the 16 math fonts that its layouts used last, and the fonts they fell back to, so that the next layout does not read them again. One more takes the place of the math font not used for the longest. The same font with the same variation settings is kept once: their order does not matter, and settings that are not finite numbers have no effect. The call in the table lets go of all of them. A layout that exists keeps the fonts it needs, and what no layout uses is released: at once in Swift, C++ and C#, and after the next garbage collection in Kotlin. The next layout finds and reads its font again. Any thread may make the call, also while others lay out.
 - **Callbacks.** An image provider is called on the thread that lays out, at most once for each distinct `src`, before layout begins. A [vocabulary](#custom-vocabularies) is called before the reading returns, though not always on the thread that reads: [where a vocabulary runs](#where-a-vocabulary-runs) has the thread and the stack for each binding. Both may be called by several threads at once when the host lays out or reads on several.
 - **Errors.** There are six, and [binding parity](binding-parity.md#errors) names each in every language. Three are about the markup. *Unsupported* names an element or a LaTeX command that the core does not know: show the formula's `alttext`. *Limit exceeded* is a formula past one of the [bounds](#bounds), which it names. *Invalid markup* is input that does not parse, or an element with the wrong number of children, and its detail says what is wrong. Three are not about the markup, and the same formula may be laid out once their cause is gone, so log them as faults of the app or of its installation and do not blame the author. *Font unavailable* is a font that cannot be read, or none to lay out with: a font file that is missing from the installation, for example. *Internal error* is a defect in the library, after which the library can still be used. *Parser unavailable* names the input, `MathML` or `LaTeX`, whose parser the build leaves out. A reading of a formula past a bound is not an error: it leaves out the rest, and [says so](#incomplete-readings). What comes of an exception from a host's vocabulary is under [where a vocabulary runs](#where-a-vocabulary-runs).
 - **Limits.** The [bounds](#bounds) are the same. A style's font size is kept within 1 through 1,000.
@@ -202,7 +204,7 @@ MathVocabularyCatalog(listOf(regional)).use { catalog ->
 }
 ```
 
-Nodes, styles, layouts, rows and images own no native memory, and have nothing to close. The package keeps up to 16 math fonts for reuse, and the system's fallback fonts for as long as the process runs. A leak detector may report the `Font` objects and font buffers of those as held by native code. Reuse one `Font` for each math font, rather than building a new one for each layout.
+Nodes, styles, layouts, rows and images own no native memory, and have nothing to close. The package [keeps fonts for reuse](#contracts) until `MathLayout.emptyFontCache()`: the 16 math fonts used last, and the system's fonts they fell back to. A leak detector may report the `Font` objects and font buffers of those as held by native code. Reuse one `Font` for each math font, rather than building a new one for each layout.
 
 ## Windows
 
@@ -320,7 +322,9 @@ The [native Windows galleries](examples/native/README.md#windows) are runnable C
 
 ### Windows fonts
 
-A style names an installed font by its PostScript name (`font_name`, `FontName`), with variation settings as [the font guide](#fonts) describes (the C# style snapshots its variation dictionary when set and compares its values), or a font file that need not be installed (`font_file`, `FontFile`). Without either, the math font is the first installed of STIX Two Math, Latin Modern Math and Cambria Math, which Windows comes with. Characters it lacks take the font that DirectWrite falls back to for them. Keep a custom font file unchanged while its fonts are in use.
+A style names an installed font by its PostScript name (`font_name`, `FontName`), with variation settings as [the font guide](#fonts) describes (the C# style snapshots its variation dictionary when set and compares its values), or a font file that need not be installed (`font_file`, `FontFile`). Without either, the math font is the first installed of STIX Two Math, Latin Modern Math and Cambria Math, which Windows comes with. Characters it lacks take the font that DirectWrite falls back to for them.
+
+A font file is read into memory and closed, so the app can replace or delete it at any time. The library [keeps the font for reuse](#contracts), once for the process also when it has both C++ and C# code, and does not look at the file again. After a file has changed, or a font was installed, call `Layout::empty_font_cache()` or `MathLayout.EmptyFontCache()`: the next layout reads the file anew, and a layout made before keeps the font it has. On versions of Windows 10 before 1703 the file stays open while its font is in use, so empty the cache and release the layouts that use the font before you replace the file.
 
 ### Windows images
 
@@ -725,7 +729,7 @@ The supported scope is inherited bidi **token contents** and MathML 3's physical
 
 ## Fonts
 
-For the best spacing and stretchy operators, use a font with an OpenType MATH table. iOS and macOS both install STIX Two Math. In Swift, `MathStyle.fontName` selects another installed MATH font by PostScript name. A font without a MATH table still lays out, with built-in constants and drawn stretchy operators.
+For the best spacing and stretchy operators, use a font with an OpenType MATH table. iOS and macOS both install STIX Two Math. In Swift, `MathStyle.fontName` selects another installed MATH font by PostScript name. After an app has registered or unregistered a font with CoreText, call `MathLayout.emptyFontCache()`, so that a name which was laid out with before is looked up again. A font without a MATH table still lays out, with built-in constants and drawn stretchy operators.
 See the [math font comparison](math-font-comparison.md) for side-by-side examples and font selection on each platform.
 
 For single-glyph bases and scripts, MathKernInfo supplies height-dependent corner spacing after vertical placement. Both glyphs contribute, at their own sizes; negative values tuck scripts closer. Compound expressions and fallback-font glyphs retain zero corner kerning.

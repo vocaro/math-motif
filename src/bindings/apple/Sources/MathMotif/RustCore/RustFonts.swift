@@ -243,19 +243,69 @@ final class RustFonts: @unchecked Sendable {
         return font
     }
 
-    private static let lock = NSLock()
-    nonisolated(unsafe) private static var cache: [ObjectIdentifier: (font: MathFont, fonts: RustFonts)] = [:]
+    /// What tells one math font from another, so that equal ones are read once.
+    private struct Key: Hashable {
+        let name: String
+        let variations: [MathFont.Variation]
+    }
 
-    static func with(_ font: MathFont) -> RustFonts? {
-        let key = ObjectIdentifier(font)
-        if let known = lock.withLock({ cache[key] }) { return known.fonts }
-        guard let fonts = RustFonts(font.base) else { return nil }
-        return lock.withLock {
-            if let known = cache[key] { return known.fonts }
-            if cache.count >= 16 { cache.removeAll() }
-            // The math font is kept with them, so its identity stays its own.
-            cache[key] = (font, fonts)
-            return fonts
+    private static let cacheLock = NSLock()
+    nonisolated(unsafe) private static var cache = RecentlyUsed<Key, RustFonts>(capacity: 16)
+
+    /// The fonts for the math font of this name and these settings, kept for the next layout. nil when the core
+    /// cannot read it.
+    static func named(_ name: String?, variations: [UInt32: CGFloat]) -> RustFonts? {
+        let key = Key(name: name ?? "", variations: MathFont.Variation.effective(variations))
+        let (known, emptied) = cacheLock.withLock { (cache.value(for: key), cache.emptied) }
+        if let known { return known }
+        guard let fonts = RustFonts(MathFont.named(name, variations: key.variations).base) else { return nil }
+        let (kept, oldest) = cacheLock.withLock { () -> (RustFonts, RustFonts?) in
+            // What was read before the cache was emptied is not for a layout after it.
+            guard cache.emptied == emptied else { return (fonts, nil) }
+            // Another thread may have been first.
+            if let known = cache.value(for: key) { return (known, nil) }
+            return (fonts, cache.add(fonts, for: key))
         }
+        // What is not kept ends after the lock, since the end of a font may take a while.
+        withExtendedLifetime((fonts, oldest)) {}
+        return kept
+    }
+
+    /// Lets go of the fonts that are kept for the next layout. Those in use end with their last user.
+    static func emptyCache() {
+        // They end after the lock.
+        let kept = cacheLock.withLock { cache.empty() }
+        withExtendedLifetime(kept) {}
+    }
+}
+
+/// Up to `capacity` values. A new one takes the place of the one that was not used for the longest.
+struct RecentlyUsed<Key: Equatable, Value> {
+    let capacity: Int
+    /// The one that was used last is at the end.
+    private var entries: [(key: Key, value: Value)] = []
+    /// How many times it was emptied.
+    private(set) var emptied = 0
+
+    init(capacity: Int) { self.capacity = capacity }
+
+    mutating func value(for key: Key) -> Value? {
+        guard let index = entries.lastIndex(where: { $0.key == key }) else { return nil }
+        if index < entries.count - 1 { entries.append(entries.remove(at: index)) }
+        return entries.last?.value
+    }
+
+    /// Adds what it does not have, and returns what goes for it.
+    mutating func add(_ value: Value, for key: Key) -> Value? {
+        let oldest = entries.count >= capacity ? entries.removeFirst().value : nil
+        entries.append((key, value))
+        return oldest
+    }
+
+    /// Returns what it had.
+    mutating func empty() -> [Value] {
+        defer { entries = [] }
+        emptied += 1
+        return entries.map(\.value)
     }
 }

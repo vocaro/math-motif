@@ -72,12 +72,13 @@ class LegacyGlyphTests {
         val (regular, index) = serif()
         val names = FontTables.of(regular)!!.names()!!
         val name = names.postScript.first()
+        val library = FontLibrary()
         for ((variant, traits) in listOf("bold" to Typeface.BOLD, "italic" to Typeface.ITALIC, "bold-italic" to Typeface.BOLD_ITALIC)) {
             val (expected, _) = serif(traits)
             val expectedNames = FontTables.of(expected)!!.names()!!
             assertTrue(expectedNames.families.any(names.families::contains))
             assertNotEquals(FontKey(regular), FontKey(expected))
-            val chosen = FontLibrary.font(FontLibrary.faceNamed(name, traits and Typeface.BOLD != 0, traits and Typeface.ITALIC != 0))!!
+            val chosen = library.font(library.faceNamed(name, traits and Typeface.BOLD != 0, traits and Typeface.ITALIC != 0))!!
             assertEquals(variant, FontKey(expected), FontKey(chosen))
             // The inherited style changes the face, not the authored numeric glyph index.
             assertGlyph(expected, index, layout(name, index.toString(), variant))

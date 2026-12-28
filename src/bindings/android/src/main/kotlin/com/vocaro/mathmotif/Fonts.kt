@@ -5,6 +5,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.fonts.Font
 import android.graphics.fonts.FontStyle
+import android.graphics.fonts.FontVariationAxis
 import android.graphics.fonts.SystemFonts
 import android.graphics.text.TextRunShaper
 import java.nio.ByteBuffer
@@ -19,7 +20,17 @@ internal class Face(val font: Font, val pointer: Long)
 
 /** What tells one font from another: where its bytes are from, which face of them it is, and its variation settings. */
 internal data class FontKey(val source: Int, val index: Int, val axes: String) {
-    constructor(font: Font) : this(font.sourceIdentifier, font.ttcIndex, font.axes.orEmpty().joinToString { "${it.tag}=${it.styleValue}" })
+    constructor(font: Font) : this(font.sourceIdentifier, font.ttcIndex, settings(font.axes.orEmpty().asList()))
+
+    companion object {
+        /**
+         * The settings that have an effect, the same for the same settings: in the order of their tags, with one
+         * zero, and without those that are not finite.
+         */
+        fun settings(axes: List<FontVariationAxis>): String =
+            // To add zero makes a negative one positive.
+            axes.filter { it.styleValue.isFinite() }.sortedBy { it.tag }.joinToString { "${it.tag}=${it.styleValue + 0f}" }
+    }
 }
 
 /** Where the tables of one face of a font file are. */
@@ -137,12 +148,10 @@ internal class InkMeasurer(private val font: Font, private val unitsPerEm: Float
 
 /**
  * The system's fonts: its math font, and those it falls back to for characters a formula's math font
- * lacks. The core asks through `Native.faceFor` and `Native.faceNamed`, from any thread that lays out.
+ * lacks. The core asks through `Native.faceFor` and `Native.faceNamed`, from any thread that lays out. The
+ * core's fonts that ask this object refer to it, and its faces are released once nothing does.
  */
-internal object FontLibrary {
-    /** Tables of glyphs that the core cannot measure. */
-    private val unread = listOf("CBDT", "sbix", "COLR", "SVG ")
-
+internal class FontLibrary {
     private val lock = Any()
 
     /** One face for each font, kept: there are no more than the system has installed. */
@@ -152,44 +161,16 @@ internal object FontLibrary {
     private data class NamedKey(val name: String, val bold: Boolean, val italic: Boolean)
     private val named = HashMap<NamedKey, Face?>()
 
-    // Parse the name of each actual face once, including faces of the same TTC and variable instances.
-    private val installedFaces by lazy {
-        SystemFonts.getAvailableFonts().mapNotNull { font ->
-            FontTables.of(font)?.names()?.let { InstalledFace(font, it) }
-        }.sortedWith(compareBy({ it.font.file?.path.orEmpty() }, { it.font.ttcIndex }, { FontKey(it.font).axes }))
+    /** The core's faces, apart from this object so that they can be released after it. */
+    private val pointers = ArrayList<Long>()
+
+    init {
+        val pointers = pointers
+        Owned.by(this) { pointers.forEach(Native::faceRelease) }
     }
 
     /** Shapes with the system's default font and what follows it. Its own lock guards it. */
     private val paint = Paint()
-
-    /**
-     * The font formulas are laid out with when a style names none: the system's math font, which is
-     * Noto Sans Math, and where a device has none, its serif.
-     */
-    val mathFont: Font? by lazy {
-        val installed = SystemFonts.getAvailableFonts()
-        // Most devices name the file for what it is, which saves reading every font's tables.
-        val likely = installed.filter { it.file?.name?.contains("Math", ignoreCase = true) == true }
-        (likely.asSequence() + installed.asSequence()).firstOrNull { FontTables.of(it)?.has("MATH") == true } ?: serif()
-    }
-
-    private fun serif(): Font? {
-        val serif = Paint()
-        serif.typeface = Typeface.SERIF
-        val glyphs = TextRunShaper.shapeTextRun("x", 0, 1, 0, 1, 0f, 0f, false, serif)
-        return if (glyphs.glyphCount() > 0) glyphs.getFont(0) else null
-    }
-
-    /** The core's face of `font`, with a reference for the caller to release. `null` when the core cannot read it. */
-    fun make(font: Font): Face? {
-        val tables = FontTables.of(font) ?: return null
-        val axes = font.axes.orEmpty()
-        val tags = IntArray(axes.size) { FontTables.tag(axes[it].tag) }
-        val values = DoubleArray(axes.size) { axes[it].styleValue.toDouble() }
-        val measurer = if (unread.any(tables::has)) InkMeasurer(font, tables.unitsPerEm.toFloat()) else null
-        val pointer = Native.faceNew(font.buffer, font.ttcIndex, tags, values, measurer)
-        return if (pointer == 0L) null else Face(font, pointer)
-    }
 
     /** Android's font for a face that this library answered with. */
     fun font(face: Long): Font? = synchronized(lock) { fonts[face] }
@@ -259,8 +240,52 @@ internal object FontLibrary {
                 return faces[key]
             }
             faces[key] = made
-            if (made != null) fonts[made.pointer] = made.font
+            if (made != null) {
+                fonts[made.pointer] = made.font
+                pointers.add(made.pointer)
+            }
             return made
+        }
+    }
+
+    companion object {
+        /** Tables of glyphs that the core cannot measure. */
+        private val unread = listOf("CBDT", "sbix", "COLR", "SVG ")
+
+        // Parse the name of each actual face once, including faces of the same TTC and variable instances.
+        private val installedFaces by lazy {
+            SystemFonts.getAvailableFonts().mapNotNull { font ->
+                FontTables.of(font)?.names()?.let { InstalledFace(font, it) }
+            }.sortedWith(compareBy({ it.font.file?.path.orEmpty() }, { it.font.ttcIndex }, { FontKey(it.font).axes }))
+        }
+
+        /**
+         * The font formulas are laid out with when a style names none: the system's math font, which is
+         * Noto Sans Math, and where a device has none, its serif.
+         */
+        val mathFont: Font? by lazy {
+            val installed = SystemFonts.getAvailableFonts()
+            // Most devices name the file for what it is, which saves reading every font's tables.
+            val likely = installed.filter { it.file?.name?.contains("Math", ignoreCase = true) == true }
+            (likely.asSequence() + installed.asSequence()).firstOrNull { FontTables.of(it)?.has("MATH") == true } ?: serif()
+        }
+
+        private fun serif(): Font? {
+            val serif = Paint()
+            serif.typeface = Typeface.SERIF
+            val glyphs = TextRunShaper.shapeTextRun("x", 0, 1, 0, 1, 0f, 0f, false, serif)
+            return if (glyphs.glyphCount() > 0) glyphs.getFont(0) else null
+        }
+
+        /** The core's face of `font`, with a reference for the caller to release. `null` when the core cannot read it. */
+        fun make(font: Font): Face? {
+            val tables = FontTables.of(font) ?: return null
+            val axes = font.axes.orEmpty()
+            val tags = IntArray(axes.size) { FontTables.tag(axes[it].tag) }
+            val values = DoubleArray(axes.size) { axes[it].styleValue.toDouble() }
+            val measurer = if (unread.any(tables::has)) InkMeasurer(font, tables.unitsPerEm.toFloat()) else null
+            val pointer = Native.faceNew(font.buffer, font.ttcIndex, tags, values, measurer)
+            return if (pointer == 0L) null else Face(font, pointer)
         }
     }
 }
@@ -269,36 +294,51 @@ internal object FontLibrary {
  * The fonts a formula is laid out with: the math font, and those Android falls back to for characters
  * it lacks. `pointer` is the core's `MMLFonts`, freed after this object is.
  */
-internal class Fonts private constructor(private val primary: Face, val pointer: Long) {
+internal class Fonts private constructor(private val primary: Face, private val library: FontLibrary, val pointer: Long) {
     /** Android's font for a face of a layout with these fonts. */
-    fun font(face: Long): Font? = if (face == primary.pointer) primary.font else FontLibrary.font(face)
+    fun font(face: Long): Font? = if (face == primary.pointer) primary.font else library.font(face)
 
     companion object {
-        private val cache = HashMap<FontKey, Fonts>()
+        /** The 16 that were used last. */
+        private val cache = object : LinkedHashMap<FontKey, Fonts>(16, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<FontKey, Fonts>?): Boolean = size > 16
+        }
+
+        /** What the fonts in the cache fall back to. Another takes its place when the cache is emptied. */
+        private var library = FontLibrary()
+
+        /** Lets go of the fonts that are kept for the next layout. Those in use are freed after their last user. */
+        fun emptyCache() {
+            synchronized(cache) {
+                cache.clear()
+                library = FontLibrary()
+            }
+        }
 
         /** The fonts whose math font is `font`, or the system's for `null`. `null` when the core cannot read it. */
         fun with(font: Font?): Fonts? {
             val chosen = font ?: FontLibrary.mathFont ?: return null
             val key = FontKey(chosen)
-            synchronized(cache) { cache[key] }?.let { return it }
+            val library = synchronized(cache) {
+                cache[key]?.let { return it }
+                library
+            }
             val primary = FontLibrary.make(chosen) ?: return null
             val face = primary.pointer
-            val pointer = Native.fontsNew(face, FontLibrary)
+            val pointer = Native.fontsNew(face, library)
             if (pointer == 0L) {
                 Native.faceRelease(face)
                 return null
             }
-            val fonts = Fonts(primary, pointer)
+            val fonts = Fonts(primary, library, pointer)
             Owned.by(fonts) {
                 Native.fontsFree(pointer)
                 Native.faceRelease(face)
             }
             return synchronized(cache) {
-                // Another thread may have been first; then these are freed once nothing uses them.
-                cache[key] ?: fonts.also {
-                    if (cache.size >= 16) cache.clear()
-                    cache[key] = it
-                }
+                // What was made before the cache was emptied is not for a layout after it. And another thread may
+                // have been first. Then these are freed once nothing uses them.
+                if (library !== this.library) fonts else cache.getOrPut(key) { fonts }
             }
         }
     }

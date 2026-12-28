@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.16)
 project(math_motif_cpp CXX)
 
 # Where math_motif_windows.dll and its import library, math_motif_windows.dll.lib, are on Windows,
-# or libmath_motif_windows.dylib or .so elsewhere, where it has the core's C interface alone.
+# or libmath_motif_windows.dylib or .so elsewhere, where it lays out with font files and draws nothing.
 set(MATH_MOTIF_LIBRARY_DIR "" CACHE PATH "The directory of the built math_motif_windows library")
 if(NOT MATH_MOTIF_LIBRARY_DIR)
   message(FATAL_ERROR "Set MATH_MOTIF_LIBRARY_DIR to the directory of the built math_motif_windows library")

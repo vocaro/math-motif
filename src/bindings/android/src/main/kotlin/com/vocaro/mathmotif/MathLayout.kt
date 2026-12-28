@@ -115,6 +115,17 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
         val frame: RectF get() = RectF(box)
     }
 
+    companion object {
+        /**
+         * Lets go of the fonts that the package keeps for the next layout: the 16 math fonts that were used last,
+         * and the fonts they fell back to. A layout keeps its own for as long as it lasts. The next layout reads its
+         * font again, so call this to free the memory. The garbage collector then finds what no layout uses. Any
+         * thread may call this, also while others lay out.
+         */
+        @JvmStatic
+        fun emptyFontCache() = Fonts.emptyCache()
+    }
+
     init {
         // A font that the core cannot read is as one that is not there.
         val fonts = style.font?.let(Fonts::with) ?: Fonts.with(null) ?: throw MathLayoutException.FontUnavailable()

@@ -6,9 +6,11 @@ using System.Threading;
 
 namespace MathMotif;
 
-/// <summary>The core's layout, freed with this.</summary>
+/// <summary>The core's layout and the fonts it is drawn with, freed with this.</summary>
 internal sealed unsafe class LayoutHandle : SafeHandle
 {
+    private Fonts? fonts;
+
     public LayoutHandle() : base(IntPtr.Zero, true)
     {
     }
@@ -17,9 +19,21 @@ internal sealed unsafe class LayoutHandle : SafeHandle
 
     public MMLLayout* Pointer => (MMLLayout*)handle;
 
+    public MMLWFonts* Fonts => fonts!.Pointer;
+
+    /// <summary>Takes <paramref name="layout"/>, and a reference to its fonts that lasts as long.</summary>
+    public void Take(MMLLayout* layout, Fonts fonts)
+    {
+        bool isHeld = false;
+        fonts.DangerousAddRef(ref isHeld);
+        this.fonts = fonts;
+        SetHandle((IntPtr)layout);
+    }
+
     protected override bool ReleaseHandle()
     {
         Native.mml_layout_free((MMLLayout*)handle);
+        fonts!.DangerousRelease();
         return true;
     }
 }
@@ -42,7 +56,6 @@ internal sealed unsafe class LayoutHandle : SafeHandle
 public sealed unsafe class MathLayout : IDisposable
 {
     private readonly LayoutHandle layout = new();
-    private readonly Fonts fonts;
     private readonly KeyValuePair<string, MathImage>[] images;
     private int disposed;
 
@@ -168,7 +181,7 @@ public sealed unsafe class MathLayout : IDisposable
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(style);
         // A font that the core cannot read is as one that is not there.
-        fonts = Fonts.With(style) ?? throw new MathLayoutException.FontUnavailable();
+        using Fonts fonts = Fonts.With(style) ?? throw new MathLayoutException.FontUnavailable();
         using Tree tree = Tree.From(root);
         if (tree.Exceeded is MathLimit limit) throw new MathLayoutException.LimitExceeded(limit);
 
@@ -209,13 +222,12 @@ public sealed unsafe class MathLayout : IDisposable
         MMLText* detail = null;
         MMLStatus status = Native.mml_layout_new(
             tree.Root, fonts.Core, &native, maximumWidth, firstRowMaximumWidth ?? double.NaN, &made, &detail);
-        GC.KeepAlive(fonts);
         if (made == null)
         {
             throw Native.Failure(status, detail);
         }
         Native.mml_text_free(detail);
-        Marshal.InitHandle(layout, (IntPtr)made);
+        layout.Take(made, fonts);
 
         MMLMetrics metrics = Native.mml_layout_metrics(made);
         Width = (float)metrics.Width;
@@ -247,6 +259,17 @@ public sealed unsafe class MathLayout : IDisposable
     }
 
     /// <summary>
+    /// Lets go of the fonts that the library keeps for the next layout: the 16 math fonts that were used
+    /// last, and the fonts they fell back to.
+    /// </summary>
+    /// <remarks>
+    /// A layout keeps its own until it is disposed. The next layout finds and reads its font again, so call
+    /// this after a font file has changed or a font was installed, or to free the memory. The process has one
+    /// such cache, which the C++ package shares. Any thread may call this, also while others lay out.
+    /// </remarks>
+    public static void EmptyFontCache() => Native.mmlw_fonts_empty_cache();
+
+    /// <summary>
     /// Draws every row at its origin from (<paramref name="x"/>, <paramref name="y"/>), the left end of
     /// the first row's baseline unless that row is indented, into an <c>ID2D1RenderTarget</c> between
     /// its <c>BeginDraw</c> and <c>EndDraw</c>.
@@ -265,7 +288,7 @@ public sealed unsafe class MathLayout : IDisposable
             for (int index = 0; index < Rows.Count; index++)
             {
                 Row row = Rows[index];
-                int result = Native.mmlw_layout_draw_row(layout.Pointer, fonts.Windows, (nuint)index, (void*)renderTarget,
+                int result = Native.mmlw_layout_draw_row(layout.Pointer, layout.Fonts, (nuint)index, (void*)renderTarget,
                     x + row.OriginX, y + row.OriginY, pictures.Pointer, pictures.Count);
                 Marshal.ThrowExceptionForHR(result);
             }
@@ -273,7 +296,6 @@ public sealed unsafe class MathLayout : IDisposable
         finally
         {
             if (isHeld) layout.DangerousRelease();
-            GC.KeepAlive(fonts);
         }
     }
 
@@ -303,14 +325,13 @@ public sealed unsafe class MathLayout : IDisposable
             fixed (byte* destination = pixels)
             {
                 result = Native.mmlw_layout_render(
-                    layout.Pointer, fonts.Windows, (uint)width, (uint)height, x, y, scale, color, pictures.Pointer, pictures.Count, destination);
+                    layout.Pointer, layout.Fonts, (uint)width, (uint)height, x, y, scale, color, pictures.Pointer, pictures.Count, destination);
             }
             Marshal.ThrowExceptionForHR(result);
         }
         finally
         {
             if (isHeld) layout.DangerousRelease();
-            GC.KeepAlive(fonts);
         }
         return pixels;
     }
@@ -336,13 +357,12 @@ public sealed unsafe class MathLayout : IDisposable
         try
         {
             using var pictures = new Pictures(images);
-            int result = Native.mmlw_layout_draw_row(layout.Pointer, fonts.Windows, (nuint)index, (void*)renderTarget, x, y, pictures.Pointer, pictures.Count);
+            int result = Native.mmlw_layout_draw_row(layout.Pointer, layout.Fonts, (nuint)index, (void*)renderTarget, x, y, pictures.Pointer, pictures.Count);
             Marshal.ThrowExceptionForHR(result);
         }
         finally
         {
             if (isHeld) layout.DangerousRelease();
-            GC.KeepAlive(fonts);
         }
     }
 

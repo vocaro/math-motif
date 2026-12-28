@@ -16,7 +16,7 @@ use windows_numerics::Matrix3x2;
 use math_motif_windows::common::{MMLStatus, MMLString, MMLText, mml_text_free, mml_text_string};
 use math_motif_windows::draw::{MMLWPicture, mmlw_layout_draw_row, mmlw_layout_render};
 use math_motif_windows::font::MMLVariation;
-use math_motif_windows::fonts::{MMLWFonts, mmlw_fonts_core, mmlw_fonts_free, mmlw_fonts_new, mmlw_fonts_new_from_file};
+use math_motif_windows::font_cache::{MMLWFonts, mmlw_fonts_core, mmlw_fonts_free, mmlw_fonts_new, mmlw_fonts_new_from_file};
 use math_motif_windows::layout::{MMLColor, MMLImage, MMLLayout, MMLMetrics, mml_image, mml_layout_free, mml_layout_metrics, mml_layout_new, mml_layout_row, mml_layout_row_count, mml_style};
 use math_motif_windows::node::{MMLNode, mml_node_child, mml_node_free, mml_node_text};
 use math_motif_windows::parse::mmlw_node_parse;

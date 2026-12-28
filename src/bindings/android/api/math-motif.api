@@ -39,17 +39,23 @@ public final class com/vocaro/mathmotif/MathImageStretchDirection : java/lang/En
 }
 
 public final class com/vocaro/mathmotif/MathLayout {
+	public static final field Companion Lcom/vocaro/mathmotif/MathLayout$Companion;
 	public fun <init> (Lcom/vocaro/mathmotif/MathMLNode;Lcom/vocaro/mathmotif/MathStyle;)V
 	public fun <init> (Lcom/vocaro/mathmotif/MathMLNode;Lcom/vocaro/mathmotif/MathStyle;F)V
 	public fun <init> (Lcom/vocaro/mathmotif/MathMLNode;Lcom/vocaro/mathmotif/MathStyle;FLjava/lang/Float;)V
 	public synthetic fun <init> (Lcom/vocaro/mathmotif/MathMLNode;Lcom/vocaro/mathmotif/MathStyle;FLjava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun draw (Landroid/graphics/Canvas;FF)V
+	public static final fun emptyFontCache ()V
 	public final fun getAscent ()F
 	public final fun getAxisHeight ()F
 	public final fun getDescent ()F
 	public final fun getRows ()Ljava/util/List;
 	public final fun getWidestUnbreakableWidth ()F
 	public final fun getWidth ()F
+}
+
+public final class com/vocaro/mathmotif/MathLayout$Companion {
+	public final fun emptyFontCache ()V
 }
 
 public final class com/vocaro/mathmotif/MathLayout$Element {

@@ -362,6 +362,12 @@ public final class MathLayout: @unchecked Sendable {
         axisHeight = lines.axisHeight; widestUnbreakableWidth = lines.widestUnbreakable
     }
 
+    /// Lets go of the fonts that the package keeps for the next layout: the 16 math fonts that were used last, and
+    /// the fonts they fell back to. A layout keeps its own for as long as it lasts. The next layout finds and reads
+    /// its font again, so call this after an app has registered or unregistered a font, or to free the memory. Any
+    /// thread may call this, also while others lay out.
+    public static func emptyFontCache() { RustFonts.emptyCache() }
+
     /// Draws every row at its origin from `baselineOrigin`, the left end of the first row's
     /// baseline unless that row is indented, in a context whose y axis points up.
     public func draw(in context: CGContext, baselineOrigin: CGPoint) {

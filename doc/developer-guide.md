@@ -433,7 +433,7 @@ ctest --test-dir src/target/windows-cpp --build-config Release --output-on-failu
 dotnet run --project src/bindings/windows/dotnet/MathMotif.Tests
 ```
 
-On other systems the library is the C interface alone. A build there, as on a Mac, needs no options: `scripts/build-windows.sh` selects the Rust [glyph ink](#build-time-glyph-ink-selection) and [encodings](#build-time-encoding-selection) by default for any target but Windows. It refuses `MATH_MOTIF_INK=native` there, because without DirectWrite such a library could open no font. The same commands run the tests of both packages that need no font of the system's and draw nothing: parsing, layout in the test fonts, and the core's speech fixture. What DirectWrite and Direct2D do is tested on Windows alone, by GitHub's runners ([the workflow](../.github/workflows/windows.yml)).
+On other systems the library has the C interface and, of the functions for Windows, those that make fonts, for a font file alone. A build there, as on a Mac, needs no options: `scripts/build-windows.sh` selects the Rust [glyph ink](#build-time-glyph-ink-selection) and [encodings](#build-time-encoding-selection) by default for any target but Windows. It refuses `MATH_MOTIF_INK=native` there, because without DirectWrite such a library could open no font. The same commands run the tests of both packages that need no font of the system's and draw nothing: parsing, layout in the test fonts, and the core's speech fixture. What DirectWrite and Direct2D do is tested on Windows alone, by GitHub's runners ([the workflow](../.github/workflows/windows.yml)).
 
 ### Windows platform services
 
@@ -441,7 +441,7 @@ On other systems the library is the C interface alone. A build there, as on a Ma
 | --- | --- |
 | Finding the math font by name | DirectWrite's font set, by PostScript name |
 | Finding the fonts to fall back to | `IDWriteFontFallback::MapCharacters` |
-| Reading a font's bytes | The font file's own stream, where DirectWrite has it mapped |
+| Reading a font's bytes | The font file's own stream, where DirectWrite has it mapped, or has the copy in memory of a style's font file |
 | Measuring glyph ink | `IDWriteFontFace::GetDesignGlyphMetrics` |
 | Markup in encodings other than Unicode's | The registry's character sets and `MultiByteToWideChar` |
 | Drawing | `ID2D1RenderTarget`: glyph runs, with a color font's layers, geometries and bitmaps |

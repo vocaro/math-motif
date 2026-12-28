@@ -165,7 +165,8 @@ public sealed record MathStyle(float FontSize)
     public string? FontName { get; init; }
 
     /// <summary>
-    /// The path of a font file, which need not be installed. It wins over <see cref="FontName"/>.
+    /// The path of a font file, which need not be installed. It wins over <see cref="FontName"/>. The file is
+    /// read into memory and closed. After it has changed, call <see cref="MathLayout.EmptyFontCache"/>.
     /// </summary>
     public string? FontFile { get; init; }
 
