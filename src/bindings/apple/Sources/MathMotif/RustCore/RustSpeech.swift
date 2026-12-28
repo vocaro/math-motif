@@ -66,14 +66,17 @@ final class RustCatalog: Sendable {
     /// a bit for each accent that is said before its base, from bit 0 for the first.
     static func words(of words: any MathVocabulary.Type) -> (all: [String], accentsBefore: UInt32) {
         let accents = accents(words.accents)
+        let further = furtherAccents.map { words.accents[keyPath: $0] }
         var before: UInt32 = 0
-        for (index, accent) in accents.enumerated() {
+        for (index, accent) in (accents + further).enumerated() {
             if case .before = accent { before |= 1 << UInt32(index) }
         }
-        let names = accents.map { accent in
+        func name(_ accent: MathAccent) -> String {
             switch accent { case .after(let name), .before(let name): name }
         }
+        let names = accents.map(name), furtherNames = further.map(name)
         let all = symbols(words.symbols) + names + spatial(words.spatial) + [words.endStack, words.line, words.blank, words.endLongDivision]
+            + furtherSymbols.map { words.symbols[keyPath: $0] } + furtherNames
         precondition(all.count == Int(MML_WORD_COUNT.rawValue))
         return (all, before)
     }
@@ -125,6 +128,17 @@ final class RustCatalog: Sendable {
         default: words.phrase(parts)
         }
     }
+
+    /// The symbols and the accents that a vocabulary may leave without a name, in the order of `MMLWord`.
+    static let furtherSymbols: [WritableKeyPath<MathSymbols, String> & Sendable] = [
+        \.parallel, \.perpendicular, \.bottom, \.top, \.congruent, \.asymptoticallyEqual, \.muchLess, \.muchGreater,
+        \.mapsTo, \.leftRightArrow, \.upArrow, \.downArrow, \.emptySet, \.setMinus, \.superset, \.supersetOrEqual,
+        \.properSubset, \.circledPlus, \.circledTimes, \.composed, \.bigUnion, \.bigIntersection, \.directSum,
+        \.coproduct, \.doubleIntegral, \.tripleIntegral, \.hBar, \.scriptL, \.realPart, \.imaginaryPart, \.aleph,
+        \.angle, \.leftFloor, \.rightFloor, \.leftCeiling, \.rightCeiling, \.proves, \.models, \.therefore, \.because,
+        \.dagger, \.precedes, \.succeeds, \.verticalEllipsis, \.diagonalEllipsis]
+    static let furtherAccents: [WritableKeyPath<MathAccents, MathAccent> & Sendable] = [
+        \.acute, \.grave, \.ring, \.leftArrow, \.leftRightArrow]
 
     private static func symbols(_ words: MathSymbols) -> [String] {
         [words.plus, words.minus, words.plusOrMinus, words.minusOrPlus, words.times, words.dividedBy, words.slash, words.equals,
@@ -194,7 +208,7 @@ struct RustVocabulary: Sendable {
         func table<Key: CaseIterable & Hashable>(_: Key.Type) -> [Key: String] {
             Dictionary(uniqueKeysWithValues: Key.allCases.map { ($0, word()) })
         }
-        symbols = MathSymbols(
+        var symbols = MathSymbols(
             plus: word(), minus: word(), plusOrMinus: word(), minusOrPlus: word(), times: word(), dividedBy: word(), slash: word(),
             equals: word(), notEqual: word(), less: word(), greater: word(), lessOrEqual: word(), greaterOrEqual: word(),
             approximately: word(), equivalent: word(), similar: word(), proportional: word(), rightArrow: word(), leftArrow: word(),
@@ -204,7 +218,7 @@ struct RustVocabulary: Sendable {
             degrees: word(), infinity: word(), openParen: word(), closeParen: word(), openBracket: word(), closeBracket: word(),
             openBrace: word(), closeBrace: word(), verticalBar: word(), doubleVerticalBar: word(), openAngle: word(), closeAngle: word(),
             ellipsis: word(), forAll: word(), exists: word(), not: word(), and: word(), or: word())
-        accents = MathAccents(
+        var accents = MathAccents(
             hat: accent(), tilde: accent(), bar: accent(), underbar: accent(), dot: accent(), doubleDot: accent(), vector: accent(),
             check: accent(), breve: accent(), overbrace: accent(), underbrace: accent())
         spatial = MathSpatialWords(
@@ -217,6 +231,9 @@ struct RustVocabulary: Sendable {
         line = word()
         blank = word()
         endLongDivision = word()
+        for path in RustCatalog.furtherSymbols { symbols[keyPath: path] = word() }
+        for path in RustCatalog.furtherAccents { accents[keyPath: path] = accent() }
+        (self.symbols, self.accents) = (symbols, accents)
     }
 
     func compose(_ phrase: MMLPhrase, _ parts: [String], number: Int, flag: Bool) -> String {

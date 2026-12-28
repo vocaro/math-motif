@@ -2,7 +2,7 @@
 // this engine's phrases. See doc/licenses/THIRD_PARTY_NOTICES.md and
 // doc/speech-wording-audit.md for sources, decisions and what remains uncertain.
 
-use super::vocabulary::{Accents, ScriptPosition, SpatialWords, Symbols, Vocabulary, after, before, listed, word, words};
+use super::vocabulary::{Accents, FurtherAccents, FurtherSymbols, ScriptPosition, SpatialWords, Symbols, Vocabulary, after, before, listed, word, words};
 
 /// Italian.
 pub struct Italian;
@@ -39,6 +39,34 @@ static ACCENTS: Accents = Accents {
     breve: after("breve"),
     overbrace: after("parentesi graffa superiore"),
     underbrace: after("parentesi graffa inferiore"),
+};
+
+static FURTHER_SYMBOLS: FurtherSymbols = words!(FurtherSymbols {
+    parallel: "parallelo a", perpendicular: "perpendicolare a", bottom: "tornello verso l'alto",
+    top: "tornello verso il basso", congruent: "è congruente a", asymptotically_equal: "è asintoticamente uguale a",
+    much_less: "è molto minore di", much_greater: "è molto maggiore di", maps_to: "ha per immagine",
+    left_right_arrow: "freccia sinistra e destra", up_arrow: "freccia verso l'alto",
+    down_arrow: "freccia verso il basso", empty_set: "insieme vuoto", set_minus: "meno",
+    superset: "è soprainsieme di", superset_or_equal: "è soprainsieme di o uguale a",
+    proper_subset: "è sottoinsieme proprio di", circled_plus: "più cerchiato",
+    circled_times: "moltiplicazione cerchiata", composed: "composta con", big_union: "l'unione",
+    big_intersection: "l'intersezione", direct_sum: "la somma diretta", coproduct: "il coprodotto",
+    double_integral: "l'integrale doppio", triple_integral: "l'integrale triplo", h_bar: "h tagliata",
+    script_l: "l corsiva", real_part: "parte reale", imaginary_part: "parte immaginaria", aleph: "alef",
+    angle: "angolo", left_floor: "parentesi sinistra di arrotondamento per difetto",
+    right_floor: "parentesi destra di arrotondamento per difetto",
+    left_ceiling: "parentesi sinistra di arrotondamento per eccesso",
+    right_ceiling: "parentesi destra di arrotondamento per eccesso", proves: "tornello", models: "modella",
+    therefore: "quindi", because: "poiché", dagger: "obelisco", precedes: "precede", succeeds: "segue",
+    vertical_ellipsis: "puntini in verticale", diagonal_ellipsis: "puntini in diagonale",
+});
+
+static FURTHER_ACCENTS: FurtherAccents = FurtherAccents {
+    acute: after("accento acuto"),
+    grave: after("accento grave"),
+    ring: after("anello"),
+    left_arrow: after("con freccia verso sinistra sopra"),
+    left_right_arrow: after("con freccia sinistra e destra sopra"),
 };
 
 static SPATIAL: SpatialWords = SpatialWords {
@@ -104,6 +132,12 @@ impl Vocabulary for Italian {
     }
     fn accents(&self) -> &Accents {
         &ACCENTS
+    }
+    fn further_symbols(&self) -> &FurtherSymbols {
+        &FURTHER_SYMBOLS
+    }
+    fn further_accents(&self) -> &FurtherAccents {
+        &FURTHER_ACCENTS
     }
     fn spatial(&self) -> &SpatialWords {
         &SPATIAL

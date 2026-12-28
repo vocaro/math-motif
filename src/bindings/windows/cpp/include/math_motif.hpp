@@ -1053,16 +1053,83 @@ enum class Word {
     line = MML_WORD_LINE,
     blank = MML_WORD_BLANK,
     end_long_division = MML_WORD_END_LONG_DIVISION,
+    // More symbols. A vocabulary may leave out any of these: the symbol is then read as it is written.
+    parallel = MML_WORD_PARALLEL,
+    perpendicular = MML_WORD_PERPENDICULAR,
+    bottom = MML_WORD_BOTTOM,
+    top = MML_WORD_TOP,
+    congruent = MML_WORD_CONGRUENT,
+    asymptotically_equal = MML_WORD_ASYMPTOTICALLY_EQUAL,
+    much_less = MML_WORD_MUCH_LESS,
+    much_greater = MML_WORD_MUCH_GREATER,
+    maps_to = MML_WORD_MAPS_TO,
+    left_right_arrow = MML_WORD_LEFT_RIGHT_ARROW,
+    up_arrow = MML_WORD_UP_ARROW,
+    down_arrow = MML_WORD_DOWN_ARROW,
+    empty_set = MML_WORD_EMPTY_SET,
+    set_minus = MML_WORD_SET_MINUS,
+    superset = MML_WORD_SUPERSET,
+    superset_or_equal = MML_WORD_SUPERSET_OR_EQUAL,
+    proper_subset = MML_WORD_PROPER_SUBSET,
+    circled_plus = MML_WORD_CIRCLED_PLUS,
+    circled_times = MML_WORD_CIRCLED_TIMES,
+    composed = MML_WORD_COMPOSED,
+    big_union = MML_WORD_BIG_UNION,
+    big_intersection = MML_WORD_BIG_INTERSECTION,
+    direct_sum = MML_WORD_DIRECT_SUM,
+    coproduct = MML_WORD_COPRODUCT,
+    double_integral = MML_WORD_DOUBLE_INTEGRAL,
+    triple_integral = MML_WORD_TRIPLE_INTEGRAL,
+    h_bar = MML_WORD_H_BAR,
+    script_l = MML_WORD_SCRIPT_L,
+    real_part = MML_WORD_REAL_PART,
+    imaginary_part = MML_WORD_IMAGINARY_PART,
+    aleph = MML_WORD_ALEPH,
+    angle = MML_WORD_ANGLE,
+    left_floor = MML_WORD_LEFT_FLOOR,
+    right_floor = MML_WORD_RIGHT_FLOOR,
+    left_ceiling = MML_WORD_LEFT_CEILING,
+    right_ceiling = MML_WORD_RIGHT_CEILING,
+    proves = MML_WORD_PROVES,
+    models = MML_WORD_MODELS,
+    therefore = MML_WORD_THEREFORE,
+    because = MML_WORD_BECAUSE,
+    dagger = MML_WORD_DAGGER,
+    precedes = MML_WORD_PRECEDES,
+    succeeds = MML_WORD_SUCCEEDS,
+    vertical_ellipsis = MML_WORD_VERTICAL_ELLIPSIS,
+    diagonal_ellipsis = MML_WORD_DIAGONAL_ELLIPSIS,
+    // More accents, over a base. A vocabulary may leave out any of these: the accent is then read as any other
+    // script over the base is.
+    accent_acute = MML_WORD_ACCENT_ACUTE,
+    accent_grave = MML_WORD_ACCENT_GRAVE,
+    accent_ring = MML_WORD_ACCENT_RING,
+    accent_left_arrow = MML_WORD_ACCENT_LEFT_ARROW,
+    accent_left_right_arrow = MML_WORD_ACCENT_LEFT_RIGHT_ARROW,
 };
 
 /// How many words there are.
 constexpr std::size_t word_count = MML_WORD_COUNT;
 
+namespace detail {
+
+/// The bit of the C interface's `accents_before` for an accent, and none for another word.
+constexpr std::uint32_t accent_bit(Word word) noexcept {
+  constexpr std::uint32_t first = MML_WORD_ACCENT_HAT, last = MML_WORD_ACCENT_UNDERBRACE;
+  constexpr std::uint32_t further = MML_WORD_ACCENT_ACUTE, end = MML_WORD_ACCENT_LEFT_RIGHT_ARROW;
+  const auto place = static_cast<std::uint32_t>(word);
+  if (place >= first && place <= last) return std::uint32_t{1} << (place - first);
+  if (place >= further && place <= end) return std::uint32_t{1} << (last - first + 1 + place - further);
+  return 0;
+}
+
+}  // namespace detail
+
 /// One language's way of reading a formula aloud. The speaker walks the tree and hands each construct's
 /// spoken parts to `compose`, so every language puts its own words in its own order: "x squared" is "x au
-/// carre", "x vector" is "vecteur x". Nothing here is optional: a language that lacked a word would
-/// otherwise borrow another's in the middle of a reading. doc/user-guide.md#custom-vocabularies says what a vocabulary
-/// must supply.
+/// carre", "x vector" is "vecteur x". Nothing here is optional but the words that
+/// `Word` says may be left out: a language that lacked another would otherwise borrow one in the middle of
+/// a reading. doc/user-guide.md#custom-vocabularies says what a vocabulary must supply.
 ///
 /// Several threads may read at once, so these must not change anything. An exception from `compose` ends
 /// the reading, and `read` throws it; one from the others is thrown by the constructor of the catalog.
@@ -1073,10 +1140,11 @@ class Vocabulary {
   /// BCP 47 tag of the language: a language, and perhaps a script, a region and variants.
   virtual std::string language() const = 0;
 
-  /// Every `Word`. A vocabulary with one missing or empty is left out of a catalog.
+  /// Every `Word`. A vocabulary with one missing or empty is left out of a catalog, except for those from
+  /// `Word::parallel` on: a symbol or accent of these without a word is read as it is written.
   virtual std::map<Word, std::string> words() const = 0;
 
-  /// The accents, of `Word::accent_hat` through `Word::accent_underbrace`, that are said before their base.
+  /// The accents, of the words that begin with `accent_`, that are said before their base.
   virtual std::set<Word> accents_before() const { return {}; }
 
   /// Ordinals for the roots of indices: "4" to "fourth". An index without one is read by `Phrase::root`.
@@ -1123,10 +1191,8 @@ class BuiltInVocabulary final : public Vocabulary {
     std::uint32_t before = 0;
     if (!mml_builtin_words(detail::view(language_), words, &before)) throw std::invalid_argument("Unknown built-in vocabulary: " + language_);
     for (std::size_t index = 0; index < word_count; index++) words_[static_cast<Word>(index)] = detail::to_string(words[index]);
-    const auto first = static_cast<std::size_t>(Word::accent_hat);
-    const auto last = static_cast<std::size_t>(Word::accent_underbrace);
-    for (std::size_t index = first; index <= last; index++)
-      if (before & (std::uint32_t{1} << (index - first))) accents_.insert(static_cast<Word>(index));
+    for (std::size_t index = 0; index < word_count; index++)
+      if (before & detail::accent_bit(static_cast<Word>(index))) accents_.insert(static_cast<Word>(index));
     for (std::size_t index = 0;; index++) {
       const MMLOrdinal ordinal = mml_builtin_ordinal(detail::view(language_), index);
       if (!ordinal.index.length) break;
@@ -1228,8 +1294,6 @@ class VocabularyCatalog {
   explicit VocabularyCatalog(const std::vector<std::shared_ptr<const Vocabulary>> &vocabularies = {}) {
     detail::check_library();
     if (!vocabularies.empty()) {
-      const std::size_t first_accent = static_cast<std::size_t>(Word::accent_hat);
-      const std::size_t last_accent = static_cast<std::size_t>(Word::accent_underbrace);
       std::vector<std::string> texts;
       texts.reserve(vocabularies.size() * (1 + word_count));
       std::vector<std::string> ordinal_texts;
@@ -1247,11 +1311,7 @@ class VocabularyCatalog {
           const auto found = words.find(static_cast<Word>(word));
           texts.push_back(found == words.end() ? std::string() : found->second);
         }
-        // Bit 0 for the first accent, bit 1 for the next.
-        for (const Word accent : vocabulary->accents_before()) {
-          const std::size_t place = static_cast<std::size_t>(accent);
-          if (place >= first_accent && place <= last_accent) accents[index] |= std::uint32_t{1} << (place - first_accent);
-        }
+        for (const Word accent : vocabulary->accents_before()) accents[index] |= detail::accent_bit(accent);
         for (const auto &[key, name] : vocabulary->ordinal_roots()) {
           ordinal_texts.push_back(key);
           ordinal_texts.push_back(name);

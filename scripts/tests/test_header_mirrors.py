@@ -700,13 +700,17 @@ class SwiftWords:
         self.reader, self.types_file, self.types = Reader(file, text), types_file, types
         reader = self.reader
         reader.past("let accents = accents ( words . accents )")
-        reader.past("let names = accents . map {")
+        reader.past("let further = furtherAccents . map { words . accents [ keyPath : $ 0 ] }")
+        reader.past("let names = accents . map ( name ) , furtherNames = further . map ( name )")
         symbols = self.list("func symbols ( _ words : MathSymbols ) -> [ String ] {")
         accents = self.list("func accents ( _ words : MathAccents ) -> [ MathAccent ] {")
         spatial = self.list("func spatial ( _ words : MathSpatialWords ) -> [ String ] {")
         self.parts = {
             "symbols": symbols, "spatial": spatial,
             "names": [Member(f"ACCENT_{word.name}", None, word.line) for word in accents],
+            "furtherSymbols": self.paths("furtherSymbols", "WritableKeyPath < MathSymbols , String >"),
+            "furtherNames": [Member(f"ACCENT_{word.name}", None, word.line)
+                             for word in self.paths("furtherAccents", "WritableKeyPath < MathAccents , MathAccent >")],
         }
         reader.past("let all =")
         line, words = reader.line, self.sum()
@@ -718,6 +722,19 @@ class SwiftWords:
         self.reader.past(function)
         words = self.sum()
         self.reader.take("}")
+        return words
+
+    def paths(self, name, kind):
+        """The key paths of a list that goes both to the core and back."""
+        reader, words = self.reader, []
+        reader.past(f"static let {name} : [ {kind} & Sendable ] = [")
+        while not reader.accept("]"):
+            line = reader.line
+            reader.take("\\ .")
+            words.append(Member(screaming(reader.name()), None, line))
+            if not reader.accept(","):
+                reader.take("]")
+                break
         return words
 
     def sum(self):
@@ -734,7 +751,10 @@ class SwiftWords:
         if name in ("symbols", "spatial"):
             reader.take(f"( words . {name} )")
             return list(self.parts[name])
-        if name == "names":
+        if name == "furtherSymbols":
+            reader.take(". map { words . symbols [ keyPath : $ 0 ] }")
+            return list(self.parts[name])
+        if name in ("names", "furtherNames"):
             return list(self.parts[name])
         if name == "words":
             reader.take(". digits")
@@ -1257,8 +1277,9 @@ class StatedNumberTests(MirrorCase):
 
 SWIFT_SPEECH = """
 let accents = accents(words.accents)
-let names = accents.map { accent in }
-let all = symbols(words.symbols) + names + spatial(words.spatial) + [words.endStack]
+let further = furtherAccents.map { words.accents[keyPath: $0] }
+let names = accents.map(name), furtherNames = further.map(name)
+let all = symbols(words.symbols) + names + spatial(words.spatial) + [words.endStack] + furtherSymbols.map { words.symbols[keyPath: $0] } + furtherNames
 precondition(all.count == Int(MML_WORD_COUNT.rawValue))
 private static func symbols(_ words: MathSymbols) -> [String] {
     [words.plus, words.notEqual]
@@ -1270,6 +1291,8 @@ private static func spatial(_ words: MathSpatialWords) -> [String] {
         + ["verticalstrike"].map { words.strikes[$0] ?? "" }
         + LongDivision.allCases.map { words.frames[$0] ?? "" }
 }
+static let furtherSymbols: [WritableKeyPath<MathSymbols, String> & Sendable] = [\\.mapsTo, \\.top]
+static let furtherAccents: [WritableKeyPath<MathAccents, MathAccent> & Sendable] = [\\.ring]
 """
 SWIFT_TYPES = """
 public enum CarryLocation: String, CaseIterable, Sendable { case w, nw }
@@ -1281,21 +1304,23 @@ public enum LongDivision: String, CaseIterable { case leftTop = "lefttop"
 class SwiftComparisonTests(MirrorCase):
     def compare(self, speech=SWIFT_SPEECH, types=SWIFT_TYPES):
         words = ["PLUS", "NOT_EQUAL", "ACCENT_DOUBLE_DOT", *(f"DIGIT{digit}" for digit in range(10)), "POINT", "LOCATION_WEST",
-                 "LOCATION_NORTH_WEST", "STRIKE_VERTICAL", "FRAME_LEFT_TOP", "FRAME_RIGHT_TOP", "END_STACK", "COUNT"]
+                 "LOCATION_NORTH_WEST", "STRIKE_VERTICAL", "FRAME_LEFT_TOP", "FRAME_RIGHT_TOP", "END_STACK", "MAPS_TO", "TOP", "ACCENT_RING", "COUNT"]
         header = f"typedef enum MMLWord {{ {', '.join('MML_WORD_' + word for word in words)} }} MMLWord;"
         return compare_enums(Headers(("a.h", header)).enum("MMLWord"), SwiftWords("a.swift", speech, "b.swift", types).declaration, str)
 
     def test_the_list_of_words(self):
         self.none(self.compare())
-        self.one(self.compare(SWIFT_SPEECH.replace("words.plus, words.notEqual", "words.notEqual, words.plus")), "a.swift:7", "enumerator 0")
+        self.one(self.compare(SWIFT_SPEECH.replace("words.plus, words.notEqual", "words.notEqual, words.plus")), "a.swift:8", "enumerator 0")
         self.one(self.compare(SWIFT_SPEECH.replace(", words.notEqual", "")), "no enumerator `NOT_EQUAL`")
+        self.one(self.compare(SWIFT_SPEECH.replace("\\.mapsTo, \\.top", "\\.top, \\.mapsTo")), "a.swift:17", "enumerator 20")
+        self.one(self.compare(SWIFT_SPEECH.replace("[\\.ring]", "[]")), "no enumerator `ACCENT_RING`")
         self.one(self.compare(types=SWIFT_TYPES.replace("case w, nw", "case nw, w")), "enumerator 14")
 
     def test_what_is_not_understood_fails(self):
         for speech, types, message in (
-            (SWIFT_SPEECH.replace("+ [words.point]", "+ extra"), SWIFT_TYPES, r"a.swift:11: expected"),
-            (SWIFT_SPEECH.replace("words.locations", "words.places"), SWIFT_TYPES, r"a.swift:12: expected a table"),
-            (SWIFT_SPEECH.replace('"verticalstrike"', '"otherstrike"'), SWIFT_TYPES, r"a.swift:13: expected a strike"),
+            (SWIFT_SPEECH.replace("+ [words.point]", "+ extra"), SWIFT_TYPES, r"a.swift:12: expected"),
+            (SWIFT_SPEECH.replace("words.locations", "words.places"), SWIFT_TYPES, r"a.swift:13: expected a table"),
+            (SWIFT_SPEECH.replace('"verticalstrike"', '"otherstrike"'), SWIFT_TYPES, r"a.swift:14: expected a strike"),
             (SWIFT_SPEECH, SWIFT_TYPES.replace("w, nw", "w, up"), r"`CarryLocation.up` is not in SWIFT_LOCATIONS"),
         ):
             with self.subTest(message), self.assertRaisesRegex(NotUnderstood, message):

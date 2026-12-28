@@ -757,6 +757,8 @@ pub fn math_motif::speech::English::divisor(&self, &str) -> alloc::string::Strin
 pub fn math_motif::speech::English::end_long_division(&self) -> &str
 pub fn math_motif::speech::English::end_stack(&self) -> &str
 pub fn math_motif::speech::English::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::English::further_accents(&self) -> &math_motif::speech::FurtherAccents
+pub fn math_motif::speech::English::further_symbols(&self) -> &math_motif::speech::FurtherSymbols
 pub fn math_motif::speech::English::is_before(&self, math_motif::speech::Word) -> bool
 pub fn math_motif::speech::English::language(&self) -> &str
 pub fn math_motif::speech::English::limits(&self, &str, &str, &str) -> alloc::string::String
@@ -859,26 +861,40 @@ impl core::marker::UnsafeUnpin for math_motif::speech::ScriptPosition
 impl core::panic::unwind_safe::RefUnwindSafe for math_motif::speech::ScriptPosition
 impl core::panic::unwind_safe::UnwindSafe for math_motif::speech::ScriptPosition
 pub enum math_motif::speech::Word
+pub math_motif::speech::Word::AccentAcute
 pub math_motif::speech::Word::AccentBar
 pub math_motif::speech::Word::AccentBreve
 pub math_motif::speech::Word::AccentCheck
 pub math_motif::speech::Word::AccentDot
 pub math_motif::speech::Word::AccentDoubleDot
+pub math_motif::speech::Word::AccentGrave
 pub math_motif::speech::Word::AccentHat
+pub math_motif::speech::Word::AccentLeftArrow
+pub math_motif::speech::Word::AccentLeftRightArrow
 pub math_motif::speech::Word::AccentOverbrace
+pub math_motif::speech::Word::AccentRing
 pub math_motif::speech::Word::AccentTilde
 pub math_motif::speech::Word::AccentUnderbar
 pub math_motif::speech::Word::AccentUnderbrace
 pub math_motif::speech::Word::AccentVector
+pub math_motif::speech::Word::Aleph
 pub math_motif::speech::Word::Alignment
 pub math_motif::speech::Word::AlignmentCenter
 pub math_motif::speech::Word::AlignmentDecimalPoint
 pub math_motif::speech::Word::AlignmentLeft
 pub math_motif::speech::Word::AlignmentRight
 pub math_motif::speech::Word::And
+pub math_motif::speech::Word::Angle
 pub math_motif::speech::Word::Approximately
+pub math_motif::speech::Word::AsymptoticallyEqual
+pub math_motif::speech::Word::Because
+pub math_motif::speech::Word::BigIntersection
+pub math_motif::speech::Word::BigUnion
 pub math_motif::speech::Word::Blank
+pub math_motif::speech::Word::Bottom
 pub math_motif::speech::Word::CarriesOrBorrows
+pub math_motif::speech::Word::CircledPlus
+pub math_motif::speech::Word::CircledTimes
 pub math_motif::speech::Word::CloseAngle
 pub math_motif::speech::Word::CloseBrace
 pub math_motif::speech::Word::CloseBracket
@@ -886,8 +902,13 @@ pub math_motif::speech::Word::CloseParen
 pub math_motif::speech::Word::Colon
 pub math_motif::speech::Word::Column
 pub math_motif::speech::Word::Comma
+pub math_motif::speech::Word::Composed
+pub math_motif::speech::Word::Congruent
 pub math_motif::speech::Word::ContourIntegral
+pub math_motif::speech::Word::Coproduct
+pub math_motif::speech::Word::Dagger
 pub math_motif::speech::Word::Degrees
+pub math_motif::speech::Word::DiagonalEllipsis
 pub math_motif::speech::Word::Digit0
 pub math_motif::speech::Word::Digit1
 pub math_motif::speech::Word::Digit2
@@ -898,11 +919,15 @@ pub math_motif::speech::Word::Digit6
 pub math_motif::speech::Word::Digit7
 pub math_motif::speech::Word::Digit8
 pub math_motif::speech::Word::Digit9
+pub math_motif::speech::Word::DirectSum
 pub math_motif::speech::Word::DividedBy
+pub math_motif::speech::Word::DoubleIntegral
 pub math_motif::speech::Word::DoublePrime
 pub math_motif::speech::Word::DoubleVerticalBar
+pub math_motif::speech::Word::DownArrow
 pub math_motif::speech::Word::Element
 pub math_motif::speech::Word::Ellipsis
+pub math_motif::speech::Word::EmptySet
 pub math_motif::speech::Word::EndLongDivision
 pub math_motif::speech::Word::EndStack
 pub math_motif::speech::Word::Equals
@@ -923,12 +948,17 @@ pub math_motif::speech::Word::FrameStackedRightRight
 pub math_motif::speech::Word::FullWidth
 pub math_motif::speech::Word::Greater
 pub math_motif::speech::Word::GreaterOrEqual
+pub math_motif::speech::Word::HBar
 pub math_motif::speech::Word::IfAndOnlyIf
+pub math_motif::speech::Word::ImaginaryPart
 pub math_motif::speech::Word::Implies
 pub math_motif::speech::Word::Infinity
 pub math_motif::speech::Word::Integral
 pub math_motif::speech::Word::Intersection
 pub math_motif::speech::Word::LeftArrow
+pub math_motif::speech::Word::LeftCeiling
+pub math_motif::speech::Word::LeftFloor
+pub math_motif::speech::Word::LeftRightArrow
 pub math_motif::speech::Word::Less
 pub math_motif::speech::Word::LessOrEqual
 pub math_motif::speech::Word::Line
@@ -940,8 +970,12 @@ pub math_motif::speech::Word::LocationSouth
 pub math_motif::speech::Word::LocationSouthEast
 pub math_motif::speech::Word::LocationSouthWest
 pub math_motif::speech::Word::LocationWest
+pub math_motif::speech::Word::MapsTo
 pub math_motif::speech::Word::Minus
 pub math_motif::speech::Word::MinusOrPlus
+pub math_motif::speech::Word::Models
+pub math_motif::speech::Word::MuchGreater
+pub math_motif::speech::Word::MuchLess
 pub math_motif::speech::Word::Nabla
 pub math_motif::speech::Word::Not
 pub math_motif::speech::Word::NotElement
@@ -951,16 +985,26 @@ pub math_motif::speech::Word::OpenBrace
 pub math_motif::speech::Word::OpenBracket
 pub math_motif::speech::Word::OpenParen
 pub math_motif::speech::Word::Or
+pub math_motif::speech::Word::Parallel
 pub math_motif::speech::Word::Partial
 pub math_motif::speech::Word::Percent
+pub math_motif::speech::Word::Perpendicular
 pub math_motif::speech::Word::Plus
 pub math_motif::speech::Word::PlusOrMinus
 pub math_motif::speech::Word::Point
+pub math_motif::speech::Word::Precedes
 pub math_motif::speech::Word::Prime
 pub math_motif::speech::Word::Product
+pub math_motif::speech::Word::ProperSubset
 pub math_motif::speech::Word::Proportional
+pub math_motif::speech::Word::Proves
+pub math_motif::speech::Word::RealPart
 pub math_motif::speech::Word::RightArrow
+pub math_motif::speech::Word::RightCeiling
+pub math_motif::speech::Word::RightFloor
+pub math_motif::speech::Word::ScriptL
 pub math_motif::speech::Word::Semicolon
+pub math_motif::speech::Word::SetMinus
 pub math_motif::speech::Word::Similar
 pub math_motif::speech::Word::Slash
 pub math_motif::speech::Word::Space
@@ -971,11 +1015,20 @@ pub math_motif::speech::Word::StrikeUpwardDiagonal
 pub math_motif::speech::Word::StrikeVertical
 pub math_motif::speech::Word::Subset
 pub math_motif::speech::Word::SubsetOrEqual
+pub math_motif::speech::Word::Succeeds
 pub math_motif::speech::Word::Sum
+pub math_motif::speech::Word::Superset
+pub math_motif::speech::Word::SupersetOrEqual
+pub math_motif::speech::Word::Therefore
 pub math_motif::speech::Word::Times
+pub math_motif::speech::Word::Top
+pub math_motif::speech::Word::TripleIntegral
 pub math_motif::speech::Word::Union
+pub math_motif::speech::Word::UpArrow
 pub math_motif::speech::Word::VerticalBar
+pub math_motif::speech::Word::VerticalEllipsis
 impl math_motif::speech::Word
+pub const math_motif::speech::Word::ACCENTS: &[math_motif::speech::Word]
 pub const math_motif::speech::Word::ALL: &[math_motif::speech::Word]
 impl core::clone::Clone for math_motif::speech::Word
 pub fn math_motif::speech::Word::clone(&self) -> math_motif::speech::Word
@@ -1057,6 +1110,8 @@ pub fn math_motif::speech::FlatVocabulary::divisor(&self, &str) -> alloc::string
 pub fn math_motif::speech::FlatVocabulary::end_long_division(&self) -> &str
 pub fn math_motif::speech::FlatVocabulary::end_stack(&self) -> &str
 pub fn math_motif::speech::FlatVocabulary::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::further_accents(&self) -> &math_motif::speech::FurtherAccents
+pub fn math_motif::speech::FlatVocabulary::further_symbols(&self) -> &math_motif::speech::FurtherSymbols
 pub fn math_motif::speech::FlatVocabulary::is_before(&self, math_motif::speech::Word) -> bool
 pub fn math_motif::speech::FlatVocabulary::language(&self) -> &str
 pub fn math_motif::speech::FlatVocabulary::limits(&self, &str, &str, &str) -> alloc::string::String
@@ -1106,6 +1161,8 @@ pub fn math_motif::speech::French::divisor(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::French::end_long_division(&self) -> &str
 pub fn math_motif::speech::French::end_stack(&self) -> &str
 pub fn math_motif::speech::French::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::French::further_accents(&self) -> &math_motif::speech::FurtherAccents
+pub fn math_motif::speech::French::further_symbols(&self) -> &math_motif::speech::FurtherSymbols
 pub fn math_motif::speech::French::is_before(&self, math_motif::speech::Word) -> bool
 pub fn math_motif::speech::French::language(&self) -> &str
 pub fn math_motif::speech::French::limits(&self, &str, &str, &str) -> alloc::string::String
@@ -1138,6 +1195,90 @@ impl core::marker::Unpin for math_motif::speech::French
 impl core::marker::UnsafeUnpin for math_motif::speech::French
 impl core::panic::unwind_safe::RefUnwindSafe for math_motif::speech::French
 impl core::panic::unwind_safe::UnwindSafe for math_motif::speech::French
+pub struct math_motif::speech::FurtherAccents
+pub math_motif::speech::FurtherAccents::acute: math_motif::speech::Accent
+pub math_motif::speech::FurtherAccents::grave: math_motif::speech::Accent
+pub math_motif::speech::FurtherAccents::left_arrow: math_motif::speech::Accent
+pub math_motif::speech::FurtherAccents::left_right_arrow: math_motif::speech::Accent
+pub math_motif::speech::FurtherAccents::ring: math_motif::speech::Accent
+impl math_motif::speech::FurtherAccents
+pub const math_motif::speech::FurtherAccents::NAMES: &'static [&'static str]
+pub fn math_motif::speech::FurtherAccents::all(&self) -> impl core::iter::traits::iterator::Iterator<Item = &math_motif::speech::Accent>
+pub fn math_motif::speech::FurtherAccents::from_names(impl core::ops::function::FnMut(&'static str) -> math_motif::speech::Accent) -> Self
+pub fn math_motif::speech::FurtherAccents::get(&self, &str) -> core::option::Option<&math_motif::speech::Accent>
+impl core::clone::Clone for math_motif::speech::FurtherAccents
+pub fn math_motif::speech::FurtherAccents::clone(&self) -> math_motif::speech::FurtherAccents
+impl core::fmt::Debug for math_motif::speech::FurtherAccents
+pub fn math_motif::speech::FurtherAccents::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for math_motif::speech::FurtherAccents
+impl core::marker::Send for math_motif::speech::FurtherAccents
+impl core::marker::Sync for math_motif::speech::FurtherAccents
+impl core::marker::Unpin for math_motif::speech::FurtherAccents
+impl core::marker::UnsafeUnpin for math_motif::speech::FurtherAccents
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::speech::FurtherAccents
+impl core::panic::unwind_safe::UnwindSafe for math_motif::speech::FurtherAccents
+pub struct math_motif::speech::FurtherSymbols
+pub math_motif::speech::FurtherSymbols::aleph: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::angle: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::asymptotically_equal: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::because: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::big_intersection: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::big_union: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::bottom: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::circled_plus: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::circled_times: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::composed: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::congruent: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::coproduct: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::dagger: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::diagonal_ellipsis: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::direct_sum: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::double_integral: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::down_arrow: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::empty_set: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::h_bar: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::imaginary_part: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::left_ceiling: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::left_floor: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::left_right_arrow: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::maps_to: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::models: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::much_greater: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::much_less: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::parallel: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::perpendicular: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::precedes: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::proper_subset: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::proves: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::real_part: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::right_ceiling: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::right_floor: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::script_l: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::set_minus: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::succeeds: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::superset: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::superset_or_equal: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::therefore: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::top: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::triple_integral: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::up_arrow: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::vertical_ellipsis: math_motif::speech::Spoken
+impl math_motif::speech::FurtherSymbols
+pub const math_motif::speech::FurtherSymbols::NAMES: &'static [&'static str]
+pub fn math_motif::speech::FurtherSymbols::all(&self) -> impl core::iter::traits::iterator::Iterator<Item = &math_motif::speech::Spoken>
+pub fn math_motif::speech::FurtherSymbols::from_names(impl core::ops::function::FnMut(&'static str) -> math_motif::speech::Spoken) -> Self
+pub fn math_motif::speech::FurtherSymbols::get(&self, &str) -> core::option::Option<&math_motif::speech::Spoken>
+impl core::clone::Clone for math_motif::speech::FurtherSymbols
+pub fn math_motif::speech::FurtherSymbols::clone(&self) -> math_motif::speech::FurtherSymbols
+impl core::fmt::Debug for math_motif::speech::FurtherSymbols
+pub fn math_motif::speech::FurtherSymbols::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for math_motif::speech::FurtherSymbols
+impl core::marker::Send for math_motif::speech::FurtherSymbols
+impl core::marker::Sync for math_motif::speech::FurtherSymbols
+impl core::marker::Unpin for math_motif::speech::FurtherSymbols
+impl core::marker::UnsafeUnpin for math_motif::speech::FurtherSymbols
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::speech::FurtherSymbols
+impl core::panic::unwind_safe::UnwindSafe for math_motif::speech::FurtherSymbols
 pub struct math_motif::speech::German
 impl math_motif::speech::Vocabulary for math_motif::speech::German
 pub fn math_motif::speech::German::accent(&self, &math_motif::speech::Accent, &str) -> alloc::string::String
@@ -1155,6 +1296,8 @@ pub fn math_motif::speech::German::divisor(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::German::end_long_division(&self) -> &str
 pub fn math_motif::speech::German::end_stack(&self) -> &str
 pub fn math_motif::speech::German::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::German::further_accents(&self) -> &math_motif::speech::FurtherAccents
+pub fn math_motif::speech::German::further_symbols(&self) -> &math_motif::speech::FurtherSymbols
 pub fn math_motif::speech::German::is_before(&self, math_motif::speech::Word) -> bool
 pub fn math_motif::speech::German::language(&self) -> &str
 pub fn math_motif::speech::German::limits(&self, &str, &str, &str) -> alloc::string::String
@@ -1204,6 +1347,8 @@ pub fn math_motif::speech::Italian::divisor(&self, &str) -> alloc::string::Strin
 pub fn math_motif::speech::Italian::end_long_division(&self) -> &str
 pub fn math_motif::speech::Italian::end_stack(&self) -> &str
 pub fn math_motif::speech::Italian::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::Italian::further_accents(&self) -> &math_motif::speech::FurtherAccents
+pub fn math_motif::speech::Italian::further_symbols(&self) -> &math_motif::speech::FurtherSymbols
 pub fn math_motif::speech::Italian::is_before(&self, math_motif::speech::Word) -> bool
 pub fn math_motif::speech::Italian::language(&self) -> &str
 pub fn math_motif::speech::Italian::limits(&self, &str, &str, &str) -> alloc::string::String
@@ -1274,6 +1419,8 @@ pub fn math_motif::speech::Spanish::divisor(&self, &str) -> alloc::string::Strin
 pub fn math_motif::speech::Spanish::end_long_division(&self) -> &str
 pub fn math_motif::speech::Spanish::end_stack(&self) -> &str
 pub fn math_motif::speech::Spanish::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::Spanish::further_accents(&self) -> &math_motif::speech::FurtherAccents
+pub fn math_motif::speech::Spanish::further_symbols(&self) -> &math_motif::speech::FurtherSymbols
 pub fn math_motif::speech::Spanish::is_before(&self, math_motif::speech::Word) -> bool
 pub fn math_motif::speech::Spanish::language(&self) -> &str
 pub fn math_motif::speech::Spanish::limits(&self, &str, &str, &str) -> alloc::string::String
@@ -1425,6 +1572,8 @@ pub fn math_motif::speech::Vocabulary::divisor(&self, &str) -> alloc::string::St
 pub fn math_motif::speech::Vocabulary::end_long_division(&self) -> &str
 pub fn math_motif::speech::Vocabulary::end_stack(&self) -> &str
 pub fn math_motif::speech::Vocabulary::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::further_accents(&self) -> &math_motif::speech::FurtherAccents
+pub fn math_motif::speech::Vocabulary::further_symbols(&self) -> &math_motif::speech::FurtherSymbols
 pub fn math_motif::speech::Vocabulary::is_before(&self, math_motif::speech::Word) -> bool
 pub fn math_motif::speech::Vocabulary::language(&self) -> &str
 pub fn math_motif::speech::Vocabulary::limits(&self, &str, &str, &str) -> alloc::string::String
@@ -1466,6 +1615,8 @@ pub fn math_motif::speech::English::divisor(&self, &str) -> alloc::string::Strin
 pub fn math_motif::speech::English::end_long_division(&self) -> &str
 pub fn math_motif::speech::English::end_stack(&self) -> &str
 pub fn math_motif::speech::English::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::English::further_accents(&self) -> &math_motif::speech::FurtherAccents
+pub fn math_motif::speech::English::further_symbols(&self) -> &math_motif::speech::FurtherSymbols
 pub fn math_motif::speech::English::is_before(&self, math_motif::speech::Word) -> bool
 pub fn math_motif::speech::English::language(&self) -> &str
 pub fn math_motif::speech::English::limits(&self, &str, &str, &str) -> alloc::string::String
@@ -1507,6 +1658,8 @@ pub fn math_motif::speech::FlatVocabulary::divisor(&self, &str) -> alloc::string
 pub fn math_motif::speech::FlatVocabulary::end_long_division(&self) -> &str
 pub fn math_motif::speech::FlatVocabulary::end_stack(&self) -> &str
 pub fn math_motif::speech::FlatVocabulary::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::further_accents(&self) -> &math_motif::speech::FurtherAccents
+pub fn math_motif::speech::FlatVocabulary::further_symbols(&self) -> &math_motif::speech::FurtherSymbols
 pub fn math_motif::speech::FlatVocabulary::is_before(&self, math_motif::speech::Word) -> bool
 pub fn math_motif::speech::FlatVocabulary::language(&self) -> &str
 pub fn math_motif::speech::FlatVocabulary::limits(&self, &str, &str, &str) -> alloc::string::String
@@ -1548,6 +1701,8 @@ pub fn math_motif::speech::French::divisor(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::French::end_long_division(&self) -> &str
 pub fn math_motif::speech::French::end_stack(&self) -> &str
 pub fn math_motif::speech::French::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::French::further_accents(&self) -> &math_motif::speech::FurtherAccents
+pub fn math_motif::speech::French::further_symbols(&self) -> &math_motif::speech::FurtherSymbols
 pub fn math_motif::speech::French::is_before(&self, math_motif::speech::Word) -> bool
 pub fn math_motif::speech::French::language(&self) -> &str
 pub fn math_motif::speech::French::limits(&self, &str, &str, &str) -> alloc::string::String
@@ -1589,6 +1744,8 @@ pub fn math_motif::speech::German::divisor(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::German::end_long_division(&self) -> &str
 pub fn math_motif::speech::German::end_stack(&self) -> &str
 pub fn math_motif::speech::German::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::German::further_accents(&self) -> &math_motif::speech::FurtherAccents
+pub fn math_motif::speech::German::further_symbols(&self) -> &math_motif::speech::FurtherSymbols
 pub fn math_motif::speech::German::is_before(&self, math_motif::speech::Word) -> bool
 pub fn math_motif::speech::German::language(&self) -> &str
 pub fn math_motif::speech::German::limits(&self, &str, &str, &str) -> alloc::string::String
@@ -1630,6 +1787,8 @@ pub fn math_motif::speech::Italian::divisor(&self, &str) -> alloc::string::Strin
 pub fn math_motif::speech::Italian::end_long_division(&self) -> &str
 pub fn math_motif::speech::Italian::end_stack(&self) -> &str
 pub fn math_motif::speech::Italian::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::Italian::further_accents(&self) -> &math_motif::speech::FurtherAccents
+pub fn math_motif::speech::Italian::further_symbols(&self) -> &math_motif::speech::FurtherSymbols
 pub fn math_motif::speech::Italian::is_before(&self, math_motif::speech::Word) -> bool
 pub fn math_motif::speech::Italian::language(&self) -> &str
 pub fn math_motif::speech::Italian::limits(&self, &str, &str, &str) -> alloc::string::String
@@ -1671,6 +1830,8 @@ pub fn math_motif::speech::Spanish::divisor(&self, &str) -> alloc::string::Strin
 pub fn math_motif::speech::Spanish::end_long_division(&self) -> &str
 pub fn math_motif::speech::Spanish::end_stack(&self) -> &str
 pub fn math_motif::speech::Spanish::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::Spanish::further_accents(&self) -> &math_motif::speech::FurtherAccents
+pub fn math_motif::speech::Spanish::further_symbols(&self) -> &math_motif::speech::FurtherSymbols
 pub fn math_motif::speech::Spanish::is_before(&self, math_motif::speech::Word) -> bool
 pub fn math_motif::speech::Spanish::language(&self) -> &str
 pub fn math_motif::speech::Spanish::limits(&self, &str, &str, &str) -> alloc::string::String

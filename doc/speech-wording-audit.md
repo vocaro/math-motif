@@ -62,6 +62,78 @@ The Government of Canada's [élision guide](https://nos-langues.canada.ca/fr/cle
 
 French uses the exact enclosure label as its postfix name instead of copying SRE's separate `début` / `fin` enclosure scope. Brace names are name evidence in the existing postfix accent template; they are not represented as identical complete upstream accent utterances. Italian [S-it-latin] U+010D explicitly names `c con caron`; this supports `con caron` for the check accent. The inconsistent `caronte` in one double-accent entry is not adopted.
 
+### Further symbols and accents
+
+A vocabulary may leave out these names, and a built-in one has all of them. After each wording is its evidence:
+
+- **M** and **S**: MathCAT's `unicode.yaml` or `unicode-full.yaml`, or the Speech Rule Engine's symbol maps, have the wording for the character in that language. An article, a copula or a side is added or dropped, or the grammar corrected, as the language's other names have them. The German `senkrecht auf` is the name that both have for ⊥.
+- **W**: the Wikipedia article named below for the language has the wording for the character, or the term for what the character means.
+- **R**: **needs review**. No source has the wording for the character. It is composed for Math Motif, or adapted from a source that says something else.
+
+| Character | English | French | German | Spanish | Italian |
+| --- | --- | --- | --- | --- | --- |
+| ∥ | parallel to (S) | parallèle à (S) | parallel zu (S) | paralelo a (M) | parallelo a (S) |
+| ⟂ | perpendicular to (S) | perpendiculaire à (S) | senkrecht auf (M) | perpendicular a (M) | perpendicolare a (S) |
+| ⊥ | bottom (M) | taquet vers le haut (S) | umgekehrtes T (R) | T invertida (R) | tornello verso l'alto (R) |
+| ⊤ | top (M) | taquet vers le bas (M) | T-Symbol (R) | símbolo T (R) | tornello verso il basso (S) |
+| ≅ | is congruent to (M) | est congru à (R) | kongruent zu (W) | es congruente con (W) | è congruente a (W) |
+| ≃ | is asymptotically equal to (M) | est asymptotiquement égal à (S) | asymptotisch gleich (S) | es asintóticamente igual a (S) | è asintoticamente uguale a (S) |
+| ≪ | is much less than (S) | est beaucoup plus petit que (S) | viel kleiner als (S) | es mucho menor que (S) | è molto minore di (S) |
+| ≫ | is much greater than (S) | est beaucoup plus grand que (S) | viel größer als (S) | es mucho mayor que (S) | è molto maggiore di (S) |
+| ↦ | maps to (W) | a pour image (R) | wird abgebildet auf (R) | tiene por imagen (R) | ha per immagine (R) |
+| ↔ | left right arrow (M) | flèche bilatérale (M) | Pfeil nach links und rechts (M) | flecha hacia izquierda y derecha (M) | freccia sinistra e destra (S) |
+| ↑ | up arrow (M) | flèche vers le haut (M) | Pfeil nach oben (R) | flecha arriba (M) | freccia verso l'alto (S) |
+| ↓ | down arrow (M) | flèche vers le bas (M) | Pfeil nach unten (M) | flecha abajo (M) | freccia verso il basso (S) |
+| ∅ | the empty set (M) | l'ensemble vide (M) | leere Menge (M) | conjunto vacío (M) | insieme vuoto (S) |
+| ∖ | set minus (M) | privé de (W) | ohne (W) | menos (M) | meno (W) |
+| ⊃ | is a superset of (M) | est un sur-ensemble de (M) | Obermenge von (W) | es superconjunto de (M) | è soprainsieme di (W) |
+| ⊇ | is a superset of or equal to (M) | est un sur-ensemble de ou égal à (M) | Obermenge von oder gleich (M) | es superconjunto de o igual a (M) | è soprainsieme di o uguale a (W) |
+| ⊊ | is a proper subset of (W) | est strictement inclus dans (W) | echte Teilmenge von (W) | es subconjunto propio de (R) | è sottoinsieme proprio di (W) |
+| ⊕ | circled plus (M) | plus cerclé (M) | eingekreistes Plus (S) | más en círculo (S) | più cerchiato (S) |
+| ⊗ | circled times (M) | multiplié par cerclé (M) | eingekreiste Multiplikation (M) | por en círculo (S) | moltiplicazione cerchiata (S) |
+| ∘ | composed with (M) | rond (W) | verknüpft mit (M) | compuesta con (W) | composta con (W) |
+| ⋃ | the union (M) | l'union (M) | die Vereinigung (M) | la unión (M) | l'unione (S) |
+| ⋂ | the intersection (M) | l'intersection (M) | der Durchschnitt (M) | la intersección (M) | l'intersezione (S) |
+| ⨁ | the direct sum (W) | la somme directe (W) | die direkte Summe (W) | la suma directa (W) | la somma diretta (W) |
+| ∐ | the coproduct (M) | le coproduit (M) | das Koprodukt (M) | el coproducto (M) | il coprodotto (S) |
+| ∬ | the double integral (M) | l'intégrale double (M) | das Doppelintegral (M) | la integral doble (M) | l'integrale doppio (S) |
+| ∭ | the triple integral (M) | l'intégrale triple (M) | das Dreifachintegral (M) | la integral triple (M) | l'integrale triplo (S) |
+| ℏ | h bar (M) | h barre (W) | h quer (W) | h barra (S) | h tagliata (S) |
+| ℓ | script l (M) | l minuscule en script (S) | Schreibschrift l (M) | l cursiva (R) | l corsiva (R) |
+| ℜ | real part (R) | partie réelle (W) | Realteil (W) | parte real (W) | parte reale (W) |
+| ℑ | imaginary part (R) | partie imaginaire (W) | Imaginärteil (W) | parte imaginaria (W) | parte immaginaria (W) |
+| ℵ | aleph (W) | alef (M) | Aleph (M) | alef (M) | alef (R) |
+| ∠ | angle (M) | angle (M) | Winkel (M) | ángulo (M) | angolo (S) |
+| ⌊ | left floor (M) | plancher à gauche (M) | linke Abrundungsklammer (M) | suelo izquierdo (R) | parentesi sinistra di arrotondamento per difetto (S) |
+| ⌋ | right floor (M) | plancher à droite (M) | rechte Abrundungsklammer (M) | suelo derecho (R) | parentesi destra di arrotondamento per difetto (S) |
+| ⌈ | left ceiling (M) | plafond à gauche (M) | linke Aufrundungsklammer (M) | techo izquierdo (R) | parentesi sinistra di arrotondamento per eccesso (S) |
+| ⌉ | right ceiling (M) | plafond à droite (M) | rechte Aufrundungsklammer (M) | techo derecho (R) | parentesi destra di arrotondamento per eccesso (S) |
+| ⊢ | proves (M) | taquet droit (M) | ergibt (M) | demuestra (R) | tornello (S) |
+| ⊧ | models (M) | modélise (M) | ist Modell von (R) | modela (M) | modella (S) |
+| ∴ | therefore (M) | par conséquent (M) | folglich (M) | por lo tanto (M) | quindi (S) |
+| ∵ | because (M) | parce que (M) | weil (M) | porque (M) | poiché (S) |
+| † | dagger (M) | obèle (M) | Dolch (M) | daga (S) | obelisco (S) |
+| ≺ | precedes (M) | précède (M) | Vorgänger von (R) | precede a (M) | precede (S) |
+| ≻ | succeeds (M) | suit (M) | Nachfolger von (R) | sigue a (M) | segue (S) |
+| ⋮ | vertical ellipsis (M) | trois points suspendus (M) | vertikale Ellipsis (M) | puntos suspensivos verticales (M) | puntini in verticale (S) |
+| ⋱ | diagonal ellipsis (M) | trois points diagonaux (M) | diagonale Ellipsis (R) | puntos suspensivos diagonales (M) | puntini in diagonale (S) |
+| accent ´ | acute (M) | accent aigu (M) | Akut (M) | acento agudo (M) | accento acuto (S) |
+| accent &#96; | grave (M) | accent grave (M) | Gravis (M) | acento grave (M) | accento grave (S) |
+| accent ˚ | ring (M) | rond en chef (M) | Ring (M) | anillo (S) | anello (S) |
+| accent ← | with left arrow above (R) | avec flèche vers la gauche au-dessus (R) | mit Pfeil nach links darüber (R) | con flecha hacia la izquierda encima (R) | con freccia verso sinistra sopra (R) |
+| accent ↔ | with left right arrow above (R) | avec flèche bilatérale au-dessus (R) | mit Pfeil nach links und rechts darüber (R) | con flecha hacia izquierda y derecha encima (R) | con freccia sinistra e destra sopra (R) |
+
+The articles are, for English, [Glossary of mathematical symbols](https://en.wikipedia.org/w/index.php?oldid=1391218996); for French, [Table de symboles mathématiques](https://fr.wikipedia.org/w/index.php?oldid=240363637), [Algèbre des parties d'un ensemble](https://fr.wikipedia.org/w/index.php?oldid=230997197), [Inclusion (mathématiques)](https://fr.wikipedia.org/w/index.php?oldid=232221573), [Nombre complexe](https://fr.wikipedia.org/w/index.php?oldid=241190498) and [Constante de Planck](https://fr.wikipedia.org/w/index.php?oldid=242295886); for German, [Liste mathematischer Symbole](https://de.wikipedia.org/w/index.php?oldid=270859178), [Mengenlehre](https://de.wikipedia.org/w/index.php?oldid=272595379), [Kongruenz (Geometrie)](https://de.wikipedia.org/w/index.php?oldid=268741865) and [Planck-Konstante](https://de.wikipedia.org/w/index.php?oldid=271465296); for Spanish, [Congruencia (geometría)](https://es.wikipedia.org/w/index.php?oldid=171265968), [Número complejo](https://es.wikipedia.org/w/index.php?oldid=176729146), [Suma directa](https://es.wikipedia.org/w/index.php?oldid=176435656) and [Función compuesta](https://es.wikipedia.org/w/index.php?oldid=173777079); and for Italian, [Glossario della simbologia matematica](https://it.wikipedia.org/w/index.php?oldid=153343039), [Insieme complemento](https://it.wikipedia.org/w/index.php?oldid=137505558) and [Composizione di funzioni](https://it.wikipedia.org/w/index.php?oldid=145642220). An encyclopedia shows that a term is in use. It is no evidence of how a formula is read aloud.
+
+- ⟼, ⟷ and ⊨ have the names of ↦, ↔ and ⊧, ħ has that of ℏ, and the combining accents have those of the spacing ones. ⟶, ⟵, ⟹ and ⟺ have the names of the arrows that they lengthen.
+- ∣ is a vertical bar. It may stand for "divides", "such that" or "given", and the markup does not say which.
+- ∥ is `parallel to` where it is the only one of its row and is between two operands, or is a script alone. It is a double vertical bar anywhere else, as in a norm. ⊥ is `perpendicular to` between two operands or as a script alone, and `bottom` anywhere else. Both rules, and the wording of a script such as `V to the power of perpendicular to`, need review.
+- ∘ or ° over a number is read as degrees. Over anything else ∘ is read as it is written, because it composes nothing there.
+- ⨁ is the direct sum, the usual meaning of the large operator. The binary ⊕ keeps a name that says how it looks, because it is as often an exclusive or.
+- ℜ and ℑ are named for the real and the imaginary part, and not for the letters that they are drawn as.
+
+A prime is said before a subscript: `f prime sub 1`. The Speech Rule Engine's Mathspeak rule `prime-subscript` has that order. A listener could take the prime in `f sub 1 prime` for the subscript's.
+
 ### Root indices
 
 SRE [number maps][S-en-numbers] and the language-specific number functions provide digit names and ordinals. English [S-en-number-code] supplies `first`, `fourth` through `tenth`; French [S-fr-number-code] supplies `première` and the `-ième` forms, including `cinquième` and `neuvième`; German [S-de-number-code] supplies `erste`, `siebte`, `achte` and the regular forms. Spanish [S-es-numbers] `onesOrdinals` supplies the feminine forms directly. Italian [S-it-numbers] `onesOrdinals` plus [S-it-number-code] `wordOrdinal` with gender `f` supplies `prima` through `decima`.
@@ -92,6 +164,7 @@ Review complete utterances in English, French, German, Spanish and Italian. The 
 - **Elementary-math narration.** Stack and working-row introductions and endings; signed logical column coordinates; alignment; full-width and endpoint line descriptions; all ten long-division frame descriptions. The wording should communicate presentation geometry without implying an arithmetic interpretation.
 - **Carry and borrow descriptions.** The combined category label; compass locations; which column digit is struck; direction-specific and simultaneous crossouts; the order of these details. Assess regional carry and borrow terminology in context, including Spanish alternatives and the German line and prime distinctions. Presentation MathML does not say whether an annotation is a carry or a borrow.
 - **Scoped compositions.** Positional compound-script endings, arbitrary compound-index descriptions and combined lower and upper accent descriptions. Check that listeners can tell where nested operands end and which base or script each label describes.
+- **Further symbols and accents.** The wordings marked **R** in [the table](#further-symbols-and-accents), whether ∥ and ⊥ are told apart as a listener expects, and primes before subscripts.
 - **French formula joining.** Elision before vowel-letter variables and before arbitrary author text whose spelling does not establish pronunciation. Normal-word elision is already sourced; review mathematical letter-name conventions and regional differences instead of reopening the general grammar rule.
 
 ### Review material

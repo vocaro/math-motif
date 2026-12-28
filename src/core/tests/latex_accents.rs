@@ -165,3 +165,77 @@ fn hostile_input_is_bounded() {
     }
     assert_eq!(parse(spaces.as_bytes()), Err(Error::LimitExceeded(Limit::Nodes)));
 }
+
+/// Every built-in reading of `input` with its language. Each is made of words, so nothing in it is a
+/// character without a name.
+fn named_everywhere(input: &str) {
+    let node = parse(input.as_bytes()).unwrap();
+    for language in Catalog::standard().languages() {
+        let text = read(&node, language, Catalog::standard()).text;
+        assert!(text.split([' ', '\'', '-']).all(|word| !word.is_empty() && word.chars().all(char::is_alphabetic)), "{input} in {language}: {text}");
+        assert!(text.split(' ').count() > 2, "{input} in {language}: {text}");
+    }
+}
+
+#[test]
+fn every_accent_command_has_a_name_in_every_language() {
+    // The commands of `latex/accents.rs`.
+    for (command, name) in [
+        ("hat", "hat"),
+        ("check", "check"),
+        ("tilde", "tilde"),
+        ("acute", "acute"),
+        ("grave", "grave"),
+        ("dot", "dot"),
+        ("ddot", "double dot"),
+        ("breve", "breve"),
+        ("bar", "bar"),
+        ("vec", "vector"),
+        ("mathring", "ring"),
+        ("widehat", "hat"),
+        ("widetilde", "tilde"),
+        ("overline", "bar"),
+        ("overrightarrow", "vector"),
+        ("overleftarrow", "with left arrow above"),
+        ("overleftrightarrow", "with left right arrow above"),
+        ("overbrace", "top brace"),
+        ("underbrace", "bottom brace"),
+    ] {
+        let input = format!("\\{command}{{AB}}");
+        assert_eq!(spoken(&input), format!("A B {name}"), "{command}");
+        named_everywhere(&input);
+    }
+}
+
+#[test]
+fn common_symbol_commands_have_names_in_every_language() {
+    for command in [
+        "parallel", "perp", "bot", "top", "cong", "simeq", "ll", "gg", "mapsto", "longmapsto", "leftrightarrow",
+        "longleftrightarrow", "uparrow", "downarrow", "emptyset", "varnothing", "setminus", "supset", "supseteq",
+        "subsetneq", "oplus", "otimes", "circ", "bigcup", "bigcap", "bigoplus", "coprod", "iint", "iiint", "hbar",
+        "ell", "Re", "Im", "aleph", "angle", "lfloor", "rfloor", "lceil", "rceil", "vdash", "models", "vDash",
+        "therefore", "because", "dagger", "prec", "succ", "vdots", "ddots", "mid", "to", "longrightarrow",
+        "longleftarrow", "Longrightarrow", "Longleftrightarrow", "implies", "iff",
+    ] {
+        named_everywhere(&format!("a \\{command} b"));
+    }
+}
+
+#[test]
+fn primes_and_degrees_are_read_as_latex_writes_them() {
+    for (input, reading) in [
+        ("f'", "f prime"),
+        ("f_1'", "f prime sub 1"),
+        ("f'_1", "f prime sub 1"),
+        ("f_1''", "f prime prime sub 1"),
+        ("f_1'''", "f prime prime prime sub 1"),
+        ("f'^2", "f prime squared"),
+        ("f_1'^2", "f prime sub 1 to the power of 2"),
+        ("{f_1}'", "f prime sub 1"),
+        ("{f'}_1", "f prime sub 1"),
+        ("\\sum_i'^n", "the sum prime from i to n"),
+        ("90^\\circ", "90 degrees"),
+    ] {
+        assert_eq!(spoken(input), reading, "{input}");
+    }
+}

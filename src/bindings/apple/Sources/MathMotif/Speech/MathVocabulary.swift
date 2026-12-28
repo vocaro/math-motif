@@ -5,8 +5,9 @@ public enum MathScriptPosition: CaseIterable, Sendable {
 
 /// One language's way of reading a formula aloud. The speaker walks the tree and hands each
 /// construct's spoken parts to these functions, so every language puts its own words in its own
-/// order: "x squared" is "x au carré", "x vector" is "vecteur x". Nothing here is optional: a
-/// language that lacked a phrase would otherwise borrow another's in the middle of a reading.
+/// order: "x squared" is "x au carré", "x vector" is "vecteur x". Nothing here is optional but
+/// the names that `MathSymbols` and `MathAccents` say may be empty: a language that lacked a phrase would
+/// otherwise borrow another's in the middle of a reading.
 public protocol MathVocabulary: Sendable {
     /// BCP 47 tag of the language.
     static var language: String { get }
@@ -79,8 +80,8 @@ public extension MathVocabulary {
 }
 
 /// The names of operators, relations and fences in one language. A struct rather than a table by
-/// character: its initializer does not compile with a name missing, and characters that read
-/// alike share one, so a language cannot name the minus sign and forget the hyphen.
+/// character: its initializer does not compile with a name missing, except for those that may be empty, and
+/// characters that read alike share one, so a language cannot name the minus sign and forget the hyphen.
 public struct MathSymbols: Sendable {
     public var plus, minus, plusOrMinus, minusOrPlus, times, dividedBy, slash, equals, notEqual, less, greater: String
     public var lessOrEqual, greaterOrEqual, approximately, equivalent, similar, proportional, rightArrow, leftArrow: String
@@ -88,6 +89,13 @@ public struct MathSymbols: Sendable {
     public var integral, contourIntegral, partial, nabla, squareRoot, prime, doublePrime, factorial, percent, degrees: String
     public var infinity, openParen, closeParen, openBracket, closeBracket, openBrace, closeBrace, verticalBar: String
     public var doubleVerticalBar, openAngle, closeAngle, ellipsis, forAll, exists, not, and, or: String
+    // Each of these may be empty: the symbol is then read as it is written.
+    public var parallel, perpendicular, bottom, top, congruent, asymptoticallyEqual, muchLess, muchGreater: String
+    public var mapsTo, leftRightArrow, upArrow, downArrow, emptySet, setMinus, superset, supersetOrEqual: String
+    public var properSubset, circledPlus, circledTimes, composed, bigUnion, bigIntersection, directSum: String
+    public var coproduct, doubleIntegral, tripleIntegral, hBar, scriptL, realPart, imaginaryPart, aleph: String
+    public var angle, leftFloor, rightFloor, leftCeiling, rightCeiling, proves, models, therefore, because: String
+    public var dagger, precedes, succeeds, verticalEllipsis, diagonalEllipsis: String
 
     public init(
         plus: String, minus: String, plusOrMinus: String,
@@ -108,7 +116,22 @@ public struct MathSymbols: Sendable {
         closeBrace: String, verticalBar: String, doubleVerticalBar: String,
         openAngle: String, closeAngle: String, ellipsis: String,
         forAll: String, exists: String, not: String,
-        and: String, or: String
+        and: String, or: String,
+        parallel: String = "", perpendicular: String = "", bottom: String = "",
+        top: String = "", congruent: String = "", asymptoticallyEqual: String = "",
+        muchLess: String = "", muchGreater: String = "", mapsTo: String = "",
+        leftRightArrow: String = "", upArrow: String = "", downArrow: String = "",
+        emptySet: String = "", setMinus: String = "", superset: String = "",
+        supersetOrEqual: String = "", properSubset: String = "", circledPlus: String = "",
+        circledTimes: String = "", composed: String = "", bigUnion: String = "",
+        bigIntersection: String = "", directSum: String = "", coproduct: String = "",
+        doubleIntegral: String = "", tripleIntegral: String = "", hBar: String = "",
+        scriptL: String = "", realPart: String = "", imaginaryPart: String = "",
+        aleph: String = "", angle: String = "", leftFloor: String = "",
+        rightFloor: String = "", leftCeiling: String = "", rightCeiling: String = "",
+        proves: String = "", models: String = "", therefore: String = "",
+        because: String = "", dagger: String = "", precedes: String = "",
+        succeeds: String = "", verticalEllipsis: String = "", diagonalEllipsis: String = ""
     ) {
         self.plus = plus
         self.minus = minus
@@ -166,6 +189,51 @@ public struct MathSymbols: Sendable {
         self.not = not
         self.and = and
         self.or = or
+        self.parallel = parallel
+        self.perpendicular = perpendicular
+        self.bottom = bottom
+        self.top = top
+        self.congruent = congruent
+        self.asymptoticallyEqual = asymptoticallyEqual
+        self.muchLess = muchLess
+        self.muchGreater = muchGreater
+        self.mapsTo = mapsTo
+        self.leftRightArrow = leftRightArrow
+        self.upArrow = upArrow
+        self.downArrow = downArrow
+        self.emptySet = emptySet
+        self.setMinus = setMinus
+        self.superset = superset
+        self.supersetOrEqual = supersetOrEqual
+        self.properSubset = properSubset
+        self.circledPlus = circledPlus
+        self.circledTimes = circledTimes
+        self.composed = composed
+        self.bigUnion = bigUnion
+        self.bigIntersection = bigIntersection
+        self.directSum = directSum
+        self.coproduct = coproduct
+        self.doubleIntegral = doubleIntegral
+        self.tripleIntegral = tripleIntegral
+        self.hBar = hBar
+        self.scriptL = scriptL
+        self.realPart = realPart
+        self.imaginaryPart = imaginaryPart
+        self.aleph = aleph
+        self.angle = angle
+        self.leftFloor = leftFloor
+        self.rightFloor = rightFloor
+        self.leftCeiling = leftCeiling
+        self.rightCeiling = rightCeiling
+        self.proves = proves
+        self.models = models
+        self.therefore = therefore
+        self.because = because
+        self.dagger = dagger
+        self.precedes = precedes
+        self.succeeds = succeeds
+        self.verticalEllipsis = verticalEllipsis
+        self.diagonalEllipsis = diagonalEllipsis
     }
 }
 
@@ -184,12 +252,16 @@ public enum MathAccent: Sendable {
 /// The recognized over- and under-accents in one language.
 public struct MathAccents: Sendable {
     public var hat, tilde, bar, underbar, dot, doubleDot, vector, check, breve, overbrace, underbrace: MathAccent
+    // Each of these may have an empty name: the accent is then read as any other script over its base.
+    public var acute, grave, ring, leftArrow, leftRightArrow: MathAccent
 
     public init(
         hat: MathAccent, tilde: MathAccent, bar: MathAccent,
         underbar: MathAccent, dot: MathAccent, doubleDot: MathAccent,
         vector: MathAccent, check: MathAccent, breve: MathAccent,
-        overbrace: MathAccent, underbrace: MathAccent
+        overbrace: MathAccent, underbrace: MathAccent,
+        acute: MathAccent = .after(""), grave: MathAccent = .after(""), ring: MathAccent = .after(""),
+        leftArrow: MathAccent = .after(""), leftRightArrow: MathAccent = .after("")
     ) {
         self.hat = hat
         self.tilde = tilde
@@ -202,5 +274,10 @@ public struct MathAccents: Sendable {
         self.breve = breve
         self.overbrace = overbrace
         self.underbrace = underbrace
+        self.acute = acute
+        self.grave = grave
+        self.ring = ring
+        self.leftArrow = leftArrow
+        self.leftRightArrow = leftRightArrow
     }
 }

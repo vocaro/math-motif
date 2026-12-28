@@ -4,7 +4,7 @@
 
 use crate::grapheme::graphemes;
 
-use super::vocabulary::{Accents, ScriptPosition, SpatialWords, Symbols, Vocabulary, after, before, listed, word, words};
+use super::vocabulary::{Accents, FurtherAccents, FurtherSymbols, ScriptPosition, SpatialWords, Symbols, Vocabulary, after, before, listed, word, words};
 
 /// French. A label's colon takes a space before it, and none and one are singular.
 pub struct French;
@@ -40,6 +40,31 @@ static ACCENTS: Accents = Accents {
     breve: after("brève"),
     overbrace: after("accolade supérieure"),
     underbrace: after("accolade inférieure"),
+};
+
+static FURTHER_SYMBOLS: FurtherSymbols = words!(FurtherSymbols {
+    parallel: "parallèle à", perpendicular: "perpendiculaire à", bottom: "taquet vers le haut",
+    top: "taquet vers le bas", congruent: "est congru à", asymptotically_equal: "est asymptotiquement égal à",
+    much_less: "est beaucoup plus petit que", much_greater: "est beaucoup plus grand que", maps_to: "a pour image",
+    left_right_arrow: "flèche bilatérale", up_arrow: "flèche vers le haut", down_arrow: "flèche vers le bas",
+    empty_set: "l'ensemble vide", set_minus: "privé de", superset: "est un sur-ensemble de",
+    superset_or_equal: "est un sur-ensemble de ou égal à", proper_subset: "est strictement inclus dans",
+    circled_plus: "plus cerclé", circled_times: "multiplié par cerclé", composed: "rond", big_union: "l'union",
+    big_intersection: "l'intersection", direct_sum: "la somme directe", coproduct: "le coproduit",
+    double_integral: "l'intégrale double", triple_integral: "l'intégrale triple", h_bar: "h barre",
+    script_l: "l minuscule en script", real_part: "partie réelle", imaginary_part: "partie imaginaire", aleph: "alef",
+    angle: "angle", left_floor: "plancher à gauche", right_floor: "plancher à droite",
+    left_ceiling: "plafond à gauche", right_ceiling: "plafond à droite", proves: "taquet droit", models: "modélise",
+    therefore: "par conséquent", because: "parce que", dagger: "obèle", precedes: "précède", succeeds: "suit",
+    vertical_ellipsis: "trois points suspendus", diagonal_ellipsis: "trois points diagonaux",
+});
+
+static FURTHER_ACCENTS: FurtherAccents = FurtherAccents {
+    acute: after("accent aigu"),
+    grave: after("accent grave"),
+    ring: after("rond en chef"),
+    left_arrow: after("avec flèche vers la gauche au-dessus"),
+    left_right_arrow: after("avec flèche bilatérale au-dessus"),
 };
 
 static SPATIAL: SpatialWords = SpatialWords {
@@ -105,6 +130,12 @@ impl Vocabulary for French {
     }
     fn accents(&self) -> &Accents {
         &ACCENTS
+    }
+    fn further_symbols(&self) -> &FurtherSymbols {
+        &FURTHER_SYMBOLS
+    }
+    fn further_accents(&self) -> &FurtherAccents {
+        &FURTHER_ACCENTS
     }
     fn spatial(&self) -> &SpatialWords {
         &SPATIAL

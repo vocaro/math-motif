@@ -162,6 +162,14 @@ private enum NamelessOrdinalFixture: MathRegionalVocabulary {
     static let ordinalRoots = ["4": "qa-fourth", "5": ""]
 }
 
+private enum FurtherFixture: MathRegionalVocabulary {
+    typealias Base = FixtureVocabulary
+    static let language = "qae"
+    static var symbols: MathSymbols { var words = Base.symbols; words.circledPlus = "qa-circled"; return words }
+    static var accents: MathAccents { var words = Base.accents; words.acute = .before("qa-acute"); return words }
+    static func accent(_ accent: MathAccent, on base: String) -> String { accent.reading(on: base) }
+}
+
 // Each built-in vocabulary as the base of a regional one that changes nothing.
 private enum RegionalEnglish: MathRegionalVocabulary { typealias Base = EnglishVocabulary; static let language = "qba" }
 private enum RegionalFrench: MathRegionalVocabulary { typealias Base = FrenchVocabulary; static let language = "qbb" }
@@ -230,6 +238,22 @@ private enum RegionalBritishEnglish: MathRegionalVocabulary { typealias Base = E
         // Complete geometry tables and hooks work inside another expression.
         let stack = try read("<msqrt><mstack><mn>2</mn><msline length='1'/></mstack></msqrt>", "qaa").text
         #expect(stack == "qa-root[qa-stack[1]|qa-align[decimalpoint]|qa-row[1]|qa-column[-1]|qa-digit-2|qa-line|qa-column[-1]|qa-column[-1]|qa-end-stack;qa-close]")
+    }
+
+    /// `FixtureVocabulary` is written with the arguments that `MathSymbols` and `MathAccents` need, and none of
+    /// those with defaults. It is selected, and what it has no name for is read as it is written.
+    @Test @MainActor func aVocabularyNeedNotHaveTheFurtherWords() throws {
+        #expect(FixtureVocabulary.symbols.circledPlus.isEmpty && FixtureVocabulary.accents.acute.reading(on: "").isEmpty)
+        let body = "<mi>A</mi><mo>⊕</mo><mover accent='true'><mi>x</mi><mo>´</mo></mover>"
+        #expect(try read(body, "qaa") == MathReading(text: "A|⊕|qa-over[x;´]", language: "qaa"))
+        let catalog = MathVocabularyCatalog(vocabularies: [FurtherFixture.self])
+        #expect(try node(body).accessibilityDescription(locale: Locale(identifier: "qae"), vocabularies: catalog)
+            == MathReading(text: "A|qa-circled|qa-acute x", language: "qae"))
+        for vocabulary in [EnglishVocabulary.self, EnglishUnitedKingdomVocabulary.self, FrenchVocabulary.self, GermanVocabulary.self,
+                           SpanishVocabulary.self, ItalianVocabulary.self] as [any MathVocabulary.Type] {
+            #expect(!vocabulary.symbols.parallel.isEmpty && !vocabulary.symbols.diagonalEllipsis.isEmpty, "\(vocabulary.language)")
+            #expect(!vocabulary.accents.acute.reading(on: "").isEmpty && !vocabulary.accents.leftRightArrow.reading(on: "").isEmpty, "\(vocabulary.language)")
+        }
     }
 
     /// A regional vocabulary has every word and phrase of the built-in one that it is based on: each

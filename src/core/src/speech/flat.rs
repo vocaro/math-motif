@@ -7,34 +7,45 @@
 use crate::limits::TEXT_LENGTH;
 use crate::semantics::StackAlignment;
 
-use super::vocabulary::{Accent, Accents, ScriptPosition, SpatialWords, Spoken, Symbols, Vocabulary};
+use super::vocabulary::{Accent, Accents, FurtherAccents, FurtherSymbols, ScriptPosition, SpatialWords, Spoken, Symbols, Vocabulary};
 
 /// Defines [`Word`] from the name of each word and where a vocabulary has it: a field of its
-/// [`Symbols`], of its [`Accents`] or of its [`SpatialWords`], or a function of its own. From them come
+/// [`Symbols`], of its [`Accents`] or of its [`SpatialWords`], a function of its own, or a field of its
+/// [`FurtherSymbols`] or [`FurtherAccents`], which it may leave empty. From them come
 /// both ways between a vocabulary's words and the flat form: `word` and `is_before`, behind the
 /// functions of [`Vocabulary`] with those names, and `Words`, which a [`FlatVocabulary`] keeps its
-/// words in. A word is numbered by its place here, so a word that a vocabulary gains is added here.
+/// words in. A word is numbered by its place here, so a word that a vocabulary gains is added here. A
+/// host has these numbers, so the lists that a vocabulary may leave empty are the last.
 macro_rules! word_numbers {
     (
         symbols { $($symbol:ident: $symbol_field:ident),+ $(,)? }
         accents { $($accent:ident: $accent_field:ident),+ $(,)? }
         spatial { $($place:ident: $spatial_field:ident $([$index:literal])?),+ $(,)? }
         own { $($own:ident: $function:ident),+ $(,)? }
+        further_symbols { $($further_symbol:ident: $further_symbol_field:ident),+ $(,)? }
+        further_accents { $($further_accent:ident: $further_accent_field:ident),+ $(,)? }
     ) => {
         /// Each word that a vocabulary has, numbered from zero in this order: the symbols, the accents,
-        /// the digits, punctuation and places of elementary math, then the words that end a stack or
-        /// stand for a line or for nothing in one. [`Vocabulary::word`] is a vocabulary's word for one.
+        /// the digits, punctuation and places of elementary math, the words that end a stack or stand for a
+        /// line or for nothing in one, then the further symbols and accents, which alone may be empty.
+        /// [`Vocabulary::word`] is a vocabulary's word for one.
         #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
         pub enum Word {
             $(#[doc = concat!("The word of [`Symbols::", stringify!($symbol_field), "`].")] $symbol,)+
             $(#[doc = concat!("The name of the accent of [`Accents::", stringify!($accent_field), "`], on whichever side of its base it is said.")] $accent,)+
             $(#[doc = concat!("The word of [`SpatialWords::", stringify!($spatial_field), "`]" $(, "`[", stringify!($index), "]`")?, ".")] $place,)+
             $(#[doc = concat!("The word that [`Vocabulary::", stringify!($function), "`] returns.")] $own,)+
+            $(#[doc = concat!("The word of [`FurtherSymbols::", stringify!($further_symbol_field), "`]. It may be empty.")] $further_symbol,)+
+            $(#[doc = concat!("The name of the accent of [`FurtherAccents::", stringify!($further_accent_field), "`], on whichever side of its base it is said. It may be empty.")] $further_accent,)+
         }
 
         impl Word {
             /// Every word, each at the place of its number.
-            pub const ALL: &[Word] = &[$(Word::$symbol,)+ $(Word::$accent,)+ $(Word::$place,)+ $(Word::$own,)+];
+            pub const ALL: &[Word] = &[$(Word::$symbol,)+ $(Word::$accent,)+ $(Word::$place,)+ $(Word::$own,)+ $(Word::$further_symbol,)+ $(Word::$further_accent,)+];
+
+            /// The words that name accents, in the order of their numbers. The numbers of the further
+            /// accents do not follow those of the first ones.
+            pub const ACCENTS: &[Word] = &[$(Word::$accent,)+ $(Word::$further_accent,)+];
         }
 
         /// What `vocabulary` has for `word`.
@@ -44,6 +55,8 @@ macro_rules! word_numbers {
                 $(Word::$accent => vocabulary.accents().$accent_field.name(),)+
                 $(Word::$place => &vocabulary.spatial().$spatial_field $([$index])?,)+
                 $(Word::$own => vocabulary.$function(),)+
+                $(Word::$further_symbol => &vocabulary.further_symbols().$further_symbol_field,)+
+                $(Word::$further_accent => vocabulary.further_accents().$further_accent_field.name(),)+
             }
         }
 
@@ -51,6 +64,7 @@ macro_rules! word_numbers {
         pub(super) fn is_before<V: Vocabulary + ?Sized>(vocabulary: &V, word: Word) -> bool {
             let accent = match word {
                 $(Word::$accent => &vocabulary.accents().$accent_field,)+
+                $(Word::$further_accent => &vocabulary.further_accents().$further_accent_field,)+
                 _ => return false,
             };
             matches!(accent, Accent::Before(_))
@@ -67,6 +81,8 @@ macro_rules! word_numbers {
             accents: Accents,
             spatial: SpatialWords,
             own: Own,
+            further_symbols: FurtherSymbols,
+            further_accents: FurtherAccents,
         }
 
         impl Words {
@@ -75,12 +91,14 @@ macro_rules! word_numbers {
             fn new(mut word: impl FnMut(Word) -> Spoken, is_before: impl Fn(Word) -> bool) -> Self {
                 // A field that has no word here does not compile.
                 let symbols = Symbols { $($symbol_field: word(Word::$symbol)),+ };
-                let mut accent = |accent| if is_before(accent) { Accent::Before(word(accent)) } else { Accent::After(word(accent)) };
-                let accents = Accents { $($accent_field: accent(Word::$accent)),+ };
+                let accent = |accent, name| if is_before(accent) { Accent::Before(name) } else { Accent::After(name) };
+                let accents = Accents { $($accent_field: accent(Word::$accent, word(Word::$accent))),+ };
                 let mut spatial = SpatialWords::empty();
                 $(spatial.$spatial_field $([$index])? = word(Word::$place);)+
                 let own = Own { $($function: word(Word::$own)),+ };
-                Words { symbols, accents, spatial, own }
+                let further_symbols = FurtherSymbols { $($further_symbol_field: word(Word::$further_symbol)),+ };
+                let further_accents = FurtherAccents { $($further_accent_field: accent(Word::$further_accent, word(Word::$further_accent))),+ };
+                Words { symbols, accents, spatial, own, further_symbols, further_accents }
             }
         }
     };
@@ -125,6 +143,23 @@ word_numbers! {
     }
     own {
         EndStack: end_stack, Line: line, Blank: blank, EndLongDivision: end_long_division,
+    }
+    further_symbols {
+        Parallel: parallel, Perpendicular: perpendicular, Bottom: bottom, Top: top, Congruent: congruent,
+        AsymptoticallyEqual: asymptotically_equal, MuchLess: much_less, MuchGreater: much_greater, MapsTo: maps_to,
+        LeftRightArrow: left_right_arrow, UpArrow: up_arrow, DownArrow: down_arrow, EmptySet: empty_set,
+        SetMinus: set_minus, Superset: superset, SupersetOrEqual: superset_or_equal, ProperSubset: proper_subset,
+        CircledPlus: circled_plus, CircledTimes: circled_times, Composed: composed, BigUnion: big_union,
+        BigIntersection: big_intersection, DirectSum: direct_sum, Coproduct: coproduct,
+        DoubleIntegral: double_integral, TripleIntegral: triple_integral, HBar: h_bar, ScriptL: script_l,
+        RealPart: real_part, ImaginaryPart: imaginary_part, Aleph: aleph, Angle: angle, LeftFloor: left_floor,
+        RightFloor: right_floor, LeftCeiling: left_ceiling, RightCeiling: right_ceiling, Proves: proves,
+        Models: models, Therefore: therefore, Because: because, Dagger: dagger, Precedes: precedes,
+        Succeeds: succeeds, VerticalEllipsis: vertical_ellipsis, DiagonalEllipsis: diagonal_ellipsis,
+    }
+    further_accents {
+        AccentAcute: acute, AccentGrave: grave, AccentRing: ring, AccentLeftArrow: left_arrow,
+        AccentLeftRightArrow: left_right_arrow,
     }
 }
 
@@ -363,7 +398,8 @@ impl FlatVocabulary {
     /// A vocabulary for `language`, a BCP 47 tag.
     ///
     /// `word` gives each word and is asked once for each, in the order of their numbers. A vocabulary
-    /// with an empty word or ordinal is one that [`Catalog::new`](super::Catalog::new) leaves out. `is_before` says
+    /// with an empty word or ordinal is one that [`Catalog::new`](super::Catalog::new) leaves out, except for a
+    /// word of [`FurtherSymbols`] or [`FurtherAccents`], which has no name then. `is_before` says
     /// of each accent whether it is said before its base. `ordinals` has the index of a root with its
     /// ordinal, as "4" with "fourth", for each index that has one.
     ///
@@ -392,6 +428,12 @@ impl Vocabulary for FlatVocabulary {
     }
     fn spatial(&self) -> &SpatialWords {
         &self.words.spatial
+    }
+    fn further_symbols(&self) -> &FurtherSymbols {
+        &self.words.further_symbols
+    }
+    fn further_accents(&self) -> &FurtherAccents {
+        &self.words.further_accents
     }
     fn ordinal(&self, index: &str) -> Option<&str> {
         self.ordinals.iter().find(|(known, _)| known == index).map(|(_, name)| name.as_str())

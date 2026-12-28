@@ -58,7 +58,7 @@ impl Catalog {
     }
 }
 
-/// Whether nothing that `words` names is empty. An index of a root may have no ordinal, and is then said
+/// Whether nothing that `words` must name is empty: its further symbols and accents may be. An index of a root may have no ordinal, and is then said
 /// itself. One whose ordinal is empty would be said by nothing, and the root would lose it.
 fn is_complete(words: &dyn Vocabulary) -> bool {
     words.symbols().is_complete()

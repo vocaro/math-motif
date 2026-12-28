@@ -144,23 +144,45 @@ enum class MathWord {
 
     // The end of a stack, an `msline`, a column or row with nothing in it, and the end of a long division.
     END_STACK, LINE, BLANK, END_LONG_DIVISION,
+
+    // More symbols. A vocabulary may leave out any of these: the symbol is then read as it is written.
+    PARALLEL, PERPENDICULAR, BOTTOM, TOP, CONGRUENT, ASYMPTOTICALLY_EQUAL, MUCH_LESS, MUCH_GREATER,
+    MAPS_TO, LEFT_RIGHT_ARROW, UP_ARROW, DOWN_ARROW, EMPTY_SET, SET_MINUS, SUPERSET,
+    SUPERSET_OR_EQUAL, PROPER_SUBSET, CIRCLED_PLUS, CIRCLED_TIMES, COMPOSED, BIG_UNION,
+    BIG_INTERSECTION, DIRECT_SUM, COPRODUCT, DOUBLE_INTEGRAL, TRIPLE_INTEGRAL, H_BAR, SCRIPT_L,
+    REAL_PART, IMAGINARY_PART, ALEPH, ANGLE, LEFT_FLOOR, RIGHT_FLOOR, LEFT_CEILING, RIGHT_CEILING,
+    PROVES, MODELS, THEREFORE, BECAUSE, DAGGER, PRECEDES, SUCCEEDS, VERTICAL_ELLIPSIS,
+    DIAGONAL_ELLIPSIS,
+
+    // More accents, over a base. A vocabulary may leave out any of these: the accent is then read as any other
+    // script over the base is.
+    ACCENT_ACUTE, ACCENT_GRAVE, ACCENT_RING, ACCENT_LEFT_ARROW, ACCENT_LEFT_RIGHT_ARROW,
+}
+
+/** The accents in the order of their bits in the C interface. */
+private val ACCENTS: List<MathWord> = MathWord.entries.let {
+    it.subList(MathWord.ACCENT_HAT.ordinal, MathWord.ACCENT_UNDERBRACE.ordinal + 1) +
+        it.subList(MathWord.ACCENT_ACUTE.ordinal, MathWord.ACCENT_LEFT_RIGHT_ARROW.ordinal + 1)
 }
 
 /**
  * One language's way of reading a formula aloud. The speaker walks the tree and hands each
  * construct's spoken parts to [compose], so every language puts its own words in its own order: "x
- * squared" is "x au carré", "x vector" is "vecteur x". Nothing here is optional: a language that
- * lacked a word would otherwise borrow another's in the middle of a reading.
- * doc/user-guide.md#custom-vocabularies says what a vocabulary must supply.
+ * squared" is "x au carré", "x vector" is "vecteur x". Nothing here is optional but the words
+ * that [MathWord] says may be left out: a language that lacked another would otherwise borrow one in the
+ * middle of a reading. doc/user-guide.md#custom-vocabularies says what a vocabulary must supply.
  */
 interface MathVocabulary {
     /** BCP 47 tag of the language: a language, and perhaps a script, a region and variants. */
     val language: String
 
-    /** Every [MathWord]. A vocabulary with one missing or empty is left out of a catalog. */
+    /**
+     * Every [MathWord]. A vocabulary with one missing or empty is left out of a catalog, except for those from
+     * [MathWord.PARALLEL] on: a symbol or accent of these without a word is read as it is written.
+     */
     val words: Map<MathWord, String>
 
-    /** The accents, of [MathWord.ACCENT_HAT] through [MathWord.ACCENT_UNDERBRACE], that are said before their base. */
+    /** The accents, of the words that begin with `ACCENT_`, that are said before their base. */
     val accentsBefore: Set<MathWord>
         get() = emptySet()
 
@@ -206,8 +228,7 @@ open class MathRegionalVocabulary(
 class MathBuiltInVocabulary(override val language: String) : MathVocabulary {
     private val data = requireNotNull(Native.builtinVocabulary(language)) { "Unknown built-in vocabulary: $language" }
     override val words: Map<MathWord, String> = Collections.unmodifiableMap(MathWord.entries.associateWith { data[it.ordinal] })
-    override val accentsBefore: Set<MathWord> = Collections.unmodifiableSet(MathWord.entries
-        .subList(MathWord.ACCENT_HAT.ordinal, MathWord.ACCENT_UNDERBRACE.ordinal + 1)
+    override val accentsBefore: Set<MathWord> = Collections.unmodifiableSet(ACCENTS
         .filterIndexed { bit, _ -> data[MathWord.entries.size].toInt() and (1 shl bit) != 0 }.toSet())
     override val ordinalRoots: Map<String, String> = Collections.unmodifiableMap(
         data.drop(MathWord.entries.size + 1).chunked(2).associate { it[0] to it[1] },
@@ -270,7 +291,7 @@ class MathVocabularyCatalog(vocabularies: List<MathVocabulary>) : Closeable {
 
     init {
         val all = MathWord.entries
-        val accents = all.subList(MathWord.ACCENT_HAT.ordinal, MathWord.ACCENT_UNDERBRACE.ordinal + 1)
+        val accents = ACCENTS
         val pointer = if (vocabularies.isEmpty()) 0 else Native.catalogNew(
             held,
             Array(vocabularies.size) { vocabularies[it].language },

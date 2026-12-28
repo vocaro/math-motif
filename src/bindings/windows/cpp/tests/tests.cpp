@@ -724,7 +724,7 @@ TEST(the_fixtures_formulas_read_as_the_core_reads_them) {
       count++;
     }
   }
-  CHECK_EQ(count, 6 * 730);
+  CHECK_EQ(count, 6 * 827);
 }
 
 std::string word_text(Word word) {
@@ -797,6 +797,41 @@ TEST(a_hosts_vocabulary_reads_in_its_own_words) {
   const VocabularyCatalog copy = *original;
   delete original;
   CHECK_EQ(read(formula, "tlh", copy).language, "tlh");
+}
+
+/// A vocabulary written before there were words past `Word::end_long_division`, which has none of them.
+class WithoutFurtherWords : public Named {
+ public:
+  WithoutFurtherWords() : Named("tlh") {}
+
+  std::map<Word, std::string> words() const override {
+    auto all = Named::words();
+    all.erase(all.upper_bound(Word::end_long_division), all.end());
+    return all;
+  }
+};
+
+/// Says a further accent before its base.
+class AcuteBefore : public Named {
+ public:
+  AcuteBefore() : Named("vo") {}
+  std::set<Word> accents_before() const override { return {Word::accent_acute}; }
+};
+
+TEST(a_vocabulary_need_not_have_the_further_words) {
+  const VocabularyCatalog catalog({std::make_shared<WithoutFurtherWords>(), std::make_shared<AcuteBefore>()});
+  const Node formula = math("<math><mi>A</mi><mo>⊕</mo><mover accent='true'><mi>x</mi><mo>´</mo></mover><mover accent='true'><mi>x</mi><mo>`</mo></mover></math>");
+  const Reading without = read(formula, "tlh", catalog);
+  CHECK_EQ(without.language, "tlh");
+  CHECK_EQ(without.text, "A ⊕ phrase(x, ´; 0; false) phrase(x, `; 0; false)");
+  const std::string plus = word_text(Word::circled_plus), acute = word_text(Word::accent_acute), grave = word_text(Word::accent_grave);
+  CHECK_EQ(read(formula, "vo", catalog).text, "A " + plus + " accent(" + acute + ", x; 0; true) accent(" + grave + ", x; 0; false)");
+  // The built-in ones have every word.
+  for (const auto &locale : supported_locales()) {
+    const auto words = BuiltInVocabulary(locale).words();
+    CHECK_EQ(words.size(), word_count);
+    for (const auto &entry : words) CHECK(!entry.second.empty());
+  }
 }
 
 class RegionalTestVocabulary : public RegionalVocabulary {

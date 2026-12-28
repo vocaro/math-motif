@@ -141,7 +141,7 @@ internal static unsafe class Native
     private const string Library = "math_motif_windows";
 
     /// <summary>The version of the C interface that these declarations are written for: the header's MML_ABI_VERSION.</summary>
-    private const uint InterfaceVersion = 8;
+    private const uint InterfaceVersion = 9;
 
     /// <summary>
     /// Runs once, before the first of these functions is called. With a library of another interface that

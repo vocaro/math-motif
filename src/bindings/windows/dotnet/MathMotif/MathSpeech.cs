@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Frozen;
+using System.Linq;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -155,25 +156,37 @@ public enum MathWord
     // The end of a stack, an `msline`, a column or row with nothing in it, and the end of a long division.
     EndStack, Line, Blank, EndLongDivision,
 
+    // More symbols. A vocabulary may leave out any of these: the symbol is then read as it is written.
+    Parallel, Perpendicular, Bottom, Top, Congruent, AsymptoticallyEqual, MuchLess, MuchGreater,
+    MapsTo, LeftRightArrow, UpArrow, DownArrow, EmptySet, SetMinus, Superset, SupersetOrEqual,
+    ProperSubset, CircledPlus, CircledTimes, Composed, BigUnion, BigIntersection, DirectSum,
+    Coproduct, DoubleIntegral, TripleIntegral, HBar, ScriptL, RealPart, ImaginaryPart, Aleph, Angle,
+    LeftFloor, RightFloor, LeftCeiling, RightCeiling, Proves, Models, Therefore, Because, Dagger,
+    Precedes, Succeeds, VerticalEllipsis, DiagonalEllipsis,
+
+    // More accents, over a base. A vocabulary may leave out any of these: the accent is then read as any other
+    // script over the base is.
+    AccentAcute, AccentGrave, AccentRing, AccentLeftArrow, AccentLeftRightArrow,
+
     // How many words there are.
 }
 
 /// <summary>
 /// One language's way of reading a formula aloud. The speaker walks the tree and hands each construct's
 /// spoken parts to <see cref="Compose"/>, so every language puts its own words in its own order: "x
-/// squared" is "x au carré", "x vector" is "vecteur x". Nothing here is optional: a language that
-/// lacked a word would otherwise borrow another's in the middle of a reading. doc/user-guide.md#custom-vocabularies says
-/// what a vocabulary must supply.
+/// squared" is "x au carré", "x vector" is "vecteur x". Nothing here is optional but the words
+/// that <see cref="MathWord"/> says may be left out: a language that lacked another would otherwise borrow one in the
+/// middle of a reading. doc/user-guide.md#custom-vocabularies says what a vocabulary must supply.
 /// </summary>
 public interface IMathVocabulary
 {
     /// <summary>BCP 47 tag of the language: a language, and perhaps a script, a region and variants.</summary>
     string Language { get; }
 
-    /// <summary>Every <see cref="MathWord"/>. A vocabulary with one missing or empty is left out of a catalog.</summary>
+    /// <summary>Every <see cref="MathWord"/>. A vocabulary with one missing or empty is left out of a catalog, except for those from <see cref="MathWord.Parallel"/> on: a symbol or accent of these without a word is read as it is written.</summary>
     IReadOnlyDictionary<MathWord, string> Words { get; }
 
-    /// <summary>The accents, of <see cref="MathWord.AccentHat"/> through <see cref="MathWord.AccentUnderbrace"/>, that are said before their base.</summary>
+    /// <summary>The accents, of the words that begin with <c>Accent</c>, that are said before their base.</summary>
     IReadOnlySet<MathWord> AccentsBefore => new HashSet<MathWord>();
 
     /// <summary>Ordinals for the roots of indices: "4" to "fourth". An index without one is read by <see cref="MathPhrase.Root"/>. A vocabulary with an empty ordinal is left out of a catalog.</summary>
@@ -233,8 +246,8 @@ public sealed unsafe class MathBuiltInVocabulary : IMathVocabulary
         foreach (MathWord word in all) names[word] = Native.Read(words[(int)word]);
         Words = new System.Collections.ObjectModel.ReadOnlyDictionary<MathWord, string>(names);
         var accents = new HashSet<MathWord>();
-        for (int index = (int)MathWord.AccentHat; index <= (int)MathWord.AccentUnderbrace; index++)
-            if ((before & (1u << (index - (int)MathWord.AccentHat))) != 0) accents.Add((MathWord)index);
+        for (int bit = 0; bit < MathVocabularyCatalog.Accents.Length; bit++)
+            if ((before & (1u << bit)) != 0) accents.Add(MathVocabularyCatalog.Accents[bit]);
         AccentsBefore = accents.ToFrozenSet();
         var ordinals = new Dictionary<string, string>();
         for (nuint index = 0;; index++)
@@ -298,6 +311,10 @@ public sealed unsafe class MathVocabularyCatalog
     // Before `Standard`, whose construction needs it.
     private static readonly int Words = Enum.GetValues<MathWord>().Length;
 
+    // In the order of their bits in the C interface.
+    internal static readonly MathWord[] Accents = Enum.GetValues<MathWord>().Where(word => word is
+        (>= MathWord.AccentHat and <= MathWord.AccentUnderbrace) or (>= MathWord.AccentAcute and <= MathWord.AccentLeftRightArrow)).ToArray();
+
     /// <summary>The built-in vocabularies alone.</summary>
     public static MathVocabularyCatalog Standard { get; } = new(Array.Empty<IMathVocabulary>());
 
@@ -313,7 +330,6 @@ public sealed unsafe class MathVocabularyCatalog
             var words = new string[count][];
             var accents = new uint[count];
             var ordinals = new List<KeyValuePair<string, string>>[count];
-            var accentWords = Enum.GetValues<MathWord>()[(int)MathWord.AccentHat..((int)MathWord.AccentUnderbrace + 1)];
             for (int index = 0; index < count; index++)
             {
                 IMathVocabulary vocabulary = vocabularies[index];
@@ -323,9 +339,9 @@ public sealed unsafe class MathVocabularyCatalog
                 for (int word = 0; word < Words; word++) words[index][word] = given != null && given.TryGetValue((MathWord)word, out string? text) ? text ?? "" : "";
                 IReadOnlySet<MathWord>? before = vocabulary.AccentsBefore;
                 // Bit 0 for the first accent, bit 1 for the next.
-                for (int bit = 0; bit < accentWords.Length; bit++)
+                for (int bit = 0; bit < Accents.Length; bit++)
                 {
-                    if (before != null && before.Contains(accentWords[bit])) accents[index] |= 1u << bit;
+                    if (before != null && before.Contains(Accents[bit])) accents[index] |= 1u << bit;
                 }
                 ordinals[index] = new List<KeyValuePair<string, string>>(vocabulary.OrdinalRoots ?? new Dictionary<string, string>());
             }
