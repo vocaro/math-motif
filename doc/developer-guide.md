@@ -191,6 +191,8 @@ UPDATE_SUPPORTED_ATTRIBUTES=1 cargo test --manifest-path src/Cargo.toml --locked
 
 To change a version, change it in each file that the failing test lists. For Gradle, also change its SHA-256 in [queuekeeper.json](../queuekeeper.json).
 
+Both files run in the `gate-checks` lane, and in the [Linux workflow](../.github/workflows/linux.yml) for each push to `main` and each pull request. A hosted runner has no Queuekeeper, so neither file imports it or a module that does.
+
 ### Public API records
 
 The public API of the Rust crate, the Swift package and the Android package is recorded in a file each, with a line for every declaration and its signature. The gate compares each record with the sources and fails for a difference, so a public declaration that is added, removed or changed, or that is public by oversight, shows in the diff of the commit that makes it.

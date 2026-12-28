@@ -25,10 +25,9 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import gate
-import platform_gate
+import pins
 
-TOOLS = gate.ROOT / "tools/rust"
+TOOLS = pins.ROOT / "tools/rust"
 sys.path.insert(0, str(TOOLS))
 import bidi_mirrored
 import generated_file
@@ -40,7 +39,9 @@ def unicode_python(version):
     """A Python whose unicodedata is of that Unicode version, with the ones that were tried."""
     in_path = sorted({str(path) for folder in os.get_exec_path() for path in Path(folder).glob("python3*")
                       if re.fullmatch(r"python3(\.\d+)?", path.name)})
-    tried = [sys.executable, str(gate.TOOLS / "bin/python"), *in_path]
+    # The gate's tool environments, which are beside its copy of the pinned tables.
+    environments = sorted(map(str, mathml_core.cache().parents[1].glob("tools-venv-*/bin/python")))
+    tried = [sys.executable, *environments, *in_path]
     for python in tried:
         try:
             found = subprocess.run([python, "-c", "import unicodedata; print(unicodedata.unidata_version)"],
@@ -56,7 +57,7 @@ class GeneratedFileTests(unittest.TestCase):
     """Each file that a generator in tools/rust writes is what that generator writes now."""
 
     def check(self, script, *arguments, python=sys.executable, env=None):
-        return subprocess.run([python, "-B", TOOLS / script, "--check", *arguments], cwd=gate.ROOT,
+        return subprocess.run([python, "-B", TOOLS / script, "--check", *arguments], cwd=pins.ROOT,
                               env={**os.environ, **(env or {})}, capture_output=True, text=True, timeout=600)
 
     def mirrored_python(self):
@@ -67,10 +68,14 @@ class GeneratedFileTests(unittest.TestCase):
         return python
 
     def pinned_cargo(self):
-        try:
-            return {"CARGO": platform_gate.rust_tool("cargo"), "RUSTC": platform_gate.rust_tool("rustc")}
-        except gate.Unmeasured as error:
-            self.fail(f"doc/licenses/RUST-CRATES.txt cannot be compared: {error}")
+        found = {}
+        for name in ("cargo", "rustc"):
+            try:
+                found[name.upper()] = subprocess.run(["rustup", "which", "--toolchain", pins.RUST, name], check=True,
+                                                     capture_output=True, text=True, timeout=30).stdout.strip()
+            except (OSError, subprocess.CalledProcessError) as error:
+                self.fail(f"doc/licenses/RUST-CRATES.txt cannot be compared: no {name} of Rust {pins.RUST}: {error}")
+        return found
 
     def generators(self):
         """Each generator's script and file, with the Python and the environment its check runs in."""
@@ -100,7 +105,7 @@ class GeneratedFileTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             for script, file, how in self.generators():
                 with self.subTest(file=file):
-                    lines = (gate.ROOT / file).read_text(encoding="utf-8").split("\n")
+                    lines = (pins.ROOT / file).read_text(encoding="utf-8").split("\n")
                     middle = next(index for index in range(len(lines) // 2, len(lines)) if lines[index].strip())
                     changed = Path(directory) / Path(file).name
                     changed.write_text("\n".join(lines[:middle] + [lines[middle] + " edited"] + lines[middle + 1:]),
@@ -165,7 +170,7 @@ class GeneratedFileTests(unittest.TestCase):
         """Only a check reads the fetched tables unnamed: a generator that writes is told where to read."""
         for command in (["operator_dictionary.py"], ["operator_dictionary.py", "generate"], ["math_variants.py"]):
             with self.subTest(command=command):
-                result = subprocess.run([sys.executable, "-B", TOOLS / command[0], *command[1:]], cwd=gate.ROOT,
+                result = subprocess.run([sys.executable, "-B", TOOLS / command[0], *command[1:]], cwd=pins.ROOT,
                                         capture_output=True, text=True, timeout=60)
                 self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
                 self.assertIn("SOURCES", result.stderr)
@@ -195,7 +200,7 @@ class GeneratedFileTests(unittest.TestCase):
             self.assertRegex(record.read_text(), r"^tree .*--locked --offline ")
 
     def test_the_license_notice_names_the_pinned_revision(self):
-        notice = (gate.ROOT / "doc/licenses/W3C-LICENSE.txt").read_text(encoding="utf-8")
+        notice = (pins.ROOT / "doc/licenses/W3C-LICENSE.txt").read_text(encoding="utf-8")
         self.assertIn(f"w3c/mathml-core revision {mathml_core.pins()['revision']}.", notice,
                       "doc/licenses/W3C-LICENSE.txt names another revision than tools/rust/mathml-core-pins.json")
 
@@ -245,9 +250,6 @@ class PinnedTableTests(unittest.TestCase):
     def quiet(self, *arguments, **named):
         with mock.patch("builtins.print"):
             return mathml_core.fetch(*arguments, **named)
-
-    def test_the_tables_are_kept_in_the_gate_cache_by_revision(self):
-        self.assertEqual(mathml_core.cache(), gate.CACHE / "mathml-core" / ("0" * 40))
 
     def test_fetching_fills_gaps_only(self):
         (self.folder / "tables").mkdir(parents=True)

@@ -1,7 +1,8 @@
 # Runs the Rust core's tests on Linux, with the STIX Two fonts the tests take from macOS fetched at
 # a pinned release and checked by hash. A test that needs them fails rather than return early. Tests
 # and shaping cases that need Apple's own fonts (Arial, SF Arabic, SF Hebrew) still return early or
-# are skipped here.
+# are skipped here. A second job checks that the generated tables and the license report are what their
+# generators write, and that every file names the same tool versions: it builds nothing.
 name: Linux
 
 on:
@@ -53,3 +54,27 @@ jobs:
           MATHML_REQUIRE_FONTS: STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf latinmodern-math.otf
           MATHML_REQUIRE_FONT_ORACLE: "1"
         run: cargo test --manifest-path src/Cargo.toml --locked --workspace --no-default-features --features latex,encodings,system-fonts,mathml,outline-ink,rust-encodings
+
+  pins:
+    name: Generated files and pinned versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      # Its unicodedata has the Unicode version of the mirrored characters.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: Install Rust
+        run: rustup toolchain install "$TOOLCHAIN" --profile minimal
+
+      # The checks read these offline: the pinned MathML Core tables and the crates of every target.
+      - name: Fetch what the generators read
+        run: |
+          python3 tools/rust/mathml_core.py fetch
+          cargo "+$TOOLCHAIN" fetch --manifest-path src/Cargo.toml --locked
+
+      - name: Compare the generated files and the pinned versions
+        run: python3 -m unittest scripts.tests.test_pins scripts.tests.test_generated_files
