@@ -121,6 +121,7 @@ fn identifiers_and_numbers() {
         ("<cn>12.5</cn>", "12.5"),
         ("<cn>-3</cn>", "−3"),
         ("<cn type='integer' base='16'>FF</cn>", "FF_{16}"),
+        ("<cn base='16'>FF</cn>", "FF_{16}"),
         ("<cn type='integer' base='10'>12</cn>", "12"),
         ("<cn type='rational'>1<sep/>2</cn>", "{1/2}"),
         ("<cn type='rational'>-1<sep/>2</cn>", "−{1/2}"),

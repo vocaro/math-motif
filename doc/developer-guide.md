@@ -1252,6 +1252,8 @@ python3 -I tools/externalvalidation/w3c_suite.py gallery w3c-output
 
 The samples use other fonts and renderers, so a judgment compares structure and position, not pixels. Tests whose layout depends on the page width are laid out at 860 points. To accept a change, review the pictures, record the measurements with `MATHML_W3C_SUITE_RECORD=observed.json`, and copy the changed `observed` values and the OS version into the outcomes file. `w3c_suite.py pin` rewrites the pins from the files that w3.org serves; review its difference before committing it.
 
+The suite's tests for Content MathML have pins, outcomes and a cache of their own, so that either part can be fetched and recorded without the other: [`w3c-content-pins.json`](../tools/externalvalidation/w3c-content-pins.json), [`w3c-content-outcomes.json`](../tests/fixtures/w3c-suite/w3c-content-outcomes.json) and `~/Library/Caches/MathMotif/w3c-mathml-content-suite`. Give each command above `--content`, and use `MATHML_REQUIRE_W3C_CONTENT_SUITE`, `MATHML_W3C_CONTENT_SUITE` and `MATHML_W3C_CONTENT_SUITE_RECORD`. Only the markup is pinned, and the outcomes are judged from it: what Content MathML looks like is the renderer's choice, so a drawing is correct when it says what the markup means.
+
 ### Updating fixtures and lanes
 
 Obtain a WPT checkout at the exact manifest revision, including the selected `mathml` sources and `fonts/math` files. The importer is deliberately restricted to reviewed arithmetic expressions and rectangle assertions.

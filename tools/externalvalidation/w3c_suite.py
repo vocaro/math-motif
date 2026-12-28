@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Fetch the Presentation MathML tests of W3C's MathML test suite and prepare them for rendering.
+"""Fetch the tests of W3C's MathML test suite and prepare them for rendering.
 
 The suite is under the W3C Document License, so nothing from it is in the repository. `fetch`
 downloads each file from w3.org and verifies it against `w3c-suite-pins.json`; the files are data,
 and nothing in them is run. A test that needs letters no font of macOS has is drawn with the font
-pinned for it, which `fetch` downloads and verifies too. See "W3C MathML test suite" in doc/developer-guide.md.
+pinned for it, which `fetch` downloads and verifies too. With `--content` the tests are those of the
+folders for Content MathML, which have pins, outcomes and a cache of their own. See "W3C MathML test
+suite" in doc/developer-guide.md.
 """
 import argparse
 import concurrent.futures
@@ -23,12 +25,15 @@ import urllib.parse
 import urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
+RECORDS = HERE.parents[1] / "tests/fixtures/w3c-suite"
 PINS = HERE / "w3c-suite-pins.json"
-OUTCOMES = HERE.parents[1] / "tests/fixtures/w3c-suite/w3c-suite-outcomes.json"
+OUTCOMES = RECORDS / "w3c-suite-outcomes.json"
+CONTENT_PINS = HERE / "w3c-content-pins.json"
+CONTENT_OUTCOMES = RECORDS / "w3c-content-outcomes.json"
 BASE = "https://www.w3.org/Math/testsuite/build/main/"
 # The folders of the full suite's table of contents whose tests use Presentation MathML.
 FOLDERS = ("Characters", "ErrorHandling", "General", "Presentation", "Topics", "TortureTests")
-# The folders for Content MathML, which the package does not read.
+# The folders for Content MathML, whose tests `--content` takes.
 CONTENT_FOLDERS = ("Content", "StrictContent")
 LIMIT = 8 * 1024 * 1024
 # Tests whose layout depends on the width of the page. The sample renderings have a page about 690
@@ -42,8 +47,9 @@ NEEDS_WIDTH = re.compile(r"Topics/LineBreak/|/mlabeledtr/|/mtableAwidth|/mtable2
 FONTS = "fonts/"
 
 
-def default_cache():
-    return pathlib.Path.home() / "Library/Caches/MathMotif/w3c-mathml-suite"
+def default_cache(content=False):
+    name = "w3c-mathml-content-suite" if content else "w3c-mathml-suite"
+    return pathlib.Path.home() / "Library/Caches/MathMotif" / name
 
 
 # Seconds between the starts of two requests: w3.org answers a faster client with 429.
@@ -148,6 +154,17 @@ def pin(cache):
     PINS.write_text(json.dumps(pins, indent=1) + "\n")
 
 
+def pin_content(cache):
+    """Record the tests for Content MathML, which the suite's own pins list. Their sample renderings are
+    not kept: their outcomes are judged from the markup."""
+    pins = json.loads(PINS.read_text())
+    files = get_all(cache, {test + ".mml": None for test in pins["contentTests"]})
+    CONTENT_PINS.write_text(json.dumps({
+        "base": BASE, "license": pins["license"], "tests": pins["contentTests"],
+        "files": {path: digest for path, digest in sorted(files.items()) if digest},
+        "missing": sorted(path for path, digest in files.items() if not digest)}, indent=1) + "\n")
+
+
 def fetch(cache, markup_only=False):
     pins = json.loads(PINS.read_text())
     files = get_all(cache, {path: digest for path, digest in pins["files"].items()
@@ -157,9 +174,10 @@ def fetch(cache, markup_only=False):
         raise ValueError(f"{len(absent)} pinned files are no longer served, such as {absent[0]}")
     print(f"{len(files)} pinned files of {len(pins['tests'])} tests are in {cache}")
     if not markup_only:
-        for name, font in pins["fonts"].items():
+        for name, font in pins.get("fonts", {}).items():
             if get(cache, FONTS + name, font["sha256"], font["url"])[1] is None:
                 raise ValueError(f"{name} is no longer served at {font['url']}")
+    if not markup_only or PINS == CONTENT_PINS:
         manifest(cache, cache / "cases.json")
 
 
@@ -220,8 +238,9 @@ def manifest(cache, output, only=None):
     cases, pictures = [], {}
     # MathMLExternalRender finds a font by its path from the manifest, and checks its hash.
     folder = pathlib.Path(output).resolve().parent
-    located = {name: os.path.relpath(safe(cache, FONTS + name).resolve(), folder) for name in pins["fonts"]}
-    drawn_with = {test: located[name] for name, font in pins["fonts"].items() for test in font["tests"]}
+    fonts = pins.get("fonts", {})
+    located = {name: os.path.relpath(safe(cache, FONTS + name).resolve(), folder) for name in fonts}
+    drawn_with = {test: located[name] for name, font in fonts.items() for test in font["tests"]}
     for test in pins["tests"]:
         if test + ".mml" not in pins["files"] or (only and not re.search(only, test)):
             continue
@@ -240,7 +259,7 @@ def manifest(cache, output, only=None):
     used = {case["font"] for case in cases if "font" in case}
     if used:
         document["fonts"] = [{"path": located[name], "postScriptName": font["postScriptName"], "sha256": font["sha256"]}
-                             for name, font in pins["fonts"].items() if located[name] in used]
+                             for name, font in fonts.items() if located[name] in used]
     if pictures:
         document["images"] = pictures
     pathlib.Path(output).write_text(json.dumps(document))
@@ -257,16 +276,24 @@ def image_size(data):
 
 
 def main():
+    global PINS, OUTCOMES
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=("fetch", "pin", "manifest", "gallery"))
     parser.add_argument("output", nargs="?", help="the manifest to write, or the rendered directory")
     parser.add_argument("--cache", type=pathlib.Path,
-                        default=pathlib.Path(os.environ.get("MATHML_W3C_SUITE") or default_cache()))
+                        help="the directory of the fetched files, in place of the usual one or the one that "
+                             "MATHML_W3C_SUITE names, or MATHML_W3C_CONTENT_SUITE with --content")
+    parser.add_argument("--content", action="store_true", help="the tests for Content MathML")
     parser.add_argument("--markup-only", action="store_true",
                         help="fetch the tests without any picture")
     parser.add_argument("--only", help="a regular expression that test names must match")
     arguments = parser.parse_args()
-    cache = arguments.cache.resolve()
+    variable = "MATHML_W3C_CONTENT_SUITE" if arguments.content else "MATHML_W3C_SUITE"
+    cache = (arguments.cache or pathlib.Path(os.environ.get(variable) or default_cache(arguments.content))).resolve()
+    if arguments.command == "pin" and arguments.content:
+        return pin_content(cache)
+    if arguments.content:
+        PINS, OUTCOMES = CONTENT_PINS, CONTENT_OUTCOMES
     if arguments.command == "fetch":
         fetch(cache, arguments.markup_only)
     elif arguments.command == "pin":
