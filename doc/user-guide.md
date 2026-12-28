@@ -439,6 +439,24 @@ These are not passed down, or only to some elements:
 
 A value that the element cannot read acts as it would on the element itself: an invalid `linethickness` on the nearest `mstyle` draws the standard rule. What is passed down is [bounded](#bounds).
 
+### Script sizes
+
+Each script level multiplies the size by `scriptsizemultiplier`. Without one, scripts take the sizes that the font's MATH table gives, and the carries of `mscarries` are at 0.6 of the text. How small scripts can get depends on what the markup sets:
+
+| Set on or around the scripts | Least size |
+| --- | --- |
+| Neither attribute | 0.6 of the formula's font size, and no less than 8 points |
+| `scriptsizemultiplier` | 8 points |
+| `scriptminsize`, with or without a multiplier | `scriptminsize` |
+
+[MathML 3 §3.3.4.2](https://www.w3.org/TR/MathML3/chapter3.html#presm.mstyle) gives `scriptminsize` the default `8pt` whatever the size of the text. The 0.6 departs from it for legibility: scripts of scripts, and the carries in a script, stay readable beside large text. A multiplier is the author's own choice of size, so the 0.6 does not limit it. The default is 8 of the engine's points, which `scriptminsize="8px"` also gives; a written `8pt` is [10.67 points](#line-breaking).
+
+- `math`, `mstyle` and `mscarries` take `scriptsizemultiplier`, and everything within them inherits it. `math` and `mstyle` take `scriptminsize`.
+- A multiplier must be above 0.1 and at most 10. Any other value, or one on another element, has no effect on the least size either.
+- Any valid multiplier replaces the 0.6, also a large one: at 0.9, each level is 0.9 of the one around it until 8 points.
+- A multiplier within scripts applies to the levels inside its element, starting from the size drawn there. The scripts around it keep their size.
+- Text already smaller than the least size keeps its size in scripts, so a script is never enlarged to reach it.
+
 ### Table sizing and spans
 
 Tables honor `rowspan` and `columnspan` using the [MathML 3 table model](https://www.w3.org/TR/MathML3/chapter3.html#presm.mtd). Overlapping requests advance to the next vacant rectangle in source-column order. Rows with only top, bottom or center alignment use a midpoint baseline. Ordinary labels contribute to row height. Shorter rows leave empty slots. A spanning cell measures and aligns within all its tracks and their internal spacing. Single-track cells set initial track sizes; a spanning deficit is shared equally across its tracks. Baseline-aligned row spans anchor to the first row and distribute any missing depth across covered rows. `top`, `bottom` and `center` align within the full spanning rectangle. Labels have an independent gutter and may span rows without consuming main-grid positions. Internal solid and dashed rules stop at spanning rectangles, including their share of adjacent gaps; rule caps and frames stay inside table bounds. See [bounds and malformed-span handling](#bounds-and-limitations).

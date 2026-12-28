@@ -502,6 +502,109 @@ fn nested_script_size_attributes() {
     }
 }
 
+/// Asserts the size at `@` in each formula: its font size, the attributes of `math`, its content
+/// and the size expected.
+fn sizes_are(cases: &[(f64, &str, &str, f64)]) {
+    let Some(fonts) = stix() else { return };
+    for (size, attributes, body, expected) in cases {
+        let markup = format!("<math {attributes}>{}</math>", body.replace('@', &em(0xff0000)));
+        near(em_at(&lay_out_at(&fonts, *size, &markup), 0xff0000), *expected, &format!("{size}: {markup}"));
+    }
+}
+
+const ONE: &str = "<msup><mi>x</mi>@</msup>";
+const TWO: &str = "<msup><mi>x</mi><msup><mi>y</mi>@</msup></msup>";
+
+/// Without the attributes, scripts keep 0.6 of the formula's size and at least 8 points. A
+/// `scriptsizemultiplier` lets them go down to 8 points, and a `scriptminsize` decides alone.
+#[test]
+fn a_script_size_multiplier_lowers_the_least_size() {
+    sizes_are(&[
+        (40.0, "", ONE, 28.0),
+        (40.0, "", TWO, 24.0),
+        (12.0, "", TWO, 8.0),
+        (20.0, "scriptsizemultiplier='0.4'", ONE, 8.0),
+        (40.0, "scriptsizemultiplier='0.4'", ONE, 16.0),
+        (40.0, "scriptsizemultiplier='0.4'", TWO, 8.0),
+        (40.0, "scriptsizemultiplier='0.5'", TWO, 10.0),
+        (40.0, "scriptsizemultiplier='0.71'", TWO, 40.0 * 0.71 * 0.71),
+        (40.0, "scriptsizemultiplier='0.9'", TWO, 40.0 * 0.81),
+        (40.0, "scriptsizemultiplier='0.9'", "<mstyle scriptlevel='5'>@</mstyle>", 40.0 * 0.9_f64.powi(5)),
+        (20.0, "scriptsizemultiplier='0.4' scriptminsize='14px'", ONE, 14.0),
+        (20.0, "scriptsizemultiplier='0.4' scriptminsize='2px'", TWO, 3.2),
+        (20.0, "scriptminsize='14px'", "<mstyle scriptsizemultiplier='0.4'><msup><mi>x</mi>@</msup></mstyle>", 14.0),
+        (20.0, "scriptsizemultiplier='0.4'", "<mstyle scriptminsize='14px'><msup><mi>x</mi>@</msup></mstyle>", 14.0),
+    ]);
+}
+
+/// A multiplier that is invalid, or on an element that does not take it, is not one that is given.
+#[test]
+fn a_script_size_multiplier_that_is_not_used_leaves_the_least_size() {
+    for value in ["", "x", "0", "-1", "0.1", "10.5", "nan", "inf"] {
+        let attribute = format!("scriptsizemultiplier='{value}'");
+        sizes_are(&[
+            (40.0, &attribute, TWO, 24.0),
+            (40.0, "", &format!("<mstack><mscarries {attribute}><mscarry>@</mscarry></mscarries><mn>1</mn></mstack>"), 24.0),
+            (40.0, "scriptsizemultiplier='0.5'", &format!("<mstyle {attribute}>{TWO}</mstyle>"), 10.0),
+        ]);
+    }
+    sizes_are(&[
+        (40.0, "", &format!("<mrow scriptsizemultiplier='0.4'>{TWO}</mrow>"), 24.0),
+        (40.0, "", &format!("<mrow><mstyle scriptsizemultiplier='0.4'><mi>a</mi></mstyle>{TWO}</mrow>"), 24.0),
+        (20.0, "scriptsizemultiplier='0.4' scriptminsize='x'", ONE, 8.0),
+    ]);
+}
+
+/// Text that is already smaller than the least size does not grow in scripts.
+#[test]
+fn scripts_of_small_text_are_no_larger_than_their_base() {
+    for attributes in ["", "scriptsizemultiplier='0.4'", "scriptsizemultiplier='0.9'"] {
+        sizes_are(&[
+            (6.0, attributes, ONE, 6.0),
+            (6.0, attributes, TWO, 6.0),
+            (20.0, attributes, &format!("<mstyle mathsize='4px'>{TWO}</mstyle>"), 4.0),
+        ]);
+    }
+}
+
+/// A multiplier applies to the script levels within its element, from the size drawn there, and
+/// coming back up a level never shrinks text.
+#[test]
+fn a_script_size_multiplier_within_scripts() {
+    let within = |level: i32, multiplier: &str, inner: &str| {
+        format!("<mstyle scriptlevel='{level}'><mstyle scriptsizemultiplier='{multiplier}'>{inner}</mstyle></mstyle>")
+    };
+    sizes_are(&[
+        (40.0, "", &within(2, "0.5", "@"), 24.0),
+        (40.0, "", &within(2, "0.5", ONE), 12.0),
+        (40.0, "", &within(2, "0.9", ONE), 24.0 * 0.9),
+        (40.0, "", &within(4, "0.9", ONE), 24.0 * 0.9),
+        (40.0, "", &within(4, "0.9", TWO), 24.0 * 0.81),
+        (40.0, "", &within(4, "0.9", "<mstyle scriptlevel='+1'><mstyle scriptlevel='-1'>@</mstyle></mstyle>"), 24.0 * 0.9),
+        (40.0, "scriptsizemultiplier='0.4'", "<mstyle scriptlevel='3'><mstyle scriptlevel='0'>@</mstyle></mstyle>", 40.0),
+        (40.0, "scriptsizemultiplier='0.4'", "<mstyle scriptlevel='3'><mstyle scriptlevel='-2'>@</mstyle></mstyle>", 16.0),
+    ]);
+}
+
+/// Carries are at 0.6 of the size, which is not a multiplier that is given, unless they have a
+/// `scriptsizemultiplier` or inherit one.
+#[test]
+fn carries_take_a_script_size_multiplier() {
+    let carry = |attributes: &str, content: &str| {
+        format!("<mstack><mscarries {attributes}><mscarry>{content}</mscarry></mscarries><mn>1</mn></mstack>")
+    };
+    sizes_are(&[
+        (20.0, "", &carry("", "@"), 12.0),
+        (40.0, "", &carry("", ONE), 24.0),
+        (20.0, "", &carry("scriptsizemultiplier='0.4'", "@"), 8.0),
+        (40.0, "", &carry("scriptsizemultiplier='0.4'", "@"), 16.0),
+        (40.0, "", &carry("scriptsizemultiplier='0.5'", ONE), 10.0),
+        (40.0, "scriptsizemultiplier='0.4'", &carry("", "@"), 16.0),
+        (40.0, "scriptsizemultiplier='0.4'", &carry("scriptsizemultiplier='0.8'", "@"), 32.0),
+        (40.0, "scriptminsize='30px'", &carry("scriptsizemultiplier='0.4'", "@"), 30.0),
+    ]);
+}
+
 // `displaystyle` and `scriptlevel` through fractions, roots, scripts, limits and tables. A probe
 // shows both: an `em` for the level, and a fraction, whose numerator stays at the level only in
 // display style (3.3.2.1).

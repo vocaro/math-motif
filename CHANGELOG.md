@@ -29,6 +29,7 @@
 - In LaTeX input, `\dots` is centered beside an operator, as in `a+\dots+b` and `1+2+\dots`, and beside a parenthesis, as in `(1-x)\dots(1-x^n)`, and on the baseline elsewhere, as in `a,\dots,b`. See [LaTeX input](doc/user-guide.md#latex-input).
 - Places three dots between two factors, as in `dx_1\dots dx_n`, as far from the ink before them as from the ink after them. They looked too close to what follows a subscript. See [Operator spacing](doc/user-guide.md#operator-spacing-and-stretching).
 - Stretches the font's longest hat, tilde, caron or breve over a base that is wider still, so that `\widetilde{a+b+c+d+e+f}` has a tilde over all of it. Each was in the middle of such a base.
+- A `scriptsizemultiplier` makes scripts and carries as small as it asks, down to 8 points or `scriptminsize`, where they stopped at 0.6 of the formula's size. Formulas without the attribute are laid out as before. See [script sizes](doc/user-guide.md#script-sizes).
 
 ## 2.0.1
 
