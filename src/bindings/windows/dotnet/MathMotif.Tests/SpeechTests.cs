@@ -98,10 +98,14 @@ public sealed class SpeechTests
         private static string ToSnake(string name) => string.Concat(name.Select((character, index) => index > 0 && (char.IsUpper(character) || (char.IsDigit(character) && !char.IsDigit(name[index - 1]))) ? "_" + char.ToLowerInvariant(character) : char.ToLowerInvariant(character).ToString()));
     }
 
-    private sealed class Failing() : Named("tlh")
+    /// <summary>Joins its parts, after <paramref name="work"/>.</summary>
+    private sealed class Composing(Action<MathPhrase> work) : Named("tlh")
     {
-        public override string Compose(MathPhrase phrase, IReadOnlyList<string> parts, long number, bool flag) =>
-            phrase == MathPhrase.Squared ? throw new InvalidOperationException("no") : string.Join(" ", parts);
+        public override string Compose(MathPhrase phrase, IReadOnlyList<string> parts, long number, bool flag)
+        {
+            work(phrase);
+            return string.Join(" ", parts);
+        }
     }
 
     [Test]
@@ -203,12 +207,42 @@ public sealed class SpeechTests
     }
 
     [Test]
-    public void AVocabularyThatThrowsLeavesItsPhraseOut()
+    public void AVocabularyThatThrowsEndsTheReadingWithItsException()
     {
-        MathReading reading = Formula("<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></math>")
-            .GetAccessibilityDescription("tlh", new MathVocabularyCatalog(new IMathVocabulary[] { new Failing() }));
-        Check.Equal("tlh", reading.Language);
-        Check.True(reading.Text.EndsWith("plus 1"), reading.Text);
+        MathMLNode formula = Formula("<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup></math>");
+        var thrown = new InvalidOperationException("no words");
+        bool isFailing = true;
+        int calls = 0;
+        var catalog = new MathVocabularyCatalog(new IMathVocabulary[] { new Composing(phrase =>
+        {
+            if (!isFailing) return;
+            calls++;
+            if (phrase == MathPhrase.Squared) throw thrown;
+        }) });
+        var failure = Check.Throws<InvalidOperationException>(() => formula.GetAccessibilityDescription("tlh", catalog));
+        Check.True(ReferenceEquals(thrown, failure));
+        Check.True(failure.StackTrace!.Contains(nameof(IMathVocabulary.Compose)), failure.StackTrace);
+        // The first is the one, and nothing is composed after it.
+        Check.Equal(1, calls);
+        // The catalog and the thread read as before.
+        isFailing = false;
+        Check.Equal("x plus y", formula.GetAccessibilityDescription("tlh", catalog).Text);
+    }
+
+    [Test]
+    public void AVocabularyMayReadAnotherFormulaAndCatchItsException()
+    {
+        MathMLNode square = Formula("<math><msup><mi>x</mi><mn>2</mn></msup></math>");
+        var inner = new MathVocabularyCatalog(new IMathVocabulary[] { new Composing(_ => throw new NotSupportedException("inner")) });
+        int caught = 0;
+        var outer = new MathVocabularyCatalog(new IMathVocabulary[] { new Composing(phrase =>
+        {
+            if (phrase != MathPhrase.Squared) return;
+            Check.Throws<NotSupportedException>(() => square.GetAccessibilityDescription("tlh", inner));
+            caught++;
+        }) });
+        Check.Equal("x", square.GetAccessibilityDescription("tlh", outer).Text);
+        Check.Equal(1, caught);
     }
 
     [Test]

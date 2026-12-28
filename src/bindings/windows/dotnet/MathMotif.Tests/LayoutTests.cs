@@ -244,4 +244,19 @@ public sealed class LayoutTests
         Check.Near(40, layout.Width, 0.01);
         Check.Near(60, new MathLayout(Formula(markup), Style()).Width, 0.01);
     }
+
+    [Test]
+    public void AnImageProviderThatThrowsEndsTheLayoutWithItsException()
+    {
+        var thrown = new System.IO.IOException("no image");
+        int calls = 0;
+        MathImageProvider provider = _ =>
+        {
+            calls++;
+            throw thrown;
+        };
+        MathMLNode formula = Formula("<math><mi><mglyph src='a' alt='a'/></mi><mi><mglyph src='b' alt='b'/></mi></math>");
+        Check.True(ReferenceEquals(thrown, Check.Throws<System.IO.IOException>(() => new MathLayout(formula, Style(images: provider)).Dispose())));
+        Check.Equal(1, calls);
+    }
 }

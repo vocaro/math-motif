@@ -328,6 +328,8 @@ An image for an `mglyph` is pixels: blue, green, red and alpha, with the colors 
 
 Readings are the core's, as [the speech guide](#spoken-readings) describes, in the vocabulary for a BCP 47 tag or a `CultureInfo`. A host's vocabulary has the core's own shape, as on [Android](#android-readings): its words by `Word`, and one `compose` for every `Phrase`.
 
+An exception that `compose` throws ends the reading, and `read` or `GetAccessibilityDescription` throws it to its caller. In the same way, an exception from an `ImageProvider` or a `MathImageProvider` reaches the caller of the `Layout` or `MathLayout` constructor.
+
 See [Placing a formula](#placing-a-formula) for the shared layout rules and [redistribution instructions](licenses/THIRD_PARTY_NOTICES.md#redistributing-mathmotif) for the notices to include with your app.
 
 ## LaTeX input
@@ -899,8 +901,8 @@ A vocabulary is called while the reading's caller waits. A formula nested deeply
 | --- | --- | --- |
 | Swift | The thread that reads. A deep formula on a thread with less than 256 KB of stack left runs on a separate stack of 2 MB. | The protocol's functions do not throw. |
 | Kotlin | The thread that reads. A deep formula on a thread with less than 256 KB of stack left is composed on a thread of the package's, which all such readings share. | Ends the reading, which throws it to its caller. |
-| C++ | The thread that reads. A deep formula on a thread with less than 256 KB of stack left runs on a separate stack of 2 MB. | Leaves its phrase out of the reading. |
-| C# | A thread of the library's with 16 MB of stack, for every reading with a host's vocabularies. | Leaves its phrase out of the reading. |
+| C++ | The thread that reads. A deep formula on a thread with less than 256 KB of stack left runs on a separate stack of 2 MB. | Ends the reading, which throws it to its caller. |
+| C# | A thread of the library's with 16 MB of stack, for every reading with a host's vocabularies. | Ends the reading, which throws it to its caller. |
 
 So a composition must not wait for a lock that the caller of the reading holds, and must not depend on thread-local values of the calling thread. It must not wait for another thread that parses, lays out or reads, either: in Kotlin that thread may need the one the composition runs on.
 
