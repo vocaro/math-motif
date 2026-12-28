@@ -22,6 +22,19 @@ import Testing
         }
     }
 
+    @Test @MainActor func aReadingSaysWhatBoundItIsPast() {
+        func exceeded(_ root: MathMLNode) -> MathLimit? { root.accessibilityDescription(locale: Locale(identifier: "fr")).exceededLimit }
+        func nested(_ levels: Int) -> MathMLNode { (1..<levels).reduce(base) { inner, _ in MathMLNode(name: "mrow", children: [inner]) } }
+        func row(_ nodes: Int) -> MathMLNode { MathMLNode(name: "math", children: Array(repeating: base, count: nodes - 1)) }
+        func text(_ units: Int) -> MathMLNode { MathMLNode(name: "mtext", text: String(repeating: "a", count: units)) }
+        #expect(exceeded(nested(MathLimits.depth)) == nil && exceeded(nested(MathLimits.depth + 1)) == .depth && exceeded(nested(5_000)) == .depth)
+        #expect(exceeded(row(MathLimits.nodes)) == nil && exceeded(row(MathLimits.nodes + 1)) == .nodes)
+        #expect(exceeded(text(MathLimits.textLength)) == nil && exceeded(text(MathLimits.textLength + 1)) == .textLength)
+        // More of an app's tree than is handed over, in what is not read aloud: the tree alone knows of it.
+        let hidden = MathMLNode(name: "mphantom", children: Array(repeating: base, count: 5 * MathLimits.nodes))
+        #expect(exceeded(MathMLNode(name: "math", children: [hidden, base])) == .nodes)
+    }
+
     @Test("testMultiscriptSpeechIncludesLastAllowedNode") @MainActor func testMultiscriptSpeechIncludesLastAllowedNode() {
         for name in ["none", "mprescripts"] {
             // math, mmultiscripts, base, placeholders, then the last allowed token.

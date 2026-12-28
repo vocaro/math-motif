@@ -223,7 +223,14 @@ class SpeechTests {
     fun aDeepTreeOfAHostsIsReadAsFarAsTheBounds() {
         var deep = MathMLNode("mn", text = "7")
         repeat(5_000) { deep = MathMLNode("mrow", children = listOf(MathMLNode("mn", text = "1"), deep)) }
-        val reading = deep.accessibilityDescription
-        assertTrue(reading, reading.startsWith("1 1 1") && !reading.contains("7"))
+        val reading = deep.accessibilityDescription(Locale.ENGLISH)
+        assertTrue(reading.text, reading.text.startsWith("1 1 1") && !reading.text.contains("7"))
+        assertEquals(MathLimit.DEPTH, reading.exceededLimit)
+        assertEquals(null, MathMLNode("mn", text = "7").accessibilityDescription(Locale.ENGLISH).exceededLimit)
+        val long = MathMLNode("mtext", text = "a".repeat(50_001))
+        assertEquals(MathReading("", "en", MathLimit.TEXT_LENGTH), long.accessibilityDescription(Locale.ENGLISH))
+        // More than is handed over, in what is not read aloud: the tree alone knows of it.
+        val hidden = MathMLNode("mphantom", children = List(100_000) { MathMLNode("mn", text = "7") })
+        assertEquals(MathLimit.NODES, hidden.accessibilityDescription(Locale.ENGLISH).exceededLimit)
     }
 }

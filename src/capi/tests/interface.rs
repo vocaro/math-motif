@@ -533,7 +533,7 @@ fn a_hosts_vocabulary_reads_as_a_built_in_one() {
             let theirs = read(&formula, "en", Catalog::standard());
             for (locale, catalog, expected) in [("eo-XX", catalog.cast_const(), "eo"), ("en", null(), "en")] {
                 let mut language = null_mut();
-                assert_eq!(taken(mml_node_read(node, string(locale), catalog, &mut language)), theirs.text, "{formula:?}");
+                assert_eq!(taken(mml_node_read(node, string(locale), catalog, &mut language, null_mut())), theirs.text, "{formula:?}");
                 assert_eq!(taken(language), expected);
             }
             mml_node_free(node);
@@ -588,9 +588,9 @@ fn a_built_in_vocabulary_goes_out_and_comes_back() {
             assert_eq!(mml_catalog_language_count(catalog), languages.len(), "the host's is in the built-in one's place");
             for formula in &formulas {
                 let node = built(formula);
-                let theirs = taken(mml_node_read(node, string(language), null(), null_mut()));
+                let theirs = taken(mml_node_read(node, string(language), null(), null_mut(), null_mut()));
                 let mut tag = null_mut();
-                assert_eq!(taken(mml_node_read(node, string(language), catalog, &mut tag)), theirs, "{language}: {formula:?}");
+                assert_eq!(taken(mml_node_read(node, string(language), catalog, &mut tag, null_mut())), theirs, "{language}: {formula:?}");
                 assert_eq!(taken(tag), *language);
                 mml_node_free(node);
             }
@@ -686,7 +686,14 @@ fn errors_say_what_is_wrong() {
         assert_eq!(mml_layout_new(deep, fonts, &mml_style(20.0), f64::INFINITY, f64::NAN, &mut layout, &mut detail), MMLStatus::LimitExceeded);
         assert!(layout.is_null());
         assert_eq!(taken(detail), "depth");
-        mml_text_free(mml_node_read(deep, string("en"), null(), null_mut()));
+        let mut exceeded = MMLString { data: null(), length: 0 };
+        mml_text_free(mml_node_read(deep, string("en"), null(), null_mut(), &mut exceeded));
+        assert_eq!(text(exceeded), "depth");
+        // A reading of the whole formula names none, whatever was there.
+        let small = nested(1);
+        mml_text_free(mml_node_read(small, string("en"), null(), null_mut(), &mut exceeded));
+        assert_eq!(exceeded.length, 0);
+        mml_node_free(small);
         mml_node_free(deep);
         mml_fonts_free(fonts);
     }
@@ -736,7 +743,8 @@ fn null_is_nothing() {
         assert!(mml_layout_elements(null(), 0, &mut count).is_null() && count == 0);
         assert!(mml_layout_elements(null(), 0, null_mut()).is_null());
         assert!(mml_layout_face(null(), 0).is_null());
-        assert!(mml_node_read(null(), string("en"), null(), null_mut()).is_null());
+        let mut exceeded = string("depth");
+        assert!(mml_node_read(null(), string("en"), null(), null_mut(), &mut exceeded).is_null() && exceeded.length == 0);
         assert_eq!(text(mml_string(c"abc".as_ptr())), "abc");
     }
 }
@@ -1002,7 +1010,7 @@ fn several_threads_use_the_same_objects() {
         }
         mml_layout_free(layout);
         let mut language = null_mut();
-        let reading = taken(mml_node_read(node, string("eo-XX"), catalog, &mut language));
+        let reading = taken(mml_node_read(node, string("eo-XX"), catalog, &mut language, null_mut()));
         format!("{status:?} {drawn} {reading} {} {:?}", taken(language), copied(node))
     };
 

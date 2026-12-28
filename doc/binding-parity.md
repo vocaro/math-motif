@@ -100,9 +100,10 @@ The C++ header declares `draw`, `draw_row` and `render` on Windows alone.
 | Read a formula in English | `MathMLNode.accessibilityDescription` | `MathMLNode.accessibilityDescription` | `read` | `MathMLNode.AccessibilityDescription` |
 | Read it in the vocabulary for a locale | `MathMLNode.accessibilityDescription(locale:)` | `MathMLNode.accessibilityDescription` | `read` | `MathMLNode.GetAccessibilityDescription` |
 | Read it with a host's vocabularies | `MathMLNode.accessibilityDescription(locale:vocabularies:)` | `MathMLNode.accessibilityDescription` | `read` | `MathMLNode.GetAccessibilityDescription` |
-| A reading | `MathReading`, `MathReading.init(text:language:)` | `MathReading` | `Reading` | `MathReading` |
+| A reading | `MathReading`, `MathReading.init(text:language:exceededLimit:)` | `MathReading` | `Reading` | `MathReading` |
 | Text of a reading | `MathReading.text` | `MathReading.text` | `Reading::text` | `MathReading.Text` |
 | Tag of the vocabulary that read it | `MathReading.language` | `MathReading.language` | `Reading::language` | `MathReading.Language` |
+| The bound that a reading leaves something out for | `MathReading.exceededLimit` | `MathReading.exceededLimit` | `Reading::exceeded_limit` | `MathReading.ExceededLimit` |
 | The built-in base languages | `MathReading.languages`, the tags of the package's five base vocabulary types. | `MathReading.languages`, written out: the C interface lists the built-in tags with their variants, and has no list of the base languages. | Absent: `supported_locales` is the header's one list of tags, and the base languages are its tags that are a language alone. Nothing in the header requires the difference. | `MathReading.Languages`, written out as in Kotlin. |
 | Every built-in tag, variants included | `MathReading.supportedLocales` | `MathReading.supportedLocales` | `supported_locales` | `MathReading.SupportedLocales` |
 

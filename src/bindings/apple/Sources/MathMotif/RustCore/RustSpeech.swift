@@ -5,9 +5,10 @@ extension RustCore {
     static func reading(of root: MathMLNode, locale: String, vocabularies: MathVocabularyCatalog) -> MathReading {
         checkInterface()
         let tree = tree(root)
-        var language: OpaquePointer?
-        let text = with(locale) { mml_node_read(tree.node, $0, vocabularies.rust.catalog, &language) }
-        return MathReading(text: self.text(taking: text), language: self.text(taking: language))
+        var language: OpaquePointer?, exceeded = MMLString()
+        let text = with(locale) { mml_node_read(tree.node, $0, vocabularies.rust.catalog, &language, &exceeded) }
+        return MathReading(text: self.text(taking: text), language: self.text(taking: language),
+                           exceededLimit: tree.exceeded ?? MathLimit(rawValue: string(exceeded)))
     }
 }
 

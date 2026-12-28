@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use math_motif::speech::{Catalog, FlatVocabulary, Phrase, Spoken, Vocabulary, Word, read};
 
-use crate::common::{Context, MMLString, MMLText, free, give, numbered, own, slice};
+use crate::common::{Context, MMLString, MMLText, free, give, name, numbered, own, slice};
 use crate::guard;
 use crate::node::{MMLNode, node};
 
@@ -364,24 +364,32 @@ pub unsafe extern "C" fn mml_catalog_language(catalog: *const MMLCatalog, index:
 /// Reads a formula aloud in the vocabulary for `locale`, a BCP 47 tag or a POSIX or ICU identifier:
 /// that of its exact language, script, region and variants, else of its language, else English.
 /// `catalog` may be NULL for the built-in vocabularies. `*language`, unless `language` is NULL, is the
-/// tag of the vocabulary that was used. Free both texts with `mml_text_free`. What is past the bounds
-/// on untrusted input is left out.
+/// tag of the vocabulary that was used. Free both texts with `mml_text_free`. What is past a bound on
+/// untrusted input is left out, and `*exceeded`, unless `exceeded` is NULL, is the name of the first
+/// such bound, as `MML_STATUS_LIMIT_EXCEEDED` has it: empty for a reading of all of `node`, and static.
+/// A tree that is itself without some of the host's says so by `mml_tree_exceeded` alone.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn mml_node_read(node: *const MMLNode, locale: MMLString, catalog: *const MMLCatalog, language: *mut *mut MMLText) -> *mut MMLText {
-    guard!(unsafe { none(language) }, {
-        let Some(root) = (unsafe { self::node(node) }) else { return unsafe { none(language) } };
+pub unsafe extern "C" fn mml_node_read(node: *const MMLNode, locale: MMLString, catalog: *const MMLCatalog, language: *mut *mut MMLText, exceeded: *mut MMLString) -> *mut MMLText {
+    guard!(unsafe { none(language, exceeded) }, {
+        let Some(root) = (unsafe { self::node(node) }) else { return unsafe { none(language, exceeded) } };
         let reading = read(root, &unsafe { locale.text() }, unsafe { self::catalog(catalog) });
         unsafe { give(language, Some(MMLText(reading.language))) };
+        if !exceeded.is_null() {
+            unsafe { exceeded.write(name(reading.exceeded_limit)) };
+        }
         own(Some(MMLText(reading.text)))
     })
 }
 
-/// No reading, and no language in `*language` unless that is NULL.
+/// No reading, and no language and no bound in `*language` and `*exceeded` unless those are NULL.
 ///
 /// # Safety
-/// `language` must be NULL or writable.
-unsafe fn none(language: *mut *mut MMLText) -> *mut MMLText {
+/// `language` and `exceeded` must each be NULL or writable.
+unsafe fn none(language: *mut *mut MMLText, exceeded: *mut MMLString) -> *mut MMLText {
     unsafe { give(language, None) };
+    if !exceeded.is_null() {
+        unsafe { exceeded.write(MMLString::EMPTY) };
+    }
     std::ptr::null_mut()
 }
 

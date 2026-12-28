@@ -257,9 +257,10 @@ private enum RegionalBritishEnglish: MathRegionalVocabulary { typealias Base = E
             let node = try tree(formula["tree"]), readings = try #require(formula["readings"] as? [String: String])
             for (base, region) in bases {
                 let expected = try #require(readings[base.language])
-                #expect(node.accessibilityDescription(locale: Locale(identifier: base.language)) == MathReading(text: expected, language: base.language))
+                let reading = node.accessibilityDescription(locale: Locale(identifier: base.language))
+                #expect(reading == MathReading(text: expected, language: base.language, exceededLimit: reading.exceededLimit))
                 #expect(node.accessibilityDescription(locale: Locale(identifier: region.language), vocabularies: catalog)
-                    == MathReading(text: expected, language: region.language))
+                    == MathReading(text: expected, language: region.language, exceededLimit: reading.exceededLimit))
                 count += 1
             }
         }

@@ -260,7 +260,8 @@ MathMLNode: conformsTo Swift.Escapable
 MathMLNode: conformsTo Swift.Sendable
 MathMLNode: conformsTo Swift.SendableMetatype
 MathMLNode: public struct MathMLNode
-MathReading.init(text:language:): public init(text: String, language: String)
+MathReading.exceededLimit: public var exceededLimit: MathLimit?
+MathReading.init(text:language:exceededLimit:): public init(text: String, language: String, exceededLimit: MathLimit? = nil)
 MathReading.language: public var language: String
 MathReading.languages: public static let languages: [String]
 MathReading.supportedLocales: public static var supportedLocales: [String] { get }

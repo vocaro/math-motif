@@ -276,7 +276,7 @@ fn laid_out(node: *const MMLNode, fonts: *const MMLFonts) -> (MMLStatus, String)
 
 /// `node` read aloud in English.
 fn reading(node: *const MMLNode) -> String {
-    let reading = unsafe { mml_node_read(node, string("en"), null(), null_mut()) };
+    let reading = unsafe { mml_node_read(node, string("en"), null(), null_mut(), null_mut()) };
     assert!(!reading.is_null());
     let result = text(unsafe { mml_text_string(reading) });
     unsafe { mml_text_free(reading) };

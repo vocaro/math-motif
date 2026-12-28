@@ -337,7 +337,7 @@ internal static unsafe class Native
     public static extern MMLString mml_catalog_language(MMLCatalog* catalog, nuint index);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    public static extern MMLText* mml_node_read(MMLNode* node, MMLString locale, MMLCatalog* catalog, MMLText** language);
+    public static extern MMLText* mml_node_read(MMLNode* node, MMLString locale, MMLCatalog* catalog, MMLText** language, MMLString* exceeded);
 
     // Only the Windows build of the library has these.
 

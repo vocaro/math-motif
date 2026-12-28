@@ -15,7 +15,11 @@ namespace MathMotif;
 /// Unsupported locales use the base language or a whole-reading English fallback ("en"). Literal author
 /// text may use a different language; it is never translated.
 /// </param>
-public sealed record MathReading(string Text, string Language)
+/// <param name="ExceededLimit">
+/// The bound on untrusted input that the formula is past, the first that was met, when the reading leaves out
+/// some of it. <c>null</c> for a reading of the whole formula.
+/// </param>
+public sealed record MathReading(string Text, string Language, MathLimit? ExceededLimit = null)
 {
     /// <summary>The built-in base languages, as BCP 47 tags. See <see cref="SupportedLocales"/> for variants.</summary>
     public static IReadOnlyList<string> Languages { get; } = Array.AsReadOnly(new[] { "en", "fr", "de", "es", "it" });
@@ -509,18 +513,21 @@ internal static unsafe class MathSpeech
     {
         using Tree tree = Tree.From(node);
         IntPtr root = (IntPtr)tree.Root;
+        MathLimit? exceeded = tree.Exceeded;
         // The core may go on with a stack of its own where a thread has little left, and a vocabulary
         // of a host's is managed code.
-        return vocabularies.HasCustomVocabularies
+        MathReading reading = vocabularies.HasCustomVocabularies
             ? DeepThreads.Run(() => ReadOn(root, locale, vocabularies))
             : ReadOn(root, locale, vocabularies);
+        return exceeded == null ? reading : reading with { ExceededLimit = exceeded };
     }
 
     private static MathReading ReadOn(IntPtr root, string locale, MathVocabularyCatalog vocabularies)
     {
         using var arena = new Arena();
         MMLText* language = null;
-        MMLText* text = Native.mml_node_read((MMLNode*)root, arena.Add(locale), (MMLCatalog*)(vocabularies.Handle?.DangerousGetHandle() ?? IntPtr.Zero), &language);
+        MMLString exceeded = default;
+        MMLText* text = Native.mml_node_read((MMLNode*)root, arena.Add(locale), (MMLCatalog*)(vocabularies.Handle?.DangerousGetHandle() ?? IntPtr.Zero), &language, &exceeded);
         GC.KeepAlive(vocabularies);
         if (text == null)
         {
@@ -529,6 +536,6 @@ internal static unsafe class MathSpeech
         }
         string said = Native.Take(text);
         string spoken = Native.Take(language);
-        return new MathReading(said, spoken);
+        return new MathReading(said, spoken, Native.Limit(Native.Read(exceeded)));
     }
 }
