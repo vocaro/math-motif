@@ -98,7 +98,10 @@ RUSTC=$(rustup which --toolchain "$toolchain" rustc)
 RUSTDOC=$(dirname "$RUSTC")/rustdoc
 export RUSTC RUSTDOC
 case $mode in
-    setup) exec "$cargo" fetch --manifest-path "$root/src/Cargo.toml" --locked ;;
+    setup)
+        "$cargo" fetch --manifest-path "$root/src/Cargo.toml" --locked
+        # The crates of the tool that prints the crate's public API.
+        exec "$cargo" fetch --manifest-path "$root/tools/publicapi/Cargo.toml" --locked ;;
     test) exec "$cargo" test --manifest-path "$root/src/Cargo.toml" --locked ;;
     test-ios-limits)
         export IPHONEOS_DEPLOYMENT_TARGET=17.0

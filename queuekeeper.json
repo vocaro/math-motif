@@ -318,7 +318,10 @@
               ".gradle/caches/modules-2/files-2.1/com.android.library/com.android.library.gradle.plugin/9.5.3",
               "-a",
               "-d",
-              ".gradle/caches/modules-2/files-2.1/com.android.tools.utp/gradle-work-action/32.5.3"
+              ".gradle/caches/modules-2/files-2.1/com.android.tools.utp/gradle-work-action/32.5.3",
+              "-a",
+              "-d",
+              ".gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/binary-compatibility-validator/0.18.1"
             ]
           }
         }
@@ -391,7 +394,8 @@
         "src/capi/**",
         "src/core/**",
         "tests/**",
-        "tools/externalvalidation/**"
+        "tools/externalvalidation/**",
+        "tools/publicapi/**"
       ]
     },
     "gate-macos-debug": {
