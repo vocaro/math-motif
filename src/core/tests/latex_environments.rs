@@ -279,3 +279,19 @@ fn hostile_environments_are_bounded() {
     let columns = format!(r"\begin{{array}}{{{}}}a\end{{array}}", "c|".repeat(limits::NODES));
     assert_eq!(parse(columns.as_bytes()), Err(Error::LimitExceeded));
 }
+
+/// As deep as the bound allows, on threads with little stack of their own: every level has room.
+#[test]
+fn the_deepest_nests_are_read_on_small_threads() {
+    for (open, close) in [(r"\left(", r"\right)"), (r"\frac{", "}{1}"), (r"\sqrt{", "}"), ("{", "}"), (r"\begin{matrix}", r"\end{matrix}"), (r"\left(\begin{matrix}\frac{", r"}{1}\end{matrix}\right)")] {
+        let nest = |levels: usize| format!("{}x{}", open.repeat(levels), close.repeat(levels));
+        let deepest = (1..=limits::DEPTH).rev().find(|&levels| parse(nest(levels).as_bytes()).is_ok()).unwrap();
+        assert!(deepest >= 8, "{deepest} of {open}");
+        for kilobytes in [240, 256, 288, 384, 512, 768] {
+            let input = nest(deepest);
+            let run = move || parse(input.as_bytes()).map(|_| ());
+            let result = std::thread::Builder::new().stack_size(kilobytes << 10).spawn(run).unwrap().join().unwrap();
+            assert_eq!(result, Ok(()), "{deepest} of {open} in {kilobytes} KB");
+        }
+    }
+}
