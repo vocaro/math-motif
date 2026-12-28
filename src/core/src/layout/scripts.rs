@@ -186,7 +186,7 @@ impl Engine<'_> {
     /// The glyph a box is, when it is one glyph of the math font at the origin, and whether it is reflected.
     /// A background under it (MathML 3, 3.1.10) does not make it anything else.
     fn single_glyph(&self, part: &MathBox) -> Option<(u16, f64, crate::geometry::Rect, bool)> {
-        let mut drawn = foreground(part.clearance_items());
+        let mut drawn = part.clearance_items().into_iter().flat_map(foreground);
         let (Some(Item::Glyphs(run)), None) = (drawn.next(), drawn.next()) else { return None };
         if run.glyphs.len() != 1 || run.positions.first() != Some(&Point::new(0.0, 0.0)) {
             return None;

@@ -988,7 +988,7 @@ impl Engine<'_> {
             (None, "axis") => height / 2.0 + self.constant(|c| c.axis_height, context),
             (None, _) => height / 2.0,
         };
-        let ink = content.ink().map_or_else(Rect::default, |ink| ink.offset(0.0, ascent));
+        let ink = content.spacing_ink().map_or_else(Rect::default, |ink| ink.offset(0.0, ascent));
         let left = (-ink.x).max(0.0);
         let mut result = MathBox::new((width + left).max(ink.max_x() + left), ascent.max(ink.max_y()), (height - ascent).max(-ink.y));
         result.add(content, Point::new(left, ascent));

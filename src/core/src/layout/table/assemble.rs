@@ -351,7 +351,7 @@ impl Engine<'_> {
         result.ascent = top;
         result.descent = height - top;
         if overlaps {
-            if let Some(ink) = result.ink() {
+            if let Some(ink) = result.spacing_ink() {
                 result.ascent = result.ascent.max(ink.max_y());
                 result.descent = result.descent.max(-ink.y);
                 if ink.x < 0.0 {

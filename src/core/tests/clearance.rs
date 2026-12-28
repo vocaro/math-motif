@@ -282,19 +282,7 @@ fn a_phantoms_background_moves_nothing() {
                             let body = form.replace('B', &format!("<mi>{base}</mi>")).replace('S', &script.replace('P', hidden));
                             drawn(&fonts, &face, &format!("<math dir='{dir}'>{body}</math>"))
                         };
-                        let (mut plain, mut moved) = (draw(plain), draw(painted));
-                        // A root's index is placed by what it draws. A phantom at its end can reach past the
-                        // root, and the formula then grows to cover the background that is painted there,
-                        // on the left by moving all of it.
-                        if form == "<mroot>BS</mroot>" && painted.starts_with("<mrow><mi>x</mi>") {
-                            assert!(moved.1 >= plain.1);
-                            moved.1 = plain.1;
-                            for drawn in [&mut plain, &mut moved] {
-                                let start = drawn.0[0][0].0.x;
-                                drawn.0.iter_mut().flatten().for_each(|line| (line.0.x, line.1.x) = (line.0.x - start, line.1.x - start));
-                            }
-                        }
-                        assert_same(&plain, &moved, &format!("{dir} {form} of {base} and {painted} of {hidden}"));
+                        assert_same(&draw(plain), &draw(painted), &format!("{dir} {form} of {base} and {painted} of {hidden}"));
                     }
                 }
             }

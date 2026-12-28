@@ -165,8 +165,9 @@ pub(crate) struct MathBox {
     /// The ink of phantoms within, which is not drawn but counts where ink is covered, as the
     /// ink they stand in for would.
     pub(crate) hidden_ink: Option<Rect>,
-    /// What a phantom that draws its background would draw, for what is beside it to keep clear of.
-    pub(crate) concealed: Option<Items>,
+    /// What the phantoms within would draw, each item from the box's origin, for what is beside the box to
+    /// keep clear of. It is apart from `items`, so that nothing draws it.
+    pub(crate) hidden: Items,
     /// A row's children, apart, for whoever may still break it. Nothing that draws the box uses it.
     pub(crate) row: Option<Arc<BreakableRow>>,
     /// A stretched fence's recipe, to size it to the one row its pair ends up on.
@@ -269,6 +270,10 @@ impl MathBox {
             let hidden = hidden.offset(at.x, at.y);
             self.hidden_ink = Some(self.hidden_ink.map_or(hidden, |ink| ink.union(&hidden)));
         }
+        // The lists are shared, so that phantoms in one another copy nothing.
+        for list in [Some(&child.hidden), child.phantom.then_some(&child.items)].into_iter().flatten().filter(|list| !list.is_empty()) {
+            self.hidden.push(Item::Group { items: list.shared(), at, frames: Vec::new() });
+        }
         if !draws {
             return;
         }
@@ -305,10 +310,39 @@ impl MathBox {
         if self.phantom { None } else { items_ink(&self.items) }
     }
 
-    /// What the parts beside the box keep clear of, but for the backgrounds in it: what it draws, or what
-    /// it would draw if it were no phantom.
-    pub(crate) fn clearance_items(&self) -> &[Item] {
-        self.concealed.as_ref().unwrap_or(&self.items)
+    /// What the parts beside the box keep clear of, but for the backgrounds in it: what it draws, and what
+    /// the phantoms in it would.
+    pub(crate) fn clearance_items(&self) -> [&[Item]; 2] {
+        [&self.items, &self.hidden]
+    }
+
+    /// Gives a row of one part, which nothing draws, that part's own items, so that a single glyph in it is
+    /// found and kerned as it is outside a phantom.
+    fn unwrap_only_part(&mut self) {
+        for list in [&mut self.items, &mut self.hidden] {
+            if let [Item::Group { items, at, .. }] = list.as_slice() {
+                if *at == Point::default() {
+                    let items = items.clone();
+                    *list = items.into();
+                }
+            }
+        }
+        if let Some(row) = self.row.as_mut() {
+            Arc::make_mut(row).item_count = self.items.len();
+        }
+    }
+
+    /// Makes a phantom a box that draws nothing yet and still hides what the phantom did.
+    fn conceal(&mut self) {
+        self.hidden_ink = self.spacing_ink();
+        self.phantom = false;
+        let items = std::mem::take(&mut self.items);
+        if self.hidden.is_empty() {
+            self.hidden = items;
+        } else if !items.is_empty() {
+            let group = |items: &Items| Item::Group { items: items.shared(), at: Point::default(), frames: Vec::new() };
+            self.hidden = vec![group(&self.hidden), group(&items)].into();
+        }
     }
 
     /// The ink, with that of phantoms: what spacing and coverage go by.
@@ -625,6 +659,12 @@ impl<'a> Engine<'a> {
                     shown.phantom = true;
                     shown.frames.clear();
                 }
+                if node.children.len() == 1 {
+                    row.unwrap_only_part();
+                    if let Some(shown) = row.shown.as_mut() {
+                        Arc::make_mut(shown).unwrap_only_part();
+                    }
+                }
                 row
             }
             "semantics" | "maction" => {
@@ -716,9 +756,7 @@ impl<'a> Engine<'a> {
                 let content = result.clone();
                 if result.phantom {
                     // The background shows; what the phantom holds does not.
-                    result.hidden_ink = result.spacing_ink();
-                    result.phantom = false;
-                    result.concealed = Some(std::mem::take(&mut result.items));
+                    result.conceal();
                     for event in &mut result.alignment {
                         event.path = vec![0];
                     }

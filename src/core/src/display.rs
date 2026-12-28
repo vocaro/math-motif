@@ -220,6 +220,12 @@ impl From<Vec<Item>> for Items {
     }
 }
 
+impl From<Arc<Vec<Item>>> for Items {
+    fn from(items: Arc<Vec<Item>>) -> Self {
+        Items(Some(items))
+    }
+}
+
 impl std::ops::Deref for Items {
     type Target = Vec<Item>;
 
