@@ -18,6 +18,7 @@
 mod align;
 mod clearance;
 mod context;
+mod dots;
 mod enclose;
 mod fraction;
 mod image;
@@ -385,8 +386,10 @@ impl MathBox {
 /// The union of what `items` draw, from their origin.
 fn items_ink(items: &[Item]) -> Option<Rect> {
     let mut ink: Option<Rect> = None;
-    let mut pending: Vec<(&[Item], Point)> = vec![(items, Point::new(0.0, 0.0))];
-    while let Some((items, origin)) = pending.pop() {
+    // Most calls are for one item and have no group to come back to, so nothing is allocated for them.
+    let mut pending: Vec<(&[Item], Point)> = Vec::new();
+    let mut next = Some((items, Point::new(0.0, 0.0)));
+    while let Some((items, origin)) = next {
         for item in items {
             let rect = match item {
                 // A run with no ink, such as a space, has an empty rectangle.
@@ -406,6 +409,7 @@ fn items_ink(items: &[Item]) -> Option<Rect> {
             let rect = rect.offset(origin.x, origin.y);
             ink = Some(ink.map_or(rect, |ink| ink.union(&rect)));
         }
+        next = pending.pop();
     }
     ink
 }

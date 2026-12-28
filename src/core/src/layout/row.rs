@@ -14,7 +14,7 @@ use crate::operator::{self, Flags, Form};
 
 /// Whether `node` is a row for what is in it: space-like when all of it is, and an embellished operator
 /// when its one other child is. A `semantics` or an `maction` is the child it shows.
-fn is_row(node: &Node) -> bool {
+pub(super) fn is_row(node: &Node) -> bool {
     matches!(node.name.as_str(), "mrow" | "mstyle" | "mphantom" | "mpadded" | "maction" | "semantics")
 }
 
@@ -355,6 +355,7 @@ impl Engine<'_> {
             }
         }
         result.width = x;
+        self.even_dots(children, &boxes, &mut offsets, x, context);
         let placed: Vec<f64> = boxes.iter().zip(&offsets).map(|(child, offset)| if context.right_to_left { x - offset - child.width } else { *offset }).collect();
         for (index, child) in boxes.iter().enumerate() {
             let event = result.alignment.len();
