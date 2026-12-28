@@ -395,11 +395,15 @@ MathML Core places the index by the font's `RadicalDegreeBottomRaisePercent` and
 
 ### Accents and braces
 
-What stretches over or under a base does not reach past it. A bar covers the base but for 0.04 em at each end, or a sixth of the base's width if that is less, so that bars over neighboring letters stay apart: *A* with a bar beside *B* with a bar does not mean the same as one bar over *AB*. The letters are no farther apart than without bars. An arrow is made from the font's combining arrow, and it and a brace are that long too where the font's parts allow it, or up to as long as the base. Otherwise, and for hats and tildes, which come in a few lengths, it is the longest that fits, or the shortest there is over a narrow letter. A hat, tilde or arrow with `stretchy="false"` that is an accent is the font's combining accent at its natural size.
+What stretches over or under a base does not reach past it. A bar covers the base but for 0.04 em at each end, or a sixth of the base's width if that is less, so that bars over neighboring letters stay apart: *A* with a bar beside *B* with a bar does not mean the same as one bar over *AB*. The letters are no farther apart than without bars. An arrow is made from the font's combining arrow, and it and a brace are that long too where the font's parts allow it, or up to as long as the base. Otherwise, and for hats and tildes, which come in a few lengths, it is the longest that fits, or the shortest there is over a narrow letter.
+
+A base wider than the font's longest hat, tilde, caron or breve has that glyph stretched sideways, to the length of a bar. Its height and the thickness of its stroke stay as the font has them, as they do from one of the font's own long hats or tildes to the next. A font with no longer forms of an accent has it at its natural size.
+
+A hat, tilde or arrow with `stretchy="false"` that is an accent is the font's combining accent at its natural size.
 
 The space between an accent and its base is the one the font is drawn for, so a dot or a bar stands farther from a letter than the point of a hat. Over a base, it is the distance from `AccentBaseHeight` up to the font's accent; under one, the distance that a glyph such as a brace or low line is below the baseline. In STIX Two Math a hat is 0.04 em from the base's ink, a tilde 0.05, a bar or dot 0.08, and an arrow 0.1. A glyph that the font does not make as an accent, such as a period, is the thickness of a fraction bar away. Over a base lower than a letter, such as a minus sign, an accent is as high as over an *x*.
 
-MathML Core puts an accent against the ink of its base instead, where a dot or bar would run into the letter. It stretches a bar or an arrow to the full width of the base, where it joins the one beside it, and takes the next longer size of what cannot be that wide, which can stick out on both sides. An arrow that is itself the base, with labels over or under it, is at least as long as they are.
+MathML Core puts an accent against the ink of its base instead, where a dot or bar would run into the letter. It stretches a bar or an arrow to the full width of the base, where it joins the one beside it, and takes the next longer size of what cannot be that wide, which can stick out on both sides. It has no hat or tilde longer than the font's longest, which in the middle of a wider base seems to belong to the few letters under it. An arrow that is itself the base, with labels over or under it, is at least as long as they are.
 
 ### Underscript and overscript alignment
 
