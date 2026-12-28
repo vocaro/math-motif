@@ -786,6 +786,23 @@ TEST(a_vocabulary_that_throws_leaves_its_phrase_out) {
   CHECK(reading.text.size() >= 6 && reading.text.compare(reading.text.size() - 6, 6, "plus 1") == 0);
 }
 
+TEST(a_reading_says_what_bound_it_is_past) {
+  CHECK(!read(token("mn", "7")).exceeded_limit);
+  CHECK(read(token("mtext", std::string(50001, 'a'))) == (Reading{"", "en", Limit::text_length}));
+  Node deep = token("mn", "7");
+  for (int level = 0; level < 5000; level++) {
+    Node parent("mrow");
+    parent.children.push_back(token("mn", "1"));
+    parent.children.push_back(std::move(deep));
+    deep = std::move(parent);
+  }
+  CHECK(read(deep).exceeded_limit == Limit::depth);
+  // More than is handed over, in what is not read aloud: the tree alone knows of it.
+  Node hidden("mphantom");
+  hidden.children.resize(100000, token("mn", "7"));
+  CHECK(read(hidden).exceeded_limit == Limit::nodes);
+}
+
 TEST(a_catalog_of_nothing_is_the_built_in_one) {
   const VocabularyCatalog empty;
   CHECK((empty.languages() == supported_locales()));

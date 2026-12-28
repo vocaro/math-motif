@@ -703,7 +703,7 @@ while (!is_empty()) {
 }
 ```
 
-The loop keeps its own stack, because a host's tree may be deeper than the thread has stack for. Lay out `mml_tree_node` only if `mml_tree_exceeded` is empty, and otherwise report `MML_STATUS_LIMIT_EXCEEDED` with the bound that it names. A reading takes the tree as it is. `mml_tree_source` lists the `src` of each `mglyph` that the tree kept, for the host's images.
+The loop keeps its own stack, because a host's tree may be deeper than the thread has stack for. Lay out `mml_tree_node` only if `mml_tree_exceeded` is empty, and otherwise report `MML_STATUS_LIMIT_EXCEEDED` with the bound that it names. A reading takes the tree as it is, and is incomplete if `mml_tree_exceeded` or the last parameter of `mml_node_read` names a bound. `mml_tree_source` lists the `src` of each `mglyph` that the tree kept, for the host's images.
 
 ### Building the C library
 

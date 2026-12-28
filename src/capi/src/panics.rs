@@ -208,16 +208,16 @@ fn every_function_returns_from_a_panic() {
         tripped!(mml_catalog_free(catalog));
         assert_eq!(tripped!(mml_catalog_language_count(catalog)), 0);
         assert!(is_empty(tripped!(mml_catalog_language(catalog, 0))));
-        let mut language = dangling_mut();
-        assert!(tripped!(mml_node_read(node, string("en"), catalog, &mut language)).is_null() && language.is_null());
-        assert!(tripped!(mml_node_read(node, string("en"), catalog, null_mut())).is_null());
+        let (mut language, mut exceeded) = (dangling_mut(), string("depth"));
+        assert!(tripped!(mml_node_read(node, string("en"), catalog, &mut language, &mut exceeded)).is_null() && language.is_null() && is_empty(exceeded));
+        assert!(tripped!(mml_node_read(node, string("en"), catalog, null_mut(), null_mut())).is_null());
 
         // Every object is as it was: what was not freed above is used, and freed now.
         let mut count = 0;
         assert!(!mml_layout_commands(layout, 0, &mut count).is_null() && count == 3);
         assert_eq!((mml_layout_elements(layout, 0, &mut count), count).1, 1);
         assert_eq!((mml_layout_face(layout, 0), mml_face_variation_count(face), mml_catalog_language_count(catalog)), (face, 1, 1 + mml_catalog_language_count(null())));
-        let reading = mml_node_read(node, string("en"), catalog, &mut language);
+        let reading = mml_node_read(node, string("en"), catalog, &mut language, null_mut());
         assert_eq!((mml_text_string(reading).length, mml_text_string(language).length), ("x plus 1".len(), 2));
         for text in [reading, language] {
             mml_text_free(text);

@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use math_motif::semantics::{CarryLocation, LongDivision, StackAlignment};
-use math_motif::limits::{DEPTH, NODES, TEXT_LENGTH};
+use math_motif::limits::{DEPTH, Limit, NODES, TEXT_LENGTH};
 use math_motif::mathml::{Node, parse};
 use math_motif::speech::{Accent, Accents, Catalog, English, FlatVocabulary, French, Phrase, ScriptPosition, SpatialWords, Symbols, Vocabulary, Word, read};
 use serde_json::Value;
@@ -568,4 +568,44 @@ fn a_vocabulary_lists_the_ordinals_it_has() {
     // A vocabulary that lists none has those it is asked for all the same.
     let marked = Marked::new("qaa");
     assert!(marked.ordinals().is_empty() && marked.ordinal("4") == Some("FOURTH"));
+}
+
+/// A reading says that it leaves something out, and for which bound: the first that was met.
+#[test]
+fn a_reading_says_what_bound_it_is_past() {
+    let x = || token("mi", "x");
+    let nested = |name: &str, levels: usize| (1..levels).fold(x(), |inner, _| Node::new(name).with_children(vec![inner]));
+    let row = |count: usize| Node::new("math").with_children(vec![x(); count - 1]);
+    let exceeded = |node: &Node| read(node, "en", Catalog::standard()).exceeded_limit;
+    for (whole, past, limit) in [
+        (nested("mrow", DEPTH), nested("mrow", DEPTH + 1), Limit::Depth),
+        (row(NODES), row(NODES + 1), Limit::Nodes),
+        (token("mtext", "a".repeat(TEXT_LENGTH)), token("mtext", "a".repeat(TEXT_LENGTH + 1)), Limit::TextLength),
+        // A glyph is a level below its token.
+        (
+            (2..DEPTH).fold(token("mi", "").with_children(vec![Node::new("mglyph").with_attribute("alt", "g")]), |inner, _| Node::new("mrow").with_children(vec![inner])),
+            (1..DEPTH).fold(token("mi", "").with_children(vec![Node::new("mglyph").with_attribute("alt", "g")]), |inner, _| Node::new("mrow").with_children(vec![inner])),
+            Limit::Depth,
+        ),
+    ] {
+        assert_eq!((exceeded(&whole), exceeded(&past)), (None, Some(limit)));
+    }
+    // Every element that reads its own children, with more of them than are read, and deeper than is read.
+    for name in ["mrow", "msqrt", "mtable", "mfenced", "mmultiscripts", "mstack", "mlongdiv", "mn"] {
+        let many = Node::new(name).with_children(vec![if name == "mn" { Node::new("mglyph") } else { x() }; NODES + 1]);
+        assert_eq!(exceeded(&many), Some(Limit::Nodes), "{name}");
+    }
+    for inner in ["msrow", "msgroup", "mscarries", "mstyle", "mscarry"] {
+        let deep = Node::new("mstack").with_children(vec![nested(inner, 2 * DEPTH)]);
+        assert_eq!(exceeded(&deep), Some(Limit::Depth), "{inner}");
+        let many = Node::new("mstack").with_children(vec![Node::new(inner).with_children(vec![token("mn", "1"); NODES])]);
+        assert_eq!(exceeded(&many), Some(Limit::Nodes), "{inner}");
+    }
+    // Defaults that were not all passed down.
+    let tokens = vec![Node::new("ms").with_text("x"); 100];
+    let styled = Node::new("mstyle").with_attribute("lquote", "a".repeat(100_000)).with_children(tokens);
+    assert_eq!(exceeded(&Node::new("math").with_children(vec![styled])), Some(Limit::MarkupBytes));
+    // What is not read is not left out.
+    let hidden = Node::new("mphantom").with_children(vec![nested("mrow", 2 * DEPTH)]);
+    assert_eq!(exceeded(&Node::new("math").with_children(vec![x(), hidden])), None);
 }

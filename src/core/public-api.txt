@@ -1237,6 +1237,7 @@ impl core::marker::UnsafeUnpin for math_motif::speech::Italian
 impl core::panic::unwind_safe::RefUnwindSafe for math_motif::speech::Italian
 impl core::panic::unwind_safe::UnwindSafe for math_motif::speech::Italian
 #[non_exhaustive] pub struct math_motif::speech::Reading
+pub math_motif::speech::Reading::exceeded_limit: core::option::Option<math_motif::limits::Limit>
 pub math_motif::speech::Reading::language: alloc::string::String
 pub math_motif::speech::Reading::text: alloc::string::String
 impl math_motif::speech::Reading

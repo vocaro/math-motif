@@ -216,8 +216,15 @@ public sealed class SpeechTests
     {
         var deep = new MathMLNode("mn", text: "7");
         for (int level = 0; level < 5_000; level++) deep = new MathMLNode("mrow", children: new[] { new MathMLNode("mn", text: "1"), deep });
-        string reading = deep.AccessibilityDescription;
-        Check.True(reading.StartsWith("1 1 1") && !reading.Contains('7'), reading);
+        MathReading reading = deep.GetAccessibilityDescription("en");
+        Check.True(reading.Text.StartsWith("1 1 1") && !reading.Text.Contains('7'), reading.Text);
+        Check.Equal<MathLimit?>(MathLimit.Depth, reading.ExceededLimit);
+        Check.Equal<MathLimit?>(null, new MathMLNode("mn", text: "7").GetAccessibilityDescription("en").ExceededLimit);
+        var text = new MathMLNode("mtext", text: new string('a', 50_001));
+        Check.Equal(new MathReading("", "en", MathLimit.TextLength), text.GetAccessibilityDescription("en"));
+        // More than is handed over, in what is not read aloud: the tree alone knows of it.
+        var hidden = new MathMLNode("mphantom", children: Enumerable.Repeat(new MathMLNode("mn", text: "7"), 100_000).ToArray());
+        Check.Equal<MathLimit?>(MathLimit.Nodes, hidden.GetAccessibilityDescription("en").ExceededLimit);
     }
 
     [Test]

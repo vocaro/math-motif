@@ -116,7 +116,7 @@ int main(int argc, char **argv) {
     if (status == MML_STATUS_OK) status = mml_layout_new(node, fonts, &style, width, NAN, &layout, &detail);
     if (status == MML_STATUS_OK) {
         print_layout(layout);
-        MMLText *reading = mml_node_read(node, mml_string("en"), NULL, NULL);
+        MMLText *reading = mml_node_read(node, mml_string("en"), NULL, NULL, NULL);
         MMLString words = mml_text_string(reading);
         printf("\"%.*s\"\n", (int)words.length, words.data);
         mml_text_free(reading);

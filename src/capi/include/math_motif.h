@@ -945,12 +945,15 @@ struct MMLString mml_catalog_language(const struct MMLCatalog *catalog, size_t i
 // Reads a formula aloud in the vocabulary for `locale`, a BCP 47 tag or a POSIX or ICU identifier:
 // that of its exact language, script, region and variants, else of its language, else English.
 // `catalog` may be NULL for the built-in vocabularies. `*language`, unless `language` is NULL, is the
-// tag of the vocabulary that was used. Free both texts with `mml_text_free`. What is past the bounds
-// on untrusted input is left out.
+// tag of the vocabulary that was used. Free both texts with `mml_text_free`. What is past a bound on
+// untrusted input is left out, and `*exceeded`, unless `exceeded` is NULL, is the name of the first
+// such bound, as `MML_STATUS_LIMIT_EXCEEDED` has it: empty for a reading of all of `node`, and static.
+// A tree that is itself without some of the host's says so by `mml_tree_exceeded` alone.
 struct MMLText *mml_node_read(const struct MMLNode *node,
                               struct MMLString locale,
                               const struct MMLCatalog *catalog,
-                              struct MMLText **language);
+                              struct MMLText **language,
+                              struct MMLString *exceeded);
 
 // Supplies the words of an exact built-in language tag, with accent placement. The returned
 // strings are borrowed from the built-in vocabulary. `words` has room for MML_WORD_COUNT

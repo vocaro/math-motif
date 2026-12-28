@@ -940,7 +940,13 @@ struct Reading {
   /// author text may use a different language; it is never translated.
   std::string language;
 
-  bool operator==(const Reading &other) const { return text == other.text && language == other.language; }
+  /// The bound on untrusted input that the formula is past, the first that was met, when the reading leaves
+  /// out some of it. None for a reading of the whole formula.
+  std::optional<Limit> exceeded_limit;
+
+  bool operator==(const Reading &other) const {
+    return text == other.text && language == other.language && exceeded_limit == other.exceeded_limit;
+  }
   bool operator!=(const Reading &other) const { return !(*this == other); }
 };
 
@@ -1362,17 +1368,19 @@ inline std::vector<std::string> supported_locales() { return VocabularyCatalog::
 /// identifies the vocabulary actually used, so a host can select a matching voice. `catalog` adds
 /// complete vocabularies or regional overrides of a host's; selection happens once before traversal,
 /// and missing terminology never inserts another language into the reading. Bounded like layout:
-/// content past the bounds is left out.
+/// content past the bounds is left out, which `Reading::exceeded_limit` says.
 inline Reading read(const Node &node, std::string_view locale = "en", const VocabularyCatalog &catalog = VocabularyCatalog::standard()) {
   detail::check_library();
   const detail::TreeHandle tree = detail::hand(node);
   MMLText *language = nullptr;
-  MMLText *text = mml_node_read(mml_tree_node(tree.get()), detail::view(locale), catalog.native(), &language);
+  MMLString exceeded{nullptr, 0};
+  MMLText *text = mml_node_read(mml_tree_node(tree.get()), detail::view(locale), catalog.native(), &language, &exceeded);
   Reading reading;
   if (text && language) {
-    reading = Reading{detail::to_string(mml_text_string(text)), detail::to_string(mml_text_string(language))};
+    reading = Reading{detail::to_string(mml_text_string(text)), detail::to_string(mml_text_string(language)), detail::exceeded(tree)};
+    if (!reading.exceeded_limit) reading.exceeded_limit = detail::limit_named(detail::to_string(exceeded));
   } else {
-    reading = Reading{"", "en"};
+    reading = Reading{"", "en", std::nullopt};
   }
   mml_text_free(text);
   mml_text_free(language);

@@ -12,7 +12,8 @@
 //! that is given in it.
 //!
 //! A reading says what layout draws: the same child of a `semantics` or `maction`, the same columns
-//! in a stack. It is bounded as layout is, but leaves out what is past a bound instead of failing.
+//! in a stack. It is bounded as layout is, but leaves out what is past a bound instead of failing, and
+//! [`Reading::exceeded_limit`] says which bound that was.
 
 mod catalog;
 mod english;
@@ -34,7 +35,7 @@ pub use spanish::Spanish;
 pub use vocabulary::{Accent, Accents, ScriptPosition, SpatialWords, Spoken, Symbols, Vocabulary};
 
 use crate::defaults;
-use crate::limits::{self, TEXT_LENGTH};
+use crate::limits::{self, Limit, TEXT_LENGTH};
 use crate::mathml::{GLYPH_MARKER, Node};
 use crate::operator::{self, Flags, Form};
 use crate::semantics::{
@@ -53,12 +54,15 @@ pub struct Reading {
     /// The tag of the vocabulary that read it, which need not be the locale asked for, so that a
     /// host can choose a matching voice. The author's own text is never translated.
     pub language: String,
+    /// The bound that the formula is past, the first that was met, where the reading leaves out some of
+    /// it; `None` for a reading of the whole formula.
+    pub exceeded_limit: Option<Limit>,
 }
 
 impl Reading {
-    /// A reading that says `text`, in the language of the tag `language`.
+    /// A reading that says `text` of the whole formula, in the language of the tag `language`.
     pub fn new(text: impl Into<String>, language: impl Into<String>) -> Self {
-        Reading { text: text.into(), language: language.into() }
+        Reading { text: text.into(), language: language.into(), exceeded_limit: None }
     }
 }
 
@@ -68,8 +72,9 @@ pub fn read(node: &Node, locale: &str, catalog: &Catalog) -> Reading {
     let (language, words) = catalog.vocabulary(locale);
     // Speech leaves out what is past a bound rather than failing.
     let resolved = defaults::resolve(node);
-    let mut reader = Reader { words, count: 0, text_length: 0, decimal_point: None };
-    Reading { text: reader.element(&resolved.root, 0), language: language.to_string() }
+    let exceeded = resolved.truncated.then_some(Limit::MarkupBytes);
+    let mut reader = Reader { words, count: 0, text_length: 0, decimal_point: None, exceeded };
+    Reading { text: reader.element(&resolved.root, 0), language: language.to_string(), exceeded_limit: reader.exceeded }
 }
 
 struct Reader<'a> {
@@ -80,6 +85,8 @@ struct Reader<'a> {
     text_length: usize,
     /// The `decimalpoint` in effect.
     decimal_point: Option<&'a str>,
+    /// The first bound that left something out.
+    exceeded: Option<Limit>,
 }
 
 /// A line of a stack, and the depth it is read at.
@@ -168,6 +175,36 @@ impl<'a> Reader<'a> {
         self.text_length > TEXT_LENGTH
     }
 
+    /// Notes that something was left out for being past `limit`.
+    fn leave_out(&mut self, limit: Limit) {
+        self.exceeded.get_or_insert(limit);
+    }
+
+    /// Whether the nodes so far are all that are read. Ask it of a node there is: it is left out then.
+    fn are_nodes_spent(&mut self) -> bool {
+        let are_spent = self.count >= limits::NODES;
+        if are_spent {
+            self.leave_out(Limit::Nodes);
+        }
+        are_spent
+    }
+
+    /// Whether `depth` is past what is read. Ask it of a node there is: it is left out then.
+    fn is_too_deep(&mut self, depth: usize) -> bool {
+        let is_too_deep = depth >= limits::DEPTH;
+        if is_too_deep {
+            self.leave_out(Limit::Depth);
+        }
+        is_too_deep
+    }
+
+    /// Counts a node, and says whether it is read.
+    fn takes(&mut self, depth: usize) -> bool {
+        let is_left_out = self.are_nodes_spent() || self.is_too_deep(depth);
+        self.count += 1;
+        !is_left_out && !self.is_text_spent()
+    }
+
     /// Text of the markup as it is read (a token's, an `alt`, a fence), counted against the bound.
     fn said(&mut self, text: String) -> String {
         if !self.is_text_spent() {
@@ -175,6 +212,7 @@ impl<'a> Reader<'a> {
             if !self.is_text_spent() {
                 return text;
             }
+            self.leave_out(Limit::TextLength);
         }
         String::new()
     }
@@ -199,7 +237,7 @@ impl<'a> Reader<'a> {
         let mut glyphs = Vec::new();
         if depth + 1 < limits::DEPTH {
             for child in &node.children {
-                if self.count >= limits::NODES {
+                if self.are_nodes_spent() {
                     break;
                 }
                 self.count += 1;
@@ -207,6 +245,8 @@ impl<'a> Reader<'a> {
                     glyphs.push(child);
                 }
             }
+        } else if has_glyph(node) {
+            self.leave_out(Limit::Depth);
         }
         // Paired before normalizing, so a dropped marker leaves no extra space.
         let mut paired = keep_markers(&source, glyphs.len());
@@ -268,8 +308,7 @@ impl<'a> Reader<'a> {
     // MARK: Elements
 
     fn element(&mut self, node: &'a Node, depth: usize) -> String {
-        self.count += 1;
-        if depth >= limits::DEPTH || self.count > limits::NODES || self.is_text_spent() {
+        if !self.takes(depth) {
             return String::new();
         }
         let outer = self.decimal_point;
@@ -316,7 +355,7 @@ impl<'a> Reader<'a> {
     fn row(&mut self, nodes: &'a [Node], depth: usize) -> String {
         let mut parts = Vec::new();
         for node in nodes {
-            if self.count >= limits::NODES {
+            if self.are_nodes_spent() {
                 break;
             }
             parts.push(self.element(node, depth));
@@ -328,7 +367,7 @@ impl<'a> Reader<'a> {
     fn list(&mut self, nodes: &'a [Node], depth: usize) -> String {
         let mut parts = Vec::new();
         for (index, node) in nodes.iter().enumerate() {
-            if self.count >= limits::NODES {
+            if self.are_nodes_spent() {
                 break;
             }
             if index > 0 {
@@ -437,7 +476,7 @@ impl<'a> Reader<'a> {
         let mut parts = vec![self.child(node, 0, depth)];
         let (mut is_left, mut is_superscript) = (false, false);
         for item in node.children.iter().skip(1) {
-            if self.count >= limits::NODES {
+            if self.are_nodes_spent() {
                 break;
             }
             match item.name.as_str() {
@@ -477,7 +516,7 @@ impl<'a> Reader<'a> {
         }
         let mut parts = vec![self.words.table(node.children.len())];
         for (index, row) in node.children.iter().enumerate() {
-            if self.count >= limits::NODES {
+            if self.are_nodes_spent() {
                 break;
             }
             // A row is not read as an element of its own, so it is counted here.
@@ -494,7 +533,7 @@ impl<'a> Reader<'a> {
         let text = self.said(fences.separators.to_string());
         let separators = separators(&text);
         for (index, item) in node.children.iter().enumerate() {
-            if self.count >= limits::NODES {
+            if self.are_nodes_spent() {
                 break;
             }
             let reading = self.element(item, depth + 1);
@@ -567,7 +606,11 @@ impl<'a> Reader<'a> {
     /// and nodes visited share one bound.
     fn gather(&mut self, nodes: &'a [Node], depth: usize, position: i64, shift: i64, rows: &mut Vec<StackRow<'a>>) {
         for (index, node) in nodes.iter().enumerate() {
-            if rows.len() + self.count >= limits::NODES || depth >= limits::DEPTH || self.is_text_spent() {
+            let are_nodes_spent = rows.len() + self.count >= limits::NODES;
+            if are_nodes_spent {
+                self.leave_out(Limit::Nodes);
+            }
+            if are_nodes_spent || self.is_too_deep(depth) || self.is_text_spent() {
                 break;
             }
             let own = if matches!(node.name.as_str(), "msgroup" | "msrow" | "mscarries" | "msline") { columns(node, "position") } else { 0 };
@@ -585,7 +628,7 @@ impl<'a> Reader<'a> {
     /// whole, an `mstyle` counting as its children.
     fn cells(&mut self, nodes: &'a [Node], depth: usize, point: Option<&'a str>, cells: &mut Vec<Cell>) {
         for node in nodes {
-            if self.count >= limits::NODES || depth >= limits::DEPTH || self.is_text_spent() {
+            if self.are_nodes_spent() || self.is_too_deep(depth) || self.is_text_spent() {
                 break;
             }
             match node.name.as_str() {
@@ -623,6 +666,9 @@ impl<'a> Reader<'a> {
         if row.node.name == "msrow" {
             self.count += 1;
             if row.depth + 1 >= limits::DEPTH {
+                if !row.node.children.is_empty() {
+                    self.leave_out(Limit::Depth);
+                }
                 return String::new();
             }
             self.cells(&row.node.children, row.depth + 1, self.decimal_point, &mut cells);
@@ -660,8 +706,7 @@ impl<'a> Reader<'a> {
                 self.phrase(&parts)
             }
             "mn" | "mscarry" => {
-                self.count += 1;
-                if depth >= limits::DEPTH || self.count > limits::NODES || self.is_text_spent() {
+                if !self.takes(depth) {
                     return String::new();
                 }
                 let mut parts = Vec::new();
@@ -671,7 +716,7 @@ impl<'a> Reader<'a> {
                     }
                 } else {
                     for child in &node.children {
-                        if self.count >= limits::NODES {
+                        if self.are_nodes_spent() {
                             break;
                         }
                         parts.push(limits::with_stack(|| self.operand(child, depth + 1, alignment)));
@@ -687,7 +732,7 @@ impl<'a> Reader<'a> {
     fn lines(&mut self, rows: &[StackRow<'a>], alignment: StackAlignment, parts: &mut Vec<String>) {
         let mut number = 0;
         for &row in rows {
-            if row.depth >= limits::DEPTH || self.count >= limits::NODES || self.is_text_spent() {
+            if self.is_too_deep(row.depth) || self.are_nodes_spent() || self.is_text_spent() {
                 break;
             }
             match row.node.name.as_str() {
@@ -721,6 +766,9 @@ impl<'a> Reader<'a> {
         let node = row.node;
         self.count += 1;
         if row.depth + 1 >= limits::DEPTH {
+            if !node.children.is_empty() {
+                self.leave_out(Limit::Depth);
+            }
             return String::new();
         }
         let start = alignment.first_column(node.children.len() as i64, None, row.position);
@@ -728,7 +776,7 @@ impl<'a> Reader<'a> {
         let shared_crossout = Crossout::of(node).unwrap_or_default();
         let mut parts = Vec::new();
         for (index, carry) in node.children.iter().enumerate() {
-            if self.count >= limits::NODES || self.is_text_spent() {
+            if self.are_nodes_spent() || self.is_text_spent() {
                 break;
             }
             let text = self.operand(carry, row.depth + 1, StackAlignment::DecimalPoint);

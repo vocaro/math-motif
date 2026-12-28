@@ -10,8 +10,10 @@ import java.util.Collections
  * @property language Actual selected BCP 47 vocabulary tag, including a supported region, script or
  * variant. Unsupported locales use the base language or a whole-reading English fallback ("en").
  * Literal author text may use a different language; it is never translated.
+ * @property exceededLimit The bound on untrusted input that the formula is past, the first that was met,
+ * when the reading leaves out some of it. `null` for a reading of the whole formula.
  */
-data class MathReading(val text: String, val language: String) {
+data class MathReading @JvmOverloads constructor(val text: String, val language: String, val exceededLimit: MathLimit? = null) {
     companion object {
         /** The built-in base languages, as BCP 47 tags. See [supportedLocales] for variants. */
         @JvmStatic
@@ -316,6 +318,6 @@ class MathVocabularyCatalog(vocabularies: List<MathVocabulary>) : Closeable {
 internal object MathSpeech {
     fun read(node: MathMLNode, locale: String, vocabularies: MathVocabularyCatalog): MathReading {
         val reading = vocabularies.read { catalog -> Tree.handed(node) { Native.read(it, locale, catalog) } }
-        return if (reading == null) MathReading("", "en") else MathReading(reading[0], reading[1])
+        return if (reading == null) MathReading("", "en") else MathReading(reading[0], reading[1], Native.limit(reading[2]))
     }
 }

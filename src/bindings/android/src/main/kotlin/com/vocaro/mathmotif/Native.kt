@@ -124,7 +124,10 @@ internal object Native {
 
     @JvmSynthetic @JvmStatic external fun languages(catalog: Long): Array<String>?
 
-    /** The reading, then the tag of the vocabulary it is in. */
+    /**
+     * The reading, the tag of the vocabulary it is in, and the name of the bound that it or the tree leaves
+     * something out for, empty for none.
+     */
     @JvmSynthetic @JvmStatic external fun read(tree: Long, locale: String, catalog: Long): Array<String>?
 
     // What the JNI layer calls. Any thread may, and several at once. An exception from one ends the call

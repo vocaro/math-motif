@@ -1047,27 +1047,33 @@ JNIEXPORT jobjectArray JNICALL Java_com_vocaro_mathmotif_Native_languages(JNIEnv
     return tags;
 }
 
-// Reads the `MMLTree` at `tree` aloud: the reading, then the tag of the vocabulary it is in.
+// Reads the `MMLTree` at `tree` aloud: the reading, the tag of the vocabulary it is in, and the name of the
+// bound that the tree or the reading leaves something out for, empty for none.
 JNIEXPORT jobjectArray JNICALL Java_com_vocaro_mathmotif_Native_read(JNIEnv *env, jclass type, jlong tree, jstring locale, jlong catalog) {
     (void)type;
     note_stack();
-    const MMLNode *node = mml_tree_node((const MMLTree *)(intptr_t)tree);
+    const MMLTree *handed = (const MMLTree *)(intptr_t)tree;
+    const MMLNode *node = mml_tree_node(handed);
     char *owned;
     MMLString tag = utf8_from(env, locale, &owned);
     MMLText *language = NULL;
+    MMLString exceeded = {NULL, 0};
     Entry made;
     enter(&made);
-    MMLText *text = mml_node_read(node, tag, (const MMLCatalog *)(intptr_t)catalog, &language);
+    MMLText *text = mml_node_read(node, tag, (const MMLCatalog *)(intptr_t)catalog, &language, &exceeded);
+    if (mml_tree_exceeded(handed).length) exceeded = mml_tree_exceeded(handed);
     bool has_failed = leave(env, &made);
     free(owned);
-    jobjectArray reading = has_failed ? NULL : strings_of(env, 2);
+    jobjectArray reading = has_failed ? NULL : strings_of(env, 3);
     jstring said = reading ? string_from(env, mml_text_string(text)) : NULL;
     jstring spoken = said ? string_from(env, mml_text_string(language)) : NULL;
+    jstring limit = spoken ? string_from(env, exceeded) : NULL;
     mml_text_free(text);
     mml_text_free(language);
-    if (!spoken) return NULL;
+    if (!limit) return NULL;
     (*env)->SetObjectArrayElement(env, reading, 0, said);
     (*env)->SetObjectArrayElement(env, reading, 1, spoken);
+    (*env)->SetObjectArrayElement(env, reading, 2, limit);
     return reading;
 }
 
