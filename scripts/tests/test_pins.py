@@ -5,8 +5,9 @@ build with, and each writes out the Cargo features it builds. One that names ano
 rest builds its platform with another tool, and is found only after landing, where that workflow runs.
 
 The files are found by what they say, not by their names: every tracked workflow, action, script and
-manifest is read, so a version that moves from one of them to another is still compared. The documents
-are not read: a landing of documents alone skips this test.
+manifest is read, so a version that moves from one of them to another is still compared. Of the documents,
+those in DOCUMENTS are read. A landing of documents alone skips this test, but for those that
+queue.unread.exclude in queuekeeper.json names, so each of them is there.
 """
 from pathlib import Path
 import os
@@ -15,13 +16,13 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+from typing import NamedTuple
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import gate
-import platform_gate
+import pins
 
-ROOT = gate.ROOT
+ROOT = pins.ROOT
 sys.path.insert(0, str(ROOT / "tools/rust"))
 import crate_licenses
 
@@ -62,9 +63,44 @@ GRADLE = [
                r"""[ \t]+default:[ \t]*["']?(\d+\.\d+(?:\.\d+)?)(?![\w.])"""),
 ]
 # A list of Cargo features after --features, in a shell command and in a Python list of arguments.
-FEATURES = re.compile(r"""--features(?:=|[ \t]+)["']?([^\s"')]+)""")
+FEATURES = re.compile(r"""--features(?:=|[ \t]+)["']?([^\s"'`)]+)""")
 PYTHON_FEATURES = re.compile(r"""--features["'][ \t]*,[ \t]*["']([^"']+)["']""")
 PACKAGE = re.compile(r"""(?:-p|--package)[ =]["']?(math-motif[\w-]*)""")
+# The documents that say what to install or run. One that records a measurement names the versions it was made
+# with, which stay.
+DOCUMENTS = ("README.md", "doc/developer-guide.md", "doc/user-guide.md", "doc/examples/native/README.md")
+# How a document names the Rust and the Gradle in a sentence. It may leave out the last parts: Rust 1.95.
+RUST_IN_PROSE = [*RUST, re.compile(r"\bRust (\d+\.\d+(?:\.\d+)?)")]
+GRADLE_IN_PROSE = [*GRADLE, re.compile(r"\bGradle (\d+(?:\.\d+)*)")]
+
+
+class Tool(NamedTuple):
+    """A tool whose version one file decides: that file, what finds the version there, and what finds it in the
+    other files and in the documents."""
+    source: str
+    decides: str
+    named: tuple
+    prose: str
+
+
+ANDROID_BUILD = "src/bindings/android/build.gradle.kts"
+TOOLS = {
+    "Android platform": Tool(ANDROID_BUILD, r"compileSdk = (\d+)",
+                             (r"platforms[;/]android-(\d+)", r"\bPLATFORM: android-(\d+)"),
+                             r"platforms;android-(\d+)|Android SDK (\d+)"),
+    "Android build tools": Tool(ANDROID_BUILD, r'buildToolsVersion = "([\d.]+)"',
+                                (r"build-tools[;/](\d+(?:\.\d+)*)", r"\bBUILD_TOOLS: ([\d.]+)"),
+                                r"build-tools;(\d+(?:\.\d+)*)|[Bb]uild tools (\d+(?:\.\d+)*)"),
+    ".NET": Tool("src/bindings/windows/dotnet/MathMotif/MathMotif.csproj", r"<TargetFramework>net(\d+)\.",
+                 (r"dotnet-version: (\d+)", r"dotnet@(\d+)"), r"\.NET (\d+)"),
+    "CMake": Tool("src/bindings/windows/cpp/CMakeLists.txt", r"cmake_minimum_required\(VERSION ([\d.]+)", (),
+                  r"\bCMake (\d+(?:\.\d+)*)"),
+    "Swift": Tool("Package.swift", r"swift-tools-version: ([\d.]+)", (), r"\bSwift (\d+(?:\.\d+)*)"),
+    "Python of the gate's tools": Tool("scripts/gate.py", r'\(TOOLS, "([\d.]+)"', (r'python-version: "?([\d.]+)',),
+                                       r"\bPython (\d+(?:\.\d+)*)"),
+    "Playwright": Tool("tools/externalvalidation/package.json", r'"playwright": "([\d.]+)"', (),
+                       r"\bPlaywright \**(\d+(?:\.\d+)*)"),
+}
 
 
 def tracked():
@@ -87,11 +123,16 @@ def sources():
         name = Path(path).name
         if path.startswith(("scripts/tests/", "tests/")) or name.startswith("test_"):
             continue
-        if is_workflow(path) or name in ("rust-toolchain.toml", "rust-toolchain", "queuekeeper.json") \
-                or (path.endswith((".sh", ".py", ".toml", ".kts", ".properties"))
-                    and path.startswith(("scripts/", "tools/", "src/"))):
+        if is_workflow(path) or name in ("rust-toolchain.toml", "rust-toolchain", "queuekeeper.json", "Package.swift",
+                                         "CMakeLists.txt", "package.json") \
+                or (path.endswith((".sh", ".py", ".toml", ".kts", ".properties", ".csproj"))
+                    and path.startswith(("scripts/", "tools/", "src/", "doc/examples/"))):
             found[path] = (ROOT / path).read_text(encoding="utf-8")
     return found
+
+
+def documents():
+    return {path: (ROOT / path).read_text(encoding="utf-8") for path in DOCUMENTS}
 
 
 def stated(texts, patterns, only=lambda path: True):
@@ -101,7 +142,9 @@ def stated(texts, patterns, only=lambda path: True):
         if only(path):
             for pattern in patterns:
                 for match in pattern.finditer(text):
-                    found[path, match.start(1)] = (path, text.count("\n", 0, match.start(1)) + 1, match[1])
+                    # The group that matched, where a pattern has alternatives.
+                    group = match.lastindex
+                    found[path, match.start(group)] = (path, text.count("\n", 0, match.start(group)) + 1, match[group])
     return [found[place] for place in sorted(found)]
 
 
@@ -113,16 +156,18 @@ def named(found):
     return [f"{path}:{number} names {version}" for path, number, version in found]
 
 
-def differing(found, expected):
-    return named(statement for statement in found if statement[2] != expected)
+def differing(found, expected, shorter=False):
+    """The statements of another version. With shorter, one may leave out the last parts of the expected one."""
+    return named(statement for statement in found if statement[2] != expected
+                 and not (shorter and expected.startswith(f"{statement[2]}.")))
 
 
 class Comparison(unittest.TestCase):
     maxDiff = None
 
-    def assert_all_name(self, found, expected, source):
+    def assert_all_name(self, found, expected, source, shorter=False):
         """Fails with each place that names another version than the source's."""
-        wrong = differing(found, expected)
+        wrong = differing(found, expected, shorter)
         if wrong:
             self.fail(f"{source} names {expected}, and these name another:\n" + "\n".join(wrong))
 
@@ -202,12 +247,34 @@ class FindingTests(unittest.TestCase):
                         "a.py": "ndk = default / 'ndk/28.2.13676358'\n"}, [NDK_SHAPED])
         self.assertEqual(found, [("a.py", 1, "28.2.13676358"), ("a.yml", 1, "29.0.14206865"), ("a.yml", 2, "30.0.16248370")])
 
+    def test_each_way_that_a_document_names_a_version_is_found(self):
+        def found(text, *patterns):
+            return [version for _, _, version in stated({"a.md": text}, patterns)]
+        self.assertEqual(found("Rust 1.2 or [Rust 1.2.3](a), as `rustup which --toolchain 1.2.4 cargo`. Rust, 2 of them.",
+                               *RUST_IN_PROSE), ["1.2", "1.2.3", "1.2.4"])
+        self.assertEqual(found("the NDK, Gradle 9 and Gradle 9.1.2. Gradle's 3", *GRADLE_IN_PROSE), ["9", "9.1.2"])
+        for name, text, versions in (
+                ("Android platform", "Android SDK 36, `platforms;android-35`, API 34", ["36", "35"]),
+                ("Android build tools", "build tools 36.0.0, Gradle 1, `build-tools;35.0.1`.", ["36.0.0", "35.0.1"]),
+                (".NET", "CMake, .NET 10, .NET 9.", ["10", "9"]), ("CMake", "Use CMake 3.16.", ["3.16"]),
+                ("Swift", "Xcode 27 and Swift 6.2.", ["6.2"]), ("Playwright", "pinned Playwright **1.2.3**", ["1.2.3"]),
+                ("Python of the gate's tools", "Use a Python 3.14 environment", ["3.14"])):
+            with self.subTest(tool=name):
+                self.assertEqual(found(text, re.compile(TOOLS[name].prose)), versions)
+
+    def test_a_document_may_leave_out_the_last_parts_of_a_version(self):
+        found = [("a.md", line, version) for line, version in enumerate(("1.95", "1.95.0", "1", "1.9", "1.95.1", "1.96"), 1)]
+        self.assertEqual(differing(found, "1.95.0", shorter=True), ["a.md:4 names 1.9", "a.md:5 names 1.95.1", "a.md:6 names 1.96"])
+        self.assertEqual(len(differing(found, "1.95.0")), 5)
+
     def test_each_way_of_writing_a_feature_list_is_found(self):
         script = ('cargo test -p math-motif --features a,b --lib\n'
                   'features+=(--features latex)\n'
                   '"$cargo" test --locked \\\n    --package math-motif-c --features "$parser,c" --test formats\n'
                   'cargo build --features "$features" "${features[@]}"\n')
         python = "run('build', '--features', 'd,e')\nrun('check', '--features', features)\n"
+        self.assertEqual(feature_lists({"a.md": "Pass `--no-default-features --features latex,mathml` to `cargo`."}),
+                         [("a.md", (), ["latex", "mathml"])])
         self.assertEqual(feature_lists({"a.sh": script, "a.py": python}),
                          [("a.sh", ("math-motif",), ["a", "b"]),
                           ("a.sh", (), ["latex"]), ("a.sh", ("math-motif-c",), ["c"]), ("a.py", (), ["d", "e"])])
@@ -219,43 +286,60 @@ class VersionTests(Comparison):
     @classmethod
     def setUpClass(cls):
         cls.texts = sources()
+        cls.documents = documents()
 
     def workflows_state(self, found, what):
         self.assertTrue(any(is_workflow(path) for path, _, _ in found),
                         f"No workflow or action under .github names {what} in a way this test finds. If they take "
                         "it from one place now, compare that place here; otherwise teach the patterns the new way.")
 
-    def test_rustup_and_the_platform_gate_read_the_toolchain_file(self):
+    def test_rustup_and_the_pins_read_the_toolchain_file(self):
         toolchain = tomllib.loads((ROOT / TOOLCHAIN_FILE).read_text(encoding="utf-8"))["toolchain"]
         # A component or a target here would make rustup install it wherever a build ran in src.
         self.assertEqual(list(toolchain), ["channel"])
         self.assertRegex(toolchain["channel"], r"^\d+\.\d+\.\d+$")
-        self.assertEqual(platform_gate.RUST, toolchain["channel"])
+        self.assertEqual(pins.RUST, toolchain["channel"])
 
     def test_every_file_names_the_rust_of_the_toolchain_file(self):
         found = rust_stated(self.texts)
         self.workflows_state(found, "the Rust version")
-        self.assertIn((TOOLCHAIN_FILE, platform_gate.RUST), {(path, version) for path, _, version in found})
-        self.assert_all_name(found, platform_gate.RUST, TOOLCHAIN_FILE)
+        self.assertIn((TOOLCHAIN_FILE, pins.RUST), {(path, version) for path, _, version in found})
+        self.assert_all_name(found, pins.RUST, TOOLCHAIN_FILE)
 
     def test_every_manifest_names_the_pinned_rust_as_the_least_it_builds_with(self):
         """No older Rust builds or tests the packages, so none is claimed."""
         members = tomllib.loads((ROOT / "src/Cargo.toml").read_text(encoding="utf-8"))["workspace"]["members"]
         found = stated(self.texts, [LEAST_RUST])
         self.assertEqual(sorted(path for path, _, _ in found), sorted(f"src/{member}/Cargo.toml" for member in members))
-        self.assert_all_name(found, platform_gate.RUST.rsplit(".", 1)[0], TOOLCHAIN_FILE)
+        self.assert_all_name(found, pins.RUST.rsplit(".", 1)[0], TOOLCHAIN_FILE)
 
     def test_every_file_names_the_ndk_of_the_platform_gate(self):
         found = stated(self.texts, [NDK_SHAPED])
         self.workflows_state(found, "the NDK version")
-        self.assertIn(("scripts/platform_gate.py", platform_gate.NDK), {(path, version) for path, _, version in found})
-        self.assert_all_name(found, platform_gate.NDK, "scripts/platform_gate.py")
+        self.assertIn(("scripts/pins.py", pins.NDK), {(path, version) for path, _, version in found})
+        self.assert_all_name(found, pins.NDK, "scripts/pins.py")
 
-    def test_every_file_names_the_same_gradle(self):
+    def test_every_file_names_the_gradle_of_the_platform_gate(self):
         found = stated(self.texts, GRADLE)
         self.workflows_state(found, "the Gradle version")
-        if len({version for _, _, version in found}) != 1:
-            self.fail("The files name more than one Gradle:\n" + "\n".join(named(found)))
+        self.assertIn(("scripts/pins.py", pins.GRADLE), {(path, version) for path, _, version in found})
+        self.assert_all_name(found, pins.GRADLE, "scripts/pins.py")
+
+    def test_the_documents_name_the_same_rust_ndk_and_gradle(self):
+        for patterns, expected, source in ((RUST_IN_PROSE, pins.RUST, TOOLCHAIN_FILE),
+                                           ([NDK_SHAPED], pins.NDK, "scripts/pins.py"),
+                                           (GRADLE_IN_PROSE, pins.GRADLE, "scripts/pins.py")):
+            with self.subTest(source=source, version=expected):
+                self.assert_all_name(stated(self.documents, patterns), expected, source, shorter=True)
+
+    def test_every_file_and_document_names_the_other_tools_as_the_file_that_decides_does(self):
+        for name, tool in TOOLS.items():
+            with self.subTest(tool=name):
+                expected = re.search(tool.decides, self.texts[tool.source])
+                self.assertTrue(expected, f"{tool.source} names no version of {name} in a way this test finds")
+                patterns = [re.compile(pattern) for pattern in (tool.decides, *tool.named)]
+                self.assert_all_name(stated(self.texts, patterns), expected[1], tool.source)
+                self.assert_all_name(stated(self.documents, [re.compile(tool.prose)]), expected[1], tool.source, shorter=True)
 
 
 class FeatureTests(Comparison):
@@ -292,8 +376,8 @@ class FeatureTests(Comparison):
         self.assertEqual(sorted(windows["default"]), sorted(set(interface["default"]) - self.HOST_SUPPLIED), where)
 
     def test_every_feature_that_a_command_names_is_one_its_package_declares(self):
-        lists = feature_lists(self.texts)
-        for place in ("scripts/", ".github/"):
+        lists = feature_lists({**self.texts, **documents()})
+        for place in ("scripts/", ".github/", "doc/developer-guide.md"):
             self.assertTrue(any(path.startswith(place) for path, _, _ in lists), f"no feature list found under {place}")
         unknown = []
         for path, selected, features in lists:
@@ -326,15 +410,15 @@ class FeatureTests(Comparison):
         for name, selection in (("native", {}), ("rust", rust)):
             with self.subTest(configuration=name):
                 arguments = self.windows_build(**selection)
-                self.assertEqual(arguments[:4], ["run", platform_gate.RUST, "cargo", "build"],
+                self.assertEqual(arguments[:4], ["run", pins.RUST, "cargo", "build"],
                                  f"what scripts/build-windows.sh runs rustup with, and {TOOLCHAIN_FILE} names "
-                                 f"{platform_gate.RUST}")
+                                 f"{pins.RUST}")
                 self.assertIn("--no-default-features", arguments)
                 self.assertEqual(arguments[arguments.index("--package") + 1], "math-motif-windows")
                 built = {feature for index, argument in enumerate(arguments) if argument == "--features"
                          for feature in arguments[index + 1].split(",")}
-                self.assertEqual(sorted(platform_gate.FEATURES[name].split(",")), sorted(built),
-                                 f"FEATURES[{name!r}] in scripts/platform_gate.py, and what scripts/build-windows.sh "
+                self.assertEqual(sorted(pins.FEATURES[name].split(",")), sorted(built),
+                                 f"FEATURES[{name!r}] in scripts/pins.py, and what scripts/build-windows.sh "
                                  "builds with that selection")
                 self.assertLessEqual(built, set(self.packages["math-motif-windows"]))
 

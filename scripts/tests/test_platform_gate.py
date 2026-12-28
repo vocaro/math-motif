@@ -41,6 +41,13 @@ class PlatformGateTests(unittest.TestCase):
                 self.assertIn(target, tools[name]['install'])
                 self.assertIn(f'/{gate.RUST}-', tools[name]['verify']['path'])
                 self.assertTrue(tools[name]['verify']['path'].endswith(f'/{target}'))
+        config = json.loads((gate.ROOT / 'queuekeeper.json').read_text())['toolchains']['platform-gate-tools']
+        gradle = config['tools']['gradle']
+        self.assertEqual((gradle['version'], gradle['verify']['version']), (gate.GRADLE, gate.GRADLE))
+        self.assertTrue(gradle['url'].endswith(f'/gradle-{gate.GRADLE}-bin.zip'), gradle['url'])
+        # The gate looks for it where the declaration puts it.
+        self.assertEqual(Path(gradle['directory']).expanduser(), gate.GRADLE_HOME.parent)
+        self.assertIn(gate.GRADLE_HOME / 'bin', [Path(path).expanduser() for path in config['paths']])
         build = (gate.ANDROID / 'build.gradle.kts').read_text()
         platform = re.search(r'compileSdk = (\d+)', build)[1]
         build_tools = re.search(r'buildToolsVersion = "([\d.]+)"', build)[1]
@@ -59,6 +66,33 @@ class PlatformGateTests(unittest.TestCase):
         for package in (f'com.android.library.gradle.plugin/{plugin}', f'gradle-work-action/{int(major) + 23}.{rest}'):
             with self.subTest(package):
                 self.assertEqual(sum(word.endswith(f'/{package}') for word in cached), 1)
+
+    def gradle_in_path(self, script, installed=None):
+        """What pinned_gradle answers with a gradle in PATH that is this shell script, and one installed where the
+        declared toolchain puts it."""
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory) / 'installed'
+            for path, text in ((Path(directory) / 'gradle', script), (home / 'bin/gradle', installed)):
+                if text is not None:
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(f'#!/bin/sh\n{text}\n')
+                    path.chmod(0o755)
+            with mock.patch.object(gate, 'GRADLE_HOME', home), mock.patch.dict(os.environ, PATH=directory):
+                try:
+                    return gate.pinned_gradle().replace(directory, 'DIRECTORY')
+                except gate.Unmeasured as error:
+                    return error
+
+    def test_the_gate_takes_only_the_pinned_gradle(self):
+        pinned, other = (f"printf '\\n-----\\nGradle {version}\\n-----\\n'" for version in (gate.GRADLE, '1.2.3'))
+        self.assertEqual(self.gradle_in_path(pinned), 'DIRECTORY/gradle')
+        self.assertEqual(self.gradle_in_path(other, installed=pinned), 'DIRECTORY/installed/bin/gradle')
+        for script, installed in ((other, None), (pinned, other)):
+            refused = self.gradle_in_path(script, installed)
+            self.assertIsInstance(refused, gate.Unmeasured)
+            self.assertIn(f'is Gradle 1.2.3, and the gate needs {gate.GRADLE}', str(refused))
+        for script in ('exit 1', 'echo no version', None):
+            self.assertIsInstance(self.gradle_in_path(script), gate.Unmeasured)
 
     def test_portable_counts_must_report_success_and_nonzero_tests(self):
         self.assertEqual(gate.cpp_count('38 of 38 tests passed, 100 checks\n'), 38)
@@ -155,7 +189,7 @@ class AndroidRustTests(unittest.TestCase):
             printed = io.StringIO()
             with mock.patch.object(gate, 'run', side_effect=run), \
                     mock.patch.object(gate, 'sdk_paths', return_value=sdk), \
-                    mock.patch.object(gate, 'executable', side_effect=lambda name: name), \
+                    mock.patch.object(gate, 'pinned_gradle', return_value='gradle'), \
                     mock.patch.object(gate, 'rust_tool', side_effect=lambda name: f'/toolchain/bin/{name}'), \
                     mock.patch.object(gate, 'android_emulator', emulator), \
                     mock.patch.object(gate, 'android_count', side_effect=lambda folder, serial=None: 61 if serial else 6), \
