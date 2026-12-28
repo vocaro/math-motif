@@ -368,6 +368,11 @@ fn items_ink(items: &[Item]) -> Option<Rect> {
 /// Lays out a formula as one row with `fonts`, whose primary face is the math font. Nothing breaks it,
 /// a `linebreak="newline"` neither, so its widest unbreakable width is its own.
 pub fn layout<'a>(root: &Node, fonts: &'a FontStack, style: &Style<'a>) -> Result<DisplayList, Error> {
+    // The boxes of the layout are released here too, one in another.
+    limits::with_stack(|| one_row(root, fonts, style))
+}
+
+fn one_row<'a>(root: &Node, fonts: &'a FontStack, style: &Style<'a>) -> Result<DisplayList, Error> {
     let resolved = defaults::resolve_marking(root);
     if resolved.truncated {
         return Err(Error::LimitExceeded);
@@ -377,7 +382,7 @@ pub fn layout<'a>(root: &Node, fonts: &'a FontStack, style: &Style<'a>) -> Resul
     engine.marking = !resolved.marked.is_empty();
     let context = engine.root_context(root, style);
     let root = engine.layout(root, &context, Embellishment::NONE, 0)?.covering_ink();
-    if engine.pass.text_work.is_exhausted() {
+    if engine.is_exhausted() {
         return Err(Error::LimitExceeded);
     }
     let row = finished_row(Point::default(), &root, &resolved.marked);
@@ -518,6 +523,10 @@ pub(crate) struct Engine<'a> {
     pub(crate) marking: bool,
     /// The widths things wrap to, and what the passes given them find between them.
     wrap: wrap::WrapState,
+    /// How many layouts apart from the formula's are under way, one in another.
+    apart: usize,
+    /// The elements that those have laid out, counted against [`limits::REPEATED_NODES`].
+    repeated: usize,
     /// The pass under way.
     pass: Pass,
 }
@@ -532,6 +541,8 @@ impl<'a> Engine<'a> {
             alignment_sequence: 0,
             marking: false,
             wrap: wrap::WrapState::default(),
+            apart: 0,
+            repeated: 0,
             pass: Pass::default(),
         }
     }
@@ -565,7 +576,14 @@ impl<'a> Engine<'a> {
 
     fn count_nodes(&mut self, count: usize) -> Result<(), Error> {
         self.pass.nodes += count;
-        if self.pass.nodes > limits::NODES { Err(Error::LimitExceeded) } else { Ok(()) }
+        if self.apart > 0 { self.repeated = self.repeated.saturating_add(count); }
+        if self.pass.nodes > limits::NODES || self.repeated > limits::REPEATED_NODES { Err(Error::LimitExceeded) } else { Ok(()) }
+    }
+
+    /// Whether the formula has taken more work than it may. A layout apart that is refused can be
+    /// done without, so what comes of the pass does not say so.
+    pub(crate) fn is_exhausted(&self) -> bool {
+        self.pass.text_work.is_exhausted() || self.repeated > limits::REPEATED_NODES
     }
 
     fn count_text(&mut self, text: &str) -> Result<(), Error> {

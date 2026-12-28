@@ -914,14 +914,18 @@ A formula deeper than 64 levels, larger than 20,000 nodes or longer than 50,000 
 
 | Additional limit | Maximum |
 | --- | --- |
+| Nodes of an XML document, with its comments, processing instructions and text | 100,000 per document |
+| Attributes in XML, namespace declarations included | 256 per element and 200,000 per document |
+| Namespace declarations in scope, counted at each element and again for each declaration and prefixed attribute it has | 4,000,000 per document |
 | Width, ascent or descent | 50,000 layout units each |
 | Grid positions and cell comparisons across all tables, including spans | 200,000 per formula |
 | Text and row assembly during line breaking | 2,000,000 UTF-16 units and row parts per layout pass |
+| Elements laid out again for table cells that wrap or stretch and for stretched operators, in all the passes that fit a formula to its width | 1,000,000 per formula |
 | Attribute names and values [passed down from `mstyle` and `math`](#defaults-from-mstyle-and-math), counted at each element that takes them | 4 MiB per formula |
 | Elements of a tree built from nodes, where a node under several parents counts once for each | 80,000 per formula |
 | Text, attribute names and attribute values of a tree built from nodes, without what `none`, `mprescripts` and annotations that are not drawn hold | 4 MiB per formula |
 
-Exceeding a work budget also raises `limitExceeded`. Cached work counts at its original cost. A narrow paragraph can exhaust the work budget even when the input is short enough to parse. These bounds do not predict elapsed time. Malformed or zero spans count as one, and row spans stop at the last source row.
+Exceeding a work budget also raises `limitExceeded`. Cached work counts at its original cost. A narrow paragraph can exhaust the work budget even when the input is short enough to parse. These bounds do not predict elapsed time. A font whose tables overlap may be refused as `fontUnavailable`. Malformed or zero spans count as one, and row spans stop at the last source row.
 
 ### Limitations
 

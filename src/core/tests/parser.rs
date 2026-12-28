@@ -174,3 +174,47 @@ fn a_deep_host_built_tree_drops_without_overflow() {
     }
     drop(node);
 }
+
+#[test]
+fn comments_and_text_count_toward_the_nodes_of_a_document() {
+    let commented = |comments: usize| format!("<math>{}<mi>x</mi></math>", "<!---->".repeat(comments));
+    assert!(read(&commented(limits::MARKUP_NODES / 2)).is_ok());
+    assert_eq!(read(&commented(limits::MARKUP_NODES)), Err(Error::LimitExceeded));
+    // A formula of as many elements as it may have, with text and a comment between them all.
+    let full = format!("<math>{}</math>", "\n<mi>x</mi><!-- -->".repeat(limits::NODES - 1));
+    assert_eq!(read(&full).unwrap().children.len(), limits::NODES - 1);
+}
+
+#[test]
+fn attributes_are_bounded_for_an_element_and_a_document() {
+    let attributes = |count: usize| (0..count).map(|index| format!(" a{index} = '>=<'")).collect::<String>().replace('<', "&lt;");
+    let element = |count: usize| format!("<mi{}>x</mi>", attributes(count));
+    let formula = read(&element(limits::ELEMENT_ATTRIBUTES)).unwrap();
+    assert_eq!((formula.attributes.len(), formula.attributes["a7"].as_str()), (limits::ELEMENT_ATTRIBUTES, ">=<"));
+    assert_eq!(read(&element(limits::ELEMENT_ATTRIBUTES + 1)), Err(Error::LimitExceeded));
+    let document = |elements: usize| format!("<math>{}</math>", element(200).repeat(elements));
+    assert!(read(&document(limits::ATTRIBUTES / 200)).is_ok());
+    assert_eq!(read(&document(limits::ATTRIBUTES / 200 + 1)), Err(Error::LimitExceeded));
+}
+
+#[test]
+fn namespace_declarations_are_bounded() {
+    let declared = |count: usize| (0..count).map(|index| format!(" xmlns:n{index}=\"u\"")).collect::<String>();
+    // As a word processor writes them: many on the root, and one on every element.
+    let usual = format!("<math{}>{}</math>", declared(40), "<mi xmlns=\"http://www.w3.org/1998/Math/MathML\">x</mi>".repeat(limits::NODES - 1));
+    assert!(read(&usual).is_ok());
+    let nested = format!("<math{0}><mrow{0}>{1}</mrow></math>", declared(250), "<mi xmlns=\"u\">x</mi>".repeat(10_000));
+    assert_eq!(read(&nested), Err(Error::LimitExceeded));
+}
+
+/// What looks like markup in a comment, a CDATA section, a processing instruction or a value is not
+/// counted, and a malformed document is malformed whatever it holds.
+#[test]
+fn only_markup_counts_toward_the_bounds() {
+    let tags = "<mi a='b'>".repeat(limits::NODES + 1);
+    assert_eq!(read(&format!("<math><!--{tags}--><?p {tags}?><mi>x</mi></math>")).unwrap().children, [Node::new("mi").with_text("x")]);
+    assert_eq!(read(&format!("<mtext><![CDATA[{tags}]]></mtext>")).unwrap().text, tags);
+    for malformed in ["<math", "<math a", "<math a=", "<math a='", "<math a='b", "<math a=b>", "<math><!--", "<math><![CDATA[", "<math><?p", "</math>", "<math></math", "<", "<>", "<math a='é"] {
+        assert!(matches!(read(malformed), Err(Error::InvalidMarkup(_))), "{malformed}");
+    }
+}

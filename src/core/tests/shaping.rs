@@ -346,3 +346,37 @@ fn text_is_not_tracked() {
     };
     assert_eq!(width(tracked), width(plain));
 }
+
+/// A font that is copied to shape with keeps the tables that share bytes shared, and one whose tables
+/// overlap to more than the file is refused.
+#[test]
+fn a_font_with_overlapping_tables_is_not_copied_past_its_size() {
+    let plain = std::fs::read(path("tests/fixtures/fonts/MathMLBidiTest.ttf")).unwrap();
+    let count = u16::from_be_bytes([plain[4], plain[5]]) as usize;
+    let font = |shift: usize| {
+        const ADDED: usize = 200;
+        let mut records: Vec<([u8; 4], usize, usize)> = plain[12..12 + 16 * count].chunks(16).map(|record| {
+            let number = |at: usize| u32::from_be_bytes(record[at..at + 4].try_into().unwrap()) as usize;
+            (record[..4].try_into().unwrap(), number(8) + 16 * (ADDED + 2), number(12))
+        }).filter(|(tag, ..)| ![b"STAT", b"trak"].contains(&tag)).collect();
+        let start = 12 + 16 * (count + ADDED + 2);
+        let length = plain.len() - 12 - 16 * count;
+        records.extend((0..ADDED).map(|index| ([b'z', b'z', b'0' + (index / 64) as u8, b'0' + (index % 64) as u8], start + index * shift, length - index * shift)));
+        records.extend([(*b"STAT", start, 20), (*b"trak", start, 20)]);
+        records.sort();
+        let mut file = plain[..4].to_vec();
+        file.extend((records.len() as u16).to_be_bytes());
+        file.extend([0; 6]);
+        for (tag, offset, length) in records {
+            file.extend(tag);
+            file.extend([0; 4]);
+            file.extend((offset as u32).to_be_bytes());
+            file.extend((length as u32).to_be_bytes());
+        }
+        file.resize(start, 0);
+        file.extend(&plain[12 + 16 * count..]);
+        Face::new(Arc::from(file), 0, &[]).map(|_| ())
+    };
+    assert_eq!(font(0), Ok(()));
+    assert_eq!(font(1), Err(math_motif::Error::FontUnavailable));
+}

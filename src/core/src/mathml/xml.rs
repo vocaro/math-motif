@@ -64,12 +64,64 @@ pub fn parse_with_decoder(bytes: &[u8], decoder: Decoder) -> Result<Node, Error>
 /// encoding.
 pub type Decoder<'a> = &'a mut dyn FnMut(&str, &[u8]) -> Option<String>;
 
+/// Refuses a document whose elements, attributes or namespace declarations are past the bounds,
+/// before a tree of it is built: the tree takes many times the memory of the text, and time that
+/// grows with the square of an element's attributes. A document that is not well-formed is counted
+/// as far as it is, and left to the parser to refuse.
+fn check_bounds(text: &str) -> Result<(), Error> {
+    let (mut elements, mut attributes, mut work) = (0, 0, 0usize);
+    // The namespace declarations in scope in each open element.
+    let mut scopes = vec![0usize];
+    let mut rest = text;
+    while let Some(at) = rest.find('<') {
+        rest = &rest[at..];
+        let skipped = [("<!--", "-->"), ("<![CDATA[", "]]>"), ("<?", "?>"), ("</", ">")].into_iter().find(|(open, _)| rest.starts_with(open));
+        if let Some((open, close)) = skipped {
+            if open == "</" && scopes.len() > 1 { scopes.pop(); }
+            let Some(end) = rest[open.len()..].find(close) else { return Ok(()) };
+            rest = &rest[open.len() + end + close.len()..];
+            continue;
+        }
+        if rest.starts_with("<!") { return Ok(()); }
+        elements += 1;
+        let (mut own, mut declared, mut prefixed) = (0, 0, 0);
+        let mut tag = &rest[1..];
+        let closed = loop {
+            // Outside quotes, an attribute has the one `=`.
+            let Some(at) = tag.find(['=', '>']) else { return Ok(()) };
+            if tag.as_bytes()[at] == b'>' {
+                rest = &tag[at + 1..];
+                break tag[..at].ends_with('/');
+            }
+            own += 1;
+            let name = tag[..at].split_ascii_whitespace().next_back().unwrap_or_default();
+            if name == "xmlns" || name.starts_with("xmlns:") {
+                declared += 1;
+            } else if name.contains(':') {
+                prefixed += 1;
+            }
+            let value = tag[at + 1..].trim_ascii_start();
+            let Some(quote) = value.chars().next().filter(|quote| ['"', '\''].contains(quote)) else { return Ok(()) };
+            let Some(end) = value[1..].find(quote) else { return Ok(()) };
+            tag = &value[end + 2..];
+            if own > limits::ELEMENT_ATTRIBUTES { return Err(Error::LimitExceeded); }
+        };
+        attributes += own;
+        let scope = scopes.last().unwrap() + declared;
+        work += scope * (1 + declared + prefixed);
+        if elements > limits::NODES || attributes > limits::ATTRIBUTES || work > limits::NAMESPACE_WORK {
+            return Err(Error::LimitExceeded);
+        }
+        if !closed { scopes.push(scope); }
+    }
+    Ok(())
+}
+
 fn parse_document(text: &str) -> Result<Node, Error> {
+    check_bounds(text)?;
     let options = ParsingOptions {
         allow_dtd: false,
-        // Bounds the tree roxmltree builds, comments and text included, before the elements
-        // are counted; 4 MiB holds fewer nodes than this.
-        nodes_limit: 4 * 1024 * 1024,
+        nodes_limit: limits::MARKUP_NODES as u32,
         ..ParsingOptions::default()
     };
     let document = roxmltree::Document::parse_with_options(text, options).map_err(|error| match error {

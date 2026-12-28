@@ -13,7 +13,7 @@ impl Engine<'_> {
     fn measured(&mut self, paragraph: &Paragraph, limit: f64, first: f64) -> Result<(Vec<Line>, f64, f64, f64), crate::Error> {
         let auto = (IndentAlign::Left, if paragraph.display { paragraph.em } else { 0.0 });
         let rows = paragraph.rows(limit, first, auto, Some(self.stack_metrics(paragraph.em)), self);
-        if paragraph.is_exhausted() {
+        if paragraph.is_exhausted() || self.is_exhausted() {
             return Err(crate::Error::LimitExceeded);
         }
         let lines = self.stack(rows, paragraph.em);
