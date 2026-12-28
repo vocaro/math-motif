@@ -44,6 +44,8 @@ Install the Git hooks once per clone. They only warn when the built core is olde
 git config core.hooksPath scripts/hooks
 ```
 
+Keep the path relative, so that each worktree runs its own copy of the hooks. When Claude Code creates a worktree, it replaces a relative path in the clone's shared configuration with the absolute path of the main checkout's hooks, which every worktree then runs. `qk doctor --hooks` puts the relative path back, and sets the path in a clone that has none, from `gitHooks` in [queuekeeper.json](../queuekeeper.json).
+
 The default build targets Apple silicon Macs, the iOS simulator and iOS devices. Use `scripts/build-rust-core.sh macos` for just the Mac. The script reuses an up-to-date build. Run `scripts/build-rust-core.sh --check` to check freshness without rebuilding. The hooks do this after checkout, merge and rebase.
 
 The wrapper is `src/bindings/apple/Sources/MathMotif/RustCore`. It copies the tree into the core, finds the fonts with CoreText, the math font's fallbacks among them, and turns the core's commands into the boxes that the package draws.
