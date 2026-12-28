@@ -191,15 +191,49 @@ fn a_script_on_the_left_is_clear_of_its_base() {
     }
 }
 
-/// A script's background may reach under its base, and moves nothing.
+/// A background may reach under the part beside it, and moves nothing: not a token's, not a row's, and not
+/// one on another.
 #[test]
-fn a_background_is_no_ink_to_clear() {
+fn a_background_moves_no_script_no_slash_and_no_index() {
     let Some((fonts, face)) = stix() else { return };
-    let width = |attribute: &str| {
-        let script = format!("<mrow {attribute}><mi>x</mi><mi>x</mi></mrow>");
-        drawn(&fonts, &face, &format!("<math dir='rtl'><msubsup><mi>A</mi>{script}{script}</msubsup></math>")).1
-    };
-    assert_eq!(width(""), width("mathbackground='yellow'"));
+    let painted: [fn(&str) -> String; 5] = [
+        |part| format!("<semantics>{part}</semantics>"),
+        |part| part.replacen('>', " mathbackground='yellow'>", 1),
+        |part| format!("<semantics mathbackground='yellow'>{part}</semantics>"),
+        |part| format!("<semantics mathbackground='yellow'>{}</semantics>", part.replacen('>', " mathbackground='red'>", 1)),
+        |part| part.replace("<mi>", "<mi mathbackground='yellow'>"),
+    ];
+    let forms = [
+        "<msub>BS</msub>",
+        "<msup>BS</msup>",
+        "<msubsup>BSS</msubsup>",
+        "<mmultiscripts>BSS<mprescripts/>SS</mmultiscripts>",
+        "<munderover>BSS</munderover>",
+        "<mover accent='true'>B<mo>^</mo></mover>",
+        "<mfrac bevelled='true'>BS</mfrac>",
+        "<mroot>BS</mroot>",
+    ];
+    let parts = ["<mi>f</mi>", "<mi>j</mi>", "<mi>V</mi>", "<mi>A</mi>", "<mn>2</mn>", "<mi>&#x393;</mi>", "<mrow><mi>f</mi><mi>j</mi></mrow>", "<msup><mi>f</mi><mi>j</mi></msup>"];
+    for dir in ["ltr", "rtl"] {
+        for form in forms {
+            for (base, script) in parts.iter().flat_map(|base| parts.iter().map(move |script| (*base, *script))) {
+                let draw = |base: &str, script: &str| {
+                    drawn(&fonts, &face, &format!("<math dir='{dir}'>{}</math>", form.replace('B', base).replace('S', script)))
+                };
+                let (plain, width) = draw(base, script);
+                for paint in &painted {
+                    for (base, script) in [(paint(base), script.to_string()), (base.to_string(), paint(script)), (paint(base), paint(script))] {
+                        let (moved, moved_width) = draw(&base, &script);
+                        assert!((moved_width - width).abs() < 1e-9, "{dir} {form} of {base} and {script}: {width} wide, then {moved_width}");
+                        assert_eq!(plain.len(), moved.len());
+                        for (from, to) in plain.iter().flatten().flat_map(|line| [line.0, line.1]).zip(moved.iter().flatten().flat_map(|line| [line.0, line.1])) {
+                            assert!((from.x - to.x).abs() < 1e-9 && (from.y - to.y).abs() < 1e-9, "{dir} {form} of {base} and {script}: from {from:?} to {to:?}");
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 /// A negative space or a narrower box puts a part over its neighbor on purpose.

@@ -111,13 +111,13 @@ fn check(fonts: &FontStack, case: &str, width: f64, first: Option<f64>) -> Vec<u
         for piece in &pieces {
             assert!(with_background.iter().any(|found| contains(found, piece)), "row {index} of {what}: {with_background:?} leave out {piece:?}");
         }
-        // Where the background moves nothing, as beside a script it may, they are the boxes
-        // without one.
-        if ink(&colored.items, "red").zip(red).is_none_or(|(a, b)| near(&a, &b)) {
-            assert_eq!(found.len(), with_background.len(), "row {index} of {what}");
-            for (a, b) in found.iter().zip(&with_background) {
-                assert!(near(a, b), "row {index} of {what}: {a:?} without a background, {b:?} with one");
-            }
+        // A background moves nothing, so they are the boxes without one.
+        if let Some((colored, red)) = ink(&colored.items, "red").zip(red) {
+            assert!(near(&colored, &red), "row {index} of {what}: {red:?} without a background, {colored:?} with one");
+        }
+        assert_eq!(found.len(), with_background.len(), "row {index} of {what}");
+        for (a, b) in found.iter().zip(&with_background) {
+            assert!(near(a, b), "row {index} of {what}: {a:?} without a background, {b:?} with one");
         }
         counts.push(found.len());
     }
@@ -139,6 +139,8 @@ fn a_token_a_script_a_fraction_part_and_a_table_cell_have_their_boxes() {
         // Scripts, and what has them.
         "<msup><mi>x</mi><mn @>2</mn></msup>",
         "<msub><mi>x</mi><mi @>j</mi></msub>",
+        "<msub><mi>f</mi><mn @>2</mn></msub>",
+        "<msub><mi @>f</mi><mn>2</mn></msub>",
         "<msubsup><mi @>f</mi><mn>1</mn><mn>2</mn></msubsup>",
         "<msup @><mi>x</mi><mn>2</mn></msup><mo>+</mo><mi>y</mi>",
         "<mmultiscripts><mi>x</mi><mi>a</mi><mi @>b</mi><mprescripts/><mi>c</mi><mi>d</mi></mmultiscripts>",

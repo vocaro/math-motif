@@ -54,7 +54,7 @@ impl Engine<'_> {
     /// metrics put it, and so does what is placed past its own box, as a negative space or a narrower
     /// `mpadded` does on purpose. Each box is given with its place.
     pub(crate) fn shortfall(&self, left: (&MathBox, Point), right: (&MathBox, Point), clearance: f64, em: f64) -> f64 {
-        let ink = |(part, at): (&MathBox, Point)| items_ink(&part.items).map(|ink| ink.offset(at.x, at.y));
+        let ink = |(part, at): (&MathBox, Point)| foreground_ink(&part.items).map(|ink| ink.offset(at.x, at.y));
         let (Some(left_ink), Some(right_ink)) = (ink(left), ink(right)) else { return 0.0 };
         let bottom = left_ink.y.max(right_ink.y);
         let height = left_ink.max_y().min(right_ink.max_y()) - bottom;
@@ -86,7 +86,7 @@ impl Engine<'_> {
         // How far a point is past the box on the profile's side.
         let past = |x: f64| if side > 0.0 { x - at.x - part.width } else { at.x - x };
         while let Some((items, origin)) = pending.pop() {
-            for (index, item) in items.iter().enumerate() {
+            for item in &items[backgrounds(items)..] {
                 if let Item::Group { items, at, .. } = item {
                     pending.push((items, Point::new(origin.x + at.x, origin.y + at.y)));
                     continue;
@@ -94,9 +94,6 @@ impl Engine<'_> {
                 let Some(ink) = items_ink(std::slice::from_ref(item)).map(|ink| ink.offset(origin.x, origin.y)) else { continue };
                 let reaches = if profile.side > 0.0 { ink.max_x() > limit } else { ink.x < limit };
                 if !reaches || ink.max_y() < profile.bottom || ink.y > top {
-                    continue;
-                }
-                if index == 0 && is_background(items) {
                     continue;
                 }
                 let pen = match item {
@@ -148,11 +145,32 @@ impl Engine<'_> {
     }
 }
 
-/// Whether the first of `items` is a background under the rest, which is no ink to keep clear of. A
-/// fraction's bar also comes first, but is thin beside its parts.
-fn is_background(items: &[Item]) -> bool {
-    let [Item::Rect(rect, _), rest @ ..] = items else { return false };
-    items_ink(rest).is_some_and(|ink| rect.height > ink.height / 2.0)
+/// How many of the first of `items` are backgrounds under the rest, one of an element in another: they are
+/// no ink to keep clear of. A fraction's bar also comes first, but is thin beside its parts.
+pub(super) fn backgrounds(items: &[Item]) -> usize {
+    let leading = items.iter().take_while(|item| matches!(item, Item::Rect(..))).count();
+    if leading == 0 {
+        return 0;
+    }
+    let Some(ink) = items_ink(&items[leading..]) else { return 0 };
+    items[..leading].iter().take_while(|item| matches!(item, Item::Rect(rect, _) if rect.height > ink.height / 2.0)).count()
+}
+
+/// The union of what `items` draw over their backgrounds, from their origin.
+fn foreground_ink(items: &[Item]) -> Option<Rect> {
+    let mut ink: Option<Rect> = None;
+    let mut pending = vec![(items, Point::default())];
+    while let Some((items, origin)) = pending.pop() {
+        for item in &items[backgrounds(items)..] {
+            if let Item::Group { items, at, .. } = item {
+                pending.push((items, Point::new(origin.x + at.x, origin.y + at.y)));
+            } else if let Some(rect) = items_ink(std::slice::from_ref(item)) {
+                let rect = rect.offset(origin.x, origin.y);
+                ink = Some(ink.map_or(rect, |ink| ink.union(&rect)));
+            }
+        }
+    }
+    ink
 }
 
 fn rectangle(rect: Rect) -> Path {
