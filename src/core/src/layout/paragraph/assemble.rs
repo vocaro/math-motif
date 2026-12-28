@@ -9,12 +9,13 @@ use super::{Built, Paragraph, SLOP, Span, covering};
 use crate::display;
 use crate::geometry::{Point, Rect};
 use crate::layout::align::AlignmentKind;
+use crate::layout::lines::FragmentKind;
 use crate::layout::{Embellishment, Engine, MathBox, Stretch};
 use crate::limits;
 
-/// What a row places, with where along the row and the units it stands for. A head stands for the
-/// first unit of its row, and names the unit it repeats.
-type Placement = (MathBox, f64, usize, usize, Option<usize>);
+/// What a row places, with where along the row and the units it stands for: the first, and the one after
+/// the last. The copy of an operator stands for the operator, though that is on the row before.
+type Placement = (MathBox, f64, usize, usize);
 
 impl Paragraph {
     /// What a row is when building it would take more than it may: too wide for any line.
@@ -97,13 +98,8 @@ impl Paragraph {
     fn span_extent(span: &Span, placements: &[Placement], extents: &[(Rect, bool)]) -> Option<Rect> {
         let mut found: Option<Rect> = None;
         let mut draws = false;
-        for ((_, _, first, end, repeats), (rect, drawn)) in placements.iter().zip(extents) {
-            // A repeated operator is in what the operator is in.
-            let within = match repeats {
-                Some(unit) => span.first <= *unit && *unit < span.end,
-                None => span.first <= *first && *end <= span.end,
-            };
-            if within {
+        for ((_, _, first, end), (rect, drawn)) in placements.iter().zip(extents) {
+            if span.first <= *first && *end <= span.end {
                 found = Some(found.map_or(*rect, |found| found.union(rect)));
                 draws |= drawn;
             }
@@ -124,7 +120,7 @@ impl Paragraph {
         if self.work.as_ref().is_some_and(|work| !work.consume(last - first)) {
             return Self::overspent();
         }
-        let head = start.insert.and_then(|insert| self.inserts[insert].0.clone());
+        let heads = start.insert.map_or(&[][..], |insert| &self.inserts[insert].0);
         let tail = end.insert.and_then(|insert| self.inserts[insert].1.clone());
         // Like the row's original stretch pass, fences do not set the size they stretch to.
         let mut ascent = f64::NEG_INFINITY;
@@ -136,7 +132,7 @@ impl Paragraph {
                 descent = descent.max(unit.content.descent);
             }
         }
-        for insert in [&head, &tail].into_iter().flatten() {
+        for insert in heads.iter().map(|head| &head.content).chain(&tail) {
             ascent = ascent.max(insert.ascent);
             descent = descent.max(insert.descent);
         }
@@ -152,9 +148,9 @@ impl Paragraph {
         }
         // Each placement with the units it stands for.
         let mut placements: Vec<Placement> = Vec::new();
-        if let Some(head) = head {
-            placements.push((head, 0.0, first, first + 1, start.head_unit));
-        }
+        placements.extend(heads.iter().map(|head| (head.content.clone(), head.x, head.unit, head.unit + 1)));
+        // The first unit with anything on the row, a copy included.
+        let earliest = heads.first().map_or(first, |head| head.unit);
         let mut delta = 0.0;
         let mut shifts = HashMap::new();
         // A word as it is on this row: a mark in the space beside it moves to its edge when a break
@@ -208,7 +204,7 @@ impl Paragraph {
                 for index in index..next {
                     shifts.insert(index, if rtl { after } else { delta });
                 }
-                placements.push((text, unit.x + shift + delta, index, next, None));
+                placements.push((text, unit.x + shift + delta, index, next));
                 delta = after;
                 continue;
             }
@@ -229,7 +225,7 @@ impl Paragraph {
                     text.descent = text.descent.max(part.descent);
                     shifts.insert(index, delta);
                 }
-                placements.push((text, unit.x + shift + delta, index, next, None));
+                placements.push((text, unit.x + shift + delta, index, next));
                 continue;
             }
             shifts.insert(index, delta);
@@ -256,22 +252,22 @@ impl Paragraph {
             }
             let x = unit.x + shift + delta;
             if let Some((gap, offset)) = space(index) {
-                placements.push((gap, x + offset, index, index + 1, None));
+                placements.push((gap, x + offset, index, index + 1));
             }
             delta += child.width - unit.content.width;
-            placements.push((child, x, index, index + 1, None));
+            placements.push((child, x, index, index + 1));
             if rtl {
                 shifts.insert(index, delta);
             }
         }
         if let Some(tail) = tail {
-            placements.push((tail, self.ends[j] + shift + delta + end.tail_offset, last - 1, last, None));
+            placements.push((tail, self.ends[j] + shift + delta + end.tail_offset, last - 1, last));
         }
         width += delta;
         let marking = marking && !metric_only && (!self.spans.is_empty() || self.fragments.iter().any(|range| !range.marks.is_empty()));
         // The spans whose boxes are in a wrapper already.
         let mut wrapped = vec![false; if marking { self.spans.len() } else { 0 }];
-        for range in self.fragments.iter().filter(|range| range.first < last && range.end > first) {
+        for range in self.fragments.iter().filter(|range| range.first < last && range.end > earliest) {
             if self.work.as_ref().is_some_and(|work| !work.consume(placements.len())) {
                 return Self::overspent();
             }
@@ -311,7 +307,9 @@ impl Paragraph {
             let fragment = &range.fragment;
             let leading = if first <= range.first { fragment.leading } else { 0.0 };
             let trailing = if last >= range.end { fragment.trailing } else { 0.0 };
-            let mut rebuilt = engine.rebuild_fragment(fragment, content.clone());
+            // What is over or under a base is said of the base, and not of an operator repeated after it.
+            let annotates_copy = range.end <= first && matches!(fragment.kind, FragmentKind::UnderOver(_));
+            let mut rebuilt = if annotates_copy { content.clone() } else { engine.rebuild_fragment(fragment, content.clone()) };
             for id in &range.ids {
                 rebuilt.retain_anchor(id, Point::new(0.0, 0.0));
             }
@@ -321,7 +319,7 @@ impl Paragraph {
             }
             let adjustment = rebuilt.width - (content.width + leading + trailing);
             let offset = engine.fragment_offset(fragment, &content, &rebuilt);
-            placements.splice(initial..=last_inside, [(rebuilt, from - leading, first.max(range.first), last.min(range.end), None)]);
+            placements.splice(initial..=last_inside, [(rebuilt, from - leading, earliest.max(range.first), last.min(range.end))]);
             for placement in &mut placements[initial + 1..] {
                 placement.1 += adjustment;
             }

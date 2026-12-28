@@ -412,6 +412,128 @@ fn a_sign_shown_at_a_line_break_is_in_all_that_its_operator_is_in() {
     }
 }
 
+/// An operator that a line break repeats has, in both places, the background of every element that it is
+/// in: one for each, the outer behind the inner, and around what the element has on that row.
+#[test]
+fn an_operator_repeated_at_a_line_break_is_on_all_its_backgrounds() {
+    let Some(fonts) = stix() else { return };
+    // `@` is the operator, the one thing that is red. What follows the element that it ends is blue. Then
+    // the backgrounds of the second row in the order they are drawn, and how many of them, from the first,
+    // are behind the blue too.
+    let cases: [(&str, &[&str], usize); 17] = [
+        ("<mrow mathbackground='yellow'><mi>a</mi>@</mrow><mi mathcolor='blue'>b</mi>", &["yellow"], 0),
+        ("<mrow mathbackground='yellow'><mi>a</mi>@<mi mathcolor='blue'>b</mi></mrow>", &["yellow"], 1),
+        ("<mrow mathbackground='yellow'><mi>x</mi><mrow mathbackground='lime'><mi>a</mi>@</mrow></mrow><mi mathcolor='blue'>b</mi>", &["yellow", "lime"], 0),
+        ("<mrow mathbackground='yellow'><mi>x</mi><mrow mathbackground='lime'><mi>a</mi>@</mrow><mi mathcolor='blue'>b</mi></mrow>", &["yellow", "lime"], 1),
+        (
+            "<mrow mathbackground='silver'><mrow mathbackground='yellow'><mi>x</mi><mrow mathbackground='lime'><mi>a</mi>@</mrow></mrow><mi mathcolor='blue'>b</mi></mrow>",
+            &["silver", "yellow", "lime"],
+            1,
+        ),
+        ("<mrow mathbackground='yellow'><mstyle mathsize='150%'><mi>a</mi>@</mstyle></mrow><mi mathcolor='blue'>b</mi>", &["yellow"], 0),
+        ("<mstyle mathbackground='yellow'><mi>a</mi><mrow mathbackground='lime'>@</mrow></mstyle><mi mathcolor='blue'>b</mi>", &["yellow", "lime"], 0),
+        (
+            "<mrow mathbackground='yellow'><semantics mathbackground='lime'><mrow><mi>a</mi>@</mrow><annotation>a</annotation></semantics></mrow><mi mathcolor='blue'>b</mi>",
+            &["yellow", "lime"],
+            0,
+        ),
+        ("<mrow mathbackground='yellow'><mpadded mathbackground='lime' width='+1em' lspace='0.5em' height='+1em'><mi>a</mi>@</mpadded></mrow><mi mathcolor='blue'>b</mi>", &["yellow", "lime"], 0),
+        ("<merror mathbackground='yellow'><mi>a</mi>@</merror><mi mathcolor='blue'>b</mi>", &["yellow"], 0),
+        ("<msup><mrow mathbackground='yellow'><mrow mathbackground='lime'><mi>a</mi>@</mrow><mi mathcolor='blue'>b</mi></mrow><mn>2</mn></msup>", &["yellow", "lime"], 1),
+        // The letter under the first row's part is not under the operator, or its background would hold more.
+        ("<munder mathbackground='yellow'><mrow mathbackground='lime'><mi>a</mi>@</mrow><mi mathcolor='blue'>n</mi></munder><mi mathcolor='blue'>b</mi>", &["yellow", "lime"], 0),
+        // What starts after the operator is not behind it.
+        ("<mi>a</mi>@<mrow mathbackground='yellow'><mi mathcolor='blue'>b</mi><mi>c</mi></mrow>", &["yellow"], usize::MAX),
+        ("<mi>a</mi>@<mpadded mathbackground='yellow' width='+1em' lspace='0.5em'><mi mathcolor='blue'>b</mi><mi>c</mi></mpadded>", &["yellow"], usize::MAX),
+        ("<mi>a</mi>@<mi mathcolor='blue'>b</mi>", &[], 0),
+        // What a phantom holds is not drawn, and its background is.
+        ("<mrow mathbackground='yellow'><mphantom><mi>a</mi>@</mphantom></mrow><mi mathcolor='blue'>b</mi>", &["yellow"], 0),
+        ("<mphantom><mrow mathbackground='yellow'><mi>a</mi>@</mrow></mphantom><mi mathcolor='blue'>b</mi>", &[], 0),
+    ];
+    let contains = |outer: &Rect, inner: &Rect| outer.x <= inner.x + 1e-6 && outer.y <= inner.y + 1e-6 && outer.max_x() + 1e-6 >= inner.max_x() && outer.max_y() + 1e-6 >= inner.max_y();
+    for (body, expected, shared) in cases {
+        for dir in ["ltr", "rtl"] {
+            for (text, sign) in [("+", ""), ("&#x2212;", ""), ("&#x2062;", "linebreakmultchar='&#xD7;'")] {
+                let operator = format!("<mo mathcolor='red' linebreak='newline' linebreakstyle='duplicate' {sign}>{text}</mo>");
+                let markup = format!("<math dir='{dir}'>{}</math>", body.replace('@', &operator));
+                let formula = lay_out_lines(&fonts, &markup, f64::INFINITY).unwrap();
+                assert_eq!(formula.rows.len(), 2, "{markup}");
+                let mut commands = Vec::new();
+                flatten(&formula.rows[1].items, Point::default(), &mut commands);
+                let mut backgrounds = Vec::new();
+                let (mut copy, mut rest) = (None, None);
+                for command in &commands {
+                    match command.item {
+                        Item::Rect(rect, color) => backgrounds.push((*color, rect.offset(command.origin.x, command.origin.y))),
+                        Item::Glyphs(run) if run.color == Color::parse("red").unwrap() => copy = Some(run.ink.offset(command.origin.x, command.origin.y)),
+                        Item::Glyphs(run) if run.color == Color::parse("blue").unwrap() => rest = Some(run.ink.offset(command.origin.x, command.origin.y)),
+                        _ => {}
+                    }
+                }
+                let colors: Vec<Color> = expected.iter().map(|name| Color::parse(name).unwrap()).collect();
+                assert_eq!(backgrounds.iter().map(|(color, _)| *color).collect::<Vec<_>>(), colors, "{markup}");
+                assert_eq!(copy.is_none(), markup.contains("mphantom"), "{markup}");
+                let rest = rest.unwrap();
+                for (index, (_, rect)) in backgrounds.iter().enumerate() {
+                    let apart = |ink: &Rect| if dir == "ltr" { rect.max_x() <= ink.x + 1.0 || ink.max_x() <= rect.x } else { ink.max_x() <= rect.x + 1.0 || rect.max_x() <= ink.x };
+                    if let Some(copy) = &copy {
+                        assert!(if shared == usize::MAX { apart(copy) } else { contains(rect, copy) }, "{markup}: {rect:?} and the operator at {copy:?}");
+                    }
+                    assert!(if index < shared { contains(rect, &rest) } else { apart(&rest) }, "{markup}: {rect:?} and the rest at {rest:?}");
+                    if index > 0 {
+                        assert!(contains(&backgrounds[index - 1].1, rect), "{markup}: {backgrounds:?}");
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// An operator that a break repeats and the sign of one that starts the next row are each on the
+/// backgrounds of the elements they are in, and no other's.
+#[test]
+fn a_repeated_operator_and_a_sign_beside_it_keep_their_own_backgrounds() {
+    let Some(fonts) = stix() else { return };
+    for dir in ["ltr", "rtl"] {
+        let markup = format!(
+            "<math dir='{dir}'><mrow mathbackground='yellow'><mi>a</mi><mo linebreak='newline' linebreakstyle='duplicate'>+</mo></mrow>\
+             <mrow mathbackground='lime'><mo linebreak='newline' linebreakmultchar='&#xD7;'>&#x2062;</mo><mi>b</mi></mrow></math>"
+        );
+        let formula = lay_out_lines(&fonts, &markup, f64::INFINITY).unwrap();
+        assert_eq!(formula.rows.len(), 2, "{markup}");
+        let mut commands = Vec::new();
+        flatten(&formula.rows[1].items, Point::default(), &mut commands);
+        let mut glyphs: Vec<Rect> = commands.iter().filter_map(|command| if let Item::Glyphs(run) = command.item { Some(run.ink.offset(command.origin.x, command.origin.y)) } else { None }).collect();
+        glyphs.sort_by(|a, b| if dir == "ltr" { a.x.total_cmp(&b.x) } else { b.x.total_cmp(&a.x) });
+        assert_eq!(glyphs.len(), 3, "{markup}");
+        for (color, on) in [("yellow", [true, false, false]), ("lime", [false, true, true])] {
+            let color = Color::parse(color).unwrap();
+            let found: Vec<Rect> = commands.iter().filter_map(|command| if let Item::Rect(rect, fill) = command.item { (*fill == color).then(|| rect.offset(command.origin.x, command.origin.y)) } else { None }).collect();
+            assert_eq!(found.len(), 1, "{markup}");
+            for (glyph, on) in glyphs.iter().zip(on) {
+                let middle = glyph.x + glyph.width / 2.0;
+                assert_eq!(found[0].x < middle && middle < found[0].max_x(), on, "{markup}: {glyph:?} on {:?}", found[0]);
+            }
+        }
+    }
+}
+
+/// The copies of operators cost no more than what they are in, with many rows, and with many
+/// elements around each.
+#[test]
+fn repeated_operators_in_many_backgrounds_take_little_time() {
+    let Some(fonts) = stix() else { return };
+    for (count, depth) in [(400, 1), (40, 40), (4, 60)] {
+        for breaks in ["linebreak='newline'", "linebreak='goodbreak'"] {
+            let group = format!("{}<mi>a</mi><mo {breaks} linebreakstyle='duplicate'>+</mo>{}", "<mrow mathbackground='yellow'>".repeat(depth), "</mrow>".repeat(depth));
+            let markup = format!("<math>{}<mi>b</mi></math>", group.repeat(count));
+            let start = cpu_time();
+            lay_out_lines(&fonts, &markup, 200.0).unwrap();
+            assert!((cpu_time() - start).as_secs_f64() < 5.0, "{count} in {depth}, {breaks}");
+        }
+    }
+}
+
 /// A row has the width that breaking counted for it, where the sign with what is around it takes the place
 /// of what is around the operator alone.
 #[test]
