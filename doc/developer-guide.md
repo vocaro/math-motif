@@ -354,6 +354,8 @@ cargo test --manifest-path src/Cargo.toml --package math-motif-windows
 
 The release build script selects the [application defaults](#native-backends). Direct Cargo builds default to the Rust implementations.
 
+The DLL's version resource, which Windows shows in the file's properties, comes from [the build script](../src/bindings/windows/native/build.rs). It takes the version from the crate's manifest and needs the resource compiler of the Windows SDK. On other systems Cargo checks the crate for Windows without it, unless `RC_PATH` names an `llvm-rc`.
+
 The library and its import library are in `src/target/release`. The C++ tests build with CMake, and the C# tests are a program of their own:
 
 ```sh
