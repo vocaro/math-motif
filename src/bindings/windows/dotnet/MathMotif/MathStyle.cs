@@ -136,7 +136,7 @@ public sealed class MathImage
 /// formula, before it lays out, and passes <c>src</c> as written: resolving it against the document's
 /// base URL is left to the host, and so is refusing what the document may not read, since
 /// <c>src</c> is as untrusted as the markup. Returning <c>null</c> draws the <c>mglyph</c>'s
-/// <c>alt</c> text instead.
+/// <c>alt</c> text instead. An exception ends the layout, whose constructor throws it.
 /// </remarks>
 public delegate MathImage? MathImageProvider(string source);
 

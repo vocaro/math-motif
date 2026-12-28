@@ -182,7 +182,7 @@ public interface IMathVocabulary
     /// <summary>
     /// Composes a phrase of parts that are already read, as long in proportion as they are. Any thread
     /// may call it, and several at once. It must not read the formula again or translate author text.
-    /// An exception leaves the phrase out of the reading.
+    /// An exception ends the reading, which throws it to its caller.
     /// </summary>
     string Compose(MathPhrase phrase, IReadOnlyList<string> parts, long number, bool flag);
 }
@@ -381,9 +381,26 @@ public sealed unsafe class MathVocabularyCatalog
         }
     }
 
+    /// <summary>
+    /// What a composition of the reading that this thread is making threw. A vocabulary may read another
+    /// formula, on a thread of its own, so a thread makes one reading at a time.
+    /// </summary>
+    [ThreadStatic]
+    private static ExceptionDispatchInfo? failure;
+
+    /// <summary>The exception of the reading that this thread has just made, if a composition threw one.</summary>
+    internal static ExceptionDispatchInfo? TakeFailure()
+    {
+        ExceptionDispatchInfo? taken = failure;
+        failure = null;
+        return taken;
+    }
+
     [UnmanagedCallersOnly]
     private static void ComposeCallback(void* context, int phrase, MMLString* parts, nuint partCount, long number, byte flag, MMLText* result)
     {
+        // Nothing is composed after a failure, which ends the reading.
+        if (failure != null) return;
         try
         {
             var vocabulary = (IMathVocabulary)GCHandle.FromIntPtr((IntPtr)context).Target!;
@@ -396,9 +413,10 @@ public sealed unsafe class MathVocabularyCatalog
             if (bytes.Length == 0) return;
             fixed (byte* data = bytes) Native.mml_text_append(result, new MMLString { Data = data, Length = (nuint)bytes.Length });
         }
-        catch
+        catch (Exception exception)
         {
-            // A phrase that fails is left out; nothing may cross back into the core.
+            // Nothing may cross back into the core.
+            failure = ExceptionDispatchInfo.Capture(exception);
         }
     }
 }
@@ -529,6 +547,13 @@ internal static unsafe class MathSpeech
         MMLString exceeded = default;
         MMLText* text = Native.mml_node_read((MMLNode*)root, arena.Add(locale), (MMLCatalog*)(vocabularies.Handle?.DangerousGetHandle() ?? IntPtr.Zero), &language, &exceeded);
         GC.KeepAlive(vocabularies);
+        ExceptionDispatchInfo? failure = MathVocabularyCatalog.TakeFailure();
+        if (failure != null)
+        {
+            Native.mml_text_free(text);
+            Native.mml_text_free(language);
+            failure.Throw();
+        }
         if (text == null)
         {
             Native.mml_text_free(language);

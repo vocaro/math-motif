@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <fstream>
 #include <functional>
 #include <iterator>
@@ -413,7 +414,8 @@ class Image {
 /// Layout calls it on the thread that lays out, at most once for each distinct `src` in a formula,
 /// before it lays out, and passes `src` as written: resolving it against the document's base URL is
 /// left to the host, and so is refusing what the document may not read, since `src` is as untrusted as
-/// the markup. Returning nothing draws the `mglyph`'s `alt` text instead.
+/// the markup. Returning nothing draws the `mglyph`'s `alt` text instead. An exception ends the
+/// layout, and the constructor of `Layout` throws it.
 using ImageProvider = std::function<std::optional<Image>(const std::string &source)>;
 
 /// What a host asks of a formula.
@@ -1140,9 +1142,8 @@ constexpr std::size_t word_count = MML_WORD_COUNT;
 /// otherwise borrow another's in the middle of a reading. doc/user-guide.md#custom-vocabularies says what a vocabulary
 /// must supply.
 ///
-/// The core calls these from any thread, and several at once, so they must not change anything. An
-/// exception from `compose` leaves its phrase out; one from the others leaves the vocabulary out of its
-/// catalog.
+/// Several threads may read at once, so these must not change anything. An exception from `compose` ends
+/// the reading, and `read` throws it; one from the others is thrown by the constructor of the catalog.
 class Vocabulary {
  public:
   virtual ~Vocabulary() = default;
@@ -1239,9 +1240,32 @@ struct VocabularyContext {
   std::shared_ptr<const Vocabulary> vocabulary;
 };
 
+/// The reading that this thread is making, which holds what a composition of it threw. A vocabulary may
+/// read another formula, so one reading may stand inside another.
+class Entry {
+ public:
+  Entry() noexcept : outer_(innermost()) { innermost() = this; }
+  ~Entry() { innermost() = outer_; }
+  Entry(const Entry &) = delete;
+  Entry &operator=(const Entry &) = delete;
+
+  /// The innermost one of this thread. The core composes on the thread that reads, on whatever stack.
+  static Entry *&innermost() noexcept {
+    static thread_local Entry *entry = nullptr;
+    return entry;
+  }
+
+  std::exception_ptr failure;
+
+ private:
+  Entry *outer_;
+};
+
 inline void compose_callback(void *context, MMLPhrase phrase, const MMLString *parts, std::size_t part_count, std::int64_t number,
                              bool flag, MMLText *result) noexcept {
-  // No exception crosses into the core: a phrase that fails is left out.
+  // No exception crosses into the core: the reading's entry holds the first, and nothing is composed after it.
+  Entry *entry = Entry::innermost();
+  if (entry && entry->failure) return;
   try {
     const auto *held = static_cast<const VocabularyContext *>(context);
     if (!held || !held->vocabulary || static_cast<unsigned>(phrase) > static_cast<unsigned>(MML_PHRASE_RESULT)) return;
@@ -1251,6 +1275,7 @@ inline void compose_callback(void *context, MMLPhrase phrase, const MMLString *p
     const std::string phrase_text = held->vocabulary->compose(static_cast<Phrase>(phrase), read, number, flag);
     mml_text_append(result, view(phrase_text));
   } catch (...) {
+    if (entry) entry->failure = std::current_exception();
   }
 }
 
@@ -1368,22 +1393,25 @@ inline std::vector<std::string> supported_locales() { return VocabularyCatalog::
 /// identifies the vocabulary actually used, so a host can select a matching voice. `catalog` adds
 /// complete vocabularies or regional overrides of a host's; selection happens once before traversal,
 /// and missing terminology never inserts another language into the reading. Bounded like layout:
-/// content past the bounds is left out, which `Reading::exceeded_limit` says.
+/// content past the bounds is left out, which `Reading::exceeded_limit` says. An exception from a
+/// vocabulary of a host's ends the reading and is thrown here.
 inline Reading read(const Node &node, std::string_view locale = "en", const VocabularyCatalog &catalog = VocabularyCatalog::standard()) {
   detail::check_library();
   const detail::TreeHandle tree = detail::hand(node);
   MMLText *language = nullptr;
   MMLString exceeded{nullptr, 0};
-  MMLText *text = mml_node_read(mml_tree_node(tree.get()), detail::view(locale), catalog.native(), &language, &exceeded);
+  detail::Entry entry;
+  const std::unique_ptr<MMLText, decltype(&mml_text_free)> text(
+      mml_node_read(mml_tree_node(tree.get()), detail::view(locale), catalog.native(), &language, &exceeded), &mml_text_free);
+  const std::unique_ptr<MMLText, decltype(&mml_text_free)> tag(language, &mml_text_free);
+  if (entry.failure) std::rethrow_exception(entry.failure);
   Reading reading;
-  if (text && language) {
-    reading = Reading{detail::to_string(mml_text_string(text)), detail::to_string(mml_text_string(language)), detail::exceeded(tree)};
+  if (text && tag) {
+    reading = Reading{detail::to_string(mml_text_string(text.get())), detail::to_string(mml_text_string(tag.get())), detail::exceeded(tree)};
     if (!reading.exceeded_limit) reading.exceeded_limit = detail::limit_named(detail::to_string(exceeded));
   } else {
     reading = Reading{"", "en", std::nullopt};
   }
-  mml_text_free(text);
-  mml_text_free(language);
   return reading;
 }
 

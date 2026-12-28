@@ -765,25 +765,81 @@ TEST(regional_vocabulary_inherits_words_and_phrases) {
   CHECK_EQ(same.load(), 80);
 }
 
-class Failing : public Named {
+/// Composes as it is told to.
+class Composing : public Named {
  public:
-  Failing() : Named("tlh") {}
+  explicit Composing(std::function<void(Phrase)> work) : Named("tlh"), work_(std::move(work)) {}
 
-  std::string compose(Phrase phrase, const std::vector<std::string> &parts, std::int64_t number, bool flag) const override {
-    if (phrase == Phrase::squared) throw std::runtime_error("no");
+  std::string compose(Phrase phrase, const std::vector<std::string> &parts, std::int64_t, bool) const override {
+    work_(phrase);
     std::string joined;
     for (const std::string &part : parts) joined += (joined.empty() ? "" : " ") + part;
-    (void)number;
-    (void)flag;
     return joined;
   }
+
+ private:
+  std::function<void(Phrase)> work_;
 };
 
-TEST(a_vocabulary_that_throws_leaves_its_phrase_out) {
-  const VocabularyCatalog catalog({std::make_shared<Failing>()});
-  const Reading reading = read(math("<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></math>"), "tlh", catalog);
-  CHECK_EQ(reading.language, "tlh");
-  CHECK(reading.text.size() >= 6 && reading.text.compare(reading.text.size() - 6, 6, "plus 1") == 0);
+struct NoWords : std::runtime_error {
+  using std::runtime_error::runtime_error;
+};
+
+TEST(a_vocabulary_that_throws_ends_the_reading_with_its_exception) {
+  const Node formula = math("<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup></math>");
+  bool is_failing = true;
+  int calls = 0;
+  const VocabularyCatalog catalog({std::make_shared<Composing>([&](Phrase phrase) {
+    if (!is_failing) return;
+    calls++;
+    if (phrase == Phrase::squared) throw NoWords("no words");
+  })});
+  const auto failure = REFUSED(NoWords, read(formula, "tlh", catalog));
+  CHECK(failure && std::string(failure->what()) == "no words");
+  // The first is the one, and nothing is composed after it.
+  CHECK_EQ(calls, 1);
+  // The catalog and the thread read as before.
+  is_failing = false;
+  CHECK_EQ(read(formula, "tlh", catalog).text, "x plus y");
+}
+
+TEST(a_vocabulary_that_throws_in_a_deep_formula_ends_the_reading) {
+  Node deep = math("<math><msup><mi>x</mi><mn>2</mn></msup></math>");
+  for (int level = 0; level < 50; level++) {
+    Node parent("mrow");
+    parent.children.push_back(std::move(deep));
+    deep = std::move(parent);
+  }
+  const VocabularyCatalog catalog({std::make_shared<Composing>([](Phrase) { throw NoWords("no words"); })});
+  CHECK(REFUSED(NoWords, read(deep, "tlh", catalog)).has_value());
+}
+
+TEST(a_vocabulary_may_read_another_formula_and_catch_its_exception) {
+  const Node square = math("<math><msup><mi>x</mi><mn>2</mn></msup></math>");
+  const VocabularyCatalog inner({std::make_shared<Composing>([](Phrase) { throw NoWords("inner"); })});
+  int caught = 0;
+  const VocabularyCatalog outer({std::make_shared<Composing>([&](Phrase phrase) {
+    if (phrase != Phrase::squared) return;
+    try {
+      read(square, "tlh", inner);
+    } catch (const NoWords &) {
+      caught++;
+    }
+  })});
+  CHECK_EQ(read(square, "tlh", outer).text, "x");
+  CHECK_EQ(caught, 1);
+}
+
+TEST(an_image_provider_that_throws_ends_the_layout_with_its_exception) {
+  int calls = 0;
+  const ImageProvider provider = [&calls](const std::string &) -> std::optional<Image> {
+    calls++;
+    throw NoWords("no image");
+  };
+  const Node formula = math("<math><mi><mglyph src='a' alt='a'/></mi><mi><mglyph src='b' alt='b'/></mi></math>");
+  const auto failure = REFUSED(NoWords, Layout(formula, style(false, provider)));
+  CHECK(failure && std::string(failure->what()) == "no image");
+  CHECK_EQ(calls, 1);
 }
 
 TEST(a_reading_says_what_bound_it_is_past) {
