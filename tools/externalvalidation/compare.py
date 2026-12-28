@@ -161,7 +161,7 @@ def version(renderer):
         return plistlib.load(file)['CFBundleShortVersionString']
 
 
-def screenshot(renderer, source, target, width, height):
+def screenshot(renderer, source, target, width, height, timeout=300):
     """Runs a headless browser of its own, with a new profile, and stops only that process."""
     profile = tempfile.mkdtemp(prefix=f'compare-{renderer}-')
     executable = str(APPLICATIONS[renderer] / EXECUTABLES[renderer])
@@ -177,7 +177,7 @@ def screenshot(renderer, source, target, width, height):
     log = tempfile.TemporaryFile()
     process = subprocess.Popen([executable, *arguments], stdout=log, stderr=log, start_new_session=True)
     try:
-        process.wait(timeout=300)  # A hang bound, not a time limit.
+        process.wait(timeout=timeout)  # A hang bound, not a time limit.
     finally:
         if process.poll() is None:
             os.killpg(process.pid, signal.SIGKILL)
