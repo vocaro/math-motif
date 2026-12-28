@@ -11,6 +11,7 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use super::align::AlignmentKind;
+use super::clearance::background_items;
 use super::lines::Linebreak;
 use super::token::operator_text;
 use super::{Context, Embellishment, Engine, MathBox, OperatorProperties, Stretch, TEXT_LENGTH, background};
@@ -198,7 +199,7 @@ impl Engine<'_> {
                     // The background fills the box of what is drawn instead of the image (3.1.10).
                     let mut content = self.text_box(&shown, context).0;
                     let area = Rect::new(0.0, -content.descent, content.width, content.height());
-                    content.items.insert(0, Item::Rect(area, color));
+                    content.items.splice(0..0, background_items(area, color));
                     Attachment { content, alt: Some((shown, color)) }
                 }
             };
@@ -254,7 +255,7 @@ impl Engine<'_> {
         result.width += result.italic_correction;
         result.top_accent_attachment = image.within(image.top_accent_attachment).map(|x| x / image.width * width);
         if let Some(color) = background(glyph) {
-            result.items.push(Item::Rect(rect, color));
+            result.items.extend(background_items(rect, color));
         }
         result.items.push(Item::Image { source: source.to_string(), rect, color: context.color });
         result
@@ -290,7 +291,7 @@ impl Engine<'_> {
         let mut result = MathBox::new(if advance == 0.0 { bounds.width } else { advance }, bounds.max_y(), -bounds.y);
         if let Some(color) = background(node) {
             let area = Rect::new(0.0, -result.descent, result.width, result.height());
-            result.items.push(Item::Rect(area, color));
+            result.items.extend(background_items(area, color));
         }
         result.items.push(Item::Glyphs(GlyphRun {
             font: self.face_index(&face),
@@ -484,7 +485,7 @@ impl Engine<'_> {
                     Some(known) => *known = known.union(&part),
                     None => {
                         background = Some((attachment, result.items.len()));
-                        result.items.push(Item::Rect(part, *color));
+                        result.items.extend(background_items(part, *color));
                     }
                 }
                 cover(ascent, descent);

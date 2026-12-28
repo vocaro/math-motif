@@ -192,7 +192,7 @@ impl Engine<'_> {
         let mut filled = vec![false; row_count];
         for (index, row) in row_nodes.iter().enumerate().filter(|(_, row)| is_row(row)) {
             let Some(color) = background(row) else { continue };
-            result.items.push(Item::Rect(band(index), color));
+            result.items.extend(crate::layout::clearance::background_items(band(index), color));
             filled[index] = true;
         }
         for (index, row) in grid.rows.iter().enumerate() {

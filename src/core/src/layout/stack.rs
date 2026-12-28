@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 
 use crate::grapheme::graphemes;
 
+use super::clearance::background_items;
 use super::image::paired_text;
 use super::{Context, Embellishment, Engine, MathBox, background};
 use crate::defaults;
@@ -842,14 +843,14 @@ impl Engine<'_> {
             // A group's background goes behind those of its lines.
             for &(count, color) in &line.groups {
                 if let Some(rect) = group_box(index, count, &stack.bands) {
-                    groups.push(Item::Rect(rect, color));
+                    groups.extend(background_items(rect, color));
                 }
             }
             if line.kind == LineKind::Rule {
                 let (left, right) = rule_ends(line);
                 if left < right && line.thickness > 0.0 {
                     let rect = Rect::new(left, -band.bottom, right - left, line.thickness);
-                    backgrounds.extend(line.backgrounds.iter().map(|&(_, _, color)| Item::Rect(rect, color)));
+                    backgrounds.extend(line.backgrounds.iter().flat_map(|&(_, _, color)| background_items(rect, color)));
                     if line.frame {
                         stack.frame = Some(stack.content.items.len());
                     } else {
@@ -865,7 +866,7 @@ impl Engine<'_> {
             // A row of carries that all stand beside the characters under them has no height to fill.
             for &(from, to, color) in line.backgrounds.iter().filter(|&&(from, to, _)| from < to && band.top < band.bottom) {
                 let (left, right) = cell_ends(from, to, index);
-                backgrounds.push(Item::Rect(Rect::new(left, -band.bottom, right - left, band.bottom - band.top), color));
+                backgrounds.extend(background_items(Rect::new(left, -band.bottom, right - left, band.bottom - band.top), color));
             }
             let mut drawn: Option<Rect> = None;
             // Draws a character or a carry of the line, `raise` above its baseline.

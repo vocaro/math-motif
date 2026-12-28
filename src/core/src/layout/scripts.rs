@@ -3,7 +3,7 @@
 //! break inside a base that is a row: sub- and superscripts are held to the base, and an under-
 //! or overscript is built again around each part.
 
-use super::clearance::backgrounds;
+use super::clearance::foreground;
 use super::fraction::{arity, schema_x};
 use super::lines::{BreakableRow, FlushSide, FragmentKind, RowChild, UnderOverParts, words_row};
 use super::token::operator_flags;
@@ -186,7 +186,8 @@ impl Engine<'_> {
     /// The glyph a box is, when it is one glyph of the math font at the origin, and whether it is reflected.
     /// A background under it (MathML 3, 3.1.10) does not make it anything else.
     fn single_glyph(&self, part: &MathBox) -> Option<(u16, f64, crate::geometry::Rect, bool)> {
-        let [Item::Glyphs(run)] = &part.items[backgrounds(&part.items)..] else { return None };
+        let mut drawn = foreground(part.clearance_items());
+        let (Some(Item::Glyphs(run)), None) = (drawn.next(), drawn.next()) else { return None };
         if run.glyphs.len() != 1 || run.positions.first() != Some(&Point::new(0.0, 0.0)) {
             return None;
         }

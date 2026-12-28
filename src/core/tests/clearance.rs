@@ -236,6 +236,97 @@ fn a_background_moves_no_script_no_slash_and_no_index() {
     }
 }
 
+type Drawn = (Vec<Vec<(Point, Point)>>, f64);
+
+/// Fails unless both formulas are as wide and draw the same outlines in the same places.
+fn assert_same((plain, width): &Drawn, (moved, moved_width): &Drawn, what: &str) {
+    assert!((moved_width - width).abs() < 1e-9, "{what}: {width} wide, then {moved_width}");
+    assert_eq!(plain.len(), moved.len(), "{what}");
+    let ends = |runs: &Vec<Vec<(Point, Point)>>| -> Vec<Point> { runs.iter().flatten().flat_map(|line| [line.0, line.1]).collect() };
+    for (from, to) in ends(plain).iter().zip(&ends(moved)) {
+        assert!((from.x - to.x).abs() < 1e-9 && (from.y - to.y).abs() < 1e-9, "{what}: from {from:?} to {to:?}");
+    }
+}
+
+/// A phantom takes the room of what it hides, and its background is no ink: neither moves what is beside it
+/// from where the phantom alone has it.
+#[test]
+fn a_phantoms_background_moves_nothing() {
+    let Some((fonts, face)) = stix() else { return };
+    let forms = [
+        "<msub>BS</msub>",
+        "<msup>BS</msup>",
+        "<msubsup>BSS</msubsup>",
+        "<mmultiscripts>BSS<mprescripts/>SS</mmultiscripts>",
+        "<munderover>BSS</munderover>",
+        "<mfrac bevelled='true'>BS</mfrac>",
+        "<mfrac bevelled='true'>SB</mfrac>",
+        "<mroot>BS</mroot>",
+        "<msub>SB</msub>",
+        "<mmultiscripts>S<mprescripts/>B<none/></mmultiscripts>",
+    ];
+    let around: [(&str, &str); 6] = [
+        ("<mphantom>P</mphantom>", "<mphantom mathbackground='yellow'>P</mphantom>"),
+        ("<mrow><mphantom>P</mphantom></mrow>", "<mrow mathbackground='red'><mphantom mathbackground='yellow'>P</mphantom></mrow>"),
+        ("<semantics><mphantom>P</mphantom></semantics>", "<semantics mathbackground='red'><mphantom mathbackground='yellow'>P</mphantom></semantics>"),
+        ("<mrow><mphantom>P</mphantom><mi>x</mi></mrow>", "<mrow><mphantom mathbackground='yellow'>P</mphantom><mi>x</mi></mrow>"),
+        ("<mrow><mi>x</mi><mphantom>P</mphantom></mrow>", "<mrow><mi>x</mi><mphantom mathbackground='yellow'>P</mphantom></mrow>"),
+        ("<mphantom><mphantom>P</mphantom></mphantom>", "<mphantom><mphantom mathbackground='yellow'>P</mphantom></mphantom>"),
+    ];
+    for dir in ["ltr", "rtl"] {
+        for form in forms {
+            for base in ["A", "f", "j", "V"] {
+                for hidden in ["<mi>f</mi>", "<mi>j</mi>", "<mrow><mi>f</mi><mi>j</mi></mrow>", "<msup><mi>f</mi><mi>j</mi></msup>"] {
+                    for (plain, painted) in around {
+                        let draw = |script: &str| {
+                            let body = form.replace('B', &format!("<mi>{base}</mi>")).replace('S', &script.replace('P', hidden));
+                            drawn(&fonts, &face, &format!("<math dir='{dir}'>{body}</math>"))
+                        };
+                        let (mut plain, mut moved) = (draw(plain), draw(painted));
+                        // A root's index is placed by what it draws. A phantom at its end can reach past the
+                        // root, and the formula then grows to cover the background that is painted there,
+                        // on the left by moving all of it.
+                        if form == "<mroot>BS</mroot>" && painted.starts_with("<mrow><mi>x</mi>") {
+                            assert!(moved.1 >= plain.1);
+                            moved.1 = plain.1;
+                            for drawn in [&mut plain, &mut moved] {
+                                let start = drawn.0[0][0].0.x;
+                                drawn.0.iter_mut().flatten().for_each(|line| (line.0.x, line.1.x) = (line.0.x - start, line.1.x - start));
+                            }
+                        }
+                        assert_same(&plain, &moved, &format!("{dir} {form} of {base} and {painted} of {hidden}"));
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Backgrounds one above another, or in the middle of what a part draws, are none of its ink either.
+#[test]
+fn a_background_behind_part_of_a_script_moves_nothing() {
+    let Some((fonts, face)) = stix() else { return };
+    let parts = [
+        "<mtable><mtr@><mtd><mi>f</mi></mtd></mtr><mtr@><mtd><mi>j</mi></mtd></mtr><mtr@><mtd><mi>f</mi></mtd></mtr><mtr@><mtd><mi>j</mi></mtd></mtr></mtable>",
+        "<mtable><mtr><mtd@><mi>f</mi></mtd></mtr><mtr@><mtd@><mi>j</mi></mtd></mtr><mtr><mtd><mi>f</mi></mtd></mtr></mtable>",
+        "<mstack><mn@>17</mn><mn@>7</mn><mn@>7</mn></mstack>",
+        "<mstack><msgroup@><mn>17</mn><mn>7</mn></msgroup><msline/><mn@>7</mn></mstack>",
+    ];
+    for dir in ["ltr", "rtl"] {
+        for form in ["<msub>BS</msub>", "<msup>BS</msup>", "<mmultiscripts>B<mprescripts/>S<none/></mmultiscripts>", "<mfrac bevelled='true'>SB</mfrac>", "<mfrac bevelled='true'>BS</mfrac>", "<mroot>BS</mroot>"] {
+            for base in ["A", "f", "j"] {
+                for part in parts {
+                    let draw = |attribute: &str| {
+                        let body = form.replace('B', &format!("<mi>{base}</mi>")).replace('S', &part.replace('@', attribute));
+                        drawn(&fonts, &face, &format!("<math display='block' dir='{dir}'>{body}</math>"))
+                    };
+                    assert_same(&draw(""), &draw(" mathbackground='yellow'"), &format!("{dir} {form} of {base} and {part}"));
+                }
+            }
+        }
+    }
+}
+
 /// A negative space or a narrower box puts a part over its neighbor on purpose.
 #[test]
 fn a_part_moved_past_its_own_box_stays() {
