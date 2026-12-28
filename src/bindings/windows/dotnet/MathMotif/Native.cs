@@ -327,6 +327,9 @@ internal static unsafe class Native
     public static extern MMLStatus mmlw_node_parse(byte* data, nuint length, MMLNode** result, MMLText** detail);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int mmlw_layout_draw(MMLLayout* layout, MMLWFonts* fonts, void* renderTarget, float x, float y, MMLWPicture* pictures, nuint pictureCount);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern int mmlw_layout_draw_row(
         MMLLayout* layout, MMLWFonts* fonts, nuint index, void* renderTarget, float x, float y, MMLWPicture* pictures, nuint pictureCount);
 

@@ -312,7 +312,7 @@ fn every_function_that_c_calls_is_guarded() {
     // The scan saw every function that the headers declare, those that only Android has, and the callbacks.
     let mut expected = declared(&read(&workspace().join("capi/include/math_motif.h")));
     let windows = declared(&read(&workspace().join("bindings/windows/native/include/math_motif_windows.h")));
-    assert!(expected.len() > 50 && windows.len() == 8, "{expected:?} {windows:?}");
+    assert!(expected.len() > 50 && windows.len() == 9, "{expected:?} {windows:?}");
     expected.extend(windows);
     expected.extend(["mml_tree_bytes", "mml_layout_bytes", "add_elements", "measure_ink", "read_outline", "release_kept", "source_face_for", "source_face_named", "source_release"].map(String::from));
     let missed: Vec<_> = expected.difference(&found).collect();

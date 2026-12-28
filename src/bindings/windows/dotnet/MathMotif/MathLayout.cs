@@ -153,6 +153,8 @@ public sealed unsafe class MathLayout : IDisposable
         /// transform and other state are as they were afterward.
         /// </summary>
         /// <exception cref="PlatformNotSupportedException">The platform is not Windows.</exception>
+        /// <exception cref="ArgumentException"><paramref name="renderTarget"/> is <see cref="IntPtr.Zero"/>.</exception>
+        /// <exception cref="InvalidCastException"><paramref name="renderTarget"/> is a COM object that is no render target.</exception>
         /// <exception cref="System.Runtime.InteropServices.COMException">Direct2D or DirectWrite failed.</exception>
         public void Draw(IntPtr renderTarget, float x, float y) => owner.DrawRow(index, renderTarget, x, y);
     }
@@ -275,6 +277,8 @@ public sealed unsafe class MathLayout : IDisposable
     /// its <c>BeginDraw</c> and <c>EndDraw</c>.
     /// </summary>
     /// <exception cref="PlatformNotSupportedException">The platform is not Windows.</exception>
+    /// <exception cref="ArgumentException"><paramref name="renderTarget"/> is <see cref="IntPtr.Zero"/>.</exception>
+    /// <exception cref="InvalidCastException"><paramref name="renderTarget"/> is a COM object that is no render target.</exception>
     /// <exception cref="System.Runtime.InteropServices.COMException">Direct2D or DirectWrite failed.</exception>
     public void Draw(IntPtr renderTarget, float x, float y)
     {
@@ -285,13 +289,8 @@ public sealed unsafe class MathLayout : IDisposable
         try
         {
             using var pictures = new Pictures(images);
-            for (int index = 0; index < Rows.Count; index++)
-            {
-                Row row = Rows[index];
-                int result = Native.mmlw_layout_draw_row(layout.Pointer, layout.Fonts, (nuint)index, (void*)renderTarget,
-                    x + row.OriginX, y + row.OriginY, pictures.Pointer, pictures.Count);
-                Marshal.ThrowExceptionForHR(result);
-            }
+            int result = Native.mmlw_layout_draw(layout.Pointer, layout.Fonts, (void*)renderTarget, x, y, pictures.Pointer, pictures.Count);
+            Marshal.ThrowExceptionForHR(result);
         }
         finally
         {

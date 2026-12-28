@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <limits>
 #include <random>
@@ -1128,6 +1129,41 @@ TEST(a_formula_is_drawn_into_a_render_target) {
   const std::uint8_t *center = picture.at(20, 24);
   CHECK(center[0] == 0 && center[1] == 0 && center[2] == 0);
   CHECK(picture.is_white(5, 5));
+
+  // The whole layout and its rows one by one give what `render` gives.
+  const Layout rows(math("<math><mn>1</mn><mo>+</mo><mn>2</mn><mo>+</mo><mn>3</mn><mo>+</mo><mn>4</mn></math>"), style(), 60);
+  CHECK(rows.rows().size() > 1);
+  const auto drawn = [&](const std::function<void()> &draw) {
+    target.pointer->BeginDraw();
+    target.pointer->Clear(D2D1::ColorF(D2D1::ColorF::White));
+    target.pointer->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+    target.pointer->SetTransform(D2D1::Matrix3x2F::Scale(0.5f, 0.5f));
+    draw();
+    CHECK(SUCCEEDED(target.pointer->EndDraw()));
+    CHECK(SUCCEEDED(bitmap.pointer->CopyPixels(nullptr, 60 * 4, static_cast<UINT>(pixels.size()), pixels.data())));
+    return pixels;
+  };
+  const auto expected = rows.render(60, 60, 10, 30, 0.5f, Color{1, 1, 1, 1});
+  CHECK(drawn([&] { rows.draw(target.pointer, 10, 30); }) == expected);
+  CHECK(drawn([&] {
+          for (std::size_t index = 0; index < rows.rows().size(); index++)
+            rows.draw_row(index, target.pointer, 10 + rows.rows()[index].origin_x, 30 + rows.rows()[index].origin_y);
+        }) == expected);
+
+  // A pointer to an object of another kind, which only a cast can make.
+  const auto refused = [&](ID2D1RenderTarget *other, HRESULT with) {
+    for (const bool is_whole : {true, false}) {
+      try {
+        if (is_whole) rows.draw(other, 0, 0);
+        else rows.draw_row(0, other, 0, 0);
+        CHECK(false);
+      } catch (const std::system_error &error) {
+        CHECK_EQ(error.code().value(), static_cast<int>(with));
+      }
+    }
+  };
+  refused(reinterpret_cast<ID2D1RenderTarget *>(bitmap.pointer), E_NOINTERFACE);
+  refused(nullptr, E_INVALIDARG);
 }
 
 #endif

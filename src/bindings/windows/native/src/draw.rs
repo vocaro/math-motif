@@ -17,7 +17,7 @@ use windows::Win32::Graphics::DirectWrite::*;
 use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_A8_UNORM, DXGI_FORMAT_B8G8R8A8_UNORM};
 use windows::Win32::Graphics::Imaging::{CLSID_WICImagingFactory, GUID_WICPixelFormat32bppPBGRA, IWICImagingFactory, WICBitmapCacheOnLoad, WICBitmapLockRead, WICRect};
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize};
-use windows::core::{Error, Interface, Result};
+use windows::core::{Error, IUnknown, Interface, Result};
 use windows_numerics::{Matrix3x2, Vector2};
 
 use crate::font_cache::MMLWFonts;
@@ -306,16 +306,59 @@ unsafe fn draw_row(layout: *const MMLLayout, fonts: &MMLWFonts, index: usize, ta
     }
 }
 
+/// Draws every row at its origin from (`x`, `y`).
+///
+/// # Safety
+/// As `mmlw_layout_draw` requires.
+unsafe fn draw(layout: *const MMLLayout, fonts: &MMLWFonts, target: &ID2D1RenderTarget, x: f32, y: f32, pictures: &[MMLWPicture]) -> Result<()> {
+    (0..unsafe { mml_layout_row_count(layout) }).try_for_each(|index| unsafe {
+        let origin = mml_layout_row(layout, index).origin;
+        draw_row(layout, fonts, index, target, x + origin.x as f32, y - origin.y as f32, pictures)
+    })
+}
+
+/// What `draws` does with the layout, the fonts and the render target that C gave. The target is asked for its
+/// interface: a pointer to another of a render target's interfaces works, and one to an object of another kind
+/// is an error, where a call through it would run whatever that object has in the same place.
+///
+/// # Safety
+/// `layout`, `fonts` and `render_target` must be NULL or what the functions below say.
+unsafe fn on_target(layout: *const MMLLayout, fonts: *const MMLWFonts, render_target: *mut c_void, draws: impl FnOnce(&MMLWFonts, &ID2D1RenderTarget) -> Result<()>) -> Result<()> {
+    match unsafe { (fonts.as_ref(), IUnknown::from_raw_borrowed(&render_target)) } {
+        (Some(fonts), Some(target)) if !layout.is_null() => draws(fonts, &target.cast()?),
+        _ => Err(Error::from(E_INVALIDARG)),
+    }
+}
+
 /// The HRESULT of what was drawn.
 fn status(drawn: Result<()>) -> i32 {
     drawn.map_or_else(|error| error.code().0, |()| 0)
 }
 
-/// Draws the row at `index` of a layout that was made with `fonts`, with the left end of its baseline
-/// at (`x`, `y`), into `render_target`, an `ID2D1RenderTarget *`, between its BeginDraw and EndDraw.
-/// The target's transform and other state are as they were afterward. An `mglyph` whose image is not
-/// among `pictures` draws nothing. Returns an HRESULT: S_OK, E_INVALIDARG for a NULL or a row past the
-/// last, what Direct2D or DirectWrite failed with, or E_UNEXPECTED for a defect in this library.
+/// Draws every row of a layout that was made with `fonts`, each at its origin from (`x`, `y`), into
+/// `render_target`, between its BeginDraw and EndDraw: a pointer to an `ID2D1RenderTarget`, or to another COM
+/// interface of the same object. The first row's baseline starts at (`x`, `y`), unless that row is indented.
+/// The target's transform and other state are as they were afterward. An `mglyph` whose image is not among
+/// `pictures` draws nothing. Returns an HRESULT: S_OK, E_INVALIDARG for a NULL, E_NOINTERFACE for an object
+/// that is no render target, what Direct2D or DirectWrite failed with, which leaves out the rest, or
+/// E_UNEXPECTED for a defect in this library.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mmlw_layout_draw(
+    layout: *const MMLLayout,
+    fonts: *const MMLWFonts,
+    render_target: *mut c_void,
+    x: f32,
+    y: f32,
+    pictures: *const MMLWPicture,
+    picture_count: usize,
+) -> i32 {
+    guard!(E_UNEXPECTED.0, status(unsafe {
+        on_target(layout, fonts, render_target, |fonts, target| draw(layout, fonts, target, x, y, slice(pictures, picture_count)))
+    }))
+}
+
+/// Draws the row at `index` alone, with the left end of its baseline at (`x`, `y`), and otherwise as
+/// `mmlw_layout_draw` does. E_INVALIDARG is also for a row past the last.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mmlw_layout_draw_row(
     layout: *const MMLLayout,
@@ -328,17 +371,19 @@ pub unsafe extern "C" fn mmlw_layout_draw_row(
     picture_count: usize,
 ) -> i32 {
     guard!(E_UNEXPECTED.0, status(unsafe {
-        match (fonts.as_ref(), ID2D1RenderTarget::from_raw_borrowed(&render_target)) {
-            (Some(fonts), Some(target)) if !layout.is_null() && index < mml_layout_row_count(layout) => draw_row(layout, fonts, index, target, x, y, slice(pictures, picture_count)),
-            _ => Err(Error::from(E_INVALIDARG)),
-        }
+        on_target(layout, fonts, render_target, |fonts, target| {
+            if index >= mml_layout_row_count(layout) {
+                return Err(Error::from(E_INVALIDARG));
+            }
+            draw_row(layout, fonts, index, target, x, y, slice(pictures, picture_count))
+        })
     }))
 }
 
 /// Draws every row of a layout into `pixels`, for a host without a render target: `height` rows of
 /// `width` pixels from the top, four bytes each, blue, green, red and alpha, with the colors multiplied
 /// by the alpha. The first row's baseline starts at (`x`, `y`) in the layout's units, of which each is
-/// `scale` pixels, over `background`. Returns an HRESULT, as `mmlw_layout_draw_row` does.
+/// `scale` pixels, over `background`. Returns an HRESULT, as `mmlw_layout_draw` does.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mmlw_layout_render(
     layout: *const MMLLayout,
@@ -392,10 +437,7 @@ unsafe fn render(layout: *const MMLLayout, fonts: &MMLWFonts, width: u32, height
         // Text over what may be transparent has no colored fringes.
         target.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
         target.SetTransform(&Matrix3x2 { M11: scale, M12: 0.0, M21: 0.0, M22: scale, M31: 0.0, M32: 0.0 });
-        let drawn = (0..mml_layout_row_count(layout)).try_for_each(|index| {
-            let origin = mml_layout_row(layout, index).origin;
-            draw_row(layout, fonts, index, &target, x + origin.x as f32, y - origin.y as f32, pictures)
-        });
+        let drawn = draw(layout, fonts, &target, x, y, pictures);
         target.EndDraw(None, None)?;
         drawn?;
         let area = WICRect { X: 0, Y: 0, Width: width as i32, Height: height as i32 };

@@ -2,19 +2,21 @@
 //! pages, and drawing by Direct2D into pixels. The fonts are those of the Swift package's tests.
 #![cfg(windows)]
 
+use std::ffi::c_void;
 use std::io::Write;
 use std::path::PathBuf;
 
-use windows::Win32::Graphics::Direct2D::Common::{D2D1_ALPHA_MODE_IGNORE, D2D1_COLOR_F, D2D1_PIXEL_FORMAT};
+use windows::Win32::Foundation::{E_INVALIDARG, E_NOINTERFACE};
+use windows::Win32::Graphics::Direct2D::Common::{D2D1_ALPHA_MODE_IGNORE, D2D1_ALPHA_MODE_PREMULTIPLIED, D2D1_COLOR_F, D2D1_PIXEL_FORMAT};
 use windows::Win32::Graphics::Direct2D::*;
 use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM;
-use windows::Win32::Graphics::Imaging::{CLSID_WICImagingFactory, GUID_WICPixelFormat32bppBGR, IWICImagingFactory, WICBitmapCacheOnLoad};
+use windows::Win32::Graphics::Imaging::{CLSID_WICImagingFactory, GUID_WICPixelFormat32bppBGR, GUID_WICPixelFormat32bppPBGRA, IWICImagingFactory, WICBitmapCacheOnLoad};
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize};
-use windows::core::Interface;
+use windows::core::{IUnknown, Interface};
 use windows_numerics::Matrix3x2;
 
 use math_motif_windows::common::{MMLStatus, MMLString, MMLText, mml_text_free, mml_text_string};
-use math_motif_windows::draw::{MMLWPicture, mmlw_layout_draw_row, mmlw_layout_render};
+use math_motif_windows::draw::{MMLWPicture, mmlw_layout_draw, mmlw_layout_draw_row, mmlw_layout_render};
 use math_motif_windows::font::MMLVariation;
 use math_motif_windows::font_cache::{MMLWFonts, mmlw_fonts_core, mmlw_fonts_free, mmlw_fonts_new, mmlw_fonts_new_from_file};
 use math_motif_windows::layout::{MMLColor, MMLImage, MMLLayout, MMLMetrics, mml_image, mml_layout_free, mml_layout_metrics, mml_layout_new, mml_layout_row, mml_layout_row_count, mml_style};
@@ -215,6 +217,69 @@ fn ink_stays_within_the_clipping_margin() {
     }
     unsafe { CoUninitialize() };
     assert!(outside.is_empty(), "ink more than {CLIPPING_MARGIN} pixels past its row's box {} times, as left, top, right, bottom:\n{}", outside.len(), outside.join("\n"));
+}
+
+/// A host's render target gets what `mmlw_layout_render` gives, from the whole layout and from each row, and an
+/// object of another kind is refused.
+#[test]
+fn a_render_target_is_drawn_into() {
+    let started = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+    assert!(started.is_ok(), "{started:?}");
+    let fonts = ahem();
+    let (formula, _) = layout("<math><mfrac><mn>1</mn><mn>2</mn></mfrac><mo linebreak='newline'>=</mo><msqrt><mn>3</mn></msqrt></math>", fonts, &[]);
+    let rows = unsafe { mml_layout_row_count(formula) };
+    assert_eq!(rows, 2);
+    {
+        let imaging: IWICImagingFactory = unsafe { CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER) }.unwrap();
+        let direct: ID2D1Factory = unsafe { D2D1CreateFactory(D2D1_FACTORY_TYPE_MULTI_THREADED, None) }.unwrap();
+        let bitmap = unsafe { imaging.CreateBitmap(200, 200, &GUID_WICPixelFormat32bppPBGRA, WICBitmapCacheOnLoad) }.unwrap();
+        let properties = D2D1_RENDER_TARGET_PROPERTIES {
+            r#type: D2D1_RENDER_TARGET_TYPE_SOFTWARE,
+            pixelFormat: D2D1_PIXEL_FORMAT { format: DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED },
+            dpiX: 96.0,
+            dpiY: 96.0,
+            ..Default::default()
+        };
+        let target = unsafe { direct.CreateWicBitmapRenderTarget(&bitmap, &properties) }.unwrap();
+        let unknown: IUnknown = target.cast().unwrap();
+        let drawn = |draw: &dyn Fn()| {
+            let mut bytes = vec![0u8; 4 * 200 * 200];
+            unsafe {
+                target.BeginDraw();
+                target.Clear(Some(&D2D1_COLOR_F { r: 1.0, g: 1.0, b: 1.0, a: 1.0 }));
+                target.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+                target.SetTransform(&Matrix3x2 { M11: 1.5, M12: 0.0, M21: 0.0, M22: 1.5, M31: 0.0, M32: 0.0 });
+                draw();
+                target.EndDraw(None, None).unwrap();
+                bitmap.CopyPixels(std::ptr::null(), 4 * 200, &mut bytes).unwrap();
+            }
+            bytes.chunks_exact(4).map(|pixel| [pixel[0], pixel[1], pixel[2], pixel[3]]).collect::<Vec<_>>()
+        };
+        let whole = |target: *mut c_void| unsafe { mmlw_layout_draw(formula, fonts, target, 10.3, 40.6, std::ptr::null(), 0) };
+        let row = |index: usize, target: *mut c_void| unsafe {
+            let origin = mml_layout_row(formula, index.min(rows - 1)).origin;
+            mmlw_layout_draw_row(formula, fonts, index, target, 10.3 + origin.x as f32, 40.6 - origin.y as f32, std::ptr::null(), 0)
+        };
+        let expected = render(formula, fonts, 200, 200, 10.3, 40.6, 1.5, &[]);
+        assert!(ink(&expected, 200).is_some());
+        assert!(drawn(&|| assert_eq!(whole(target.as_raw()), 0)) == expected, "the layout");
+        assert!(drawn(&|| assert_eq!(whole(unknown.as_raw()), 0)) == expected, "through IUnknown");
+        assert!(drawn(&|| (0..rows).for_each(|index| assert_eq!(row(index, target.as_raw()), 0))) == expected, "the rows");
+        // Nothing is drawn for what is refused.
+        let refused = drawn(&|| {
+            for other in [bitmap.as_raw(), direct.as_raw(), imaging.as_raw()] {
+                assert_eq!((whole(other), row(0, other)), (E_NOINTERFACE.0, E_NOINTERFACE.0));
+            }
+            assert_eq!((whole(std::ptr::null_mut()), row(0, std::ptr::null_mut())), (E_INVALIDARG.0, E_INVALIDARG.0));
+            assert_eq!(row(rows, target.as_raw()), E_INVALIDARG.0);
+        });
+        assert_eq!(ink(&refused, 200), None);
+    }
+    unsafe {
+        mml_layout_free(formula);
+        mmlw_fonts_free(fonts);
+        CoUninitialize();
+    }
 }
 
 /// The sizes are those the core gives for the same formulas and font on a Mac.

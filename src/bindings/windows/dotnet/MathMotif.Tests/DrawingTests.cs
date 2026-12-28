@@ -110,4 +110,46 @@ public sealed class DrawingTests
         Check.True(layout.Rows[1].OriginY > 0);
         Check.Throws<ArgumentException>(() => layout.Rows[0].Draw(IntPtr.Zero, 0, 0));
     }
+
+    private const string Several = """<math><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>+</mo><mi><mglyph src="blue" alt="b"/></mi><mo>+</mo><msqrt><mn>3</mn></msqrt><mo>+</mo><mn>4</mn></math>""";
+
+    private static MathLayout SeveralRows()
+    {
+        var blue = new MathImage(Solid(40, 20, 255, 0, 0), 40, 20, 160, MathImagePixelFormat.PremultipliedBgra, scale: 4f);
+        var layout = new MathLayout(Formula(Several), Style(images: _ => blue), 100f);
+        Check.True(layout.Rows.Count > 1);
+        return layout;
+    }
+
+    /// <summary>Away from the pixel grid, so that a row at another place would have other pixels.</summary>
+    [Test(WindowsOnly = true)]
+    public void AHostsRenderTargetGetsThePixelsOfRender()
+    {
+        using MathLayout layout = SeveralRows();
+        const float x = 10.3f, y = 40.6f, scale = 1.5f;
+        byte[] expected = layout.Render(240, 300, x, y, scale, White);
+        Check.True(Ink(expected, 240, 300) != null);
+        using var target = new RenderTarget(240, 300);
+        Check.SequenceEqual(expected, target.Draw(scale, () => layout.Draw(target.Pointer, x, y)));
+        Check.SequenceEqual(expected, target.Draw(scale, () => layout.Draw(target.AsUnknown, x, y)));
+        Check.SequenceEqual(expected, target.Draw(scale, () =>
+        {
+            foreach (MathLayout.Row row in layout.Rows) row.Draw(target.Pointer, x + row.OriginX, y + row.OriginY);
+        }));
+    }
+
+    [Test(WindowsOnly = true)]
+    public void WhatIsNoRenderTargetIsRefused()
+    {
+        using MathLayout layout = SeveralRows();
+        using var target = new RenderTarget(60, 60);
+        byte[] pixels = target.Draw(1, () =>
+        {
+            Check.Throws<InvalidCastException>(() => layout.Draw(target.Bitmap, 10, 30));
+            Check.Throws<InvalidCastException>(() => layout.Rows[0].Draw(target.Bitmap, 10, 30));
+            Check.Throws<ArgumentException>(() => layout.Draw(IntPtr.Zero, 10, 30));
+            Check.Throws<ArgumentException>(() => layout.Rows[0].Draw(IntPtr.Zero, 10, 30));
+        });
+        Check.True(Ink(pixels, 60, 60) == null);
+    }
 }
