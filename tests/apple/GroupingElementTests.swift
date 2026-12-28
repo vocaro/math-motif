@@ -272,15 +272,29 @@ import Testing
             return try #require(found.lines, Comment(rawValue: notation))
         }
         let width = frame.box.width, top = frame.box.ascent, bottom = -frame.box.descent
-        let left = try lines("left"), right = try lines("right"), over = try lines("top"), under = try lines("bottom")
+        let left = try lines("left"), right = try lines("right"), both = try lines("top bottom")
         #expect(abs(left.midX - 0) <= 1.5); #expect(left.width < 3); #expect(abs(left.height - (top - bottom)) <= 1.5)
         #expect(abs(right.midX - width) <= 1.5); #expect(right.width < 3)
-        #expect(abs(over.midY - top) <= 1.5); #expect(over.height < 3); #expect(abs(over.width - width) <= 1.5)
-        #expect(abs(under.midY - bottom) <= 1.5); #expect(under.height < 3)
-        // Combinations: all four sides are the box; actuarial is top and right; madruwb is bottom and right.
+        #expect(abs(both.maxY - top) <= pixel); #expect(abs(both.minY - bottom) <= pixel)
+        // A line that no upright side meets stops 0.04em short of the box's edge.
+        let short = 0.04 * em
+        #expect(abs(both.minX - short) <= pixel); #expect(abs(both.maxX - (width - short)) <= pixel)
+        // Combinations: all four sides are the box; actuarial is top and right and madruwb bottom and right, and
+        // their lines are as long as the box.
         #expect(try lines("left right top bottom") == #require(frame.lines))
-        #expect(try lines("actuarial") == lines("top right")); #expect(try lines("madruwb") == lines("bottom right"))
+        for (named, sides) in [("actuarial", "top right"), ("madruwb", "bottom right")] {
+            let whole = try lines(named), open = try lines(sides)
+            #expect([whole.maxX, whole.minY, whole.maxY] == [open.maxX, open.minY, open.maxY], Comment(rawValue: named))
+            #expect(abs(whole.minX) <= pixel); #expect(abs(open.minX - short) <= pixel, Comment(rawValue: sides))
+        }
         #expect(try lines("  top \n left  ") == lines("left top"), "notations are separated by any white space")
+        // Alone, a line over or under the content is the bar of mover or munder.
+        let content = "<mspace width=\"2em\" height=\"1em\" depth=\"0.5em\"/>"
+        for (notation, bar) in [("top", "<mover>\(content)<mo>¯</mo></mover>"), ("bottom", "<munder>\(content)<mo>_</mo></munder>")] {
+            let line = "<menclose notation=\"\(notation)\">\(content)</menclose>"
+            try assertSameBox(line, bar)
+            #expect(try inks(line) == inks(bar), Comment(rawValue: notation))
+        }
         // Long division: a bar over and a curve at the left. It is also the default notation.
         let division = try enclosed("longdiv"), fallback = try enclosed(nil)
         #expect(fallback.box.width == division.box.width); #expect(fallback.lines == division.lines)

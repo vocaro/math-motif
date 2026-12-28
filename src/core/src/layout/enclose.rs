@@ -7,6 +7,7 @@ use std::f64::consts::{PI, SQRT_2};
 
 use super::fraction::{reflected, schema_x};
 use super::lines::{FragmentKind, IndentAlign, error_fragment};
+use super::stretch::COVER_INSET;
 use super::{Context, Embellishment, Engine, MathBox};
 use crate::display::Item;
 use crate::error::Error;
@@ -18,6 +19,9 @@ use crate::mathml::Node;
 /// The notations that frame their content, and so pad it.
 const FRAMED: [&str; 12] =
     ["box", "roundedbox", "circle", "left", "right", "top", "bottom", "longdiv", "actuarial", "madruwb", "radical", "phasorangle"];
+
+/// The notations that leave their content its place.
+const UNFRAMED: [&str; 5] = ["updiagonalstrike", "downdiagonalstrike", "verticalstrike", "horizontalstrike", "updiagonalarrow"];
 
 /// The phasor angle in ems: its least height, and the widest run of its slanted side, which is 0.6
 /// of its height below that.
@@ -94,6 +98,10 @@ impl Engine<'_> {
     /// actuarial, madruwb, radical, updiagonalarrow (also named northeastarrow) and phasorangle.
     /// Unknown notations are ignored, as MathML Core asks.
     ///
+    /// `top` or `bottom` alone is the bar of a `mover` or a `munder`. With other notations it is a
+    /// side of a frame, which is closed at a corner where an upright side meets it. At an end where
+    /// none does, it stops as far short as a bar does, so that it does not run into a neighbor's.
+    ///
     /// MathML 3 (3.3.9.2) draws a diagonal strike from corner to corner of the element. That hides it
     /// along the strokes of a letter such as x, so it passes its content at both ends. On one
     /// character it extends only up and down, which makes it steeper than the letter's own diagonal.
@@ -102,7 +110,6 @@ impl Engine<'_> {
     /// does not move its neighbors. In a frame, or along an arrow, it ends at the corners, and so
     /// does the strike of wider content with scripts, which would otherwise run into them.
     pub(crate) fn enclose(&mut self, node: &Node, context: &Context, scripted: bool, depth: usize) -> Result<MathBox, Error> {
-        let mut content = self.row(&node.children, context, Embellishment::NONE, depth)?;
         // A set, so that an arrow given under both of its names is drawn once.
         let notations: BTreeSet<&str> = node
             .attributes
@@ -110,7 +117,13 @@ impl Engine<'_> {
             .map_or("longdiv", String::as_str)
             .split_whitespace()
             .map(|notation| if notation == "northeastarrow" { "updiagonalarrow" } else { notation })
+            .filter(|notation| FRAMED.contains(notation) || UNFRAMED.contains(notation))
             .collect();
+        let barred = notations.contains("top") || notations.contains("bottom");
+        if barred && notations.len() == 1 {
+            return self.barred(&node.children, notations.contains("top"), context, depth);
+        }
+        let mut content = self.row(&node.children, context, Embellishment::NONE, depth)?;
         if notations.len() == 1 && notations.contains("radical") {
             return Ok(self.radical(content, None, context));
         }
@@ -189,6 +202,20 @@ impl Engine<'_> {
             path.move_to(Point::new(from.0, from.1));
             path.line_to(Point::new(to.0, to.1));
         };
+        // The ends of the lines over and under the content. The stroke's round cap is inside the box.
+        let inset = if barred { (em * COVER_INSET).min(inner.width / 6.0) } else { 0.0 };
+        let meets = |left: bool| {
+            notations.iter().any(|&notation| match notation {
+                "box" => true,
+                "left" => left,
+                "right" => !left,
+                "actuarial" | "madruwb" => left == rtl,
+                "longdiv" => left != rtl,
+                _ => false,
+            })
+        };
+        let line_left = if meets(true) { min_x } else { min_x + inset };
+        let line_right = if meets(false) { max_x } else { max_x - inset };
         let mut decorations = Vec::new();
         for &notation in &notations {
             match notation {
@@ -200,14 +227,14 @@ impl Engine<'_> {
                     let side = if notation != "right" && rtl { min_x } else { max_x };
                     line(&mut path, (side, min_y), (side, max_y));
                     if notation == "actuarial" {
-                        line(&mut path, (min_x, max_y), (max_x, max_y));
+                        line(&mut path, (line_left, max_y), (line_right, max_y));
                     }
                     if notation == "madruwb" {
-                        line(&mut path, (min_x, min_y), (max_x, min_y));
+                        line(&mut path, (line_left, min_y), (line_right, min_y));
                     }
                 }
-                "top" => line(&mut path, (min_x, max_y), (max_x, max_y)),
-                "bottom" => line(&mut path, (min_x, min_y), (max_x, min_y)),
+                "top" => line(&mut path, (line_left, max_y), (line_right, max_y)),
+                "bottom" => line(&mut path, (line_left, min_y), (line_right, min_y)),
                 "horizontalstrike" => {
                     let y = (content.ascent - content.descent) / 2.0;
                     line(&mut strikes, (min_x, y), (max_x, y));
@@ -222,13 +249,13 @@ impl Engine<'_> {
                     }
                 }
                 "phasorangle" => {
-                    let (vertex, end, side) = if rtl { (max_x, min_x, -1.0) } else { (min_x, max_x, 1.0) };
+                    let (vertex, end, side) = if rtl { (max_x, line_left, -1.0) } else { (min_x, line_right, 1.0) };
                     path.move_to(Point::new(vertex + side * run, max_y));
                     path.line_to(Point::new(vertex, min_y));
                     path.line_to(Point::new(end, min_y));
                 }
                 "longdiv" => {
-                    line(&mut path, (min_x, max_y), (max_x, max_y));
+                    line(&mut path, (line_left, max_y), (line_right, max_y));
                     let side = if rtl { max_x } else { min_x };
                     path.move_to(Point::new(side, max_y));
                     path.quad_to(Point::new(side + if rtl { -1.0 } else { 1.0 } * em * 0.35, mid_y), Point::new(side, min_y));

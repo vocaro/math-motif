@@ -620,7 +620,7 @@ For `mglyph`, the host fills `Style::images` with sizes and optional metrics key
 
 `length` parses MathML lengths, `display::Color::parse` parses colors and `variant` applies `mathvariant`. The [variant generator](../tools/rust/math_variants.py) writes MathML Core's mappings, including the Arabic mathematical alphabet and bold digamma, to [`variant/core.rs`](../src/core/src/variant/core.rs). Where no font has the Arabic mathematical symbol a letter maps to, layout draws the letter.
 
-[Layout tests](../src/core/tests/layout.rs) compare 656 formulas with a [golden file](#golden-files), including wrapped rows, alignment groups, elementary math, images and bidirectional text.
+[Layout tests](../src/core/tests/layout.rs) compare 660 formulas with a [golden file](#golden-files), including wrapped rows, alignment groups, elementary math, images and bidirectional text.
 
 Layout recurses once per level of markup up to `limits::DEPTH`. See [worker stack coverage](#worker-stack-coverage) for how the core handles deep formulas on small stacks.
 
