@@ -57,13 +57,13 @@ fn forced_group_fragments_use_shared_side_widths_in_both_directions() {
     let a = format!("<maligngroup/>{}{FORCED}{}", space(1, "red"), space(2, "blue"));
     let b = format!("<maligngroup/>{}", space(3, "lime"));
     for direction in DIRECTIONS {
-        for (mode, x) in [("left", 0.0), ("right", 1.0), ("center", 0.5)] {
+        for (mode, x) in [("left", [0.0, 0.0]), ("right", [2.0, 1.0]), ("center", [1.0, 0.5])] {
             let part = setting.part(&table_with(&a, &b, direction, &format!("groupalign='{{{mode}}}'")));
             let drawn = part.rectangles();
             assert_eq!(drawn.len(), 3);
             near(part.width, 3.0 * EM, TOLERANCE, mode);
-            near(drawn[0].x, x * EM, TOLERANCE, mode);
-            near(drawn[1].x, x * EM, TOLERANCE, mode);
+            near(drawn[0].x, x[0] * EM, TOLERANCE, mode);
+            near(drawn[1].x, x[1] * EM, TOLERANCE, mode);
             near(drawn[2].x, 0.0, TOLERANCE, mode);
             assert!(drawn[0].y > drawn[1].max_y());
         }
@@ -83,7 +83,7 @@ fn automatic_group_wrapping_fits_and_reproduces_its_minimum() {
         near(narrow.widest_unbreakable, 3.0 * EM, TOLERANCE, direction);
         assert!(narrow.height() > natural.height());
         let left: Vec<f64> = narrow.rows[0].part.rectangles().iter().map(|rect| rect.x).collect();
-        assert_eq!(left, [EM, EM, 0.0, 0.0]);
+        assert_eq!(left, [EM, EM, 0.0, 2.0 * EM]);
         let exact = setting.formula_at(&body, narrow.widest_unbreakable);
         assert!(exact.width <= narrow.widest_unbreakable + 0.001);
     }

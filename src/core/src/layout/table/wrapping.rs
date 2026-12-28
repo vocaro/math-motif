@@ -53,13 +53,13 @@ impl Engine<'_> {
     /// A table in a cell is laid out again for each trial. One with groups of its own does not
     /// search then, or each level of nesting would multiply the work: where breaking its cells to
     /// its share does not fit, it is as narrow as it goes.
-    fn wrap_groups(&mut self, cells: &[GroupedCell], share: f64, depth: usize) -> Option<Vec<MathBox>> {
+    fn wrap_groups(&mut self, cells: &[GroupedCell], share: f64, right_to_left: bool, depth: usize) -> Option<Vec<MathBox>> {
         // Whether the groups of all the cells fit, each with the widest room it takes on either side of its point.
         let fits = |contents: &mut dyn Iterator<Item = &MathBox>| {
             let groups: Vec<_> = contents.zip(cells).map(|(contents, cell)| {
                 let mut contents = contents.clone();
                 contents.resolve_alignment_targets();
-                contents.alignment_groups(&cell.cell.group_align)
+                contents.alignment_groups(&cell.cell.group_align, right_to_left)
             }).collect();
             let (left, right) = group_sides(groups.iter().map(Vec::as_slice));
             sum(&left) + sum(&right) <= share + SLOP
@@ -132,7 +132,7 @@ impl Engine<'_> {
             }
         };
         let original = grid.rows.clone();
-        let in_groups = |cell: &Cell| scope(scopes, cell.column, cell.column_span) == Scope::Local && !cell.contents.alignment_groups(&cell.group_align).is_empty();
+        let in_groups = |cell: &Cell| scope(scopes, cell.column, cell.column_span) == Scope::Local && !cell.contents.alignment_groups(&cell.group_align, right_to_left).is_empty();
         let has_groups = grid.rows.iter().flatten().any(in_groups);
         // Asked before a forced break stacks a cell, which is then a box and no row.
         let several = grid.rows.iter().flatten().any(|cell| cell.contents.row.as_ref().is_some_and(|row| row.several));
@@ -244,7 +244,7 @@ impl Engine<'_> {
                     })
                     .collect();
                 let share = span_width(cells[0].cell, shares, gaps);
-                if let Some(broken) = engine.wrap_groups(&cells, share, depth) {
+                if let Some(broken) = engine.wrap_groups(&cells, share, right_to_left, depth) {
                     for (&(row, column), contents) in places.iter().zip(broken) {
                         grid.rows[row][column].contents = contents;
                     }

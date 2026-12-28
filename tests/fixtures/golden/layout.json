@@ -2476,7 +2476,7 @@
      "glyphs": [],
      "rectangles": {
       "blue": {"left": 0, "right": 40, "top": -8.39, "bottom": 1.61},
-      "red": {"left": 10, "right": 30, "top": -31.39, "bottom": -21.39}}}]},
+      "red": {"left": 0, "right": 20, "top": -31.39, "bottom": -21.39}}}]},
   {"id": "align-forced-mark", "markup": "<math><mtable><mtr><mtd><maligngroup/><mspace width='1em' height='0.5em' mathbackground='red'/><malignmark/><mspace linebreak='newline'/><mspace width='2em' height='0.5em' mathbackground='blue'/></mtd></mtr><mtr><mtd><maligngroup/><mspace width='3em' height='0.5em'/><malignmark/><mspace width='1em' height='0.5em'/></mtd></mtr></mtable></math>",
    "width": 100, "ascent": 31.39, "descent": 21.07, "widestUnbreakable": 100,
    "rows": [
@@ -2484,7 +2484,7 @@
      "glyphs": [],
      "rectangles": {
       "blue": {"left": 60, "right": 100, "top": -8.39, "bottom": 1.61},
-      "red": {"left": 70, "right": 90, "top": -31.39, "bottom": -21.39}}}]},
+      "red": {"left": 40, "right": 60, "top": -31.39, "bottom": -21.39}}}]},
   {"id": "align-forced-mark-right", "markup": "<math><mtable><mtr><mtd><maligngroup/><mspace width='1em' height='0.5em' mathbackground='red'/><mspace linebreak='newline'/><malignmark edge='right'/><mspace width='2em' height='0.5em' mathbackground='blue'/></mtd></mtr><mtr><mtd><maligngroup/><mspace width='3em' height='0.5em'/><malignmark/><mspace width='1em' height='0.5em'/></mtd></mtr></mtable></math>",
    "width": 100, "ascent": 31.39, "descent": 21.07, "widestUnbreakable": 100,
    "rows": [
@@ -2492,7 +2492,7 @@
      "glyphs": [],
      "rectangles": {
       "blue": {"left": 60, "right": 100, "top": -8.39, "bottom": 1.61},
-      "red": {"left": 70, "right": 90, "top": -31.39, "bottom": -21.39}}}]},
+      "red": {"left": 40, "right": 60, "top": -31.39, "bottom": -21.39}}}]},
   {"id": "align-forced-groups", "markup": "<math><mtable><mtr><mtd><maligngroup/><mspace width='2em' height='0.5em' mathbackground='red'/><mspace linebreak='newline'/><mspace width='2em' height='0.5em'/><maligngroup/><mspace width='1em' height='0.5em' mathbackground='blue'/></mtd></mtr><mtr><mtd><maligngroup/><mspace width='3em' height='0.5em'/><mspace linebreak='newline'/><mspace width='1em' height='0.5em'/><maligngroup/><mspace width='2em' height='0.5em'/></mtd></mtr></mtable></math>",
    "width": 100, "ascent": 42.89, "descent": 32.57, "widestUnbreakable": 100,
    "rows": [
@@ -2500,7 +2500,7 @@
      "glyphs": [],
      "rectangles": {
       "blue": {"left": 60, "right": 80, "top": -19.89, "bottom": -9.89},
-      "red": {"left": 10, "right": 50, "top": -42.89, "bottom": -32.89}}}]},
+      "red": {"left": 0, "right": 40, "top": -42.89, "bottom": -32.89}}}]},
   {"id": "align-forced-background", "markup": "<math><mtable><mtr><mtd><mrow mathbackground='red'><maligngroup/><mspace width='2em' height='0.5em'/><mspace linebreak='newline'/><maligngroup/><mspace width='3em' height='0.5em'/></mrow></mtd></mtr><mtr><mtd><maligngroup/><mspace width='3em' height='0.5em'/><maligngroup/><mspace width='4em' height='0.5em' mathbackground='blue'/></mtd></mtr></mtable></math>",
    "width": 140, "ascent": 31.39, "descent": 21.07, "widestUnbreakable": 140,
    "rows": [
@@ -2510,67 +2510,67 @@
       "blue": {"left": 60, "right": 140, "top": 11.07, "bottom": 21.07},
       "red": {"left": 0, "right": 140, "top": -31.39, "bottom": 1.61}}}]},
   {"id": "align-wrap", "maximumWidth": 80, "markup": "<math><mtable><mtr><mtd><maligngroup/><mrow mathbackground='red'><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo>+</mo><mi>d</mi><mo>+</mo><mi>e</mi></mrow><maligngroup/><mi>z</mi></mtd></mtr><mtr><mtd><maligngroup/><mi>x</mi><maligngroup/><mo>=</mo><mn mathbackground='blue'>1</mn></mtd></mtr></mtable></math>",
-   "width": 74.704, "ascent": 68.13, "descent": 57.81, "widestUnbreakable": 74.704,
+   "width": 74.964, "ascent": 68.13, "descent": 57.81, "widestUnbreakable": 74.964,
    "rows": [
-    {"x": 0, "y": 0, "width": 74.704, "ascent": 68.13, "descent": 57.81,
-     "glyphs": [[0,-54.03],[15.544,-54.03],[34.389,-54.03],[8.862,-31.03],[27.707,-31.03],[7.242,-8.03],[26.087,-8.03],[3.732,14.97],[22.577,14.97],[45.829,14.97],[0.52,34.81],[44.849,57.81],[64.804,57.81]],
+    {"x": 0, "y": 0, "width": 74.964, "ascent": 68.13, "descent": 57.81,
+     "glyphs": [[0.26,-54.03],[15.804,-54.03],[34.649,-54.03],[0,-31.03],[18.844,-31.03],[0,-8.03],[18.844,-8.03],[0,14.97],[18.844,14.97],[46.089,14.97],[0.78,34.81],[45.109,57.81],[65.064,57.81]],
      "rectangles": {
-      "blue": {"left": 64.804, "right": 74.704, "top": 45.03, "bottom": 57.81},
-      "red": {"left": 0, "right": 44.849, "top": -68.13, "bottom": 15.77}}}]},
+      "blue": {"left": 65.064, "right": 74.964, "top": 45.03, "bottom": 57.81},
+      "red": {"left": 0, "right": 45.109, "top": -68.13, "bottom": 15.77}}}]},
   {"id": "align-wrap-mark", "maximumWidth": 80, "markup": "<math><mtable><mtr><mtd><maligngroup/><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo>+</mo><mi>d</mi><mo>+</mo><mi>e</mi><malignmark/><mo mathbackground='red'>=</mo><mi>f</mi></mtd></mtr><mtr><mtd><maligngroup/><mi>x</mi><malignmark/><mo mathbackground='blue'>=</mo><mn>1</mn></mtd></mtr></mtable></math>",
-   "width": 76.418, "ascent": 48.68, "descent": 38.36, "widestUnbreakable": 76.418,
+   "width": 75.944, "ascent": 71.68, "descent": 61.36, "widestUnbreakable": 75.944,
    "rows": [
-    {"x": 0, "y": 0, "width": 76.418, "ascent": 48.68, "descent": 38.36,
-     "glyphs": [[0,-34.58],[15.544,-34.58],[34.389,-34.58],[49.293,-34.58],[68.138,-34.58],[7.142,-11.58],[25.987,-11.58],[41.951,-11.58],[60.796,-11.58],[22.261,11.42],[42.217,11.42],[5.326,38.16],[22.261,38.16],[42.217,38.16]],
+    {"x": 0, "y": 0, "width": 75.944, "ascent": 71.68, "descent": 61.36,
+     "glyphs": [[0,-57.58],[15.544,-57.58],[34.389,-57.58],[17.124,-34.58],[35.969,-34.58],[14.604,-11.58],[33.449,-11.58],[17.124,11.42],[35.969,11.42],[44.049,34.42],[64.004,34.42],[27.113,61.16],[44.049,61.16],[64.004,61.16]],
      "rectangles": {
-      "blue": {"left": 22.261, "right": 36.661, "top": 30.26, "bottom": 35.7},
-      "red": {"left": 22.261, "right": 36.661, "top": 3.52, "bottom": 8.96}}}]},
+      "blue": {"left": 44.049, "right": 58.449, "top": 53.26, "bottom": 58.7},
+      "red": {"left": 44.049, "right": 58.449, "top": 26.52, "bottom": 31.96}}}]},
   {"id": "align-wrap-minimum", "maximumWidth": 30, "markup": "<math><mtable><mtr><mtd><maligngroup/><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo>+</mo><mi>d</mi><mo>+</mo><mi>e</mi><maligngroup/><mi mathbackground='red'>z</mi></mtd></mtr><mtr><mtd><maligngroup/><mi>x</mi><maligngroup/><mi>z</mi><mo>=</mo><mn mathbackground='blue'>1</mn></mtd></mtr></mtable></math>",
-   "width": 63.73, "ascent": 77.37, "descent": 67.05, "widestUnbreakable": 63.73,
+   "width": 60.22, "ascent": 77.37, "descent": 67.05, "widestUnbreakable": 60.22,
    "rows": [
-    {"x": 0, "y": 0, "width": 63.73, "ascent": 77.37, "descent": 67.05,
-     "glyphs": [[13.142,-67.79],[4.04,-44.79],[22.884,-44.79],[5.13,-21.79],[23.974,-21.79],[3.51,1.21],[22.354,1.21],[0,24.21],[18.844,24.21],[34.854,24.21],[0.78,44.05],[49.462,44.05],[33.874,67.05],[53.83,67.05]],
+    {"x": 0, "y": 0, "width": 60.22, "ascent": 77.37, "descent": 67.05,
+     "glyphs": [[0.26,-67.79],[0,-44.79],[18.844,-44.79],[0,-21.79],[18.844,-21.79],[0,1.21],[18.844,1.21],[0,24.21],[18.844,24.21],[31.344,24.21],[0.78,44.05],[31.344,44.05],[30.364,67.05],[50.32,67.05]],
      "rectangles": {
-      "blue": {"left": 53.83, "right": 63.73, "top": 54.27, "bottom": 67.05},
-      "red": {"left": 34.854, "right": 44.914, "top": 14.87, "bottom": 24.21}}}]},
+      "blue": {"left": 50.32, "right": 60.22, "top": 54.27, "bottom": 67.05},
+      "red": {"left": 31.344, "right": 41.404, "top": 14.87, "bottom": 24.21}}}]},
   {"id": "align-wrap-columns", "maximumWidth": 120, "markup": "<math><mtable><mtr><mtd><maligngroup/><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo>+</mo><mi>d</mi><mo>+</mo><mi>e</mi></mtd><mtd><maligngroup/><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo>+</mo><mi>d</mi><mo>+</mo><mi>e</mi><maligngroup/><mi mathbackground='red'>z</mi></mtd></mtr><mtr><mtd><maligngroup/><mi>x</mi></mtd><mtd><maligngroup/><mi>x</mi><maligngroup/><mi mathbackground='blue'>z</mi><mo>=</mo><mn>1</mn></mtd></mtr></mtable></math>",
-   "width": 110.094, "ascent": 77.37, "descent": 67.05, "widestUnbreakable": 110.094,
+   "width": 106.584, "ascent": 77.37, "descent": 67.05, "widestUnbreakable": 106.584,
    "rows": [
-    {"x": 0, "y": 0, "width": 110.094, "ascent": 77.37, "descent": 67.05,
-     "glyphs": [[9.632,-67.79],[0.53,-44.79],[19.374,-44.79],[1.62,-21.79],[20.464,-21.79],[0,1.21],[18.844,1.21],[1.52,24.21],[20.364,24.21],[59.507,-67.79],[50.404,-44.79],[69.249,-44.79],[51.494,-21.79],[70.339,-21.79],[49.874,1.21],[68.719,1.21],[46.364,24.21],[65.209,24.21],[81.219,24.21],[0.78,44.05],[47.144,44.05],[95.827,44.05],[80.239,67.05],[100.194,67.05]],
+    {"x": 0, "y": 0, "width": 106.584, "ascent": 77.37, "descent": 67.05,
+     "glyphs": [[0.26,-67.79],[0,-44.79],[18.844,-44.79],[0,-21.79],[18.844,-21.79],[0,1.21],[18.844,1.21],[0,24.21],[18.844,24.21],[46.624,-67.79],[46.364,-44.79],[65.209,-44.79],[46.364,-21.79],[65.209,-21.79],[46.364,1.21],[65.209,1.21],[46.364,24.21],[65.209,24.21],[77.709,24.21],[0.78,44.05],[47.144,44.05],[77.709,44.05],[76.729,67.05],[96.684,67.05]],
      "rectangles": {
-      "blue": {"left": 95.827, "right": 105.887, "top": 34.71, "bottom": 44.05},
-      "red": {"left": 81.219, "right": 91.279, "top": 14.87, "bottom": 24.21}}}]},
+      "blue": {"left": 77.709, "right": 87.769, "top": 34.71, "bottom": 44.05},
+      "red": {"left": 77.709, "right": 87.769, "top": 14.87, "bottom": 24.21}}}]},
   {"id": "align-wrap-width", "markup": "<math><mtable width='60pt'><mtr><mtd><maligngroup/><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo>+</mo><mi>d</mi><mo>+</mo><mi>e</mi><maligngroup/><mi mathbackground='red'>z</mi></mtd></mtr><mtr><mtd><maligngroup/><mi>x</mi><maligngroup/><mi mathbackground='blue'>z</mi></mtd></mtr></mtable></math>",
    "width": 80, "ascent": 45.23, "descent": 34.91, "widestUnbreakable": 80,
    "rows": [
     {"x": 0, "y": 0, "width": 80, "ascent": 45.23, "descent": 34.91,
-     "glyphs": [[12.546,-31.13],[28.09,-31.13],[46.934,-31.13],[4.003,-8.13],[22.848,-8.13],[35.572,-8.13],[54.417,-8.13],[16.278,14.87],[35.122,14.87],[65.937,14.87],[4.783,34.71],[65.937,34.71]],
+     "glyphs": [[4.263,-31.13],[19.808,-31.13],[38.652,-31.13],[4.003,-8.13],[22.848,-8.13],[35.572,-8.13],[54.417,-8.13],[4.003,14.87],[22.848,14.87],[65.937,14.87],[4.783,34.71],[65.937,34.71]],
      "rectangles": {
       "blue": {"left": 65.937, "right": 75.997, "top": 25.37, "bottom": 34.71},
       "red": {"left": 65.937, "right": 75.997, "top": 5.53, "bottom": 14.87}}}]},
   {"id": "align-wrap-text", "maximumWidth": 70, "markup": "<math><mtable><mtr><mtd><maligngroup/><mtext>alpha beta <malignmark/>gamma</mtext><mi mathbackground='red'>x</mi></mtd></mtr><mtr><mtd><maligngroup/><mtext>a <malignmark/>b</mtext><mi mathbackground='blue'>y</mi></mtd></mtr></mtable></math>",
-   "width": 74.14, "ascent": 60.85, "descent": 50.53, "widestUnbreakable": 74.14,
+   "width": 121.28, "ascent": 60.85, "descent": 50.53, "widestUnbreakable": 121.28,
    "rows": [
-    {"x": 0, "y": 0, "width": 74.14, "ascent": 60.85, "descent": 50.53,
-     "glyphs": [[13.5,-46.73],[23.1,-46.73],[28.76,-46.73],[39.5,-46.73],[51.04,-46.73],[19.26,-23.73],[29.7,-23.73],[38.98,-23.73],[45.28,-23.73],[0,-0.73],[9.48,-0.73],[19.08,-0.73],[36.12,-0.73],[53.16,-0.73],[62.76,-0.73],[5.67,23.13],[0,46.13],[10.44,46.13]],
+    {"x": 0, "y": 0, "width": 121.28, "ascent": 60.85, "descent": 50.53,
+     "glyphs": [[0,-46.73],[9.6,-46.73],[15.26,-46.73],[26,-46.73],[37.54,-46.73],[11.52,-23.73],[21.96,-23.73],[31.24,-23.73],[37.54,-23.73],[47.14,-0.73],[56.62,-0.73],[66.22,-0.73],[83.26,-0.73],[100.3,-0.73],[109.9,-0.73],[37.54,23.13],[47.14,46.13],[57.58,46.13]],
      "rectangles": {
-      "blue": {"left": 10.44, "right": 20.94, "top": 36.49, "bottom": 50.53},
-      "red": {"left": 62.76, "right": 74.14, "top": -10.31, "bottom": -0.53}}}]},
+      "blue": {"left": 57.58, "right": 68.08, "top": 36.49, "bottom": 50.53},
+      "red": {"left": 109.9, "right": 121.28, "top": -10.31, "bottom": -0.53}}}]},
   {"id": "align-wrap-fence", "maximumWidth": 70, "markup": "<math><mtable><mtr><mtd><maligngroup/><mo>(</mo><mfrac><mi>a</mi><mi>b</mi></mfrac><mo>)</mo><mo>=</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo>+</mo><mi>d</mi><mo>+</mo><mi>e</mi><maligngroup/><mi mathbackground='red'>z</mi></mtd></mtr><mtr><mtd><maligngroup/><mi>x</mi><maligngroup/><mi mathbackground='blue'>z</mi></mtd></mtr></mtable></math>",
-   "width": 44.28, "ascent": 87.151, "descent": 76.831, "widestUnbreakable": 44.28,
+   "width": 41.116, "ascent": 87.151, "descent": 76.831, "widestUnbreakable": 41.116,
    "rows": [
-    {"x": 0, "y": 0, "width": 44.28, "ascent": 87.151, "descent": 76.831,
-     "glyphs": [[4.289,-65.091],[14.429,-77.031],[14.548,-53.631],[24.555,-65.091],[3.164,-35.209],[23.12,-35.209],[4.04,-12.209],[22.884,-12.209],[5.13,10.791],[23.974,10.791],[3.51,33.791],[22.354,33.791],[0,56.791],[18.844,56.791],[34.22,56.791],[0.78,76.631],[34.22,76.631]],
+    {"x": 0, "y": 0, "width": 41.116, "ascent": 87.151, "descent": 76.831,
+     "glyphs": [[0.06,-65.091],[10.2,-77.031],[10.319,-53.631],[20.326,-65.091],[0,-35.209],[19.956,-35.209],[0,-12.209],[18.844,-12.209],[0,10.791],[18.844,10.791],[0,33.791],[18.844,33.791],[0,56.791],[18.844,56.791],[31.056,56.791],[0.78,76.631],[31.056,76.631]],
      "rectangles": {
-      "black": {"left": 14.429, "right": 22.955, "top": -71.171, "bottom": -69.811},
-      "blue": {"left": 34.22, "right": 44.28, "top": 67.291, "bottom": 76.631},
-      "red": {"left": 34.22, "right": 44.28, "top": 47.451, "bottom": 56.791}}}]},
+      "black": {"left": 10.2, "right": 18.726, "top": -71.171, "bottom": -69.811},
+      "blue": {"left": 31.056, "right": 41.116, "top": 67.291, "bottom": 76.631},
+      "red": {"left": 31.056, "right": 41.116, "top": 47.451, "bottom": 56.791}}}]},
   {"id": "align-wrap-rtl", "maximumWidth": 70, "markup": "<math dir='rtl'><mtable><mtr><mtd><maligngroup/><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo>+</mo><mi>d</mi><mo>+</mo><mi>e</mi><maligngroup/><mi mathbackground='red'>z</mi></mtd></mtr><mtr><mtd><maligngroup/><mi>x</mi><maligngroup/><mi mathbackground='blue'>z</mi></mtd></mtr></mtable></math>",
    "width": 54.909, "ascent": 56.73, "descent": 46.41, "widestUnbreakable": 54.909,
    "rows": [
     {"x": 0, "y": 0, "width": 54.909, "ascent": 56.73, "descent": 46.41,
-     "glyphs": [[43.809,-42.63],[24.964,-42.63],[10.06,-42.63],[31.647,-19.63],[18.922,-19.63],[33.267,3.37],[17.302,3.37],[36.777,26.37],[23.852,26.37],[0,26.37],[10.52,46.21],[0,46.21]],
+     "glyphs": [[43.809,-42.63],[24.964,-42.63],[10.06,-42.63],[23.184,-19.63],[10.46,-19.63],[26.204,3.37],[10.24,3.37],[23.344,26.37],[10.42,26.37],[0,26.37],[10.52,46.21],[0,46.21]],
      "rectangles": {
       "blue": {"left": 0, "right": 10.06, "top": 36.87, "bottom": 46.21},
       "red": {"left": 0, "right": 10.06, "top": 17.03, "bottom": 26.37}}}]},
@@ -2603,7 +2603,7 @@
    "width": 74.14, "ascent": 50.89, "descent": 40.57, "widestUnbreakable": 74.14,
    "rows": [
     {"x": 0, "y": 0, "width": 74.14, "ascent": 50.89, "descent": 40.57,
-     "glyphs": [[13.5,-36.77],[23.1,-36.77],[28.76,-36.77],[39.5,-36.77],[51.04,-36.77],[19.26,-13.77],[29.7,-13.77],[38.98,-13.77],[45.28,-13.77],[11.38,9.23],[20.86,9.23],[30.46,9.23],[47.5,9.23],[64.54,9.23],[0,9.23],[11.72,36.17],[1.82,36.17]],
+     "glyphs": [[11.38,-36.77],[20.98,-36.77],[26.64,-36.77],[37.38,-36.77],[48.92,-36.77],[11.38,-13.77],[21.82,-13.77],[31.1,-13.77],[37.4,-13.77],[11.38,9.23],[20.86,9.23],[30.46,9.23],[47.5,9.23],[64.54,9.23],[0,9.23],[11.72,36.17],[1.82,36.17]],
      "rectangles": {
       "blue": {"left": 11.72, "right": 22.22, "top": 26.53, "bottom": 40.57},
       "red": {"left": 0, "right": 11.38, "top": -0.35, "bottom": 9.43}}}]},
@@ -5069,7 +5069,7 @@
    "width": 40, "ascent": 46.91, "descent": 36.91, "widestUnbreakable": 40,
    "rows": [
     {"x": 0, "y": 0, "width": 40, "ascent": 46.91, "descent": 36.91,
-     "glyphs": [[10,-35.91],[20,-35.91],[10,-12.83],[20,-12.83],[10,10.25],[20,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
+     "glyphs": [[0,-35.91],[10,-35.91],[10,-12.83],[20,-12.83],[20,10.25],[30,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
      "rectangles": {
       "blue": {"left": 0, "right": 40, "top": 22.91, "bottom": 36.91}}}]},
   {"id": "bidi-mark-word-left-ltr-200", "font": "../fonts/MathMLBidiTest.ttf", "maximumWidth": 200, "markup": "<math dir='ltr'><mtable groupalign='{left}'><mtr><mtd><maligngroup/><mtext>אב א<malignmark edge='left'/>ב גד</mtext></mtd></mtr><mtr><mtd><maligngroup/><mi mathvariant='normal' mathbackground='blue'>AB<malignmark/>CD</mi></mtd></mtr></mtable></math>",
@@ -5083,7 +5083,7 @@
    "width": 40, "ascent": 46.91, "descent": 36.91, "widestUnbreakable": 40,
    "rows": [
     {"x": 0, "y": 0, "width": 40, "ascent": 46.91, "descent": 36.91,
-     "glyphs": [[0,-35.91],[10,-35.91],[0,-12.83],[10,-12.83],[0,10.25],[10,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
+     "glyphs": [[0,-35.91],[10,-35.91],[0,-12.83],[10,-12.83],[20,10.25],[30,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
      "rectangles": {
       "blue": {"left": 0, "right": 40, "top": 22.91, "bottom": 36.91}}}]},
   {"id": "bidi-mark-space-left-ltr-200", "font": "../fonts/MathMLBidiTest.ttf", "maximumWidth": 200, "markup": "<math dir='ltr'><mtable groupalign='{left}'><mtr><mtd><maligngroup/><mtext>אב <malignmark edge='left'/>גד הו</mtext></mtd></mtr><mtr><mtd><maligngroup/><mi mathvariant='normal' mathbackground='blue'>AB<malignmark/>CD</mi></mtd></mtr></mtable></math>",
@@ -5097,7 +5097,7 @@
    "width": 40, "ascent": 46.91, "descent": 36.91, "widestUnbreakable": 40,
    "rows": [
     {"x": 0, "y": 0, "width": 40, "ascent": 46.91, "descent": 36.91,
-     "glyphs": [[10,-35.91],[20,-35.91],[0,-12.83],[10,-12.83],[10,10.25],[20,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
+     "glyphs": [[0,-35.91],[10,-35.91],[0,-12.83],[10,-12.83],[20,10.25],[30,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
      "rectangles": {
       "blue": {"left": 0, "right": 40, "top": 22.91, "bottom": 36.91},
       "red": {"left": 20, "right": 40, "top": -22.83, "bottom": -12.83}}}]},
@@ -5113,7 +5113,7 @@
    "width": 40, "ascent": 46.91, "descent": 36.91, "widestUnbreakable": 40,
    "rows": [
     {"x": 0, "y": 0, "width": 40, "ascent": 46.91, "descent": 36.91,
-     "glyphs": [[10,-35.91],[20,-35.91],[10,-12.83],[20,-12.83],[10,10.25],[20,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
+     "glyphs": [[0,-35.91],[10,-35.91],[10,-12.83],[20,-12.83],[20,10.25],[30,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
      "rectangles": {
       "blue": {"left": 0, "right": 40, "top": 22.91, "bottom": 36.91}}}]},
   {"id": "bidi-mark-word-right-ltr-200", "font": "../fonts/MathMLBidiTest.ttf", "maximumWidth": 200, "markup": "<math dir='ltr'><mtable groupalign='{left}'><mtr><mtd><maligngroup/><mtext>אב א<malignmark edge='right'/>ב גד</mtext></mtd></mtr><mtr><mtd><maligngroup/><mi mathvariant='normal' mathbackground='blue'>AB<malignmark/>CD</mi></mtd></mtr></mtable></math>",
@@ -5141,7 +5141,7 @@
    "width": 40, "ascent": 46.91, "descent": 36.91, "widestUnbreakable": 40,
    "rows": [
     {"x": 0, "y": 0, "width": 40, "ascent": 46.91, "descent": 36.91,
-     "glyphs": [[10,-35.91],[20,-35.91],[0,-12.83],[10,-12.83],[10,10.25],[20,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
+     "glyphs": [[0,-35.91],[10,-35.91],[0,-12.83],[10,-12.83],[20,10.25],[30,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
      "rectangles": {
       "blue": {"left": 0, "right": 40, "top": 22.91, "bottom": 36.91},
       "red": {"left": 20, "right": 40, "top": -22.83, "bottom": -12.83}}}]},
@@ -5544,7 +5544,7 @@
    "width": 40, "ascent": 46.91, "descent": 36.91, "widestUnbreakable": 40,
    "rows": [
     {"x": 0, "y": 0, "width": 40, "ascent": 46.91, "descent": 36.91,
-     "glyphs": [[10,-35.91],[20,-35.91],[10,-12.83],[20,-12.83],[10,10.25],[20,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
+     "glyphs": [[20,-35.91],[30,-35.91],[10,-12.83],[20,-12.83],[0,10.25],[10,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
      "rectangles": {
       "blue": {"left": 0, "right": 40, "top": 22.91, "bottom": 36.91}}}]},
   {"id": "bidi-mark-word-left-rtl-200", "font": "../fonts/MathMLBidiTest.ttf", "maximumWidth": 200, "markup": "<math dir='rtl'><mtable groupalign='{left}'><mtr><mtd><maligngroup/><mtext>אב א<malignmark edge='left'/>ב גד</mtext></mtd></mtr><mtr><mtd><maligngroup/><mi mathvariant='normal' mathbackground='blue'>AB<malignmark/>CD</mi></mtd></mtr></mtable></math>",
@@ -5558,7 +5558,7 @@
    "width": 40, "ascent": 46.91, "descent": 36.91, "widestUnbreakable": 40,
    "rows": [
     {"x": 0, "y": 0, "width": 40, "ascent": 46.91, "descent": 36.91,
-     "glyphs": [[0,-35.91],[10,-35.91],[0,-12.83],[10,-12.83],[0,10.25],[10,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
+     "glyphs": [[20,-35.91],[30,-35.91],[0,-12.83],[10,-12.83],[0,10.25],[10,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
      "rectangles": {
       "blue": {"left": 0, "right": 40, "top": 22.91, "bottom": 36.91}}}]},
   {"id": "bidi-mark-space-left-rtl-200", "font": "../fonts/MathMLBidiTest.ttf", "maximumWidth": 200, "markup": "<math dir='rtl'><mtable groupalign='{left}'><mtr><mtd><maligngroup/><mtext>אב <malignmark edge='left'/>גד הו</mtext></mtd></mtr><mtr><mtd><maligngroup/><mi mathvariant='normal' mathbackground='blue'>AB<malignmark/>CD</mi></mtd></mtr></mtable></math>",
@@ -5572,7 +5572,7 @@
    "width": 40, "ascent": 46.91, "descent": 36.91, "widestUnbreakable": 40,
    "rows": [
     {"x": 0, "y": 0, "width": 40, "ascent": 46.91, "descent": 36.91,
-     "glyphs": [[10,-35.91],[20,-35.91],[0,-12.83],[10,-12.83],[10,10.25],[20,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
+     "glyphs": [[20,-35.91],[30,-35.91],[0,-12.83],[10,-12.83],[0,10.25],[10,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
      "rectangles": {
       "blue": {"left": 0, "right": 40, "top": 22.91, "bottom": 36.91},
       "red": {"left": 20, "right": 40, "top": -22.83, "bottom": -12.83}}}]},
@@ -5588,7 +5588,7 @@
    "width": 40, "ascent": 46.91, "descent": 36.91, "widestUnbreakable": 40,
    "rows": [
     {"x": 0, "y": 0, "width": 40, "ascent": 46.91, "descent": 36.91,
-     "glyphs": [[10,-35.91],[20,-35.91],[10,-12.83],[20,-12.83],[10,10.25],[20,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
+     "glyphs": [[20,-35.91],[30,-35.91],[10,-12.83],[20,-12.83],[0,10.25],[10,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
      "rectangles": {
       "blue": {"left": 0, "right": 40, "top": 22.91, "bottom": 36.91}}}]},
   {"id": "bidi-mark-word-right-rtl-200", "font": "../fonts/MathMLBidiTest.ttf", "maximumWidth": 200, "markup": "<math dir='rtl'><mtable groupalign='{left}'><mtr><mtd><maligngroup/><mtext>אב א<malignmark edge='right'/>ב גד</mtext></mtd></mtr><mtr><mtd><maligngroup/><mi mathvariant='normal' mathbackground='blue'>AB<malignmark/>CD</mi></mtd></mtr></mtable></math>",
@@ -5602,7 +5602,7 @@
    "width": 40, "ascent": 46.91, "descent": 36.91, "widestUnbreakable": 40,
    "rows": [
     {"x": 0, "y": 0, "width": 40, "ascent": 46.91, "descent": 36.91,
-     "glyphs": [[20,-35.91],[30,-35.91],[20,-12.83],[30,-12.83],[20,10.25],[30,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
+     "glyphs": [[20,-35.91],[30,-35.91],[0,-12.83],[10,-12.83],[0,10.25],[10,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
      "rectangles": {
       "blue": {"left": 0, "right": 40, "top": 22.91, "bottom": 36.91}}}]},
   {"id": "bidi-mark-space-right-rtl-200", "font": "../fonts/MathMLBidiTest.ttf", "maximumWidth": 200, "markup": "<math dir='rtl'><mtable groupalign='{left}'><mtr><mtd><maligngroup/><mtext>אב <malignmark edge='right'/>גד הו</mtext></mtd></mtr><mtr><mtd><maligngroup/><mi mathvariant='normal' mathbackground='blue'>AB<malignmark/>CD</mi></mtd></mtr></mtable></math>",
@@ -5616,7 +5616,7 @@
    "width": 40, "ascent": 46.91, "descent": 36.91, "widestUnbreakable": 40,
    "rows": [
     {"x": 0, "y": 0, "width": 40, "ascent": 46.91, "descent": 36.91,
-     "glyphs": [[10,-35.91],[20,-35.91],[0,-12.83],[10,-12.83],[10,10.25],[20,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
+     "glyphs": [[20,-35.91],[30,-35.91],[0,-12.83],[10,-12.83],[0,10.25],[10,10.25],[0,34.91],[10,34.91],[20,34.91],[30,34.91]],
      "rectangles": {
       "blue": {"left": 0, "right": 40, "top": 22.91, "bottom": 36.91},
       "red": {"left": 20, "right": 40, "top": -22.83, "bottom": -12.83}}}]},

@@ -8,6 +8,7 @@
 
 use std::collections::HashMap;
 
+use super::align::{AlignmentEvent, AlignmentKind};
 use super::lines::IndentAlign;
 use super::paragraph::{Paragraph, SLOP};
 use super::{Embellishment, Engine, MathBox, Pass};
@@ -118,7 +119,11 @@ impl Engine<'_> {
             return None;
         }
         let mut result = MathBox::new(0.0, rows[0].content.ascent, 0.0);
-        for line in self.stack(rows, paragraph.em) {
+        for (index, line) in self.stack(rows, paragraph.em).into_iter().enumerate() {
+            // Alignment groups go on from line to line, and align on each.
+            if index > 0 && !line.content.alignment.is_empty() {
+                result.alignment.push(AlignmentEvent { path: vec![result.items.len()], ..AlignmentEvent::new(AlignmentKind::Line, 0.0) });
+            }
             result.add(&line.content, line.origin);
             result.width = result.width.max(line.origin.x + line.content.width);
             result.descent = result.descent.max(line.content.descent - line.origin.y);

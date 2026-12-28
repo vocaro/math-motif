@@ -55,6 +55,8 @@ pub(crate) enum AlignmentKind {
     Room(f64),
     /// Part of the element beside a mark, this wide.
     TargetExtent(usize, f64),
+    /// The start of another line of a cell that is broken into several.
+    Line,
 }
 
 impl AlignmentEvent {
@@ -71,13 +73,46 @@ impl AlignmentEvent {
     }
 }
 
-/// One group of a cell: the path to it, the ends of its room, which has its elements and the space
-/// around them, and its alignment point.
+/// One group of a cell, or the part of it on one line of the cell: the ends of its room, which has
+/// its elements and the space around them, and its alignment point.
 pub(crate) struct AlignmentGroup {
+    /// Which of the cell's groups it is.
+    pub index: usize,
+    /// The path to where it starts.
     path: Vec<usize>,
+    /// The path that leads through the boxes the whole group is in, those of its first line too.
+    within: Vec<usize>,
     pub start: f64,
     pub end: f64,
     pub point: f64,
+}
+
+/// Tells, event by event, which part of a group each is in: a group has a part on every line that
+/// something of it is on.
+#[derive(Default)]
+struct PartCursor {
+    parts: usize,
+    starts_line: bool,
+}
+
+impl PartCursor {
+    /// The index of the part `event` is in; `None` before the first group.
+    fn part(&mut self, event: &AlignmentEvent) -> Option<usize> {
+        match event.kind {
+            AlignmentKind::Line => self.starts_line = true,
+            AlignmentKind::TargetExtent(..) => {}
+            AlignmentKind::Group(_) => {
+                self.starts_line = false;
+                self.parts += 1;
+            }
+            _ => {
+                if std::mem::take(&mut self.starts_line) && self.parts > 0 {
+                    self.parts += 1;
+                }
+            }
+        }
+        self.parts.checked_sub(1)
+    }
 }
 
 /// How a cell takes part in its column's alignment, by the `alignmentscope` of its columns.
@@ -153,20 +188,61 @@ pub(crate) fn mark_neighbor(index: usize, right: bool, right_to_left: bool, coun
 
 impl MathBox {
     /// Gives each mark the edge of the element beside it, now that line breaking has placed all the
-    /// parts of both.
+    /// parts of both. An element broken across lines gives the edge of its part nearest to the mark,
+    /// and a mark that a break took from its element goes to the element's line. In a cell without
+    /// groups, whose marks are for the table around it, lines do not count.
     pub(crate) fn resolve_alignment_targets(&mut self) {
-        let mut bounds: HashMap<usize, (f64, f64)> = HashMap::new();
+        let has_groups = self.alignment.iter().any(AlignmentEvent::is_group);
+        // The lines each element is on, in order, with its edges there.
+        let mut bounds: HashMap<usize, Vec<(usize, f64, f64)>> = HashMap::new();
+        let mut line = 0;
         for event in &self.alignment {
-            if let AlignmentKind::TargetExtent(target, width) = event.kind {
-                let known = bounds.entry(target).or_insert((event.x, event.x + width));
-                *known = (known.0.min(event.x), known.1.max(event.x + width));
+            match event.kind {
+                AlignmentKind::Line if has_groups => line += 1,
+                AlignmentKind::TargetExtent(target, width) => {
+                    let known = bounds.entry(target).or_default();
+                    match known.last_mut().filter(|known| known.0 == line) {
+                        Some(known) => *known = (line, known.1.min(event.x), known.2.max(event.x + width)),
+                        None => known.push((line, event.x, event.x + width)),
+                    }
+                }
+                _ => {}
             }
         }
-        for event in &mut self.alignment {
-            if let Some((left, right)) = event.target.take().and_then(|target| bounds.get(&target)) {
-                event.x = if event.target_edge_right { *right } else { *left };
+        line = 0;
+        // The marks that go to another line: their places, and to which.
+        let mut moved: Vec<(usize, usize)> = Vec::new();
+        for (index, event) in self.alignment.iter_mut().enumerate() {
+            if has_groups && event.kind == AlignmentKind::Line {
+                line += 1;
+            }
+            let Some(known) = event.target.take().and_then(|target| bounds.get(&target)) else { continue };
+            let Some(&(nearest, left, right)) = known.iter().min_by_key(|known| known.0.abs_diff(line)) else { continue };
+            event.x = if event.target_edge_right { right } else { left };
+            if nearest != line {
+                moved.push((index, nearest));
             }
         }
+        if moved.is_empty() {
+            return;
+        }
+        // At the end of a line above, or at the start of one below.
+        let mut lines = vec![Vec::new()];
+        let mut ahead: Vec<(usize, AlignmentEvent)> = Vec::new();
+        let mut moved = moved.into_iter().peekable();
+        for (index, event) in self.alignment.drain(..).enumerate() {
+            match moved.next_if(|&(mark, _)| mark == index) {
+                Some((_, to)) if to < lines.len() => lines[to].push(event),
+                Some((_, to)) => ahead.push((to, event)),
+                None if event.kind == AlignmentKind::Line => {
+                    let line = lines.len();
+                    lines.push(vec![event]);
+                    lines[line].extend(ahead.extract_if(.., |(to, _)| *to == line).map(|(_, mark)| mark));
+                }
+                None => lines.last_mut().unwrap().push(event),
+            }
+        }
+        self.alignment = lines.concat();
     }
 
     /// Marks the room each group has in this row or line of its cell: from the place of its
@@ -214,8 +290,13 @@ impl MathBox {
     }
 
     /// The groups of a cell whose `groupalign` is `inherited`, each with its edges and its point
-    /// (MathML 3, 3.5.5.10). A cell with content before its first group has none.
-    pub(crate) fn alignment_groups(&self, inherited: &[String]) -> Vec<AlignmentGroup> {
+    /// (MathML 3, 3.5.5.10): on every line of the cell that a group is on, the part of it there. A
+    /// cell with content before its first group has none.
+    ///
+    /// Each part has a point of its own, so that a group's lines align with each other as they do
+    /// with those of other cells. A `malignmark` is on one line only: what the group has before that
+    /// line ends at the mark's place, and what it has after starts there.
+    pub(crate) fn alignment_groups(&self, inherited: &[String], right_to_left: bool) -> Vec<AlignmentGroup> {
         if self.alignment.iter().find(|event| event.is_group() || event.is_extent()).is_none_or(|event| !event.is_group()) {
             return Vec::new();
         }
@@ -225,22 +306,7 @@ impl MathBox {
             number: Option<(f64, usize)>,
             edges: Option<(f64, f64)>,
             room: Option<(f64, f64)>,
-            mode: String,
-        }
-        fn close(group: &mut AlignmentGroup, found: &Found) {
-            let (left, right) = found.edges.unwrap_or((group.start, group.start));
-            let automatic = match found.mode.as_str() {
-                "right" => right,
-                "center" => (left + right) / 2.0,
-                "decimalpoint" => found.number.map_or(right, |number| number.0),
-                _ => left,
-            };
-            let point = found.mark.map_or(automatic, |mark| mark.0);
-            // A mark with nothing beside it marks an empty element where it is.
-            let (from, to) = found.room.unwrap_or((point, point));
-            group.start = left.min(point).min(from);
-            group.end = right.max(point).max(to);
-            group.point = point;
+            continues: bool,
         }
         let first = |known: &mut Option<(f64, usize)>, event: &AlignmentEvent| {
             if known.is_none_or(|known| event.order < known.1) {
@@ -251,31 +317,67 @@ impl MathBox {
             let (left, right) = known.unwrap_or((f64::INFINITY, f64::NEG_INFINITY));
             *known = Some((left.min(event.x), right.max(event.x + width)));
         };
-        let mut groups: Vec<AlignmentGroup> = Vec::new();
-        let mut found = Found::default();
+        let mut modes: Vec<String> = Vec::new();
+        let mut parts: Vec<(AlignmentGroup, Found)> = Vec::new();
+        // Space before the first group is part of its room.
+        let mut before = Found::default();
+        let mut cursor = PartCursor::default();
         for event in &self.alignment {
+            let part = cursor.part(event);
+            if let AlignmentKind::Group(own) = &event.kind {
+                let fallback = inherited.get(modes.len().min(inherited.len().saturating_sub(1))).map_or("left", String::as_str);
+                modes.push(own.as_deref().and_then(mode).unwrap_or_else(|| fallback.to_string()));
+            }
+            if part.is_some_and(|part| part == parts.len()) {
+                let group = AlignmentGroup { index: modes.len() - 1, path: event.path.clone(), within: event.path.clone(), start: event.x, end: event.x, point: event.x };
+                parts.push((group, Found { room: before.room.take(), continues: !event.is_group(), ..Found::default() }));
+            }
+            let found = match part {
+                Some(part) => &mut parts[part].1,
+                None => &mut before,
+            };
             match &event.kind {
-                AlignmentKind::Group(own) => {
-                    // Space before the first group is part of its room.
-                    let room = if groups.is_empty() { found.room } else { None };
-                    if let Some(group) = groups.last_mut() {
-                        close(group, &found);
-                    }
-                    let fallback = inherited.get(groups.len().min(inherited.len().saturating_sub(1))).map_or("left", String::as_str);
-                    found = Found { mode: own.as_deref().and_then(mode).unwrap_or_else(|| fallback.to_string()), room, ..Found::default() };
-                    groups.push(AlignmentGroup { path: event.path.clone(), start: event.x, end: event.x, point: event.x });
-                }
                 AlignmentKind::Mark => first(&mut found.mark, event),
                 AlignmentKind::Number => first(&mut found.number, event),
-                AlignmentKind::Extent(width) => widen(&mut found.edges, event, *width),
+                AlignmentKind::Extent(width) => {
+                    let leads = found.continues && found.edges.is_none();
+                    widen(&mut found.edges, event, *width);
+                    if let Some(part) = part.filter(|_| leads) {
+                        // A box begun after the group did does not hold all of it.
+                        let depth = parts[..part].iter().rev().find(|(_, found)| !found.continues).map_or(0, |(group, _)| group.path.len());
+                        parts[part].0.within = event.path[..event.path.len().min(depth)].to_vec();
+                    }
+                }
                 AlignmentKind::Room(width) => widen(&mut found.room, event, *width),
-                AlignmentKind::TargetExtent(..) => {}
+                AlignmentKind::Group(_) | AlignmentKind::Line | AlignmentKind::TargetExtent(..) => {}
             }
         }
-        if let Some(group) = groups.last_mut() {
-            close(group, &found);
+        // The part each group's first mark is in.
+        let mut marked: Vec<Option<(usize, usize)>> = vec![None; modes.len()];
+        for (part, (group, found)) in parts.iter().enumerate() {
+            let known = &mut marked[group.index];
+            if let Some((_, order)) = found.mark.filter(|mark| known.is_none_or(|known| mark.1 < known.1)) {
+                *known = Some((part, order));
+            }
         }
-        groups
+        let close = |(part, (mut group, found)): (usize, (AlignmentGroup, Found))| {
+            let (left, right) = found.edges.unwrap_or((group.start, group.start));
+            let point = match (marked[group.index], modes[group.index].as_str()) {
+                (Some((line, _)), _) if part == line => found.mark.map_or(left, |mark| mark.0),
+                (Some((line, _)), _) => if (part < line) == right_to_left { left } else { right },
+                (None, "right") => right,
+                (None, "center") => (left + right) / 2.0,
+                (None, "decimalpoint") => found.number.map_or(right, |number| number.0),
+                _ => left,
+            };
+            // A mark with nothing beside it marks an empty element where it is.
+            let (from, to) = found.room.unwrap_or((point, point));
+            group.start = left.min(point).min(from);
+            group.end = right.max(point).max(to);
+            group.point = point;
+            group
+        };
+        parts.into_iter().enumerate().map(close).collect()
     }
 
     /// Gives `result` what the phantoms within hide, each item moved with the group nearest to its middle.
@@ -316,7 +418,17 @@ impl MathBox {
             let distance = |group: &AlignmentGroup| (group.start - x).max(x - group.end).max(0.0);
             (0..groups.len()).min_by(|&a, &b| distance(&groups[a]).total_cmp(&distance(&groups[b]))).map_or(0.0, |index| shifts[index])
         };
+        let broken = self.alignment.iter().any(|event| event.kind == AlignmentKind::Line);
         result.hidden_ink = if self.phantom { self.spacing_ink() } else { self.hidden_ink }.map(|ink| {
+            // The lines of a broken cell move apart: what is hidden may be on any that reach it.
+            let reached = |(group, shift): (&AlignmentGroup, &f64)| {
+                let (left, right) = (ink.x.max(group.start), ink.max_x().min(group.end));
+                (left <= right).then_some((left + shift, right + shift))
+            };
+            let union = |a: (f64, f64), b: (f64, f64)| (a.0.min(b.0), a.1.max(b.1));
+            if let Some((left, right)) = groups.iter().zip(shifts).filter_map(reached).reduce(union).filter(|_| broken) {
+                return Rect::new(left, ink.y, right - left, ink.height);
+            }
             let (left, right) = (ink.x + nearest(ink.x), ink.max_x() + nearest(ink.max_x()));
             Rect::new(left.min(right), ink.y, (right - left).abs(), ink.height)
         });
@@ -327,8 +439,8 @@ impl MathBox {
         // The first and last group under each box, for backgrounds that hold several.
         let mut ranges: HashMap<&[usize], (usize, usize)> = HashMap::new();
         for (index, group) in groups.iter().enumerate() {
-            for length in 0..group.path.len() {
-                ranges.entry(&group.path[..length]).or_insert((index, index)).1 = index;
+            for length in 0..group.within.len() {
+                ranges.entry(&group.within[..length]).or_insert((index, index)).1 = index;
             }
         }
         // Groups on different lines of a cell may overlap, and moving a background's ends with its
@@ -339,14 +451,11 @@ impl MathBox {
             new: (f64, f64),
         }
         let mut bounds: HashMap<&[usize], Bounds> = HashMap::new();
-        let overlaps = groups.windows(2).any(|pair| if right_to_left { pair[0].start < pair[1].end } else { pair[0].end > pair[1].start });
+        let overlaps = broken || groups.windows(2).any(|pair| if right_to_left { pair[0].start < pair[1].end } else { pair[0].end > pair[1].start });
         if overlaps {
-            let mut current: Option<usize> = None;
+            let mut cursor = PartCursor::default();
             for event in &self.alignment {
-                if event.is_group() {
-                    current = Some(current.map_or(0, |index| index + 1));
-                }
-                let (Some(current), AlignmentKind::Extent(size)) = (current.filter(|&index| index < shifts.len()), &event.kind) else { continue };
+                let (Some(current), AlignmentKind::Extent(size)) = (cursor.part(event), &event.kind) else { continue };
                 let (left, right) = (event.x, event.x + size);
                 let shift = shifts[current];
                 for length in 0..event.path.len() {
@@ -528,6 +637,8 @@ impl Engine<'_> {
             result.alignment.clear();
             return;
         }
+        // The lines within an element are not those of its cell.
+        result.alignment.retain(|event| event.kind != AlignmentKind::Line);
         let name = node.name.as_str();
         if matches!(name, "maligngroup" | "malignmark") {
             return;

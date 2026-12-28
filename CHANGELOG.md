@@ -32,6 +32,7 @@
 - Stretches the font's longest hat, tilde, caron or breve over a base that is wider still, so that `\widetilde{a+b+c+d+e+f}` has a tilde over all of it. Each was in the middle of such a base.
 - A `scriptsizemultiplier` makes scripts and carries as small as it asks, down to 8 points or `scriptminsize`, where they stopped at 0.6 of the formula's size. Formulas without the attribute are laid out as before. See [script sizes](doc/user-guide.md#script-sizes).
 - Table cells with alignment groups break into the widest lines that fit once their groups line up. They no longer fall back to one term on each line, or take more lines in more room, where such lines fit. See [Minimum width of grouped cells](doc/user-guide.md#minimum-width-of-grouped-cells).
+- Table cells with alignment groups break into the widest lines that fit once their groups line up. They no longer fall back to one term on each line, or take more lines in more room, where such lines fit. Every line of a broken group aligns by itself, so that with `groupalign="{right left}"` a continued line starts under the relation; the lines moved together as one block before. See [Wrapping and spans](doc/user-guide.md#wrapping-and-spans) and [Minimum width of grouped cells](doc/user-guide.md#minimum-width-of-grouped-cells).
 
 ## 2.0.1
 

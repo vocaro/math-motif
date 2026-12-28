@@ -115,7 +115,7 @@ impl Grid {
                 cell.contents.resolve_alignment_targets();
                 match scope_of(cell) {
                     Scope::Local => {
-                        let groups = cell.contents.alignment_groups(&cell.group_align);
+                        let groups = cell.contents.alignment_groups(&cell.group_align, right_to_left);
                         if !groups.is_empty() {
                             columns.entry((cell.column, cell.column_span)).or_default().push((row, index, groups));
                         }
@@ -133,19 +133,24 @@ impl Grid {
             }
             for (row, index, groups) in entries {
                 let mut position = if right_to_left { width } else { 0.0 };
-                let (mut shifts, mut sections) = (Vec::new(), Vec::new());
-                for (index, group) in groups.iter().enumerate() {
-                    let size = left[index] + right[index];
-                    if right_to_left {
-                        sections.push((position - size, position));
-                        shifts.push(position - right[index] - group.point);
-                        position -= size;
-                    } else {
-                        sections.push((position, position + size));
-                        shifts.push(position + left[index] - group.point);
-                        position += size;
-                    }
-                }
+                // The room of each group of the column, which its parts on every line share.
+                let places: Vec<(f64, f64)> = left
+                    .iter()
+                    .zip(&right)
+                    .map(|(left, right)| {
+                        let start = position;
+                        position += if right_to_left { -(left + right) } else { left + right };
+                        (start.min(position), start.max(position))
+                    })
+                    .collect();
+                let sections: Vec<(f64, f64)> = groups.iter().map(|group| places[group.index]).collect();
+                let shifts: Vec<f64> = groups
+                    .iter()
+                    .map(|group| {
+                        let ((start, end), index) = (places[group.index], group.index);
+                        (if right_to_left { end - right[index] } else { start + left[index] }) - group.point
+                    })
+                    .collect();
                 let cell = &mut self.rows[*row][*index];
                 let aligned = cell.contents.aligning(groups, &shifts, width, right_to_left, &sections);
                 cell.unaligned = Some(std::mem::replace(&mut cell.contents, aligned));
@@ -161,15 +166,17 @@ impl Grid {
 }
 
 /// The room each group takes on the left and on the right of its point, given the groups of every
-/// cell that lines up: that of the widest.
+/// cell that lines up: that of the widest part on any line.
 pub(super) fn group_sides<'g>(cells: impl Iterator<Item = &'g [AlignmentGroup]>) -> (Vec<f64>, Vec<f64>) {
     let (mut left, mut right) = (Vec::<f64>::new(), Vec::<f64>::new());
     for groups in cells {
-        if groups.len() > left.len() {
-            left.resize(groups.len(), 0.0);
-            right.resize(groups.len(), 0.0);
+        let count = groups.last().map_or(0, |group| group.index + 1);
+        if count > left.len() {
+            left.resize(count, 0.0);
+            right.resize(count, 0.0);
         }
-        for (index, group) in groups.iter().enumerate() {
+        for group in groups {
+            let index = group.index;
             left[index] = left[index].max(group.point - group.start);
             right[index] = right[index].max(group.end - group.point);
         }
