@@ -3,10 +3,10 @@
 
 use std::collections::BTreeMap;
 
-use super::grid::{group_sides, span_width};
+use super::grid::{GroupSides, group_sides, span_width};
 use super::{Cell, Grid, Sizing, Source, sum};
 use crate::error::Error;
-use crate::layout::align::{Scope, scope};
+use crate::layout::align::{AlignmentGroup, Scope, scope};
 use crate::layout::lines::IndentAlign;
 use crate::layout::paragraph::{Paragraph, SLOP};
 use crate::layout::wrap::WrapPart;
@@ -19,6 +19,10 @@ const GROUP_TRIALS: usize = 10;
 /// The widths grouped cells are broken to, as powers of two of an em: from a quarter of an em to
 /// more than any formula may be.
 const GROUP_WIDTHS: (f64, f64) = (-2.0, 14.0);
+
+/// How much of the room of a column's groups may be added so that a cell stays whole: enough for the
+/// larger fences of a whole row and the space that a break removes.
+const WHOLE_GROWTH: f64 = 0.08;
 
 /// A cell whose groups line up with those of other cells: as it is unbroken, and as narrow as it goes.
 struct GroupedCell<'c, 'n> {
@@ -43,33 +47,61 @@ impl Engine<'_> {
     /// Breaks cells whose groups line up so that together they are no wider than `share`; `None`
     /// when they fit unbroken. A group takes the room of its widest part in any cell and on any
     /// line, so lines no wider than the share may need more than it. All the cells are therefore
-    /// broken to one width, the widest found that fits.
+    /// broken to one width. A cell whose groups, unbroken, hardly need more than the room that the
+    /// groups of the column then have, and fit the share, is put back whole, which lays nothing out:
+    /// what it needs is measured already.
     ///
-    /// Halving finds it, over [`GROUP_WIDTHS`] whatever the share and the cells are. The widths
-    /// tried for a share and for a greater one are then the same up to the first that fits only the
-    /// greater, so the width found never falls as the share grows, even where a greater width fits
-    /// and a lesser does not.
+    /// Halving looks for the widest width that fits, over [`GROUP_WIDTHS`] whatever the share and
+    /// the cells are. The widths tried for a share and for a greater one are then the same up to the
+    /// first that fits only the greater, so the widest found never falls as the share grows, even
+    /// where a greater width fits and a lesser does not. Of the widths tried that fit, the widest
+    /// is kept unless a lesser one leaves more cells whole and all of them together less tall.
     ///
     /// A table in a cell is laid out again for each trial. One with groups of its own does not
     /// search then, or each level of nesting would multiply the work: where breaking its cells to
     /// its share does not fit, it is as narrow as it goes.
     fn wrap_groups(&mut self, cells: &[GroupedCell], share: f64, right_to_left: bool, depth: usize) -> Option<Vec<MathBox>> {
-        // Whether the groups of all the cells fit, each with the widest room it takes on either side of its point.
-        let fits = |contents: &mut dyn Iterator<Item = &MathBox>| {
-            let groups: Vec<_> = contents.zip(cells).map(|(contents, cell)| {
-                let mut contents = contents.clone();
-                contents.resolve_alignment_targets();
-                contents.alignment_groups(&cell.cell.group_align, right_to_left)
-            }).collect();
-            let (left, right) = group_sides(groups.iter().map(Vec::as_slice));
-            sum(&left) + sum(&right) <= share + SLOP
+        let measured = |cell: &GroupedCell, contents: &MathBox| {
+            let mut contents = contents.clone();
+            contents.resolve_alignment_targets();
+            contents.alignment_groups(&cell.cell.group_align, right_to_left)
         };
-        if fits(&mut cells.iter().map(|cell| &cell.cell.contents)) {
+        let natural: Vec<Vec<AlignmentGroup>> = cells.iter().map(|cell| measured(cell, &cell.cell.contents)).collect();
+        if group_sides(natural.iter().map(Vec::as_slice)).total() <= share + SLOP {
             return None;
         }
+        let mut order: Vec<(f64, usize)> = natural.iter().enumerate().map(|(index, groups)| (group_sides([groups.as_slice()].into_iter()).total(), index)).collect();
+        order.sort_by(|a, b| a.0.total_cmp(&b.0));
+        // Puts back what fits whole beside the other `broken` cells, the narrowest first, and
+        // measures them all.
+        let settle = |mut broken: Vec<Option<MathBox>>| {
+            let mut room = GroupSides::default();
+            for ((cell, natural), broken) in cells.iter().zip(&natural).zip(&broken) {
+                match broken {
+                    Some(broken) => room.widen(&measured(cell, broken)),
+                    None => room.widen(natural),
+                }
+            }
+            // At least as much as rounding may add.
+            let same = room.total() + SLOP / 10.0;
+            let limit = same.max(share.min(room.total() * (1.0 + WHOLE_GROWTH)));
+            for &(_, index) in order.iter().take_while(|(width, _)| *width <= limit) {
+                if broken[index].is_none() {
+                    continue;
+                }
+                let mut wider = room.clone();
+                wider.widen(&natural[index]);
+                if wider.total() <= limit {
+                    room = wider;
+                    broken[index] = None;
+                }
+            }
+            (broken, room.total())
+        };
         let widest = cells.iter().map(|cell| cell.cell.contents.width).fold(0.0, f64::max);
         let em = cells[0].source.context.font_size;
-        let mut kept = None;
+        let tall = |broken: &[Option<MathBox>]| -> f64 { broken.iter().zip(cells).map(|(broken, cell)| broken.as_ref().unwrap_or(&cell.cell.contents).height()).sum() };
+        let mut kept: Option<(Vec<Option<MathBox>>, f64)> = None;
         let (mut low, mut high) = GROUP_WIDTHS;
         for _ in 0..GROUP_TRIALS {
             // Without a search, one trial. A formula near the limits needs what is left of them.
@@ -88,16 +120,18 @@ impl Engine<'_> {
                 continue;
             }
             let searching = std::mem::replace(&mut self.searching, true);
-            let broken: Result<Vec<MathBox>, Error> = cells.iter().map(|cell| {
-                if cell.cell.contents.width <= width + SLOP {
-                    return Ok(cell.cell.contents.clone());
-                }
-                Ok(self.broken_cell(cell.source, cell.paragraph, width, cell.align, depth)?.unwrap_or_else(|| cell.cell.contents.clone()))
-            }).collect();
+            let broken: Result<Vec<Option<MathBox>>, Error> = cells
+                .iter()
+                .map(|cell| if cell.cell.contents.width <= width + SLOP { Ok(None) } else { self.broken_cell(cell.source, cell.paragraph, width, cell.align, depth) })
+                .collect();
             self.searching = searching;
-            match broken {
-                Ok(broken) if fits(&mut broken.iter()) => {
-                    kept = Some(broken);
+            match broken.map(settle) {
+                Ok((broken, room)) if room <= share + SLOP => {
+                    // Less than a line taller is no taller.
+                    let height = tall(&broken);
+                    if kept.as_ref().is_none_or(|(_, least)| height <= least + em / 2.0) {
+                        kept = Some((broken, height));
+                    }
                     low = level;
                 }
                 _ => high = level,
@@ -106,7 +140,8 @@ impl Engine<'_> {
                 break;
             }
         }
-        Some(kept.unwrap_or_else(|| cells.iter().map(|cell| cell.narrowest.clone()).collect()))
+        let kept = kept.map_or_else(|| settle(cells.iter().map(|cell| Some(cell.narrowest.clone())).collect()).0, |(kept, _)| kept);
+        Some(kept.into_iter().zip(cells).map(|(broken, cell)| broken.unwrap_or_else(|| cell.cell.contents.clone())).collect())
     }
 
     /// Narrows the columns of a table wider than the line, and wraps the cells that no longer fit

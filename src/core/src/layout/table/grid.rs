@@ -126,8 +126,8 @@ impl Grid {
             }
         }
         for entries in columns.values() {
-            let (left, right) = group_sides(entries.iter().map(|(_, _, groups)| groups.as_slice()));
-            let width = sum(&left) + sum(&right);
+            let sides = group_sides(entries.iter().map(|(_, _, groups)| groups.as_slice()));
+            let (width, GroupSides { left, right }) = (sides.total(), sides);
             if !(width.is_finite() && width <= limits::EXTENT) {
                 return Err(Error::LimitExceeded);
             }
@@ -165,23 +165,42 @@ impl Grid {
     }
 }
 
-/// The room each group takes on the left and on the right of its point, given the groups of every
-/// cell that lines up: that of the widest part on any line.
-pub(super) fn group_sides<'g>(cells: impl Iterator<Item = &'g [AlignmentGroup]>) -> (Vec<f64>, Vec<f64>) {
-    let (mut left, mut right) = (Vec::<f64>::new(), Vec::<f64>::new());
-    for groups in cells {
+/// The room each group of a column takes on the left and on the right of its point: that of the
+/// widest part of it in any cell and on any line.
+#[derive(Clone, Default)]
+pub(super) struct GroupSides {
+    pub left: Vec<f64>,
+    pub right: Vec<f64>,
+}
+
+impl GroupSides {
+    /// Widens the room of each group where a cell's `groups` take more.
+    pub fn widen(&mut self, groups: &[AlignmentGroup]) {
         let count = groups.last().map_or(0, |group| group.index + 1);
-        if count > left.len() {
-            left.resize(count, 0.0);
-            right.resize(count, 0.0);
+        if count > self.left.len() {
+            self.left.resize(count, 0.0);
+            self.right.resize(count, 0.0);
         }
         for group in groups {
             let index = group.index;
-            left[index] = left[index].max(group.point - group.start);
-            right[index] = right[index].max(group.end - group.point);
+            self.left[index] = self.left[index].max(group.point - group.start);
+            self.right[index] = self.right[index].max(group.end - group.point);
         }
     }
-    (left, right)
+
+    /// The width of all the groups.
+    pub fn total(&self) -> f64 {
+        sum(&self.left) + sum(&self.right)
+    }
+}
+
+/// The room of each group, given the groups of every cell that lines up.
+pub(super) fn group_sides<'g>(cells: impl Iterator<Item = &'g [AlignmentGroup]>) -> GroupSides {
+    let mut sides = GroupSides::default();
+    for groups in cells {
+        sides.widen(groups);
+    }
+    sides
 }
 
 pub(super) fn span_width(cell: &Cell, widths: &[f64], gaps: &[f64]) -> f64 {
