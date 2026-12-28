@@ -899,7 +899,7 @@
   "Topics/StretchyChars/Horizontally/stretchHoriz1": {"judged": "looked", "observed": {"ascent": 97.61, "descent": 87.29, "picture": "b9cabde753fe40f6", "width": 448.1}, "outcome": "correct"},
   "Topics/StretchyChars/Horizontally/stretchHoriz2": {"judged": "looked", "observed": {"ascent": 13.22, "descent": 4.5, "picture": "4652bab63c6925dd", "width": 182.96}, "outcome": "correct"},
   "Topics/StretchyChars/Horizontally/stretchHoriz3": {"judged": "looked", "observed": {"ascent": 26.46, "descent": 0, "picture": "ecd4f791561687bd", "width": 252.41}, "outcome": "correct"},
-  "Topics/StretchyChars/Horizontally/stretchTilde1": {"judged": "looked", "note": "STIX Two Math has no tilde as wide as the base and no assembly for one", "observed": {"ascent": 18.5, "descent": 0.2, "picture": "7039842ba4cacfba", "width": 81.34}, "outcome": "out-of-scope"},
+  "Topics/StretchyChars/Horizontally/stretchTilde1": {"judged": "looked", "observed": {"ascent": 18.5, "descent": 0.2, "picture": "98713af398ef497a", "width": 81.34}, "outcome": "correct"},
   "Topics/StretchyChars/Integrals/int1": {"judged": "looked", "observed": {"ascent": 14.72, "descent": 4.52, "picture": "a4b2b0fdaad9619c", "width": 86.76}, "outcome": "correct"},
   "Topics/StretchyChars/Integrals/int10": {"judged": "looked", "observed": {"ascent": 43.96, "descent": 31.88, "picture": "a591fe818db15fa9", "width": 93.72}, "outcome": "correct"},
   "Topics/StretchyChars/Integrals/int2": {"judged": "looked", "observed": {"ascent": 21.82, "descent": 11.7, "picture": "405e1deb72171d69", "width": 90.41}, "outcome": "correct"},

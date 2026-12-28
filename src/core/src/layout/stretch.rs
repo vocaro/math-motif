@@ -35,6 +35,10 @@ const ACCENT_ARROWS: [(char, char); 8] =
 /// Bars, which can be made any length.
 const BARS: [char; 5] = ['‾', '¯', '_', '\u{305}', '\u{332}'];
 
+/// Hats, tildes, carons and breves. A font draws each wider one no heavier and little or no taller, so
+/// one wider than the font's widest is that glyph stretched sideways.
+const WIDE_ACCENTS: [char; 10] = ['^', 'ˆ', '\u{302}', '~', '˜', '\u{303}', 'ˇ', '\u{30C}', '˘', '\u{306}'];
+
 fn lookup(table: &[(char, char)], key: char) -> Option<char> {
     table.iter().find(|&&(from, _)| from == key).map(|&(_, to)| to)
 }
@@ -133,6 +137,7 @@ impl Engine<'_> {
                 continue;
             }
             let Some(mut stretched) = self.stretched_glyph(candidate, false, target, context) else { continue };
+            stretched = self.lengthened(&stretched, character, target, context).unwrap_or(stretched);
             // Keep the natural glyph's height: accents are designed to sit where they are.
             if Some(candidate) != glyph && combining.is_some() {
                 if let (Some(ink), Some(stretched_ink)) = (natural.ink(), stretched.ink()) {
@@ -175,10 +180,11 @@ impl Engine<'_> {
     }
 
     /// An operator that covers a base `width` wide without reaching past it: an assembly, else the
-    /// longest variant that fits, else the shortest. An assembly stops short of both ends, as far as
+    /// longest variant that fits, else the shortest. A hat or tilde whose longest variant is shorter than
+    /// the base is that variant made longer. An assembly stops short of both ends, as far as
     /// the font's parts allow, so that those of neighboring bases do not meet: a bar over *A* beside
-    /// one over *B* must not look like one over *AB*. A bar always does. The variants, as of a hat or
-    /// a brace, are few and have thin ends, so they can be as long as the base.
+    /// one over *B* must not look like one over *AB*. A bar always does, and so does what is made longer.
+    /// The variants, as of a hat or a brace, are few and have thin ends, so they can be as long as the base.
     pub(crate) fn stretch_over(&mut self, glyph: Option<u16>, character: Option<char>, natural: &MathBox, width: f64, context: &Context) -> Option<MathBox> {
         let width = width.min(EXTENT);
         let target = width - 2.0 * (context.font_size * COVER_INSET).min(width / 6.0);
@@ -192,7 +198,7 @@ impl Engine<'_> {
             let assembly = self.assemble(&construction, false, target, context);
             let assembly = if bar {
                 // The font's shortest bar can be longer than a letter: squeezed, it keeps its weight.
-                assembly.and_then(|assembly| self.squeezed(assembly, target, context))
+                assembly.and_then(|assembly| self.scaled_to(assembly, target, context))
             } else {
                 assembly
                     .filter(|assembly| assembly.width >= shortest && assembly.width <= width + context.font_size * COVER_SLACK)
@@ -205,7 +211,10 @@ impl Engine<'_> {
                     let fits = |variant: &&Variant| self.points(variant.advance, context.font_size) <= width;
                     let variant = construction.variants.iter().filter(fits).last().or(construction.variants.first());
                     let Some(variant) = variant.map(|variant| variant.glyph) else { continue };
-                    self.glyph_box(variant, context)
+                    let is_longest = construction.variants.last().is_some_and(|last| last.glyph == variant);
+                    let variant = self.glyph_box(variant, context);
+                    let longer = if is_longest { self.lengthened(&variant, character, target, context) } else { None };
+                    longer.map_or(variant, |longer| widened(longer, width))
                 }
             };
             // Keep the natural glyph's height: accents are designed to sit where they are.
@@ -223,18 +232,25 @@ impl Engine<'_> {
         Some(if stretched.width >= shortest { widened(stretched, width) } else { stretched })
     }
 
-    /// An assembled bar made exactly `width` long, as one outline.
-    fn squeezed(&self, bar: MathBox, width: f64, context: &Context) -> Option<MathBox> {
-        let mut bar = self.outlined(bar, context);
-        let scale = width / bar.width;
-        let [Item::Path { path, color, .. }] = bar.items.as_slice() else { return None };
+    /// The font's longest hat or tilde made `width` long, where it is shorter than that.
+    fn lengthened(&self, longest: &MathBox, character: Option<char>, width: f64, context: &Context) -> Option<MathBox> {
+        let is_accent = character.is_some_and(|character| WIDE_ACCENTS.contains(&character));
+        if is_accent && longest.width < width { self.scaled_to(longest.clone(), width, context) } else { None }
+    }
+
+    /// Glyphs made exactly `width` long, as one outline that keeps their height.
+    fn scaled_to(&self, stretched: MathBox, width: f64, context: &Context) -> Option<MathBox> {
+        let mut stretched = self.outlined(stretched, context);
+        let scale = width / stretched.width;
+        let [Item::Path { path, color, .. }] = stretched.items.as_slice() else { return None };
         if !(scale.is_finite() && scale > 0.0) {
             return None;
         }
         let path = path.transformed(&Affine { a: scale, ..Affine::translation(0.0, 0.0) });
-        bar.items = vec![Item::Path { path, line_width: 0.0, color: *color, fill: true }].into();
-        bar.width = width;
-        Some(bar)
+        stretched.items = vec![Item::Path { path, line_width: 0.0, color: *color, fill: true }].into();
+        stretched.width = width;
+        stretched.top_accent_attachment = stretched.top_accent_attachment.map(|attachment| attachment * scale);
+        Some(stretched)
     }
 
     /// A bar, arrow or brace drawn `width` long at the natural glyph's height.

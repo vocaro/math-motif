@@ -217,6 +217,81 @@ fn an_accent_that_does_not_stretch_is_no_wider_than_a_letter() {
     }
 }
 
+/// A base `width` ems wide that draws nothing.
+fn blank(width: f64) -> String {
+    format!("<mspace width='{width}em'/>")
+}
+
+/// The longest of STIX Two Math are 2.39 em long, and those of Latin Modern Math 1.92 em or less.
+#[test]
+fn a_hat_or_tilde_covers_a_base_wider_than_the_longest_the_font_has() {
+    for (file, longest) in [("Supplemental/STIXTwoMath.otf", 2.39), ("latinmodern-math.otf", 1.92)] {
+        let Some(fonts) = font(file) else { continue };
+        for operator in ["~", "˜", "\u{303}", "^", "ˆ", "\u{302}", "ˇ"] {
+            for under in [false, true] {
+                let font_made = red_ink(&fonts, &covered(&blank(longest), operator, under), EM)[0];
+                for width in [longest + 0.1, 3.0, 6.0, 20.0] {
+                    let (ink, covered) = drawn(&fonts, &blank(width), &format!("<mo mathcolor='red' stretchy='true'>{operator}</mo>"), under);
+                    for short in [ink.x, covered.width - ink.max_x()] {
+                        assert!((short - 0.04 * EM).abs() < 0.02 * EM, "{file}: {operator} on {width} em: {ink:?} over {covered:?}");
+                    }
+                    // Neither thicker nor flatter.
+                    assert!((ink.height - font_made.height).abs() < 0.001 * EM, "{file}: {operator} on {width} em: {ink:?}, {font_made:?}");
+                }
+            }
+        }
+    }
+}
+
+/// A longer base never has a shorter tilde, and none is longer than its base.
+#[test]
+fn a_tilde_grows_with_its_base() {
+    let Some(fonts) = stix() else { return };
+    let mut before = 0.0;
+    for tenths in 6..60 {
+        let width = f64::from(tenths) / 10.0;
+        let ink = red_ink(&fonts, &covered(&blank(width), "~", false), EM)[0];
+        assert!(ink.width >= before && ink.width <= width * EM, "{width} em: {ink:?}");
+        before = ink.width;
+    }
+}
+
+#[test]
+fn a_tilde_the_font_has_is_drawn_as_its_glyph() {
+    let Some(fonts) = stix() else { return };
+    for (width, glyph) in [(0.7, true), (2.3, true), (2.42, true), (2.5, false), (6.0, false)] {
+        for operator in ["~", "^"] {
+            let formula = layout(&parse(format!("<math>{}</math>", covered(&blank(width), operator, false)).as_bytes()).unwrap(), &fonts, &Style::new(EM)).unwrap();
+            let mut commands: Vec<DrawCommand> = Vec::new();
+            flatten(&formula.rows[0].items, Point::new(0.0, 0.0), &mut commands);
+            assert_eq!(commands.iter().any(|command| matches!(command.item, Item::Glyphs(_))), glyph, "{operator} on {width} em");
+        }
+    }
+}
+
+#[test]
+fn long_tildes_over_neighbors_stay_apart() {
+    let Some(fonts) = stix() else { return };
+    let both = covered(&blank(3.0), "~", false) + &covered(&blank(4.0), "~", false);
+    for (body, size) in [(both.clone(), EM), (format!("<msup><mi>e</mi><mrow>{both}</mrow></msup>"), 0.7 * EM)] {
+        for direction in ["ltr", "rtl"] {
+            let inks = red_ink(&fonts, &format!("<mrow dir='{direction}'>{body}</mrow>"), EM);
+            let &[left, right] = inks.as_slice() else { panic!("{inks:?}") };
+            let gap = (right.x - left.max_x()) / size;
+            assert!((0.07..=0.12).contains(&gap), "{direction}, {size}: {gap} em");
+        }
+    }
+}
+
+/// As an arrow with labels is.
+#[test]
+fn a_tilde_with_a_label_is_no_shorter_than_it() {
+    let Some(fonts) = stix() else { return };
+    let ink = red_ink(&fonts, "<mover><mo mathcolor='red' stretchy='true'>~</mo><mspace width='4em'/></mover>", EM)[0];
+    // The label is a script.
+    assert!((ink.width - 4.0 * 0.7 * EM).abs() < 0.01 * EM, "{ink:?}");
+}
+
 /// Its parts overlap: drawn apart, their edges would be shaded apart too.
 #[test]
 fn what_is_assembled_over_a_base_is_one_shape() {
