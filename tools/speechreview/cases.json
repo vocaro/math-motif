@@ -960,5 +960,354 @@
     ],
     "image": false,
     "alt": "A fourth root of e+1 followed by a square root of literal author text Alpha. Capitalization and formula composition do not establish pronunciation metadata."
+  },
+  {
+    "id": "Y01",
+    "title": "Prime with a subscript",
+    "group": "Symbols, accents and primes",
+    "anchor": "symbols",
+    "focus": "Names without a source, characters read by their place, and primes with subscripts.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><msubsup><mi>f</mi><mn>1</mn><mo>′</mo></msubsup></math>",
+    "intent": "The derivative of a function named f with the subscript 1. The prime belongs to f and not to 1.",
+    "question": "Is it clear that the prime belongs to f? Would you say the prime before or after the subscript?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": false,
+    "alt": "The derivative of a function named f with the subscript 1. The prime belongs to f and not to 1."
+  },
+  {
+    "id": "Y02",
+    "title": "Prime, subscript and power",
+    "group": "Symbols, accents and primes",
+    "anchor": "symbols",
+    "focus": "Names without a source, characters read by their place, and primes with subscripts.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><msubsup><mi>f</mi><mn>1</mn><mrow><mo>′</mo><mn>2</mn></mrow></msubsup></math>",
+    "intent": "The square of the derivative of f with the subscript 1.",
+    "question": "Can listeners tell the prime from the power?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": false,
+    "alt": "The square of the derivative of f with the subscript 1."
+  },
+  {
+    "id": "Y03",
+    "title": "Congruence",
+    "group": "Symbols, accents and primes",
+    "anchor": "symbols",
+    "focus": "Names without a source, characters read by their place, and primes with subscripts.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>F</mi><mo>≅</mo><mi>G</mi></math>",
+    "intent": "F is congruent or isomorphic to G.",
+    "question": "Is the name natural in geometry, and acceptable where the sign means an isomorphism?",
+    "languages": [
+      "fr"
+    ],
+    "image": false,
+    "alt": "F is congruent or isomorphic to G."
+  },
+  {
+    "id": "Y04",
+    "title": "Assignment of a value",
+    "group": "Symbols, accents and primes",
+    "anchor": "symbols",
+    "focus": "Names without a source, characters read by their place, and primes with subscripts.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>x</mi><mo>↦</mo><msup><mi>x</mi><mn>2</mn></msup></math>",
+    "intent": "The function that takes x to its square.",
+    "question": "Is this how the arrow is read in a definition of a function?",
+    "languages": [
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": false,
+    "alt": "The function that takes x to its square."
+  },
+  {
+    "id": "Y05",
+    "title": "Upward and downward arrows",
+    "group": "Symbols, accents and primes",
+    "anchor": "symbols",
+    "focus": "Names without a source, characters read by their place, and primes with subscripts.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>a</mi><mo>↑</mo><mi>b</mi><mo>↓</mo><mi>c</mi></math>",
+    "intent": "An arrow up between a and b, and an arrow down between b and c.",
+    "question": "Are the names of the arrows natural?",
+    "languages": [
+      "de"
+    ],
+    "image": false,
+    "alt": "An arrow up between a and b, and an arrow down between b and c."
+  },
+  {
+    "id": "Y06",
+    "title": "Proper subset",
+    "group": "Symbols, accents and primes",
+    "anchor": "symbols",
+    "focus": "Names without a source, characters read by their place, and primes with subscripts.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>A</mi><mo>⊊</mo><mi>B</mi></math>",
+    "intent": "A is a subset of B and is not equal to it.",
+    "question": "Is this the usual term?",
+    "languages": [
+      "es"
+    ],
+    "image": false,
+    "alt": "A is a subset of B and is not equal to it."
+  },
+  {
+    "id": "Y07",
+    "title": "Real and imaginary parts",
+    "group": "Symbols, accents and primes",
+    "anchor": "symbols",
+    "focus": "Names without a source, characters read by their place, and primes with subscripts.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>ℜ</mi><mo>(</mo><mi>z</mi><mo>)</mo><mo>+</mo><mi>ℑ</mi><mo>(</mo><mi>z</mi><mo>)</mo></math>",
+    "intent": "The real part of z plus its imaginary part, with the Fraktur letters.",
+    "question": "Do you name these signs for what they mean, or for the letters?",
+    "languages": [
+      "en"
+    ],
+    "image": false,
+    "alt": "The real part of z plus its imaginary part, with the Fraktur letters."
+  },
+  {
+    "id": "Y08",
+    "title": "Script l",
+    "group": "Symbols, accents and primes",
+    "anchor": "symbols",
+    "focus": "Names without a source, characters read by their place, and primes with subscripts.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><msub><mi>ℓ</mi><mn>1</mn></msub></math>",
+    "intent": "A small letter l in a script style, with the subscript 1.",
+    "question": "How do you name the letter?",
+    "languages": [
+      "es",
+      "it"
+    ],
+    "image": false,
+    "alt": "A small letter l in a script style, with the subscript 1."
+  },
+  {
+    "id": "Y09",
+    "title": "First infinite cardinal",
+    "group": "Symbols, accents and primes",
+    "anchor": "symbols",
+    "focus": "Names without a source, characters read by their place, and primes with subscripts.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><msub><mi>ℵ</mi><mn>0</mn></msub></math>",
+    "intent": "The Hebrew letter aleph with the subscript 0.",
+    "question": "Is this the usual name of the letter in mathematics?",
+    "languages": [
+      "it"
+    ],
+    "image": false,
+    "alt": "The Hebrew letter aleph with the subscript 0."
+  },
+  {
+    "id": "Y10",
+    "title": "Floor",
+    "group": "Symbols, accents and primes",
+    "anchor": "symbols",
+    "focus": "Names without a source, characters read by their place, and primes with subscripts.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mo>⌊</mo><mi>x</mi><mo>⌋</mo></math>",
+    "intent": "The greatest integer that is not above x, written with a left and a right floor sign.",
+    "question": "Can listeners tell where the operand begins and ends?",
+    "languages": [
+      "es"
+    ],
+    "image": false,
+    "alt": "The greatest integer that is not above x, written with a left and a right floor sign."
+  },
+  {
+    "id": "Y11",
+    "title": "Ceiling",
+    "group": "Symbols, accents and primes",
+    "anchor": "symbols",
+    "focus": "Names without a source, characters read by their place, and primes with subscripts.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mo>⌈</mo><mi>x</mi><mo>⌉</mo></math>",
+    "intent": "The least integer that is not below x, written with a left and a right ceiling sign.",
+    "question": "Can listeners tell where the operand begins and ends?",
+    "languages": [
+      "es"
+    ],
+    "image": false,
+    "alt": "The least integer that is not below x, written with a left and a right ceiling sign."
+  },
+  {
+    "id": "Y12",
+    "title": "Proof",
+    "group": "Symbols, accents and primes",
+    "anchor": "symbols",
+    "focus": "Names without a source, characters read by their place, and primes with subscripts.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>Γ</mi><mo>⊢</mo><mi>φ</mi></math>",
+    "intent": "φ can be proved from Γ.",
+    "question": "Is this how the turnstile is read?",
+    "languages": [
+      "es"
+    ],
+    "image": false,
+    "alt": "φ can be proved from Γ."
+  },
+  {
+    "id": "Y13",
+    "title": "Model",
+    "group": "Symbols, accents and primes",
+    "anchor": "symbols",
+    "focus": "Names without a source, characters read by their place, and primes with subscripts.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>M</mi><mo>⊧</mo><mi>φ</mi></math>",
+    "intent": "M is a model of φ, or φ follows from M.",
+    "question": "Is this how the double turnstile is read, with a set of formulas on the left too?",
+    "languages": [
+      "de"
+    ],
+    "image": false,
+    "alt": "M is a model of φ, or φ follows from M."
+  },
+  {
+    "id": "Y14",
+    "title": "Bottom and top",
+    "group": "Symbols, accents and primes",
+    "anchor": "symbols",
+    "focus": "Names without a source, characters read by their place, and primes with subscripts.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mo>⊥</mo><mo>≤</mo><mi>x</mi><mo>≤</mo><mo>⊤</mo></math>",
+    "intent": "x is between the least element, bottom, and the greatest, top.",
+    "question": "What do you call these two signs in logic or in a lattice?",
+    "languages": [
+      "de",
+      "es",
+      "it"
+    ],
+    "image": false,
+    "alt": "x is between the least element, bottom, and the greatest, top."
+  },
+  {
+    "id": "Y15",
+    "title": "Order relations",
+    "group": "Symbols, accents and primes",
+    "anchor": "symbols",
+    "focus": "Names without a source, characters read by their place, and primes with subscripts.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>a</mi><mo>≺</mo><mi>b</mi><mo>≻</mo><mi>c</mi></math>",
+    "intent": "a precedes b, and b succeeds c.",
+    "question": "Are the names natural between two operands?",
+    "languages": [
+      "de"
+    ],
+    "image": false,
+    "alt": "a precedes b, and b succeeds c."
+  },
+  {
+    "id": "Y16",
+    "title": "Diagonal dots",
+    "group": "Symbols, accents and primes",
+    "anchor": "symbols",
+    "focus": "Names without a source, characters read by their place, and primes with subscripts.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><msub><mi>a</mi><mn>11</mn></msub><mo>⋱</mo><msub><mi>a</mi><mi>nn</mi></msub></math>",
+    "intent": "Entries of a matrix with dots that go down to the right between them.",
+    "question": "What do you call these dots?",
+    "languages": [
+      "de"
+    ],
+    "image": false,
+    "alt": "Entries of a matrix with dots that go down to the right between them."
+  },
+  {
+    "id": "Y17",
+    "title": "Arrow to the left over two letters",
+    "group": "Symbols, accents and primes",
+    "anchor": "symbols",
+    "focus": "Names without a source, characters read by their place, and primes with subscripts.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mover accent=\"true\"><mrow><mi>A</mi><mi>B</mi></mrow><mo>←</mo></mover></math>",
+    "intent": "The letters A and B under one arrow that points to the left.",
+    "question": "Is it clear that the arrow is above both letters and is no operator after them?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": false,
+    "alt": "The letters A and B under one arrow that points to the left."
+  },
+  {
+    "id": "Y18",
+    "title": "Arrow in both directions over two letters",
+    "group": "Symbols, accents and primes",
+    "anchor": "symbols",
+    "focus": "Names without a source, characters read by their place, and primes with subscripts.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mover accent=\"true\"><mrow><mi>A</mi><mi>B</mi></mrow><mo>↔</mo></mover></math>",
+    "intent": "The line through A and B: the two letters under one arrow with two heads.",
+    "question": "Is it clear that the arrow is above both letters and is no operator after them?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": false,
+    "alt": "The line through A and B: the two letters under one arrow with two heads."
+  },
+  {
+    "id": "Y19",
+    "title": "Orthogonal complement",
+    "group": "Symbols, accents and primes",
+    "anchor": "symbols",
+    "focus": "Names without a source, characters read by their place, and primes with subscripts.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><msup><mi>V</mi><mo>⊥</mo></msup></math>",
+    "intent": "The orthogonal complement of V: the sign for perpendicular as a superscript.",
+    "question": "How do you read this? Is the name of the relation acceptable here?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": false,
+    "alt": "The orthogonal complement of V: the sign for perpendicular as a superscript."
+  },
+  {
+    "id": "Y20",
+    "title": "Parallel component",
+    "group": "Symbols, accents and primes",
+    "anchor": "symbols",
+    "focus": "Names without a source, characters read by their place, and primes with subscripts.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><msub><mi>v</mi><mo>∥</mo></msub></math>",
+    "intent": "The component of v that is parallel to something: the sign for parallel as a subscript.",
+    "question": "How do you read this? Is the name of the relation acceptable here?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": false,
+    "alt": "The component of v that is parallel to something: the sign for parallel as a subscript."
+  },
+  {
+    "id": "Y21",
+    "title": "Parallel lines and a norm",
+    "group": "Symbols, accents and primes",
+    "anchor": "symbols",
+    "focus": "Names without a source, characters read by their place, and primes with subscripts.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>g</mi><mo>∥</mo><mi>h</mi><mo>;</mo><mo>‖</mo><mi>v</mi><mo>‖</mo></math>",
+    "intent": "The lines g and h are parallel; then the norm of v.",
+    "question": "Can listeners tell the relation from the bars of the norm?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": false,
+    "alt": "The lines g and h are parallel; then the norm of v."
   }
 ]
