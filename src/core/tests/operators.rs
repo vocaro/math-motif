@@ -1,140 +1,65 @@
-//! The operator dictionary, against the Swift engine's table (`tests/fixtures/swift-engine/swift-operator-dictionary.json`;
-//! see doc/developer-guide.md#rust-core). Every difference is listed in
-//! `REVIEWED` with its reason; MathML Core's values are taken where it lists the operator.
+//! The operator dictionary: every entry as `tests/fixtures/golden/operator-dictionary.json` has it (see
+//! doc/developer-guide.md#golden-files), and how an operator finds its entry.
 
-use math_motif::internals::operator::{self, BreakClass, Entry, Flags, Form};
-use serde_json::Value;
+use math_motif::internals::operator::{self, BreakClass, Flags, Form};
+use serde_json::{Value, json};
 
-fn form(name: &str) -> Form {
-    match name {
-        "prefix" => Form::Prefix,
-        "infix" => Form::Infix,
-        "postfix" => Form::Postfix,
-        other => panic!("form {other}"),
-    }
+mod common;
+
+/// Every entry as text, one to a line, in the order of their operators.
+fn dictionary() -> String {
+    let entries = operator::entries().map(|(text, form, entry)| {
+        let member = |name: &str, value: Value| format!("\"{name}\": {value}");
+        let members = [
+            member("text", json!(text)),
+            member("form", json!(format!("{form:?}").to_lowercase())),
+            member("lspace", json!(entry.lspace)),
+            member("rspace", json!(entry.rspace)),
+            member("flags", json!(entry.flags.names().collect::<Vec<_>>())),
+            member("breakClass", json!(format!("{:?}", entry.break_class).to_lowercase())),
+            member("horizontal", json!(operator::is_horizontal(text))),
+        ];
+        format!(" {{{}}}", members.join(", "))
+    });
+    format!("[\n{}\n]\n", entries.collect::<Vec<_>>().join(",\n"))
 }
 
-fn break_class(name: &str) -> BreakClass {
-    match name {
-        "none" => BreakClass::None,
-        "relation" => BreakClass::Relation,
-        "separator" => BreakClass::Separator,
-        "additive" => BreakClass::Additive,
-        "multiplicative" => BreakClass::Multiplicative,
-        "glue" => BreakClass::Glue,
-        other => panic!("break class {other}"),
+#[test]
+fn the_dictionary_matches_the_golden_file() {
+    use common::golden;
+    const FILE: &str = "operator-dictionary.json";
+    let actual = dictionary();
+    if golden::updating() {
+        golden::write(FILE, &actual);
+        return;
     }
-}
-
-fn swift() -> Value {
-    serde_json::from_str(include_str!("../../../tests/fixtures/swift-engine/swift-operator-dictionary.json")).unwrap()
-}
-
-fn swift_entry(value: &Value) -> (String, Form, Entry) {
-    let mut flags = Flags::NONE;
-    for name in value["flags"].as_array().unwrap() {
-        let bit = [Flags::STRETCHY, Flags::SYMMETRIC, Flags::FENCE, Flags::SEPARATOR, Flags::LARGEOP, Flags::MOVABLELIMITS, Flags::ACCENT]
-            .into_iter()
-            .find(|flag| flag.names().next() == name.as_str())
-            .unwrap();
-        flags.insert(bit);
-    }
-    let entry = Entry {
-        lspace: value["lspace"].as_u64().unwrap() as u8,
-        rspace: value["rspace"].as_u64().unwrap() as u8,
-        flags,
-        break_class: break_class(value["breakClass"].as_str().unwrap()),
+    // By operator and form, so that an entry that is new or gone is one difference.
+    let entries = |text: &str| -> std::collections::BTreeMap<String, Value> {
+        let entries: Vec<Value> = serde_json::from_str(text).unwrap();
+        entries.into_iter().map(|entry| (format!("{} {}", entry["text"], entry["form"]), entry)).collect()
     };
-    (value["text"].as_str().unwrap().to_string(), form(value["form"].as_str().unwrap()), entry)
-}
-
-const PRODUCT: &str = "Core spaces a product with thin spaces (3/18 em), and only a sum with medium ones";
-const TRIANGLE: &str = "Core spaces the normal-subgroup triangles as relations; they still break as products";
-const PUNCTUATION: &str = "Core: '∶' (ratio) is a sum, still breaking as a relation, and '.' a thin-spaced product";
-const BAR: &str = "Core: a '|' between operands is spaced as a relation; it stretches all the same, and as an opening or closing fence it is unchanged";
-const PREFIX: &str = "Core puts a thin space before ∂ and the radical signs";
-const STRETCH: &str = "Core: the breves do not stretch, and the corner arrows ↰↱↲↳ do";
-
-/// Where the Rust dictionary differs from the Swift table: (text, form, reason).
-const REVIEWED: &[(&str, Form, &str)] = &[
-    ("*", Form::Infix, PRODUCT),
-    ("\u{B7}", Form::Infix, PRODUCT),
-    ("\u{D7}", Form::Infix, PRODUCT),
-    ("\u{2217}", Form::Infix, PRODUCT),
-    ("\u{2218}", Form::Infix, PRODUCT),
-    ("\u{2219}", Form::Infix, PRODUCT),
-    ("\u{2240}", Form::Infix, PRODUCT),
-    ("\u{2297}", Form::Infix, PRODUCT),
-    ("\u{2299}", Form::Infix, PRODUCT),
-    ("\u{229A}", Form::Infix, PRODUCT),
-    ("\u{229B}", Form::Infix, PRODUCT),
-    ("\u{22A0}", Form::Infix, PRODUCT),
-    ("\u{22A1}", Form::Infix, PRODUCT),
-    ("\u{22C4}", Form::Infix, PRODUCT),
-    ("\u{22C5}", Form::Infix, PRODUCT),
-    ("\u{22C6}", Form::Infix, PRODUCT),
-    ("\u{22CB}", Form::Infix, PRODUCT),
-    ("\u{22CC}", Form::Infix, PRODUCT),
-    ("\u{2A2F}", Form::Infix, PRODUCT),
-    ("\u{2A3F}", Form::Infix, PRODUCT),
-    ("\u{22B2}", Form::Infix, TRIANGLE),
-    ("\u{22B3}", Form::Infix, TRIANGLE),
-    ("\u{22B4}", Form::Infix, TRIANGLE),
-    ("\u{22B5}", Form::Infix, TRIANGLE),
-    ("\u{2236}", Form::Infix, PUNCTUATION),
-    (".", Form::Infix, PUNCTUATION),
-    ("|", Form::Infix, BAR),
-    ("\u{2202}", Form::Prefix, PREFIX),
-    ("\u{221A}", Form::Prefix, PREFIX),
-    ("\u{221B}", Form::Prefix, PREFIX),
-    ("\u{221C}", Form::Prefix, PREFIX),
-    ("\u{2D8}", Form::Postfix, STRETCH),
-    ("\u{311}", Form::Postfix, STRETCH),
-    ("\u{21B0}", Form::Infix, STRETCH),
-    ("\u{21B1}", Form::Infix, STRETCH),
-    ("\u{21B2}", Form::Infix, STRETCH),
-    ("\u{21B3}", Form::Infix, STRETCH),
-];
-
-#[test]
-fn differences_from_the_swift_table_are_reviewed() {
-    let mut unreviewed = Vec::new();
-    let mut reviewed_seen = Vec::new();
-    for value in swift()["entries"].as_array().unwrap() {
-        let (text, form, expected) = swift_entry(value);
-        let actual = operator::entry(&text, form);
-        assert_eq!(operator::listed_form(&text, form), Some(form), "{text:?} {form:?} is no longer listed");
-        if actual == expected {
-            continue;
-        }
-        match REVIEWED.iter().find(|&&(listed, listed_form, _)| listed == text && listed_form == form) {
-            Some(review) => reviewed_seen.push(*review),
-            None => unreviewed.push(format!("{text:?} {form:?}: Swift {expected:?}, Rust {actual:?}")),
-        }
+    let (actual, expected) = (entries(&actual), entries(&golden::read(FILE)));
+    let names: std::collections::BTreeSet<_> = actual.keys().chain(expected.keys()).collect();
+    let mut differences = Vec::new();
+    for name in names {
+        golden::compare(name, actual.get(name).unwrap_or(&Value::Null), expected.get(name).unwrap_or(&Value::Null), 0.0, &mut differences);
     }
-    assert!(unreviewed.is_empty(), "{} unreviewed differences:\n{}", unreviewed.len(), unreviewed.join("\n"));
-    let stale: Vec<_> = REVIEWED.iter().filter(|review| !reviewed_seen.contains(review)).collect();
-    assert!(stale.is_empty(), "reviewed differences that no longer differ: {stale:?}");
+    golden::review(FILE, &differences);
 }
 
 #[test]
-fn stretch_axis_matches_the_swift_engine_but_for_the_breves() {
-    let swift = swift();
-    for character in swift["horizontal"].as_str().unwrap().chars() {
-        let text = character.to_string();
-        assert_eq!(operator::is_horizontal(&text), !"\u{2D8}\u{311}".contains(character), "{text:?}");
-    }
-    // Core adds the long and harpoon arrows; vertical arrows and fences stay on the block axis.
+fn arrows_and_accents_stretch_along_the_line() {
     for text in ["\u{27F6}", "\u{21C0}", "\u{2192}", "\u{23DE}", "\u{303}"] {
         assert!(operator::is_horizontal(text), "{text:?}");
     }
-    for text in ["\u{2191}", "(", "\u{2211}", "\u{2192}\u{2192}", ""] {
+    // The breves do not stretch, and vertical arrows and fences do so on the block axis.
+    for text in ["\u{2D8}", "\u{311}", "\u{2191}", "(", "\u{2211}", "\u{2192}\u{2192}", ""] {
         assert!(!operator::is_horizontal(text), "{text:?}");
     }
 }
 
 #[test]
-fn forms_fall_back_as_the_swift_engine_does() {
+fn forms_fall_back_to_a_listed_form() {
     // "(" is listed only as a prefix: in the middle of a row it is still an opening fence.
     assert_eq!(operator::listed_form("(", Form::Infix), Some(Form::Prefix));
     assert!(operator::entry("(", Form::Infix).flags.contains(Flags::FENCE));
