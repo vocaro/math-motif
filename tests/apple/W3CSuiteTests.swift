@@ -9,8 +9,20 @@ import Testing
 /// The recorded outcomes of W3C's MathML test suite. The suite's files are fetched, not bundled,
 /// so measuring the formulas needs a fetched copy; see "W3C MathML test suite" in the developer
 /// guide. `MATHML_W3C_SUITE` names the copy, `MATHML_REQUIRE_W3C_SUITE=1` fails without one, and
-/// `MATHML_W3C_SUITE_RECORD` writes what each formula measures to a file.
+/// `MATHML_W3C_SUITE_RECORD` writes what each formula measures to a file. The tests for Content MathML
+/// have pins and a copy of their own, and variables with `W3C_CONTENT_SUITE` in the name.
 @Suite(.timeLimit(.minutes(10))) struct W3CSuiteTests {
+    /// Which of the suite's tests: those for Presentation MathML and its topics, or for Content MathML.
+    enum Part: String, CaseIterable {
+        case presentation, content
+        var name: String { self == .content ? "w3c-content" : "w3c-suite" }
+        var variable: String { self == .content ? "W3C_CONTENT_SUITE" : "W3C_SUITE" }
+        var cache: String { self == .content ? "w3c-mathml-content-suite" : "w3c-mathml-suite" }
+        var pins: URL {
+            URL(fileURLWithPath: #filePath)
+                .appendingPathComponent("../../../tools/externalvalidation/\(name)-pins.json").standardized
+        }
+    }
     struct Observed: Codable, Equatable {
         var width: Double?
         var ascent: Double?
@@ -50,11 +62,8 @@ import Testing
         let pinsSHA256: String
     }
 
-    private static let pinsFile = URL(fileURLWithPath: #filePath)
-        .appendingPathComponent("../../../tools/externalvalidation/w3c-suite-pins.json").standardized
-
-    private func outcomes() throws -> Outcomes {
-        let file = try #require(Bundle.module.url(forResource: "w3c-suite-outcomes", withExtension: "json",
+    private func outcomes(_ part: Part) throws -> Outcomes {
+        let file = try #require(Bundle.module.url(forResource: "\(part.name)-outcomes", withExtension: "json",
                                                   subdirectory: "fixtures/w3c-suite"))
         return try JSONDecoder().decode(Outcomes.self, from: Data(contentsOf: file))
     }
@@ -64,9 +73,9 @@ import Testing
             .replacingOccurrences(of: "[^A-Za-z0-9_-]", with: "-", options: .regularExpression)
     }
 
-    @Test @MainActor func everyPinnedTestHasAnOutcome() throws {
-        let outcomes = try outcomes()
-        let pins = try JSONDecoder().decode(Pins.self, from: Data(contentsOf: Self.pinsFile))
+    @Test(arguments: Part.allCases) @MainActor func everyPinnedTestHasAnOutcome(_ part: Part) throws {
+        let outcomes = try outcomes(part)
+        let pins = try JSONDecoder().decode(Pins.self, from: Data(contentsOf: part.pins))
         #expect(Set(outcomes.cases.keys) == Set(pins.tests))
         for (name, entry) in outcomes.cases {
             #expect(["correct", "gap", "out-of-scope"].contains(entry.outcome), "\(name)")
@@ -78,19 +87,19 @@ import Testing
         }
     }
 
-    @Test @MainActor func formulasMeasureAsRecorded() throws {
+    @Test(arguments: Part.allCases) @MainActor func formulasMeasureAsRecorded(_ part: Part) throws {
         let environment = ProcessInfo.processInfo.environment
-        let cache = environment["MATHML_W3C_SUITE"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+        let cache = environment["MATHML_\(part.variable)"].map { URL(fileURLWithPath: $0, isDirectory: true) }
             ?? FileManager.default.homeDirectoryForCurrentUser
-                .appendingPathComponent("Library/Caches/MathMotif/w3c-mathml-suite", isDirectory: true)
+                .appendingPathComponent("Library/Caches/MathMotif/\(part.cache)", isDirectory: true)
         guard let data = try? Data(contentsOf: cache.appendingPathComponent("cases.json")) else {
             // Not a skip: the gate accepts none, and it downloads nothing.
-            #expect(environment["MATHML_REQUIRE_W3C_SUITE"] != "1", "no fetched suite at \(cache.path)")
-            print("W3C MathML test suite not fetched at \(cache.path): no formula was measured")
+            #expect(environment["MATHML_REQUIRE_\(part.variable)"] != "1", "no fetched \(part.rawValue) suite at \(cache.path)")
+            print("W3C MathML test suite (\(part.rawValue)) not fetched at \(cache.path): no formula was measured")
             return
         }
         let manifest = try JSONDecoder().decode(Manifest.self, from: data)
-        let pins = SHA256.hash(data: try Data(contentsOf: Self.pinsFile)).map { String(format: "%02x", $0) }.joined()
+        let pins = SHA256.hash(data: try Data(contentsOf: part.pins)).map { String(format: "%02x", $0) }.joined()
         try #require(manifest.pinsSHA256 == pins, "the fetched suite is from other pins; fetch it again")
 
         let images = try provider(manifest.images ?? [:])
@@ -108,14 +117,14 @@ import Testing
             }
         }
         let system = ProcessInfo.processInfo.operatingSystemVersionString
-        if let path = environment["MATHML_W3C_SUITE_RECORD"] {
+        if let path = environment["MATHML_\(part.variable)_RECORD"] {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
             struct Record: Encodable { let os: String; let cases: [String: Observed] }
             try encoder.encode(Record(os: system, cases: measured)).write(to: URL(fileURLWithPath: path))
             return
         }
-        let recorded = try outcomes()
+        let recorded = try outcomes(part)
         var changed: [String] = []
         for (name, entry) in recorded.cases {
             guard let expected = entry.observed else { continue }
