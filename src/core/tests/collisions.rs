@@ -344,11 +344,11 @@ fn recorded() -> Option<(usize, Found)> {
         }
     };
 
-    let manifest: Value = serde_json::from_str(include_str!("../../../tests/fixtures/swift-engine/swift-layout-manifest.json")).unwrap();
-    let images = manifest["images"].as_object().unwrap().iter()
+    let golden: Value = serde_json::from_str(include_str!("../../../tests/fixtures/golden/layout.json")).unwrap();
+    let images = golden["images"].as_object().unwrap().iter()
         .map(|(source, image)| (source.clone(), Image::new(image["width"].as_f64().unwrap(), image["height"].as_f64().unwrap())))
         .collect();
-    for case in manifest["cases"].as_array().unwrap() {
+    for case in golden["cases"].as_array().unwrap() {
         let fonts = if case["font"].is_string() { &own } else { &stix };
         add(format!("layout {}", case["id"].as_str().unwrap()), case["markup"].as_str().unwrap(), fonts, &images, case["maximumWidth"].as_f64());
     }
@@ -399,13 +399,14 @@ const LATIN_MODERN: [(&str, &str); 7] = [
     ("row(j,box) rtl block", BEARING),
 ];
 
-const RECORDED: [(&str, &str); 7] = [
+const RECORDED: [(&str, &str); 8] = [
     ("attribute mtable side='leftoverlap': leftoverlap lets the labels overlap the rows where the width has no room for them.", OVERLAP),
     ("attribute mtable side='rightoverlap': rightoverlap lets the labels overlap the rows where the width has no room for them.", OVERLAP),
     ("layout break-negative-space", NEGATIVE),
     ("layout enclose-radical-box", FRAME),
     ("layout enclose-rtl-actuarial", FRAME),
     ("layout padded-negative", NEGATIVE),
+    ("layout table-labels-overlap", OVERLAP),
     ("layout table-lines", FRAME),
 ];
 

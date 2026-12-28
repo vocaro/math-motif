@@ -1,9 +1,8 @@
-//! Layout of tokens and rows, against the Swift engine (`tests/fixtures/swift-engine/swift-layout.json`, what that
-//! engine drew of `tests/fixtures/swift-engine/swift-layout-manifest.json`; see doc/developer-guide.md#rust-core), with STIX Two
-//! Math at 20 points. The cases avoid the operators whose spacing changed with MathML Core's
-//! dictionary.
+//! Layout of tokens and rows, with STIX Two Math at 20 points: what the core draws of each formula in
+//! `tests/fixtures/golden/layout.json` (see doc/developer-guide.md#golden-files), and what a golden
+//! file cannot say of a layout.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 use math_motif::Error;
@@ -12,7 +11,7 @@ use math_motif::font::{Face, Fallback, FontStack};
 use math_motif::geometry::{PathElement, Point};
 use math_motif::layout::{Image, Images, StretchDirection, Style, layout, lines};
 use math_motif::mathml::parse;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 mod common;
 
@@ -63,16 +62,15 @@ fn cpu_time() -> std::time::Duration {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap()
 }
 
-/// As the Swift engine lays it out, broken to `maximum_width`: without `ssty` script forms, which
-/// CoreText does not apply.
-fn lines_as_swift(fonts: &FontStack, images: &Images, markup: &str, maximum_width: f64) -> Result<DisplayList, Error> {
-    lines(&parse(markup.as_bytes())?, fonts, &Style::new(20.0).with_script_forms(false).with_images(images), maximum_width, None)
+/// Broken to `maximum_width`.
+fn lay_out_lines(fonts: &FontStack, markup: &str, maximum_width: f64) -> Result<DisplayList, Error> {
+    lines(&parse(markup.as_bytes())?, fonts, &Style::new(20.0), maximum_width, None)
 }
 
-/// The images of the manifest, and the color of each.
-fn images(manifest: &Value) -> (Images, HashMap<String, Color>) {
+/// The images of the golden file, and the color of each.
+fn images(golden: &Value) -> (Images, HashMap<String, Color>) {
     let (mut images, mut colors) = (Images::new(), HashMap::new());
-    for (source, entry) in manifest["images"].as_object().unwrap() {
+    for (source, entry) in golden["images"].as_object().unwrap() {
         let mut image = Image::new(entry["width"].as_f64().unwrap(), entry["height"].as_f64().unwrap());
         image.stretch_direction = entry["stretchDirection"].as_str().map(|name| if name == "horizontal" { StretchDirection::Horizontal } else { StretchDirection::Vertical });
         image.italic_correction = entry["italicCorrection"].as_f64();
@@ -84,7 +82,7 @@ fn images(manifest: &Value) -> (Images, HashMap<String, Color>) {
 }
 
 /// The rectangles of each color, of backgrounds, images, rules and strokes, in a box whose baseline starts at `origin` (y up), y
-/// down as the fixture has them: (left, right, top, bottom).
+/// down as the golden file has them: (left, right, top, bottom).
 fn backgrounds(root: &Row, origin: Point, images: &HashMap<String, Color>) -> Vec<(Color, [f64; 4])> {
     fn walk(items: &[Item], origin: Point, images: &HashMap<String, Color>, found: &mut Vec<(Color, [f64; 4])>) {
         for item in items {
@@ -98,7 +96,7 @@ fn backgrounds(root: &Row, origin: Point, images: &HashMap<String, Color>) -> Ve
                     let (x, y) = (origin.x + rect.x, origin.y + rect.y);
                     found.push((*color, [x, x + rect.width, -(y + rect.height), -y]));
                 }
-                Item::Path { path, line_width, color, .. } => {
+                Item::Path { path, line_width, color, .. } | Item::Dashes { path, line_width, color, .. } => {
                     let Some(bounds) = path.bounds() else { continue };
                     let (x, y, half) = (origin.x + bounds.x, origin.y + bounds.y, line_width / 2.0);
                     found.push((*color, [x - half, x + bounds.width + half, -(y + bounds.height) - half, -y + half]));
@@ -113,139 +111,129 @@ fn backgrounds(root: &Row, origin: Point, images: &HashMap<String, Color>) -> Ve
     found
 }
 
-/// The Swift engine let what it stretched over or under a base reach past it, and had one gap for all
-/// accents over a base and half of it under one, where the two underlines are now a little lower.
-/// `accents.rs` tests how long these are and how far from the base.
-const STRETCHED_OVER: [&str; 12] = [
-    "hat", "wide-hat", "vector-arrow", "overbar", "overbrace", "underbrace", "not-accent", "fragment-overbrace", "glyph-accent-place", "glyph-accent-mixed",
-    "underline", "fragment-underline",
-];
+/// How a golden file names a color.
+fn color_name(color: Color) -> String {
+    let names = ["black", "red", "blue", "lime", "gray"];
+    names.into_iter().find(|name| Color::parse(name) == Some(color)).map_or_else(
+        || format!("#{}", [color.red, color.green, color.blue, color.alpha].map(|channel| format!("{:02x}", (channel * 255.0).round() as u8)).concat()),
+        String::from,
+    )
+}
 
-/// The Swift engine left the space around operators, and around elements, out of alignment groups, so
-/// only the vertical metrics compare. `tables.rs` tests the space.
-const GROUPS: [&str; 18] = [
-    "align-decimal", "align-equations", "align-fence", "align-mark-fraction", "align-mark-mo", "align-mark-operator", "align-scope-false", "align-scope-true",
-    "align-stretch-cell", "align-wrap", "align-wrap-columns", "align-wrap-fence", "align-wrap-mark", "align-wrap-minimum", "align-wrap-width",
-    "glyph-align-mark-operator", "glyph-align-mark-string", "stack-table",
-];
-/// With that space these no longer fit their line without breaking further.
-const GROUPS_BROKEN_FURTHER: [&str; 2] = ["align-wrap-nested", "align-wrap-rtl"];
+/// What the golden file records of a layout: its size, and for each row its size and place, where its
+/// glyphs start in the order they are drawn, and what the backgrounds, images, rules and strokes of
+/// each color cover together. Each row's own are from the left end of its baseline. All are in points,
+/// y down.
+fn measured(formula: &DisplayList, images: &HashMap<String, Color>) -> Value {
+    let round = common::golden::rounded;
+    let rows = formula.rows.iter().map(|row| {
+        let mut commands = Vec::new();
+        flatten(&row.items, Point::new(0.0, 0.0), &mut commands);
+        let mut glyphs = Vec::new();
+        for command in commands {
+            let Item::Glyphs(run) = command.item else { continue };
+            for position in &run.positions {
+                let x = run.reflection_width.map_or(position.x, |width| width - position.x);
+                glyphs.push(json!([round(command.origin.x + x), round(-(command.origin.y + position.y))]));
+            }
+        }
+        let mut covered: BTreeMap<String, [f64; 4]> = BTreeMap::new();
+        for (color, rect) in backgrounds(row, Point::new(0.0, 0.0), images) {
+            if color.alpha > 0.0 {
+                let all = covered.entry(color_name(color)).or_insert(rect);
+                *all = [all[0].min(rect[0]), all[1].max(rect[1]), all[2].min(rect[2]), all[3].max(rect[3])];
+            }
+        }
+        let covered: serde_json::Map<_, _> = covered
+            .into_iter()
+            .map(|(color, [left, right, top, bottom])| (color, json!({"left": round(left), "right": round(right), "top": round(top), "bottom": round(bottom)})))
+            .collect();
+        json!({
+            "x": round(row.origin.x), "y": round(-row.origin.y), "width": round(row.width), "ascent": round(row.ascent), "descent": round(row.descent),
+            "glyphs": glyphs, "rectangles": covered,
+        })
+    });
+    json!({
+        "width": round(formula.width), "ascent": round(formula.ascent), "descent": round(formula.descent),
+        "widestUnbreakable": round(formula.widest_unbreakable_width), "rows": rows.collect::<Vec<_>>(),
+    })
+}
 
-/// The Swift engine did not count an `msline` as a row in `align`, so its row 2 is row 3.
-const ROW_AFTER_A_LINE: [&str; 3] = ["stack-baseline-axis2", "stack-baseline-center2", "stack-baseline-top2"];
+/// A case's input, and then its measurements: what a review of a change compares, line by line.
+const CASE_KEYS: [&str; 4] = ["id", "font", "maximumWidth", "markup"];
+const SIZE_KEYS: [&str; 4] = ["width", "ascent", "descent", "widestUnbreakable"];
+const ROW_KEYS: [&str; 5] = ["x", "y", "width", "ascent", "descent"];
 
-/// The Swift engine let these labels overlap their rows at any width. Here they need a line that has no
-/// room beside the table.
-const OVERLAPPING_LABELS: [&str; 2] = ["table-labels-overlap", "table-labels-rightoverlap"];
+/// The golden file `golden` as text, with each case in a place of its own.
+fn golden_text(golden: &Value) -> String {
+    // The members of `object` that `keys` names, on one line.
+    let members = |object: &Value, keys: &[&str]| {
+        let found = keys.iter().filter_map(|key| Some(format!("\"{key}\": {}", object.get(*key)?)));
+        found.collect::<Vec<_>>().join(", ")
+    };
+    let listed = |values: Vec<String>, separator: &str| values.join(separator);
+    let fonts = golden["fonts"].as_array().unwrap().iter().map(|font| format!("  {font}")).collect();
+    let images = golden["images"].as_object().unwrap().iter().map(|(name, image)| format!("  \"{name}\": {image}")).collect();
+    let cases = golden["cases"].as_array().unwrap().iter().map(|case| {
+        let rows = case["rows"].as_array().unwrap().iter().map(|row| {
+            let mut lines = vec![format!("    {{{}", members(row, &ROW_KEYS)), format!("     \"glyphs\": {}", row["glyphs"])];
+            let rectangles = row["rectangles"].as_object().unwrap();
+            if rectangles.is_empty() {
+                lines.push("     \"rectangles\": {}".to_string());
+            } else {
+                let covered = rectangles.iter().map(|(color, rect)| format!("      \"{color}\": {{{}}}", members(rect, &["left", "right", "top", "bottom"])));
+                lines.push(format!("     \"rectangles\": {{\n{}}}", listed(covered.collect(), ",\n")));
+            }
+            format!("{}}}", listed(lines, ",\n"))
+        });
+        format!("  {{{},\n   {},\n   \"rows\": [\n{}]}}", members(case, &CASE_KEYS), members(case, &SIZE_KEYS), listed(rows.collect(), ",\n"))
+    });
+    format!(
+        "{{\n \"fonts\": [\n{}\n ],\n \"images\": {{\n{}\n }},\n \"cases\": [\n{}\n ]\n}}\n",
+        listed(fonts, ",\n"),
+        listed(images, ",\n"),
+        listed(cases.collect(), ",\n")
+    )
+}
 
-/// The Swift engine ended a strike at its content's corners, with no room above and below, and drew it
-/// as thick as an overline. `diagonal_strikes_pass_their_content` tests what is drawn here.
-const STRUCK: &str = "enclose-strikes";
-const CROSSED_OUT: &str = "stack-cross-";
-
+/// Every case is laid out in the style that a host gets without asking for another.
 #[test]
-fn layout_matches_the_swift_engine() {
-    let Some(fonts) = stix() else { return };
-    let fixture: Value = serde_json::from_str(include_str!("../../../tests/fixtures/swift-engine/swift-layout.json")).unwrap();
-    let manifest: Value = serde_json::from_str(include_str!("../../../tests/fixtures/swift-engine/swift-layout-manifest.json")).unwrap();
-    let (images, image_colors) = images(&manifest);
+fn layout_matches_the_golden_file() {
+    use common::golden;
+    const FILE: &str = "layout.json";
+    let Some(fonts) = stix() else {
+        assert!(!golden::updating(), "{FILE} is measured with STIX Two Math");
+        return;
+    };
+    let mut golden: Value = serde_json::from_str(&golden::read(FILE)).unwrap();
+    let (images, image_colors) = images(&golden);
     let bidi = bidi_font();
-    let mut failures = Vec::new();
-    for case in fixture["cases"].as_array().unwrap() {
-        let id = case["id"].as_str().unwrap();
-        // The Swift engine included the display integral's italic correction in its advance.
-        // Remove that excess from its historical measurements (540 of STIX's 1000 units per em
-        // at 20 points). Still compare the vertical metrics and placement of the base.
-        let legacy_italic_correction = if matches!(id, "display-integral" | "display-integral-limits") { 10.8 } else { 0.0 };
-        let entry = manifest["cases"].as_array().unwrap().iter().find(|entry| entry["id"] == id).unwrap();
-        let markup = entry["markup"].as_str().unwrap();
-        let markup = &if ROW_AFTER_A_LINE.contains(&id) { markup.replace(" 2'>", " 3'>") } else { markup.to_string() };
-        // The Swift engine left a root's index where the font's constants put it, on the tail of the
-        // sign, so only the vertical metrics compare. `roots.rs` tests where the index goes.
-        let maximum_width = entry["maximumWidth"].as_f64().unwrap_or(if OVERLAPPING_LABELS.contains(&id) { 80.0 } else { f64::INFINITY });
-        let compares_only_heights = markup.contains("<mroot") || GROUPS.contains(&id);
+    let mut differences = Vec::new();
+    let mut ids = HashSet::new();
+    for case in golden["cases"].as_array_mut().unwrap() {
+        let id = case["id"].as_str().unwrap().to_string();
+        assert!(ids.insert(id.clone()), "two cases are {id}");
+        let maximum_width = case["maximumWidth"].as_f64().unwrap_or(f64::INFINITY);
         // The one other font a case names.
-        let fonts = if entry["font"].is_string() { &bidi } else { &fonts };
-        let formula = match lines_as_swift(fonts, &images, markup, maximum_width) {
-            Ok(formula) => formula,
-            Err(error) => {
-                failures.push(format!("{id}: {error}"));
-                continue;
-            }
-        };
-        if STRETCHED_OVER.contains(&id) || GROUPS_BROKEN_FURTHER.contains(&id) {
-            assert_eq!(case["rows"].as_array().map_or(0, Vec::len), formula.rows.len(), "{id}");
-            continue;
+        let fonts = if case["font"].is_string() { &bidi } else { &fonts };
+        let style = Style::new(20.0).with_images(&images);
+        let formula = lines(&parse(case["markup"].as_str().unwrap().as_bytes()).unwrap(), fonts, &style, maximum_width, None).unwrap_or_else(|error| panic!("{id}: {error}"));
+        let mut changed = Vec::new();
+        for (key, value) in measured(&formula, &image_colors).as_object().unwrap() {
+            golden::compare(&format!("{id}: {key}"), value, &case[key], 0.01, &mut changed);
         }
-        let mut measures = vec![
-            ("width".to_string(), formula.width, case["width"].as_f64()),
-            ("ascent".to_string(), formula.ascent, case["ascent"].as_f64()),
-            ("descent".to_string(), formula.descent, case["descent"].as_f64()),
-            ("widest unbreakable".to_string(), formula.widest_unbreakable_width, case["widestUnbreakable"].as_f64()),
-        ];
-        let rows = case["rows"].as_array().map_or(&[][..], Vec::as_slice);
-        if rows.len() != formula.rows.len() {
-            failures.push(format!("{id}: {} rows, Swift {}", formula.rows.len(), rows.len()));
-        } else {
-            for (index, (row, expected)) in formula.rows.iter().zip(rows).enumerate() {
-                for (name, actual) in [("width", row.width), ("ascent", row.ascent), ("descent", row.descent)] {
-                    measures.push((format!("row {index} {name}"), actual, expected[name].as_f64()));
-                }
-            }
+        // A case that still agrees keeps its numbers, so that the diff of the file has only what changed.
+        if !changed.is_empty() && golden::updating() {
+            case.as_object_mut().unwrap().extend(measured(&formula, &image_colors).as_object().unwrap().clone());
         }
-        for (name, actual, expected) in measures {
-            let Some(mut expected) = expected else { continue };
-            if compares_only_heights && (name.ends_with("width") || name == "widest unbreakable") {
-                continue;
-            }
-            if id == STRUCK && (name.ends_with("ascent") || name.ends_with("descent")) {
-                continue;
-            }
-            if name.ends_with("width") || name == "widest unbreakable" {
-                expected -= legacy_italic_correction;
-            }
-            if (actual - expected).abs() > 0.01 {
-                failures.push(format!("{id}: {name} {actual:.3}, Swift {expected:.3}"));
-            }
-        }
-        let found: Vec<_> = formula.rows.iter().flat_map(|row| backgrounds(row, row.origin, &image_colors)).collect();
-        for (name, color) in [("red", Color::parse("red").unwrap()), ("blue", Color::parse("blue").unwrap())] {
-            // Only the backgrounds the markup asks for, and the rules and strokes the case names: red
-            // text is measured as red too.
-            let shows_image = image_colors.iter().any(|(source, found)| *found == color && markup.contains(&format!("src='{source}'")));
-            if !markup.contains(&format!("mathbackground='{name}'")) && entry["strokes"] != name && !shows_image || compares_only_heights {
-                continue;
-            }
-            let Some(expected) = case["rectangles"].get(name) else {
-                // An image of no size is not drawn.
-                if shows_image && !found.iter().any(|(found, _)| *found == color) {
-                    continue;
-                }
-                failures.push(format!("{id}: Swift drew no {name} background"));
-                continue;
-            };
-            let mut expected = ["left", "right", "top", "bottom"].map(|side| expected[side].as_f64().unwrap());
-            if name == "blue" {
-                expected[0] -= legacy_italic_correction;
-            }
-            expected[1] -= legacy_italic_correction;
-            // The raster finds every pixel of the color, so the rectangles of one color are one.
-            let union = found.iter().filter(|(found, _)| *found == color).map(|&(_, rect)| rect).reduce(|a, b| {
-                [a[0].min(b[0]), a[1].max(b[1]), a[2].min(b[2]), a[3].max(b[3])]
-            });
-            let Some(actual) = union else {
-                failures.push(format!("{id}: no {name} background"));
-                continue;
-            };
-            // Measured at 4 pixels a point: a partly covered edge pixel moves an edge a quarter point.
-            // The thinner strikes move theirs by at most a quarter point more.
-            let tolerance = if id.starts_with(CROSSED_OUT) && entry["strokes"] == name { 0.5 } else { 0.26 };
-            if actual.iter().zip(expected).any(|(actual, expected)| (actual - expected).abs() > tolerance) {
-                failures.push(format!("{id}: {name} {actual:.2?}, Swift {expected:.2?}"));
-            }
-        }
+        differences.append(&mut changed);
     }
-    assert!(failures.is_empty(), "{} differences:\n{}", failures.len(), failures.join("\n"));
+    assert!(ids.len() > 600, "{} cases", ids.len());
+    if golden::updating() {
+        golden::write(FILE, &golden_text(&golden));
+    } else {
+        golden::review(FILE, &differences);
+    }
 }
 
 /// Without an annotation to draw in its place, Content MathML is refused.
@@ -486,7 +474,7 @@ fn colors_lengths_and_variants() {
     }
     assert_eq!([Some("false"), Some("1"), Some(""), None].map(flag), [Some(false), None, None, None]);
 
-    // Latin, Greek and digits, with the Letterlike holes, as the Swift engine maps them.
+    // Latin, Greek and digits, with the Letterlike holes.
     assert_eq!(Variant::Italic.apply("ah\u{3B1}\u{2202}\u{131}2"), "\u{1D44E}\u{210E}\u{1D6FC}\u{1D715}\u{1D6A4}2");
     assert_eq!(Variant::DoubleStruck.apply("R1z"), "\u{211D}\u{1D7D9}\u{1D56B}");
     assert_eq!(Variant::from_attribute(" Bold-Fraktur "), Some(Variant::BoldFraktur));
@@ -498,9 +486,10 @@ fn colors_lengths_and_variants() {
     assert_eq!(Variant::Tailed.apply("x"), "x");
 }
 
-/// The Swift engine's `MathVariant` arithmetic, which the generated tables must agree with.
+/// The generated tables agree with the layout of Unicode's Mathematical Alphanumeric Symbols: each style's
+/// letters in order from its first, but for the holes that Letterlike Symbols fill.
 #[test]
-fn generated_variants_agree_with_the_swift_arithmetic() {
+fn generated_variants_agree_with_the_order_of_the_block() {
     use math_motif::internals::variant::Variant;
     let styles: [(Variant, Option<u32>, Option<u32>, Option<u32>); 13] = [
         (Variant::Bold, Some(0x1D400), Some(0x1D6A8), Some(0x1D7CE)),
@@ -556,7 +545,7 @@ fn generated_variants_agree_with_the_swift_arithmetic() {
             let actual = variant.apply_char(character);
             match expected.and_then(char::from_u32) {
                 Some(expected) => assert_eq!(actual, expected, "{variant:?} U+{value:04X}"),
-                // Core maps a few the Swift engine leaves alone: bold digamma.
+                // Core also maps the bold digammas, which stand apart from the other Greek letters.
                 None if actual != character => extras.push((variant, character, actual)),
                 None => {}
             }
@@ -868,7 +857,7 @@ fn line_widths_and_whole_formulas() {
 fn text_keeps_its_order_in_a_right_to_left_formula() {
     let Some(fonts) = stix() else { return };
     let markup = "<math dir='rtl'><mtext dir='ltr'>i MMMM i MMMM i MMMM</mtext></math>";
-    let formula = lines_as_swift(&fonts, &Images::new(), markup, 90.0).unwrap();
+    let formula = lay_out_lines(&fonts, markup, 90.0).unwrap();
     assert!(formula.rows.len() > 1);
     fn runs(items: &[Item], x: f64, found: &mut Vec<(f64, usize)>) {
         for item in items {
@@ -1062,7 +1051,7 @@ fn bidi_rows(text: &str, width: f64, direction: &str) -> Vec<String> {
         }
     }
     let fonts = bidi_font();
-    let formula = lines_as_swift(&fonts, &Images::new(), &format!("<math dir='{direction}'><mtext>{text}</mtext></math>"), width).unwrap();
+    let formula = lay_out_lines(&fonts, &format!("<math dir='{direction}'><mtext>{text}</mtext></math>"), width).unwrap();
     let row = |row: &math_motif::display::Row| {
         let mut found = Vec::new();
         walk(&row.items, 0.0, &mut found);
@@ -1075,7 +1064,7 @@ fn bidi_rows(text: &str, width: f64, direction: &str) -> Vec<String> {
 }
 
 /// The rows of text that runs right to left hold its words in logical order, each row drawn in
-/// visual order. The expectations are those of the Swift engine's `BidiTextTests`.
+/// visual order.
 #[test]
 fn right_to_left_text_breaks_in_logical_order() {
     assert_eq!(bidi_rows("אב גד הו", 45.0, "ltr"), ["דג בא", "וה"]);
