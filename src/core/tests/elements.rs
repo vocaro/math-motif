@@ -285,6 +285,10 @@ fn an_operator_repeated_at_a_line_break_has_both_boxes() {
     // sign is drawn in the row's color, so here it is all that is black.
     let counts = |attributes: &str, rest: &str| -> Vec<usize> {
         let markup = format!("<mi mathcolor='blue'>a</mi><mo id='e' linebreakmultchar='&#xD7;' {attributes}>&#x2062;</mo><mi mathcolor='blue'>b</mi>{rest}");
+        // An element that the operator is in is drawn as often as the sign is.
+        let around = markup.replace("<mo id='e'", "<semantics id='e'><mo").replace("&#x2062;</mo>", "&#x2062;</mo></semantics>");
+        let counted = |markup: &str| -> Vec<usize> { rows(&fonts, markup, f64::INFINITY, None).rows.iter().map(|line| boxes(line, "e").len()).collect() };
+        assert_eq!(counted(&markup), counted(&around), "{around}");
         let found = rows(&fonts, &markup, f64::INFINITY, None);
         for line in &found.rows {
             let (found, sign) = (boxes(line, "e"), ink(&line.items, "black"));
@@ -420,6 +424,7 @@ fn marking_elements_changes_no_layout_and_no_drawing() {
         format!("<mrow mathbackground='silver' @><mi @>y</mi><mrow @>{SUM}</mrow><mi>z</mi></mrow>"),
         "<mtable @><mtr @><mtd @><mi @>a</mi><maligngroup/><mo>=</mo><mi>b</mi></mtd></mtr><mtr><mtd><mi>a</mi><mi @>a</mi><maligngroup/><mo>=</mo><mi>c</mi></mtd></mtr></mtable>".to_string(),
         "<mi>a</mi><mo @ linebreak='newline' linebreakstyle='duplicate'>+</mo><mi>b</mi><mo @ linebreakmultchar='&#xD7;'>&#x2062;</mo><mi>c</mi>".to_string(),
+        "<mi>a</mi><msub @><mo @ linebreakmultchar='&#xD7;' linebreakstyle='duplicate'>&#x2062;</mo><mi @>b</mi></msub><mi>c</mi>".to_string(),
         "<mstack @><mscarries @ location='nw'><mscarry @><mn>1</mn></mscarry><none/></mscarries><mn @>58</mn><msgroup @><msrow @><mo>+</mo><mn>45</mn></msrow><msline @/></msgroup></mstack>".to_string(),
         format!("<mrow dir='rtl' @>{SUM}<msqrt @><mi @>x</mi></msqrt><mphantom @><mi @>p</mi></mphantom></mrow>"),
     ];

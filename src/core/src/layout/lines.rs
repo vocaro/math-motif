@@ -327,7 +327,8 @@ pub(crate) struct BreakableRow {
     pub right_to_left: bool,
     /// The width of the unbroken row.
     pub width: f64,
-    /// By child index, the visible form of an invisible times whose `linebreakmultchar` asks for one.
+    /// By child index, the child with a sign in place of the invisible times that is its operator, where
+    /// `linebreakmultchar` asks for one.
     pub visible: BTreeMap<usize, MathBox>,
     /// Whether the row is an `mtext`'s words.
     pub text: bool,
@@ -537,8 +538,7 @@ impl Engine<'_> {
         unary: &[bool],
         result: &MathBox,
         context: &Context,
-        depth: usize,
-    ) -> Result<BreakableRow, Error> {
+    ) -> BreakableRow {
         let mut items = Vec::with_capacity(children.len());
         let mut visible = BTreeMap::new();
         // Line breaking may move a mark from the element whose edge it takes: both remember it.
@@ -557,7 +557,10 @@ impl Engine<'_> {
         let placed_marks: std::collections::HashMap<usize, f64> =
             if mark_targets.is_empty() { Default::default() } else { result.alignment.iter().filter(|event| event.identity != 0).map(|event| (event.identity, event.x)).collect() };
         for (index, child) in children.iter().enumerate() {
-            let content = boxes[index].clone();
+            let mut content = boxes[index].clone();
+            if let Some(shown) = content.shown.take() {
+                visible.insert(index, Arc::unwrap_or_clone(shown));
+            }
             let point = content.op.as_ref().and_then(|op| op.break_point.clone());
             let mut item = RowChild { content, x: offsets[index], point, unary: unary[index], attached: false, id: child.attributes.get("id").cloned(), space: None, slice: None };
             item.content.alignment_targets.extend(targets.remove(&index).unwrap_or_default());
@@ -588,14 +591,6 @@ impl Engine<'_> {
                         }
                     }
                 }
-                "mo" => {
-                    if let Some(point) = &item.point {
-                        if let (true, Some(text)) = (point.invisible_times, &point.style.multiplication) {
-                            let shown = shown_operator(child, text);
-                            visible.insert(index, self.layout(&shown, context, Embellishment::form(Form::Infix), depth + 1)?);
-                        }
-                    }
-                }
                 _ => {}
             }
             items.push(item);
@@ -603,7 +598,16 @@ impl Engine<'_> {
         let mut row = BreakableRow::new(items, result.items.len(), result.width, context);
         row.visible = visible;
         row.operator = result.op.is_some();
-        Ok(row)
+        row
+    }
+
+    /// `node`, an `mo` laid out as `operator`, as the sign that `linebreakmultchar` shows in its place where
+    /// a line breaks; `None` unless it is an invisible times with one.
+    pub(crate) fn shown_sign(&mut self, node: &Node, operator: &MathBox, context: &Context) -> Result<Option<Arc<MathBox>>, Error> {
+        let Some(point) = operator.op.as_ref().and_then(|op| op.break_point.as_ref()).filter(|point| point.invisible_times) else { return Ok(None) };
+        let Some(text) = &point.style.multiplication else { return Ok(None) };
+        self.count_nodes(1)?;
+        Ok(Some(Arc::new(self.operator(&shown_operator(node, text), context, Embellishment::form(Form::Infix))?)))
     }
 
     /// An `mspace` is a place to break when its `linebreak` says so and it has no size: the
@@ -620,13 +624,12 @@ impl Engine<'_> {
     }
 }
 
-/// `operator`, an invisible times, as the sign `text`: the same element, so drawn in its style and
-/// marked as it is. Its spaces are not the sign's, since they were set for an operator that is not
-/// seen, and only the operator in the row has its `id`'s place.
+/// `operator`, an invisible times, as the sign `text`: the same element, so drawn in its style. Its spaces
+/// are not the sign's, since they were set for an operator that is not seen.
 fn shown_operator(operator: &Node, text: &str) -> Node {
     let mut shown = Node::new("mo").with_text(text);
     shown.attributes = operator.attributes.clone();
-    for name in ["lspace", "rspace", "id"] {
+    for name in ["lspace", "rspace"] {
         shown.attributes.remove(name);
     }
     shown

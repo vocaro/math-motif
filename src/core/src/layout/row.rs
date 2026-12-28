@@ -274,11 +274,23 @@ impl Engine<'_> {
                 boxes[index] = self.layout(&children[index], context, Embellishment { form, stretch: Some(stretch), scripted: false }, depth + 1)?;
             }
         }
-        self.assemble_row(children, context, embellishment, &spaces, core, boxes, depth)
+        let shown = core.and_then(|core| boxes[core].shown.clone().map(|shown| (core, shown)));
+        let with_sign = shown.map(|(core, shown)| {
+            let mut boxes = boxes.clone();
+            boxes[core] = std::sync::Arc::unwrap_or_clone(shown);
+            boxes
+        });
+        let mut result = self.assemble_row(children, context, embellishment, &spaces, core, boxes);
+        if let Some(boxes) = with_sign {
+            let mut shown = self.assemble_row(children, context, embellishment, &spaces, core, boxes);
+            // Whoever draws it draws it whole.
+            shown.row = None;
+            result.shown = Some(std::sync::Arc::new(shown));
+        }
+        Ok(result)
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn assemble_row(&mut self, children: &[Node], context: &Context, embellishment: Embellishment, spaces: &[Option<bool>], core: Option<usize>, boxes: Vec<MathBox>, depth: usize) -> Result<MathBox, Error> {
+    fn assemble_row(&mut self, children: &[Node], context: &Context, embellishment: Embellishment, spaces: &[Option<bool>], core: Option<usize>, boxes: Vec<MathBox>) -> MathBox {
         let spaced_by_parent = embellishment.form.is_some();
         // TeX's rule 5: a binary operator first, last, or after another operator or an opening
         // fence is unary and unspaced, as in "x = −3" or "(−3 + x)". Text counts among the atoms.
@@ -378,9 +390,9 @@ impl Engine<'_> {
         if context.track_alignment {
             result.mark_rooms(context.right_to_left);
         }
-        let row = self.breakable_row(children, &boxes, &offsets, &unary, &result, context, depth)?;
+        let row = self.breakable_row(children, &boxes, &offsets, &unary, &result, context);
         result.row = Some(std::sync::Arc::new(row));
-        Ok(result)
+        result
     }
 }
 

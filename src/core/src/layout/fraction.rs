@@ -225,6 +225,14 @@ impl Engine<'_> {
         let mut cramped = inner.clone();
         cramped.cramped = true;
         let denominator = self.layout(&node.children[1], &cramped, Embellishment::NONE, depth + 1)?;
+        let shown = numerator.shown.clone().map(|shown| self.embellished_fraction(node, context, std::sync::Arc::unwrap_or_clone(shown), denominator.clone()));
+        let mut result = self.embellished_fraction(node, context, numerator, denominator);
+        result.shown = shown.map(std::sync::Arc::new);
+        Ok(result)
+    }
+
+    /// A fraction, which is an operator where its numerator is one.
+    fn embellished_fraction(&mut self, node: &Node, context: &Context, numerator: MathBox, denominator: MathBox) -> MathBox {
         let mut op = numerator.op.clone();
         // An operator in the numerator of an inline fraction is as small as a script, but the fraction it
         // is the core of is in no script, and is spaced as any other operator is.
@@ -233,7 +241,7 @@ impl Engine<'_> {
         }
         let mut result = self.assemble_fraction(node, context, numerator, denominator);
         result.op = op;
-        Ok(result)
+        result
     }
 
     fn assemble_fraction(&mut self, node: &Node, context: &Context, numerator: MathBox, denominator: MathBox) -> MathBox {

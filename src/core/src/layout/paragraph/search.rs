@@ -272,7 +272,8 @@ impl<'p> Search<'p> {
             while low < high {
                 let middle = (low + high).div_ceil(2);
                 let end = p.farthest.as_ref().map_or(p.ends[middle], |farthest| farthest.max(i + 1..middle + 1));
-                let (first_unit, end_unit) = (start.at, p.stops[middle].at);
+                let end_unit = p.stops[middle].at;
+                let first_unit = end_unit.min(start.at + usize::from(start.replaces_first));
                 let from = p.leftmost.as_ref().map_or(p.ink_from[first_unit], |leftmost| -leftmost.max(first_unit..end_unit));
                 let to = p.rightmost.as_ref().map_or(p.ink_to[end_unit], |rightmost| rightmost.max(first_unit..end_unit));
                 let left = 0f64.max(p.starts[i] - from - start.head_advance).max(start.head_left);

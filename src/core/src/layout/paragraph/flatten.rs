@@ -18,7 +18,19 @@ struct Break {
     point: Arc<BreakPoint>,
     depth: usize,
     unary: bool,
+    /// The unit with a sign for its invisible times.
     visible: Option<MathBox>,
+    /// Whether that takes the unit's place. A bare invisible times takes no room and draws nothing, and
+    /// stays beside its sign.
+    replaced: bool,
+}
+
+/// A copy of `content` that is not the element itself: its `id`s and alignment marks are where that is.
+fn repeated(content: &MathBox) -> MathBox {
+    let mut result = content.clone();
+    result.anchors = None;
+    result.alignment.retain(|event| event.is_extent());
+    result
 }
 
 /// Whether no value is less than the one before it; a unit without ink has none.
@@ -332,7 +344,9 @@ impl Paragraph {
                 if child.point.is_none() || content.width != 0.0 || content.height() != 0.0 || !content.alignment.is_empty() {
                     content.alignment_targets.extend(&pending[last].targets);
                 }
-                let mut visible = row.visible.get(&index).cloned();
+                let ink = self.progression_ink(&content);
+                let replaced = content.width != 0.0 || ink.is_some_and(|ink| ink.width > 0.0 || ink.height > 0.0);
+                let mut visible = row.visible.get(&index).map(|shown| if replaced { shown.clone() } else { repeated(shown) });
                 if let Some(visible) = visible.as_mut() {
                     visible.alignment_targets = content.alignment_targets.clone();
                 }
@@ -348,12 +362,11 @@ impl Paragraph {
                     }
                 }
                 if let Some(point) = &child.point {
-                    breaks.push(Break { unit: self.units.len(), point: point.clone(), depth: frame_depth + fences, unary: frame_unary || child.unary, visible });
+                    breaks.push(Break { unit: self.units.len(), point: point.clone(), depth: frame_depth + fences, unary: frame_unary || child.unary, visible, replaced });
                 }
                 if self.units.is_empty() {
                     self.lead = Arc::new(BreakPoint::new(BreakClass::None, Linebreak::Auto, row.style.clone()));
                 }
-                let ink = self.progression_ink(&content);
                 let text = row.text.then_some(pending[last].first_unit);
                 self.units.push(Unit { content, x: child_x, ink, attached, text, space: child.space.clone(), slice: child.slice.clone() });
                 if self.work.is_none() && (child.slice.is_some() || self.right_to_left) {
@@ -373,7 +386,7 @@ impl Paragraph {
         let unary: HashSet<usize> = breaks.iter().filter(|item| item.unary).map(|item| item.unit).collect();
         let point_of = |unit: &Unit| unit.content.op.as_ref().and_then(|op| op.break_point.clone());
         for item in breaks {
-            let Break { unit: index, point, depth, unary: is_unary, visible } = item;
+            let Break { unit: index, point, depth, unary: is_unary, visible, replaced } = item;
             if point.linebreak == Linebreak::Nobreak {
                 continue;
             }
@@ -412,10 +425,18 @@ impl Paragraph {
                 visible.clone().or_else(|| (point.position == LinebreakStyle::Duplicate).then(|| self.units[index].content.clone()))
             };
             let tail = if point.position == LinebreakStyle::Before { None } else { visible.clone() };
+            if tail.is_some() {
+                head = head.as_ref().map(repeated);
+            }
+            // How wide the unit is that a sign takes the place of.
+            let width = if replaced && visible.is_some() { self.units[index].content.width } else { 0.0 };
+            stop.replaces_first = replaced && visible.is_some() && tail.is_none();
+            stop.replaces_last = replaced && tail.is_some();
             if let Some(head) = &head {
                 stop.head_unit = Some(index);
                 stop.head_advance = match &visible {
-                    Some(shown) => shown.width + shown.op.as_ref().map_or(0.0, |op| op.rspace),
+                    // The row still has the room of a unit whose place it takes.
+                    Some(shown) => shown.width + shown.op.as_ref().map_or(0.0, |op| op.rspace) - if tail.is_none() { width } else { 0.0 },
                     None => self.units[at].x - self.units[index].x,
                 };
                 let ink = self.progression_ink(head);
@@ -424,7 +445,7 @@ impl Paragraph {
             }
             if let Some(tail) = &tail {
                 let ink = self.progression_ink(tail);
-                stop.tail_offset = tail.op.as_ref().map_or(0.0, |op| op.lspace);
+                stop.tail_offset = tail.op.as_ref().map_or(0.0, |op| op.lspace) - width;
                 stop.tail_advance = stop.tail_offset + tail.width;
                 stop.tail_right = (ink.map_or(0.0, |ink| ink.max_x()) - tail.width).max(0.0);
                 stop.tail_ink = ink.map_or(f64::INFINITY, |ink| ink.x);
@@ -447,6 +468,8 @@ impl Paragraph {
             // adds wherever a line breaks at it.
             let mut shared = if !last.forced && (forced || stop.penalty < last.penalty) { stop.clone() } else { last.clone() };
             let first = last.insert.map(|insert| self.inserts[insert].clone());
+            shared.replaces_first = last.replaces_first || stop.replaces_first;
+            shared.replaces_last = last.replaces_last || stop.replaces_last;
             shared.tail_offset = last.tail_offset;
             shared.tail_advance = last.tail_advance;
             shared.tail_right = last.tail_right;

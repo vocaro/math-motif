@@ -301,32 +301,35 @@ fn operators_in_scripts_lose_their_spacing_and_phantoms_draw_nothing() {
     assert!(phantom.rows[0].width > 0.0 && phantom.rows[0].items.is_empty());
 }
 
+/// What a formula of two rows draws and where, but for empty backgrounds. Where a row is assembled in
+/// another order, its last bits are others, so places are rounded.
+fn two_rows(fonts: &FontStack, markup: &str) -> Vec<(Item, Point)> {
+    let formula = lay_out_lines(fonts, markup, f64::INFINITY).unwrap();
+    assert_eq!(formula.rows.len(), 2, "{markup}");
+    let mut commands = Vec::new();
+    for row in &formula.rows {
+        flatten(&row.items, row.origin, &mut commands);
+    }
+    let rounded = |value: f64| (value * 1e6).round() / 1e6;
+    let place = |at: Point| Point::new(rounded(at.x), rounded(at.y));
+    let item = |item: &Item| match item {
+        Item::Rect(rect, color) => {
+            let (from, size) = (place(Point::new(rect.x, rect.y)), place(Point::new(rect.width, rect.height)));
+            Item::Rect(Rect::new(from.x, from.y, size.x, size.y), *color)
+        }
+        item => item.clone(),
+    };
+    // The background of the operator itself, which is not seen, has no width.
+    let empty = |item: &Item| matches!(item, Item::Rect(rect, _) if rect.width == 0.0);
+    commands.into_iter().filter(|command| !empty(command.item)).map(|command| (item(command.item), place(command.origin))).collect()
+}
+
 /// The sign that shows where a line breaks at an invisible times is drawn as an `mo` of that sign with the
 /// same style is, wherever the break puts it.
 #[test]
 fn a_sign_shown_at_a_line_break_has_the_style_of_its_operator() {
     let Some(fonts) = stix() else { return };
-    let drawn = |markup: &str| -> Vec<(Item, Point)> {
-        let formula = lay_out_lines(&fonts, markup, f64::INFINITY).unwrap();
-        assert_eq!(formula.rows.len(), 2, "{markup}");
-        let mut commands = Vec::new();
-        for row in &formula.rows {
-            flatten(&row.items, row.origin, &mut commands);
-        }
-        // Where a row is assembled in another order, its last bits are others.
-        let rounded = |value: f64| (value * 1e6).round() / 1e6;
-        let place = |at: Point| Point::new(rounded(at.x), rounded(at.y));
-        let item = |item: &Item| match item {
-            Item::Rect(rect, color) => {
-                let (from, size) = (place(Point::new(rect.x, rect.y)), place(Point::new(rect.width, rect.height)));
-                Item::Rect(Rect::new(from.x, from.y, size.x, size.y), *color)
-            }
-            item => item.clone(),
-        };
-        // The background of the operator itself, which is not seen, has no width.
-        let empty = |item: &Item| matches!(item, Item::Rect(rect, _) if rect.width == 0.0);
-        commands.into_iter().filter(|command| !empty(command.item)).map(|command| (item(command.item), place(command.origin))).collect()
-    };
+    let drawn = |markup: &str| two_rows(&fonts, markup);
     let styles = [
         "", "mathcolor='red'", "color='red'", "mathbackground='yellow'", "background='yellow'", "mathsize='150%'", "fontsize='30pt'", "mathvariant='bold'",
         "fontweight='bold'", "scriptlevel='1'", "dir='rtl'", "id='sign' mathcolor='red' mathbackground='yellow' mathsize='2em' mathvariant='bold'",
@@ -355,6 +358,94 @@ fn a_sign_shown_at_a_line_break_has_the_style_of_its_operator() {
     // The space of an operator that is not seen is not the sign's.
     let spaced = |space: &str| drawn(&format!("<math><mi>a</mi><mo {space} linebreak='newline' linebreakstyle='duplicate' linebreakmultchar='&#xD7;'>&#x2062;</mo><mi>b</mi></math>"));
     assert_eq!(spaced("lspace='0' rspace='0'"), spaced(""));
+}
+
+/// Where the operator is in other elements, the sign is drawn as if it were there in the markup: with
+/// what they add to it, once for each time the sign is, and their backgrounds the size of the sign.
+#[test]
+fn a_sign_shown_at_a_line_break_is_in_all_that_its_operator_is_in() {
+    let Some(fonts) = stix() else { return };
+    let wrappers = [
+        "<mrow>@</mrow>",
+        "<mrow mathbackground='yellow'>@</mrow>",
+        "<mrow mathbackground='yellow'><mspace width='1em'/>@</mrow>",
+        "<mstyle mathbackground='yellow' mathcolor='red' mathsize='150%'>@</mstyle>",
+        "<semantics>@<annotation>times</annotation></semantics>",
+        "<semantics mathbackground='yellow' mathcolor='red'>@</semantics>",
+        "<maction actiontype='toggle' selection='2'><mi>x</mi>@</maction>",
+        "<mphantom>@</mphantom>",
+        "<mphantom mathbackground='yellow'>@</mphantom>",
+        "<mpadded>@</mpadded>",
+        "<mpadded width='+1em' lspace='0.5em' voffset='0.2em' mathbackground='yellow'>@</mpadded>",
+        "<mpadded width='3em' height='1em' depth='1em'>@</mpadded>",
+        "<msub>@<mi>f</mi></msub>",
+        "<msup mathbackground='yellow'>@<mi>f</mi></msup>",
+        "<msubsup>@<mi>f</mi><mn>2</mn></msubsup>",
+        "<mmultiscripts>@<mi>f</mi><none/><mprescripts/><none/><mi>j</mi></mmultiscripts>",
+        "<munder>@<mi>f</mi></munder>",
+        "<mover mathbackground='yellow'>@<mi>f</mi></mover>",
+        "<mover>@<mo>&#x2192;</mo></mover>",
+        "<munderover align='left'>@<mi>f</mi><mn>2</mn></munderover>",
+        "<mfrac>@<mi>f</mi></mfrac>",
+        "<mfrac bevelled='true'>@<mi>f</mi></mfrac>",
+        "<mrow dir='rtl'>@</mrow>",
+        "<mrow dir='ltr'>@</mrow>",
+        "<mrow mathbackground='yellow'>@<mtext>if</mtext></mrow>",
+    ];
+    let check = |wrapper: &str| {
+        for dir in ["ltr", "rtl"] {
+            for place in ["before", "after", "duplicate"] {
+                let formula = |text: &str| {
+                    let operator = format!("<mo mathbackground='silver' linebreak='newline' linebreakstyle='{place}' linebreakmultchar='&#xD7;'>{text}</mo>");
+                    format!("<math dir='{dir}'><mi>a</mi>{}<mi>b</mi></math>", wrapper.replace('@', &operator))
+                };
+                let shown = formula("&#x2062;");
+                assert_eq!(two_rows(&fonts, &shown), two_rows(&fonts, &formula("&#xD7;")), "{shown}");
+            }
+        }
+    };
+    for outer in wrappers {
+        check(outer);
+        for inner in wrappers {
+            check(&outer.replace('@', inner));
+        }
+    }
+}
+
+/// A row has the width that breaking counted for it, where the sign with what is around it takes the place
+/// of what is around the operator alone.
+#[test]
+fn rows_with_signs_in_other_elements_fit_their_line() {
+    let Some(fonts) = stix() else { return };
+    for wrapper in ["<msub>@<mi>f</mi></msub>", "<mmultiscripts>@<mprescripts/><none/><mi>f</mi></mmultiscripts>", "<mpadded width='2em' lspace='-1em'>@</mpadded>", "<mover>@<mi>j</mi></mover>"] {
+        for dir in ["ltr", "rtl"] {
+            for place in ["before", "after", "duplicate"] {
+                let operator = wrapper.replace('@', &format!("<mo linebreakstyle='{place}' linebreakmultchar='&#xD7;'>&#x2062;</mo>"));
+                let markup = format!("<math dir='{dir}'><mi>f</mi>{}</math>", format!("{operator}<mi>j</mi>").repeat(6));
+                let least = lay_out_lines(&fonts, &markup, 0.0).unwrap().widest_unbreakable_width;
+                for step in 0..20 {
+                    let width = least + f64::from(step) * 5.0;
+                    let formula = lay_out_lines(&fonts, &markup, width).unwrap();
+                    assert!(formula.width <= width + 0.002, "{markup} at {width}: {}", formula.width);
+                }
+                assert!(lay_out_lines(&fonts, &markup, least).unwrap().rows.len() > 1);
+            }
+        }
+    }
+}
+
+/// A sign is laid out once for each element around it, however deep they and their scripts are.
+#[test]
+fn a_sign_deep_in_scripts_of_signs_takes_no_more_than_its_depth() {
+    let Some(fonts) = stix() else { return };
+    let operator = "<mo linebreak='newline' linebreakmultchar='&#xD7;'>&#x2062;</mo>";
+    let mut markup = "<mi>x</mi>".to_string();
+    for _ in 0..28 {
+        markup = format!("<msub>{operator}<mrow><mi>a</mi>{markup}</mrow></msub>");
+    }
+    let start = cpu_time();
+    lay_out_lines(&fonts, &format!("<math><mi>a</mi>{markup}<mi>b</mi></math>"), 100.0).unwrap();
+    assert!((cpu_time() - start).as_secs_f64() < 2.0);
 }
 
 /// Large operators use the uncorrected glyph advance, and their lower scripts tuck

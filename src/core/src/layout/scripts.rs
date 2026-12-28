@@ -86,6 +86,7 @@ impl Engine<'_> {
     /// the font's corner kerning. `minimums` are `subscriptshift` and `superscriptshift` (MathML 3
     /// 3.4.1.2, 3.4.2.2).
     pub(crate) fn attach_scripts(&mut self, base: MathBox, post: &[Pair], pre: &[Pair], minimums: [Option<&String>; 2], context: &Context) -> MathBox {
+        let shown = base.shown.clone().map(|shown| self.attach_scripts(std::sync::Arc::unwrap_or_clone(shown), post, pre, minimums, context));
         let pairs: Vec<&Pair> = post.iter().chain(pre).collect();
         let value = |engine: &Self, f: fn(&crate::font::MathConstants) -> f64| engine.constant(f, context);
         let mut sub_shift = 0.0f64;
@@ -178,6 +179,7 @@ impl Engine<'_> {
             result.row = Some(std::sync::Arc::new(BreakableRow::new(parts, result.items.len(), result.width, context)));
         }
         result.op = base.op.clone();
+        result.shown = shown.map(std::sync::Arc::new);
         result
     }
 
@@ -331,6 +333,18 @@ impl Engine<'_> {
         }
         let flush = FlushSide::of(node);
         let mut result = self.assemble_under_over(boxes.clone(), context, core_flags, stretchy, accent, accent_under, flush);
+        if let Some(shown) = boxes[0].as_ref().and_then(|base| base.shown.clone()) {
+            let mut boxes = boxes.clone();
+            boxes[0] = Some(std::sync::Arc::unwrap_or_clone(shown));
+            let widest = (0..3).filter(|&index| !stretchy[index]).filter_map(|index| boxes[index].as_ref()).map(|part| part.width).reduce(f64::max);
+            for index in 1..3 {
+                // Laying out again what may itself hold such operators would double the work at each level.
+                let (true, Some(width), Some(child)) = (stretchy[index], widest, nodes[index].filter(|node| node.name == "mo")) else { continue };
+                let stretch = Embellishment { stretch: Some(Stretch::Over { width }), ..Embellishment::form(Form::Postfix) };
+                boxes[index] = Some(self.layout(child, &contexts[index], stretch, depth + 1)?);
+            }
+            result.shown = Some(std::sync::Arc::new(self.assemble_under_over(boxes, context, core_flags, stretchy, accent, accent_under, flush)));
+        }
         // A row base may break across rows: each part carries the annotations, those that stretch
         // stretched to that part.
         if let Some(base) = boxes[0].clone() {

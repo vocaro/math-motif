@@ -39,15 +39,19 @@ impl Paragraph {
         let content = start.head_advance + self.ends[j] - self.starts[i] + end.tail_advance;
         // The running extremes take in what the stops add, a duplicate where the operator it
         // repeats was and a tail where the next unit is. Those of the row alone do not.
-        let (first, last) = (start.at, end.at);
+        // A unit whose place one of them takes is not drawn, and has no ink to stand for its.
+        let first = start.at + usize::from(start.replaces_first);
+        let last = first.max(end.at - usize::from(end.replaces_last));
         let from = match &self.leftmost {
-            Some(leftmost) => (-leftmost.max(first..last)).min(self.ends[j] + end.tail_offset + end.tail_ink),
+            Some(leftmost) => -leftmost.max(first..last),
             None => self.ink_from[first],
         };
         let to = match &self.rightmost {
-            Some(rightmost) => rightmost.max(first..last).max(self.starts[i] - start.head_advance + start.head_ink),
+            Some(rightmost) => rightmost.max(first..last),
             None => self.ink_to[last],
         };
+        let from = if self.leftmost.is_some() || end.replaces_last { from.min(self.ends[j] + end.tail_offset + end.tail_ink) } else { from };
+        let to = if self.rightmost.is_some() || start.replaces_first { to.max(self.starts[i] - start.head_advance + start.head_ink) } else { to };
         let left = 0f64.max(self.starts[i] - from - start.head_advance).max(start.head_left);
         let right = 0f64.max(to - self.ends[j] - end.tail_advance).max(end.tail_right);
         ((left + content + right).max(0.0), if self.right_to_left { right } else { left })
@@ -125,8 +129,9 @@ impl Paragraph {
         // Like the row's original stretch pass, fences do not set the size they stretch to.
         let mut ascent = f64::NEG_INFINITY;
         let mut descent = f64::NEG_INFINITY;
-        for unit in &self.units[first..last] {
-            if unit.content.fence_layout.is_none() {
+        let replaced = |index: usize| index == first && start.replaces_first || index + 1 == last && end.replaces_last;
+        for (index, unit) in self.units.iter().enumerate().take(last).skip(first) {
+            if unit.content.fence_layout.is_none() && !replaced(index) {
                 ascent = ascent.max(unit.content.ascent);
                 descent = descent.max(unit.content.descent);
             }
@@ -185,6 +190,10 @@ impl Paragraph {
             let index = next;
             let unit = &self.units[index];
             next += 1;
+            if replaced(index) {
+                shifts.insert(index, delta);
+                continue;
+            }
             if let Some(slice) = &unit.slice {
                 // The words of one text on this row, shaped together.
                 while next < last && self.units[next].slice.as_ref().is_some_and(|other| Arc::ptr_eq(&other.source, &slice.source)) {
