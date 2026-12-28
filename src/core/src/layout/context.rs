@@ -19,10 +19,16 @@ pub(crate) struct Context {
     pub font_size: f64,
     /// The size script-level changes compute before the minimum applies.
     pub unclamped_size: f64,
-    /// `scriptminsize`: script-level changes never shrink text below it.
+    /// The size that script-level changes never shrink text below.
     pub min_size: f64,
-    /// `scriptsizemultiplier`; `None` uses the font's MATH percentages.
+    /// `min_size` is a `scriptminsize`, not the default.
+    pub min_size_given: bool,
+    /// `scriptsizemultiplier`, or what stands for it in `mscarries`; `None` uses the font's MATH
+    /// percentages.
     pub size_multiplier: Option<f64>,
+    /// `size_multiplier` is a `scriptsizemultiplier`: without a `scriptminsize`, levels then shrink
+    /// text down to `LEAST_SCRIPT_SIZE`.
+    pub size_multiplier_given: bool,
     /// `scriptlevel`: how deep in scripts the element is, zero outside any.
     pub script_level: i32,
     /// `displaystyle`: display style, in which large operators are larger and limits go above and below.
@@ -51,6 +57,14 @@ pub(crate) struct Context {
     pub lines: Arc<LineStyle>,
 }
 
+/// The least size of scripts without a `scriptminsize`, in the engine's points: the number of the
+/// specification's default, 8pt (3.3.4.2), which as a length in markup is 10.67 of them.
+const LEAST_SCRIPT_SIZE: f64 = 8.0;
+
+/// The share of the formula's size that scripts keep, for legibility, unless a
+/// `scriptsizemultiplier` or `scriptminsize` is given.
+const LEGIBLE_SCRIPT_SCALE: f64 = 0.6;
+
 impl Engine<'_> {
     /// The host's style, before the root applies its own attributes.
     pub(crate) fn root_context(&self, root: &Node, style: &Style) -> Context {
@@ -61,8 +75,10 @@ impl Engine<'_> {
         Context {
             font_size: size,
             unclamped_size: size,
-            min_size: size.min((size * 0.6).max(8.0)),
+            min_size: size.min((size * LEGIBLE_SCRIPT_SCALE).max(LEAST_SCRIPT_SIZE)),
+            min_size_given: false,
             size_multiplier: None,
+            size_multiplier_given: false,
             script_level: 0,
             display: style.display || block,
             cramped: false,
@@ -108,8 +124,16 @@ impl Engine<'_> {
         if level == context.script_level {
             return;
         }
-        context.unclamped_size *= self.scale(level, context) / self.scale(context.script_level, context);
-        context.font_size = context.unclamped_size.max(context.font_size.min(context.min_size));
+        let ratio = self.scale(level, context) / self.scale(context.script_level, context);
+        context.unclamped_size *= ratio;
+        let least = if context.size_multiplier_given && !context.min_size_given {
+            // Where the default minimum already holds scripts above their unclamped size, a
+            // multiplier set there applies to the size they are drawn at.
+            (context.font_size * ratio.min(1.0)).max(context.font_size.min(LEAST_SCRIPT_SIZE))
+        } else {
+            context.font_size.min(context.min_size)
+        };
+        context.font_size = context.unclamped_size.max(least);
         context.script_level = level;
     }
 
@@ -157,9 +181,11 @@ impl Engine<'_> {
             }
             if let Some(multiplier) = script_size_multiplier(node) {
                 context.size_multiplier = Some(multiplier);
+                context.size_multiplier_given = true;
             }
             if let Some(minimum) = self.length(attributes.get("scriptminsize"), &context, Some(context.font_size)) {
                 context.min_size = minimum.max(1.0);
+                context.min_size_given = true;
             }
             if let Some(point) = decimal_point(node) {
                 context.decimal_point = Some(point.to_string());

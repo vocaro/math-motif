@@ -489,13 +489,18 @@ impl Engine<'_> {
     }
 
     /// An `mscarries` (3.6.5): its children are not in display style, a script level down, at 0.6 of
-    /// the size unless a `scriptsizemultiplier` is set on it or inherited. Each child but `none` is
-    /// a carry, and an `mscarry` may give its own `location` and `crossout` (3.6.6).
+    /// the size unless a `scriptsizemultiplier` is set on it or inherited; that 0.6 does not count
+    /// as given, so the default minimum stays. Each child but `none` is a carry, and an `mscarry` may
+    /// give its own `location` and `crossout` (3.6.6).
     fn carries_row(&mut self, node: &Node, position: i64, style: &StackStyle, outer: &Context, depth: usize) -> Result<StackLine, Error> {
         self.visit(depth)?;
         let mut context = self.inherit(node, outer);
         context.display = false;
-        context.size_multiplier = script_size_multiplier(node).or(context.size_multiplier).or(Some(0.6));
+        if let Some(multiplier) = script_size_multiplier(node) {
+            context.size_multiplier = Some(multiplier);
+            context.size_multiplier_given = true;
+        }
+        context.size_multiplier.get_or_insert(0.6);
         let level = context.script_level + 1;
         self.set_script_level(&mut context, level);
         let location = CarryLocation::of(node).unwrap_or(CarryLocation::N);
