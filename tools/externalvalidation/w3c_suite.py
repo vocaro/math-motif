@@ -3,7 +3,8 @@
 
 The suite is under the W3C Document License, so nothing from it is in the repository. `fetch`
 downloads each file from w3.org and verifies it against `w3c-suite-pins.json`; the files are data,
-and nothing in them is run. See "W3C MathML test suite" in doc/developer-guide.md.
+and nothing in them is run. A test that needs letters no font of macOS has is drawn with the font
+pinned for it, which `fetch` downloads and verifies too. See "W3C MathML test suite" in doc/developer-guide.md.
 """
 import argparse
 import concurrent.futures
@@ -37,6 +38,10 @@ NEEDS_WIDTH = re.compile(r"Topics/LineBreak/|/mlabeledtr/|/mtableAwidth|/mtable2
                          r"|/nestedAwidth1$|/mspaceAbreak3$|/CSS/mspace/mspace-02$")
 
 
+# The folder of the cache that has the pinned fonts.
+FONTS = "fonts/"
+
+
 def default_cache():
     return pathlib.Path.home() / "Library/Caches/MathMotif/w3c-mathml-suite"
 
@@ -54,9 +59,9 @@ def wait_turn():
         _next = time.monotonic() + INTERVAL
 
 
-def download(path):
-    """One file of the suite, or None where the server has none."""
-    url = BASE + urllib.parse.quote(path)
+def download(path, url=None):
+    """One file of the suite, or of `url`, or None where the server has none."""
+    url = url or BASE + urllib.parse.quote(path)
     for attempt in range(10):
         pause = 2 ** attempt
         try:
@@ -93,16 +98,16 @@ def safe(cache, path):
     return cache / pure
 
 
-def get(cache, path, expected=None):
-    """The file from the cache, else from w3.org, checked against its pinned SHA-256."""
+def get(cache, path, expected=None, url=None):
+    """The file from the cache, else from w3.org or `url`, checked against its pinned SHA-256."""
     target = safe(cache, path)
     data = target.read_bytes() if target.is_file() else None
     if data is None or (expected and hashlib.sha256(data).hexdigest() != expected):
-        data = download(path)
+        data = download(path, url)
         if data is None:
             return path, None
         if expected and hashlib.sha256(data).hexdigest() != expected:
-            raise ValueError(f"{path} differs from its pin; W3C has changed the file, so review it")
+            raise ValueError(f"{path} differs from its pin; the server has changed the file, so review it")
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
     return path, hashlib.sha256(data).hexdigest()
@@ -135,8 +140,9 @@ def pin(cache):
     files = get_all(cache, wanted)
     extra = {path: None for test in tests if files[test + ".mml"] for path in images(cache, test)}
     files.update(get_all(cache, extra))
+    # The fonts are pinned by hand.
     pins = {"base": BASE, "license": "https://www.w3.org/copyright/document-license/",
-            "tests": tests, "contentTests": content,
+            "fonts": json.loads(PINS.read_text())["fonts"], "tests": tests, "contentTests": content,
             "files": {path: digest for path, digest in sorted(files.items()) if digest},
             "missing": sorted(path for path, digest in files.items() if not digest)}
     PINS.write_text(json.dumps(pins, indent=1) + "\n")
@@ -151,6 +157,9 @@ def fetch(cache, markup_only=False):
         raise ValueError(f"{len(absent)} pinned files are no longer served, such as {absent[0]}")
     print(f"{len(files)} pinned files of {len(pins['tests'])} tests are in {cache}")
     if not markup_only:
+        for name, font in pins["fonts"].items():
+            if get(cache, FONTS + name, font["sha256"], font["url"])[1] is None:
+                raise ValueError(f"{name} is no longer served at {font['url']}")
         manifest(cache, cache / "cases.json")
 
 
@@ -209,10 +218,16 @@ def manifest(cache, output, only=None):
     """A manifest for MathMLExternalRender. `only` keeps the tests whose names it matches."""
     pins = json.loads(PINS.read_text())
     cases, pictures = [], {}
+    # MathMLExternalRender finds a font by its path from the manifest, and checks its hash.
+    folder = pathlib.Path(output).resolve().parent
+    located = {name: os.path.relpath(safe(cache, FONTS + name).resolve(), folder) for name in pins["fonts"]}
+    drawn_with = {test: located[name] for name, font in pins["fonts"].items() for test in font["tests"]}
     for test in pins["tests"]:
         if test + ".mml" not in pins["files"] or (only and not re.search(only, test)):
             continue
         case = {"id": identifier(test), "markup": markup(cache, test)}
+        if test in drawn_with:
+            case["font"] = drawn_with[test]
         if NEEDS_WIDTH.search(test):
             case["maximumWidth"] = WIDTH
         cases.append(case)
@@ -222,6 +237,10 @@ def manifest(cache, output, only=None):
                 if size:
                     pictures[pathlib.PurePosixPath(path).name] = {"width": size[0], "height": size[1]}
     document = {"cases": cases, "pinsSHA256": hashlib.sha256(PINS.read_bytes()).hexdigest()}
+    used = {case["font"] for case in cases if "font" in case}
+    if used:
+        document["fonts"] = [{"path": located[name], "postScriptName": font["postScriptName"], "sha256": font["sha256"]}
+                             for name, font in pins["fonts"].items() if located[name] in used]
     if pictures:
         document["images"] = pictures
     pathlib.Path(output).write_text(json.dumps(document))

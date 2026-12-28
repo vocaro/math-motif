@@ -28,6 +28,19 @@ fn test_font() -> Vec<u8> {
 /// The test font with a `cmap` of its own: each character draws the glyph that the test font has
 /// for the character beside it. Beh (U+0628) and teh (U+062A) have joining forms.
 fn face(characters: &[(char, char)]) -> Arc<Face> {
+    Arc::new(Face::new(Arc::from(font(characters)), 0, &[]).unwrap())
+}
+
+/// [`face`] without its joining forms: its substitutions are under a tag that nothing reads.
+fn unjoined(characters: &[(char, char)]) -> Arc<Face> {
+    let mut font = font(characters);
+    let tables = usize::from(u16::from_be_bytes([font[4], font[5]]));
+    let record = (0..tables).map(|table| 12 + 16 * table).find(|&record| &font[record..record + 4] == b"GSUB").unwrap();
+    font[record..record + 4].copy_from_slice(b"XSUB");
+    Arc::new(Face::new(Arc::from(font), 0, &[]).unwrap())
+}
+
+fn font(characters: &[(char, char)]) -> Vec<u8> {
     let original = Face::new(Arc::from(test_font()), 0, &[]).unwrap();
     let mut groups: Vec<(u32, u32)> = characters.iter().map(|&(character, like)| (u32::from(character), u32::from(original.glyph(like).unwrap()))).collect();
     groups.sort_unstable();
@@ -48,7 +61,7 @@ fn face(characters: &[(char, char)]) -> Arc<Face> {
     font[record + 8..record + 12].copy_from_slice(&offset.to_be_bytes());
     font[record + 12..record + 16].copy_from_slice(&length.to_be_bytes());
     font.extend(cmap);
-    Arc::new(Face::new(Arc::from(font), 0, &[]).unwrap())
+    font
 }
 
 /// A math font with letters and none of their forms.
@@ -138,5 +151,52 @@ fn each_letter_of_a_token_takes_the_form_a_font_has() {
                 &format!("<mtext dir='{direction}'>{LAM}{form}{LAM} {form}</mtext>"),
             );
         }
+    }
+}
+
+/// Noto Sans Math has the Arabic letters as symbols, with no joining forms: a word drawn with them
+/// falls apart, as نها for a limit does.
+#[test]
+fn a_word_is_drawn_with_a_font_that_joins_it() {
+    const LETTERS: [(char, char); 4] = [(' ', ' '), ('\u{628}', '\u{628}'), ('\u{62A}', '\u{62A}'), (SEEN, '\u{628}')];
+    let faces = |fonts: &FontStack, markup: &str| -> Vec<*const Face> { lay_out(fonts, markup).fonts.iter().map(Arc::as_ptr).collect() };
+    let math_font = unjoined(&LETTERS);
+    let joining = letters();
+    let joined = FontStack::new(joining.clone());
+    let word = "\u{628}\u{62A}";
+    for fonts in [FontStack::new(math_font.clone()).with_face(joining.clone()), FontStack::new(math_font.clone()).with_fallback(Arc::new(Only(joining.clone())))] {
+        for markup in [format!("<mi>{word}</mi>"), format!("<mtext>{word} {word}</mtext>"), format!("<mo>{word}</mo>"), format!("<mi>\u{628}\u{200D}</mi>")] {
+            for direction in ["ltr", "rtl"] {
+                let markup = format!("<mrow dir='{direction}'>{markup}</mrow>");
+                let glyphs = |fonts: &FontStack| {
+                    fn collect(items: &[Item], glyphs: &mut Vec<u16>) {
+                        for item in items {
+                            match item {
+                                Item::Glyphs(run) => glyphs.extend(&run.glyphs),
+                                Item::Group { items, .. } => collect(items, glyphs),
+                                _ => {}
+                            }
+                        }
+                    }
+                    let mut glyphs = Vec::new();
+                    collect(&lay_out(fonts, &markup).rows[0].items, &mut glyphs);
+                    glyphs
+                };
+                assert_eq!(glyphs(&fonts), glyphs(&joined), "{markup}");
+                assert!(faces(&fonts, &markup).contains(&Arc::as_ptr(&joining)), "{markup}");
+            }
+        }
+        // A letter by itself is a symbol of the math font, also beside a mathematical letter.
+        for markup in ["<mi>\u{628}</mi>", "<mtext>\u{628} \u{62A}</mtext>", "<mtext>1\u{628}</mtext>"] {
+            assert_eq!(faces(&fonts, markup), [Arc::as_ptr(&math_font)], "{markup}");
+        }
+        let forms = fonts.clone().with_face(forms());
+        assert!(!faces(&forms, &format!("<mtext>\u{628}\u{1EE2E}\u{62A}</mtext>")).contains(&Arc::as_ptr(&joining)));
+    }
+    // With no font that joins it, the word keeps the math font.
+    let alone = FontStack::new(math_font.clone());
+    let with_fallback = alone.clone().with_fallback(Arc::new(Only(unjoined(&LETTERS))));
+    for fonts in [&alone, &with_fallback] {
+        assert_eq!(faces(fonts, &format!("<mi>{word}</mi>")), [Arc::as_ptr(&math_font)]);
     }
 }

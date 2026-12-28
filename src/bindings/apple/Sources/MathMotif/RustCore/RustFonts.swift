@@ -169,7 +169,13 @@ final class RustFonts: @unchecked Sendable {
             guard let scalar = Unicode.Scalar(character) else { return nil }
             if let found = lock.withLock({ characters[character] }) { return found }
             let text = String(scalar) as CFString
-            let font = CTFontCreateForString(base, text, CFRange(location: 0, length: CFStringGetLength(text)))
+            let range = CFRange(location: 0, length: CFStringGetLength(text))
+            var font = CTFontCreateForString(base, text, range)
+            // The core asks for a letter that the math font has when that font cannot join it to the rest of
+            // its word, as Noto Sans Math cannot. STIX Two Math has no Arabic letters, so CoreText looks past it.
+            if CTFontCopyPostScriptName(font) == CTFontCopyPostScriptName(base) {
+                font = CTFontCreateForString(CTFontCreateWithName("STIXTwoMath-Regular" as CFString, 1, nil), text, range)
+            }
             // LastResort draws a box for any character, as the core does without a face.
             let result = CTFontCopyPostScriptName(font) as String == "LastResort" ? nil : face(font)
             lock.withLock {

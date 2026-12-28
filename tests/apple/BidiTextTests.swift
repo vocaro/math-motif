@@ -380,4 +380,49 @@ import Testing
         #expect(abs(broken[0].box.width - 45) <= 0.001)
         #expect(visualGlyphs(broken[1].box) == names("EF+"))
     }
+
+    /// Noto Sans Math has the Arabic letters as symbols and no forms that join them, so a word takes the
+    /// font that CoreText falls back to, although the math font has its letters. Here the math font is the
+    /// test font under another name, without its substitutions.
+    @Test @MainActor func aWordThatTheMathFontCannotJoinTakesTheSystemFont() throws {
+        let url = try #require(Bundle.module.url(forResource: "MathMLBidiTest", withExtension: "ttf",
+                                                 subdirectory: "fixtures/fonts"))
+        var data = try Data(contentsOf: url)
+        func replace(_ old: Data, _ new: Data) throws {
+            #expect(old.count == new.count)
+            var found = 0
+            while let range = data.range(of: old) { data.replaceSubrange(range, with: new); found += 1 }
+            try #require(found > 0)
+        }
+        try replace(Data("GSUB".utf8), Data("XSUB".utf8))
+        for encoding in [String.Encoding.macOSRoman, .utf16BigEndian] {
+            try replace(#require("MathMLBidiTest-".data(using: encoding)), #require("MathMLUnjoined-".data(using: encoding)))
+            try replace(#require("MathML Bidi Test".data(using: encoding)), #require("MathML Unjoined ".data(using: encoding)))
+        }
+        let copy = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).ttf")
+        try data.write(to: copy)
+        defer { try? FileManager.default.removeItem(at: copy) }
+        try #require(CTFontManagerRegisterFontsForURL(copy as CFURL, .process, nil))
+        defer { CTFontManagerUnregisterFontsForURL(copy as CFURL, .process, nil) }
+        let unjoined = "MathMLUnjoined-Regular"
+        try #require(CTFontCopyPostScriptName(CTFontCreateWithName(unjoined as CFString, 20, nil)) as String == unjoined)
+
+        func fonts(_ box: MathBox) -> Set<String> {
+            box.items.reduce(into: []) { names, item in
+                switch item {
+                case .glyphs(let run): names.insert(CTFontCopyPostScriptName(run.font) as String)
+                case .box(let child, _): names.formUnion(fonts(child))
+                default: break
+                }
+            }
+        }
+        func drawn(_ text: String, _ font: String) throws -> MathLayout {
+            try MathLayout(MathMLNode(name: "math", children: [MathMLNode(name: "mtext", text: text)]),
+                           style: MathStyle(fontSize: 20, color: black, fontName: font))
+        }
+        let word = try drawn("بت", unjoined), system = try drawn("بت", "STIXTwoMath-Regular")
+        #expect(try fonts(#require(word.rows.first).box) == fonts(#require(system.rows.first).box))
+        #expect(word.width == system.width)
+        #expect(try fonts(#require(drawn("ب", unjoined).rows.first).box) == [unjoined])
+    }
 }

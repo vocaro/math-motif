@@ -14,7 +14,8 @@ use super::Face;
 
 /// A source of faces for characters a stack's own faces lack.
 pub trait Fallback: Send + Sync {
-    /// A face with a glyph for `character`, or `None` when there is none.
+    /// A face with a glyph for `character`, or `None` when there is none. It is also asked for the
+    /// letters of an Arabic word that a stack's own faces have and cannot join.
     fn face_for(&self, character: char) -> Option<Arc<Face>>;
 
     /// The installed font with exactly this name, in the style asked for where it has one: what an
@@ -68,6 +69,14 @@ impl FontStack {
         self.fallback.as_ref().and_then(|fallback| fallback.face_for(character)).unwrap_or_else(|| self.faces[0].clone())
     }
 
+    /// The first face that has a glyph for `character`, an Arabic letter, and joins it to its
+    /// neighbors: the stack's own, then the fallback's, and `None` when there is none.
+    pub(crate) fn joining_face_for(&self, character: char) -> Option<Arc<Face>> {
+        let joins = |face: &Arc<Face>| face.glyph(character).is_some() && face.joins_arabic();
+        let own = self.faces.iter().find(|face| joins(face)).cloned();
+        own.or_else(|| self.fallback.as_ref()?.face_for(character).filter(joins))
+    }
+
     /// The face with exactly this PostScript, full or family name: the stack's own, or the
     /// fallback's, which is asked first for a style.
     pub fn face_named(&self, name: &str, bold: bool, italic: bool) -> Option<Arc<Face>> {
@@ -104,7 +113,7 @@ const REMEMBERED_NAMES: usize = 128;
 
 /// Math fonts that systems come with or that people install, for characters other fonts lack.
 #[cfg(feature = "system-fonts")]
-const MATH_FAMILIES: [&str; 5] = ["STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math", "DejaVu Math TeX Gyre"];
+const MATH_FAMILIES: [&str; 6] = ["STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math", "Katib Math", "DejaVu Math TeX Gyre"];
 
 #[cfg(feature = "system-fonts")]
 impl SystemFonts {

@@ -733,6 +733,26 @@ The supported scope is inherited bidi **token contents** and MathML 3's physical
 For the best spacing and stretchy operators, use a font with an OpenType MATH table. iOS and macOS both install STIX Two Math. In Swift, `MathStyle.fontName` selects another installed MATH font by PostScript name. After an app has registered or unregistered a font with CoreText, call `MathLayout.emptyFontCache()`, so that a name which was laid out with before is looked up again. A font without a MATH table still lays out, with built-in constants and drawn stretchy operators.
 See the [math font comparison](math-font-comparison.md) for side-by-side examples and font selection on each platform.
 
+### Arabic mathematical letters
+
+`mathvariant` values `initial`, `tailed`, `looped`, `stretched` and `double-struck` draw an Arabic letter with the Arabic Mathematical Alphabetic Symbols (U+1EE00 to U+1EEFF). STIX Two Math and Latin Modern Math do not have these letters, and neither does any font that macOS 27 comes with. Without a font that has them, the letter is drawn as it is written. These two fonts have all 143 characters of the block and a MATH table, both under the SIL Open Font License 1.1:
+
+| Font | PostScript name | Style |
+| --- | --- | --- |
+| [Noto Sans Math](https://github.com/notofonts/math) 3.000 | `NotoSansMath-Regular` | Sans-serif. It has the plain letters too, without the forms that join them. |
+| [Katib Math](https://ctan.org/pkg/katibmath) 1.000 | `KatibMath-Regular` | Naskh letters with Latin letters and signs like those of STIX. It joins words. |
+
+Supply the font with the app:
+
+- **Apple platforms.** Register the font file before the first formula is laid out, with `UIAppFonts` in `Info.plist` or with `CTFontManagerRegisterFontsForURL`, and set `MathStyle.fontName` to its PostScript name. With another math font in the style, CoreText falls back to the registered font for these letters alone. CoreText remembers that no font has a letter, so a font registered later can go unused until the app starts again.
+- **Android.** Put the file in the app's assets and give the style the `Font` made from it, as [Android fonts](#android-fonts) shows. Android falls back only to the system's own fonts.
+- **Windows.** Name the file in `font_file` or `FontFile`, or an installed font in `font_name` or `FontName`. DirectWrite's fallback does not look through every installed font, so make the font the style's.
+- **Rust.** Load the file as a `font::Face` and make it the `FontStack`'s first face, or add it with `with_face` to use it for the letters alone. `font::SystemFonts` finds either font when it is installed.
+
+The letters of a word such as `جتا` or `نها` join. Where the math font has Arabic letters and no joining forms, as Noto Sans Math has, a word of two or more letters is drawn with the next font that joins it, and a letter by itself keeps the math font's glyph.
+
+### Kerning of scripts
+
 For single-glyph bases and scripts, MathKernInfo supplies height-dependent corner spacing after vertical placement. Both glyphs contribute, at their own sizes; negative values tuck scripts closer. Compound expressions and fallback-font glyphs retain zero corner kerning.
 
 ### MATH value adjustments
