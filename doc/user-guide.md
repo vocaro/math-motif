@@ -61,7 +61,7 @@ What each binding promises, and what it asks of the host:
 | Letting go of the fonts kept for reuse | `MathLayout.emptyFontCache()` | `MathLayout.emptyFontCache()` | `Layout::empty_font_cache()` | `MathLayout.EmptyFontCache()` |
 | Drawing one row | The row draws itself, also without its layout | The row draws itself, also without its layout | `draw_row` on a layout | The row draws itself until its layout is disposed |
 | Errors of parsing and layout | `MathLayoutError` | `MathLayoutException` | `LayoutError` | `MathLayoutException` |
-| Errors of drawing | None | None of its own | `std::system_error` when Direct2D fails, `std::out_of_range` for a row that does not exist | An exception for the `HRESULT` when Direct2D fails, `ObjectDisposedException`, `PlatformNotSupportedException` outside Windows |
+| Errors of drawing | None | None of its own | `std::system_error` when Direct2D fails or the target is no render target, `std::out_of_range` for a row that does not exist | An exception for the `HRESULT` when Direct2D fails, `InvalidCastException` for a target that is no render target, `ArgumentException` for `IntPtr.Zero`, `ObjectDisposedException`, `PlatformNotSupportedException` outside Windows |
 
 In every binding:
 
@@ -316,6 +316,7 @@ MathReading reading = formula.GetAccessibilityDescription(CultureInfo.CurrentUIC
 
 - A node's `Copy()` keeps fields whose replacements are `null`; `WithTokenTextOffset(null)` explicitly clears an offset.
 - Dispose a `MathLayout` after use. Its rows and metrics remain readable; drawing or rendering then throws `ObjectDisposedException`. A draw in progress on another thread completes.
+- `Draw` takes a pointer to an `ID2D1RenderTarget`, or to another COM interface of the same object, such as its `IUnknown`. The pointer must be to a COM object: any other address cannot be told from one.
 - `Render` gives rows from the top of four bytes a pixel: blue, green, red and alpha, with the colors multiplied by the alpha.
 
 The [native Windows galleries](examples/native/README.md#windows) are runnable C++ and C# desktop apps with the same formulas, selectable spoken readings and per-monitor DPI scaling.

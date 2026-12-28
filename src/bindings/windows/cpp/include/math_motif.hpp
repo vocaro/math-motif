@@ -795,9 +795,10 @@ class Layout {
   /// Draws every row at its origin from (`x`, `y`), the left end of the first row's baseline unless
   /// that row is indented, into `target`, between its BeginDraw and EndDraw. One thread draws to a
   /// target at a time. The target's transform and other state are as they were afterward.
-  /// @throws std::system_error with the HRESULT that Direct2D or DirectWrite failed with.
+  /// @throws std::system_error with the HRESULT that Direct2D or DirectWrite failed with, `E_INVALIDARG` for a
+  /// null `target`, and `E_NOINTERFACE` for a COM object that is no render target.
   void draw(ID2D1RenderTarget *target, float x, float y) const {
-    for (std::size_t index = 0; index < rows_.size(); index++) draw_row(index, target, x + rows_[index].origin_x, y + rows_[index].origin_y);
+    check(mmlw_layout_draw(state_->layout, state_->fonts.get(), target, x, y, state_->pictures.data(), state_->pictures.size()));
   }
 
   /// Draws the row at `index` alone: what a host does to put an inline formula's rows on consecutive

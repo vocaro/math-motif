@@ -78,11 +78,23 @@ const MMLFonts *mmlw_fonts_core(const struct MMLWFonts *fonts);
 // `MML_FEATURE_ENCODINGS` and with it tables of its own.
 MMLStatus mmlw_node_parse(const uint8_t *data, size_t length, MMLNode **result, MMLText **detail);
 
-// Draws the row at `index` of a layout that was made with `fonts`, with the left end of its baseline
-// at (`x`, `y`), into `render_target`, an `ID2D1RenderTarget *`, between its BeginDraw and EndDraw.
-// The target's transform and other state are as they were afterward. An `mglyph` whose image is not
-// among `pictures` draws nothing. Returns an HRESULT: S_OK, E_INVALIDARG for a NULL or a row past the
-// last, what Direct2D or DirectWrite failed with, or E_UNEXPECTED for a defect in this library.
+// Draws every row of a layout that was made with `fonts`, each at its origin from (`x`, `y`), into
+// `render_target`, between its BeginDraw and EndDraw: a pointer to an `ID2D1RenderTarget`, or to another COM
+// interface of the same object. The first row's baseline starts at (`x`, `y`), unless that row is indented.
+// The target's transform and other state are as they were afterward. An `mglyph` whose image is not among
+// `pictures` draws nothing. Returns an HRESULT: S_OK, E_INVALIDARG for a NULL, E_NOINTERFACE for an object
+// that is no render target, what Direct2D or DirectWrite failed with, which leaves out the rest, or
+// E_UNEXPECTED for a defect in this library.
+int32_t mmlw_layout_draw(const MMLLayout *layout,
+                         const struct MMLWFonts *fonts,
+                         void *render_target,
+                         float x,
+                         float y,
+                         const struct MMLWPicture *pictures,
+                         size_t picture_count);
+
+// Draws the row at `index` alone, with the left end of its baseline at (`x`, `y`), and otherwise as
+// `mmlw_layout_draw` does. E_INVALIDARG is also for a row past the last.
 int32_t mmlw_layout_draw_row(const MMLLayout *layout,
                              const struct MMLWFonts *fonts,
                              size_t index,
@@ -95,7 +107,7 @@ int32_t mmlw_layout_draw_row(const MMLLayout *layout,
 // Draws every row of a layout into `pixels`, for a host without a render target: `height` rows of
 // `width` pixels from the top, four bytes each, blue, green, red and alpha, with the colors multiplied
 // by the alpha. The first row's baseline starts at (`x`, `y`) in the layout's units, of which each is
-// `scale` pixels, over `background`. Returns an HRESULT, as `mmlw_layout_draw_row` does.
+// `scale` pixels, over `background`. Returns an HRESULT, as `mmlw_layout_draw` does.
 int32_t mmlw_layout_render(const MMLLayout *layout,
                            const struct MMLWFonts *fonts,
                            uint32_t width,
