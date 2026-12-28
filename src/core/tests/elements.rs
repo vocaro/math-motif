@@ -281,6 +281,24 @@ fn an_operator_repeated_at_a_line_break_has_both_boxes() {
     assert!(boxes(&broken.rows[0], "e").is_empty());
     let (found, plus) = (boxes(&broken.rows[1], "e")[0], ink(&broken.rows[1].items, "black").unwrap());
     assert!(found.x >= plus.max_x(), "the repeated + is before the row: {found:?}, {plus:?}");
+    // An element that the operator ends is on both rows too, with a background or without one.
+    let copied = "<mo linebreak='newline' linebreakstyle='duplicate'>+</mo>";
+    let shown = copied.replace("<mo", "<mo linebreakmultchar='&#xD7;'").replace('+', "&#x2062;");
+    for operator in [copied, &shown] {
+        for around in ["@", "<mrow mathbackground='lime'>@</mrow>", "<mpadded width='+1em' lspace='0.5em'>@</mpadded>"] {
+            for dir in ["ltr", "rtl"] {
+                for (element, counts) in [
+                    (format!("<mrow @><mi>a</mi>{operator}</mrow>"), [1, 1]),
+                    (format!("<mstyle @><mi>x</mi><mrow><mi>a</mi>{operator}</mrow></mstyle>"), [1, 1]),
+                    (format!("<munder @><mrow><mi>a</mi>{operator}</mrow><mi>n</mi></munder>"), [1, 1]),
+                    (format!("<mi>a</mi>{operator}<mrow @><mi>b</mi><mi>c</mi></mrow>"), [0, 1]),
+                ] {
+                    let case = format!("<math dir='{dir}'>{}<mi>z</mi></math>", around.replace('@', &element));
+                    assert_eq!(check(&fonts, &case, f64::INFINITY, None), counts, "{case}");
+                }
+            }
+        }
+    }
     // An invisible times that shows where the line breaks is drawn there, and nowhere else. The
     // sign is drawn in the row's color, so here it is all that is black.
     let counts = |attributes: &str, rest: &str| -> Vec<usize> {

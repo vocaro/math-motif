@@ -77,8 +77,6 @@ struct Stop {
     /// the last unit of the row before it: the same element with a sign for its invisible times.
     replaces_first: bool,
     replaces_last: bool,
-    /// The unit a head repeats, or shows in another form.
-    head_unit: Option<usize>,
     head_advance: f64,
     head_left: f64,
     head_ink: f64,
@@ -98,7 +96,6 @@ impl Stop {
             insert: None,
             replaces_first: false,
             replaces_last: false,
-            head_unit: None,
             head_advance: 0.0,
             head_left: 0.0,
             head_ink: f64::NEG_INFINITY,
@@ -108,6 +105,18 @@ impl Stop {
             tail_ink: f64::INFINITY,
         }
     }
+}
+
+/// What a stop adds at the start of the row after it: a copy of the operator that the line breaks at, or
+/// the sign shown for one.
+#[derive(Clone)]
+struct Head {
+    content: MathBox,
+    /// From the start of the row.
+    x: f64,
+    /// The operator's unit, which for a copy is the last of the row before. The head is in all that
+    /// the unit is in.
+    unit: usize,
 }
 
 /// One row of a broken formula, covering its ink.
@@ -239,7 +248,7 @@ pub(crate) struct Paragraph {
     /// The start, every place a row may end, and the end.
     stops: Vec<Stop>,
     /// A duplicated operator, or an invisible times made visible, for the stops that have one.
-    inserts: Vec<(Option<MathBox>, Option<MathBox>)>,
+    inserts: Vec<(Vec<Head>, Option<MathBox>)>,
     ids: HashMap<String, Anchor>,
     /// Duplicate IDs are ambiguous: no target is chosen for them.
     duplicate_ids: HashSet<String>,

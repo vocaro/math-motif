@@ -5,7 +5,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use super::{Anchor, FragmentRange, Maxima, Paragraph, Span, Stop, Unit, covering, penalty};
+use super::{Anchor, FragmentRange, Head, Maxima, Paragraph, Span, Stop, Unit, covering, penalty};
 use crate::geometry::Point;
 use crate::layout::MathBox;
 use crate::layout::lines::{BreakPoint, BreakableRow, LineStyle, Linebreak, LinebreakStyle};
@@ -385,6 +385,13 @@ impl Paragraph {
     fn add_stops(&mut self, breaks: Vec<Break>) {
         let unary: HashSet<usize> = breaks.iter().filter(|item| item.unary).map(|item| item.unit).collect();
         let point_of = |unit: &Unit| unit.content.op.as_ref().and_then(|op| op.break_point.clone());
+        // At each boundary between units, the room that the wrappers which end or start there have beside
+        // their content.
+        let mut rooms: HashMap<usize, f64> = HashMap::new();
+        for range in &self.fragments {
+            *rooms.entry(range.end).or_default() += range.fragment.trailing;
+            *rooms.entry(range.first).or_default() += range.fragment.leading;
+        }
         for item in breaks {
             let Break { unit: index, point, depth, unary: is_unary, visible, replaced } = item;
             if point.linebreak == Linebreak::Nobreak {
@@ -433,10 +440,12 @@ impl Paragraph {
             stop.replaces_first = replaced && visible.is_some() && tail.is_none();
             stop.replaces_last = replaced && tail.is_some();
             if let Some(head) = &head {
-                stop.head_unit = Some(index);
                 stop.head_advance = match &visible {
-                    // The row still has the room of a unit whose place it takes.
-                    Some(shown) => shown.width + shown.op.as_ref().map_or(0.0, |op| op.rspace) - if tail.is_none() { width } else { 0.0 },
+                    // The row still has the room of a unit whose place it takes, and of the wrappers after it.
+                    Some(shown) => {
+                        let room = if tail.is_none() { -width } else { rooms.get(&at).copied().unwrap_or(0.0) };
+                        shown.width + shown.op.as_ref().map_or(0.0, |op| op.rspace) + room
+                    }
                     None => self.units[at].x - self.units[index].x,
                 };
                 let ink = self.progression_ink(head);
@@ -451,12 +460,13 @@ impl Paragraph {
                 stop.tail_ink = ink.map_or(f64::INFINITY, |ink| ink.x);
             }
             self.forced = self.forced || forced;
+            let mut heads: Vec<Head> = head.map(|content| Head { content, x: 0.0, unit: index }).into_iter().collect();
             let last = match self.stops.last() {
                 Some(last) if last.at == at => last.clone(),
                 _ => {
-                    if head.is_some() || tail.is_some() {
+                    if !heads.is_empty() || tail.is_some() {
                         stop.insert = Some(self.inserts.len());
-                        self.inserts.push((head, tail));
+                        self.inserts.push((heads, tail));
                     }
                     self.stops.push(stop);
                     continue;
@@ -467,7 +477,6 @@ impl Paragraph {
             // costs and how the row after it is placed, and each still adds to the rows what it
             // adds wherever a line breaks at it.
             let mut shared = if !last.forced && (forced || stop.penalty < last.penalty) { stop.clone() } else { last.clone() };
-            let first = last.insert.map(|insert| self.inserts[insert].clone());
             shared.replaces_first = last.replaces_first || stop.replaces_first;
             shared.replaces_last = last.replaces_last || stop.replaces_last;
             shared.tail_offset = last.tail_offset;
@@ -475,25 +484,17 @@ impl Paragraph {
             shared.tail_right = last.tail_right;
             shared.tail_ink = last.tail_ink;
             shared.head_advance = last.head_advance + stop.head_advance;
-            shared.head_unit = last.head_unit.or(stop.head_unit);
-            let repeated = first.as_ref().and_then(|first| first.0.clone());
-            if let (Some(repeated), Some(shown)) = (&repeated, &head) {
-                let mut both = MathBox::new(last.head_advance + shown.width, repeated.ascent.max(shown.ascent), repeated.descent.max(shown.descent));
-                both.add(repeated, Point::new(if self.right_to_left { shown.width } else { 0.0 }, 0.0));
-                both.add(shown, Point::new(if self.right_to_left { 0.0 } else { last.head_advance }, 0.0));
-                head = Some(both);
-            } else {
-                head = repeated.or(head);
-            }
-            let ink = head.as_ref().and_then(|head| self.progression_ink(head));
-            shared.head_left = (-ink.map_or(0.0, |ink| ink.x)).max(0.0);
-            shared.head_ink = ink.map_or(f64::NEG_INFINITY, |ink| ink.max_x());
+            shared.head_left = last.head_left.max(stop.head_left - last.head_advance);
+            shared.head_ink = last.head_ink.max(last.head_advance + stop.head_ink);
             shared.insert = last.insert;
+            for head in &mut heads {
+                head.x = last.head_advance;
+            }
             if let Some(insert) = last.insert {
-                self.inserts[insert] = (head, first.and_then(|first| first.1));
-            } else if head.is_some() {
+                self.inserts[insert].0.append(&mut heads);
+            } else if !heads.is_empty() {
                 shared.insert = Some(self.inserts.len());
-                self.inserts.push((head, None));
+                self.inserts.push((heads, None));
             }
             let end = self.stops.len() - 1;
             self.stops[end] = shared;
