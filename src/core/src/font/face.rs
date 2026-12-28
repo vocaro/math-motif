@@ -75,6 +75,8 @@ pub struct Face {
     plans: Mutex<Vec<Arc<ShapePlan>>>,
     /// The MATH table without Device corrections, once a layout has asked for it.
     math_table: OnceLock<Option<Arc<MathTable>>>,
+    /// Whether the font has forms that join Arabic letters, once a word has asked for it.
+    joins_arabic: OnceLock<bool>,
     host_ink: Option<MeasureInk>,
     host_outline: Option<ReadOutline>,
 }
@@ -132,7 +134,7 @@ impl Face {
         let units_per_em = font.head().map_or(1000.0, |head| head.units_per_em() as f64);
         if units_per_em == 0.0 { return Err(Error::FontUnavailable); }
         let mapping = MappingIndex::new(&font);
-        Ok(Self { data, index, shaping, variations, units_per_em, mapping, location, math_coordinates, inks: Mutex::new(HashMap::new()), outlines: Mutex::new(HashMap::new()), plans: Mutex::new(Vec::new()), math_table: OnceLock::new(), host_ink, host_outline: None })
+        Ok(Self { data, index, shaping, variations, units_per_em, mapping, location, math_coordinates, inks: Mutex::new(HashMap::new()), outlines: Mutex::new(HashMap::new()), plans: Mutex::new(Vec::new()), math_table: OnceLock::new(), joins_arabic: OnceLock::new(), host_ink, host_outline: None })
     }
 
     /// The same face, with its glyphs' ink from `measure`: for pictures, and for outlines in a table that
@@ -245,6 +247,18 @@ impl Face {
     pub fn glyph(&self, character: char) -> Option<u16> {
         let glyph = self.mapping.charmap(&self.font()).map(character)?.to_u32();
         (glyph != 0).then_some(glyph as u16)
+    }
+
+    /// Whether the font can join Arabic letters: with OpenType's features for their forms, or with
+    /// Apple's tables. Noto Sans Math has the letters, each in its isolated form alone.
+    pub(crate) fn joins_arabic(&self) -> bool {
+        *self.joins_arabic.get_or_init(|| {
+            let font = self.font();
+            let has_forms = font.gsub().and_then(|table| table.feature_list()).is_ok_and(|features| {
+                features.feature_records().iter().any(|record| [b"init", b"medi", b"fina"].contains(&&record.feature_tag().to_be_bytes()))
+            });
+            has_forms || [b"morx", b"mort"].iter().any(|&tag| font.table_data(Tag::new(tag).for_tables()).is_some())
+        })
     }
 
     /// The horizontal advance of a glyph in design units.

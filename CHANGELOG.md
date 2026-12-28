@@ -2,6 +2,7 @@
 
 ## 3.0.0
 
+- Draws a word of Arabic letters, such as نها, with a font that joins it where the math font has the letters and no joining forms, as Noto Sans Math has. The letters stood apart before. The Rust crate's `font::SystemFonts` also looks for Katib Math, and the user guide names [the fonts with the Arabic mathematical letters](doc/user-guide.md#arabic-mathematical-letters).
 - Reads an XML declaration's `encoding` in the core for every platform, so a malformed declaration gets the same answer everywhere. An encoding name is 1 to 64 ASCII letters, digits and `-`, `_`, `.` or `:`, and any other is invalid markup with the reason "encoding". The 4 MiB bound is on the document's bytes alone. Adds `mathml::parse_with_decoder` in Rust and `mml_node_parse_with_decoder` in C for a host that decodes legacy encodings itself.
 - Places the marks of a token in time that grows with its text in the Android and .NET packages, where a token with many `malignmark` children took time that grew with the square of its length.
 - The C++ header trims all white space around an `annotation`'s `encoding`, as the other packages do, and the Android package replaces an unpaired surrogate in a tree an app builds with U+FFFD.

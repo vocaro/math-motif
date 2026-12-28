@@ -1,5 +1,6 @@
 #if os(macOS)
 import CoreGraphics
+import CoreText
 import CryptoKit
 import Foundation
 import MathMotif
@@ -38,10 +39,14 @@ import Testing
             let id: String
             let markup: String
             let maximumWidth: CGFloat?
+            /// The path of one of `fonts`; the system's STIX Two Math without it.
+            let font: String?
         }
+        struct Font: Decodable { let path: String; let postScriptName: String; let sha256: String }
         struct Image: Decodable { let width: CGFloat; let height: CGFloat }
         let cases: [Case]
         let images: [String: Image]?
+        let fonts: [Font]?
         let pinsSHA256: String
     }
 
@@ -90,8 +95,17 @@ import Testing
 
         let images = try provider(manifest.images ?? [:])
         var measured: [String: Observed] = [:]
-        for sample in manifest.cases {
+        for sample in manifest.cases where sample.font == nil {
             measured[sample.id] = autoreleasepool { measure(sample, images: images) }
+        }
+        // A pinned font is registered only after the others are measured, since the system could fall back to it.
+        for font in manifest.fonts ?? [] {
+            let samples = manifest.cases.filter { $0.font == font.path }
+            try with(font, in: cache) { name in
+                for sample in samples {
+                    measured[sample.id] = autoreleasepool { measure(sample, font: name, images: images) }
+                }
+            }
         }
         let system = ProcessInfo.processInfo.operatingSystemVersionString
         if let path = environment["MATHML_W3C_SUITE_RECORD"] {
@@ -118,6 +132,18 @@ import Testing
             && (!samePlatform || actual.picture == expected.picture)
     }
 
+    /// Runs `body` with the PostScript name of a fetched font, which only this process sees, and only until it ends.
+    @MainActor private func with(_ font: Manifest.Font, in cache: URL, _ body: (String) throws -> Void) throws {
+        let url = cache.appendingPathComponent(font.path)
+        let hash = SHA256.hash(data: try Data(contentsOf: url)).map { String(format: "%02x", $0) }.joined()
+        try #require(hash == font.sha256, "\(font.path) is not the pinned font")
+        try #require(CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil), "\(font.path) cannot be registered")
+        defer { CTFontManagerUnregisterFontsForURL(url as CFURL, .process, nil) }
+        let name = CTFontCopyPostScriptName(CTFontCreateWithName(font.postScriptName as CFString, 20, nil)) as String
+        try #require(name == font.postScriptName)
+        try body(name)
+    }
+
     private func provider(_ sizes: [String: Manifest.Image]) throws -> MathImageProvider {
         let space = CGColorSpace(name: CGColorSpace.sRGB)!
         let context = try #require(CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 16,
@@ -129,8 +155,9 @@ import Testing
         return .resolving { resolved[$0] }
     }
 
-    @MainActor private func measure(_ sample: Manifest.Case, images: MathImageProvider) -> Observed {
-        let style = MathStyle(fontSize: 20, color: CGColor(gray: 0, alpha: 1), fontName: "STIXTwoMath-Regular",
+    @MainActor private func measure(_ sample: Manifest.Case, font: String = "STIXTwoMath-Regular",
+                                    images: MathImageProvider) -> Observed {
+        let style = MathStyle(fontSize: 20, color: CGColor(gray: 0, alpha: 1), fontName: font,
                               imageProvider: images)
         let layout: MathLayout
         do {

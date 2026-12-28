@@ -6,7 +6,8 @@
 //!    (UAX #9), with the base direction given or, when natural, taken from the first strong
 //!    character.
 //! 2. Each run is divided where the face or the script changes. A [`FontStack`] chooses each
-//!    character's face; combining marks, joiners and variation selectors keep their base's.
+//!    character's face; combining marks, joiners and variation selectors keep their base's. A
+//!    face that has no joining forms does not draw the letters of an Arabic word.
 //! 3. harfrust shapes each piece in its direction, with the text around it as context, and with
 //!    `ssty` at script levels 1 and 2.
 //!
@@ -146,6 +147,48 @@ struct Item {
     script: Script,
 }
 
+/// Letters that join: those of the Arabic script but for the mathematical ones, and the tatweel.
+fn is_arabic_letter(character: char) -> bool {
+    character == '\u{640}'
+        || harfrust::unicode::script(character as u32) == Script::ARABIC && character.is_alphabetic() && !is_combining(character) && !matches!(character, '\u{1EE00}'..='\u{1EEFF}')
+}
+
+/// Gives the letters of each Arabic word, of two letters or more, a face that joins them, where there
+/// is one. A math font may have the letters as symbols and no joining forms, as Noto Sans Math has.
+/// A letter by itself keeps the math font's.
+fn join_words(items: &mut [Item], text: &str, fonts: &FontStack) {
+    if !items.iter().any(|item| item.script == Script::ARABIC) {
+        return;
+    }
+    let character = |item: &Item| text[item.offset..].chars().next().unwrap();
+    let mut start = 0;
+    while start < items.len() {
+        if !is_arabic_letter(character(&items[start])) {
+            start += 1;
+            continue;
+        }
+        let word = items[start..].iter().take_while(|item| is_arabic_letter(character(item)) || continues_cluster(character(item), None)).count();
+        let word = &mut items[start..start + word];
+        start += word.len();
+        // A joiner asks for a joining form of the letter beside it, also from another level's run.
+        let after = word.last().unwrap();
+        let joiner = text[..word[0].offset].ends_with('\u{200D}') || text[after.offset + character(after).len_utf8()..].starts_with('\u{200D}');
+        let joining = word.iter().filter(|item| is_arabic_letter(character(item)) || character(item) == '\u{200D}').count();
+        if !joiner && joining < 2 || word.iter().all(|item| item.face.joins_arabic()) {
+            continue;
+        }
+        let mut face = word[0].face.clone();
+        for item in word {
+            let character = character(item);
+            if is_arabic_letter(character) {
+                face = if item.face.joins_arabic() { None } else { fonts.joining_face_for(character) }.unwrap_or_else(|| item.face.clone());
+            }
+            // A mark keeps its letter's.
+            item.face = face.clone();
+        }
+    }
+}
+
 /// Divides `range` of `text` where the face or the script changes, in logical order.
 fn segments(text: &str, range: Range<usize>, fonts: &FontStack) -> Vec<(Range<usize>, Arc<Face>, Script)> {
     let mut items: Vec<Item> = Vec::new();
@@ -160,6 +203,7 @@ fn segments(text: &str, range: Range<usize>, fonts: &FontStack) -> Vec<(Range<us
         items.push(Item { offset, face, script });
         previous = Some(character);
     }
+    join_words(&mut items, text, fonts);
     // Common and inherited characters take the script before them, or after them at the start.
     let neutral = |script: Script| script == Script::COMMON || script == Script::INHERITED || script == Script::UNKNOWN;
     let mut resolved: Option<Script> = None;

@@ -4,7 +4,7 @@
 "omitted": [
 {"element": "mo", "attribute": "fence", "reason": "Says what the operator is, with no prescribed drawing (3.2.5.2)."},
 {"element": "mo", "attribute": "separator", "reason": "Says what the operator is, with no prescribed drawing (3.2.5.2)."},
-{"element": "mi, mn, mo, mtext, ms", "attribute": "mathvariant: initial, tailed, looped, stretched", "reason": "No test font has the Arabic mathematical forms; `arabic_variants.rs` covers them with a font of its own."},
+{"element": "mi, mn, mo, mtext, ms", "attribute": "mathvariant: initial, tailed, looped, stretched", "reason": "Needs a font with the [Arabic mathematical letters](user-guide.md#arabic-mathematical-letters), which the font of these formulas lacks; `arabic_variants.rs` covers them with a font of its own."},
 {"element": "mi, mn, mo, mtext, ms", "attribute": "fontfamily", "reason": "Deprecated; what it draws depends on the fonts of the host."},
 {"element": "math", "attribute": "maxwidth, overflow", "reason": "Defined in chapter 2."},
 {"element": "math", "attribute": "altimg, altimg-width, altimg-height, altimg-valign, alttext, cdgroup", "reason": "Defined in chapter 2; for renderers that do not draw MathML."},

@@ -184,7 +184,7 @@ As the specification expects: the element, `mathcolor`, `mathbackground`.
 | --- | --- | --- |
 | mo | fence | Says what the operator is, with no prescribed drawing (3.2.5.2). |
 | mo | separator | Says what the operator is, with no prescribed drawing (3.2.5.2). |
-| mi, mn, mo, mtext, ms | mathvariant: initial, tailed, looped, stretched | No test font has the Arabic mathematical forms; `arabic_variants.rs` covers them with a font of its own. |
+| mi, mn, mo, mtext, ms | mathvariant: initial, tailed, looped, stretched | Needs a font with the [Arabic mathematical letters](user-guide.md#arabic-mathematical-letters), which the font of these formulas lacks; `arabic_variants.rs` covers them with a font of its own. |
 | mi, mn, mo, mtext, ms | fontfamily | Deprecated; what it draws depends on the fonts of the host. |
 | math | maxwidth, overflow | Defined in chapter 2. |
 | math | altimg, altimg-width, altimg-height, altimg-valign, alttext, cdgroup | Defined in chapter 2; for renderers that do not draw MathML. |
