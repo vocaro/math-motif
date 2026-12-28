@@ -5,7 +5,7 @@ use std::ptr::{null, null_mut};
 use std::rc::Rc;
 
 use math_motif::mathml::{Node, parse};
-use math_motif::semantics::{is_annotation, is_markup_annotation, is_presentation_encoding, is_silent};
+use math_motif::semantics::{is_annotation, is_content_encoding, is_markup_annotation, is_presentation_encoding, is_silent};
 use math_motif_c::common::*;
 use math_motif_c::font::*;
 use math_motif_c::layout::*;
@@ -177,19 +177,32 @@ fn depth(node: &Node) -> usize {
 /// The rules of the core about what it draws and reads of a tree, written out apart from the tree that
 /// applies them, and without its bounds.
 fn used(node: &Node) -> Node {
-    let is_presentation =
-        |node: &Node| is_markup_annotation(&node.name) && !node.children.is_empty() && node.attributes.get("encoding").is_some_and(|encoding| is_presentation_encoding(encoding));
+    let has_encoding =
+        |node: &Node, test: fn(&str) -> bool| is_markup_annotation(&node.name) && !node.children.is_empty() && node.attributes.get("encoding").is_some_and(|encoding| test(encoding));
+    let is_presentation = |node: &Node| has_encoding(node, is_presentation_encoding);
     if is_silent(&node.name) && !is_presentation(node) {
         return Node::new(&node.name);
     }
+    let whole = |node: &Node, children: Vec<Node>| {
+        let mut result = Node::new(&node.name).with_text(&node.text).with_children(children);
+        (result.attributes, result.token_text_offset) = (node.attributes.clone(), node.token_text_offset);
+        result
+    };
     let shown = node.children.iter().position(|child| !is_annotation(&child.name)).filter(|_| node.name == "semantics");
     let children = match shown {
-        Some(shown) => node.children[..=shown].iter().chain(node.children[shown + 1..].iter().find(|child| is_presentation(child))).map(used).collect(),
+        Some(shown) => {
+            let rest = &node.children[shown + 1..];
+            let drawn = rest.iter().position(is_presentation);
+            // What may name the operator that a `ci` stands for.
+            let operator = rest[..drawn.unwrap_or(rest.len())].iter().find(|child| node.children[shown].name == "ci" && has_encoding(child, is_content_encoding));
+            let mut children: Vec<Node> = node.children[..=shown].iter().map(used).collect();
+            children.extend(operator.map(|operator| whole(operator, operator.children.iter().map(used).collect())));
+            children.extend(drawn.map(|drawn| used(&rest[drawn])));
+            children
+        }
         None => node.children.iter().map(used).collect(),
     };
-    let mut result = Node::new(&node.name).with_text(&node.text).with_children(children);
-    (result.attributes, result.token_text_offset) = (node.attributes.clone(), node.token_text_offset);
-    result
+    whole(node, children)
 }
 
 /// The formulas of the core's speech fixture, and some with what the fixture's do not have.
@@ -381,7 +394,8 @@ fn an_annotation_is_kept_when_it_may_be_drawn() {
     assert_eq!(kept_of(&annotation("MathML-Content", vec![mn()])), bare());
     assert_eq!(kept_of(&Host::with("none", &[("id", "a")], vec![mn()])), Node::new("none"));
 
-    // After the child that stands for a `semantics`, the first that may be drawn is kept, and nothing else.
+    // After the child that stands for a `semantics`, the first that may be drawn is kept, and before it, after
+    // a `ci`, the first of Content MathML, and nothing else.
     let content = || annotation("MathML-Content", vec![mn()]);
     let presentation = |text: &str| annotation("MathML-Presentation", vec![Host::token("mi", text)]);
     let shown = |text: &str| kept("MathML-Presentation", vec![Node::new("mi").with_text(text)]);
@@ -390,7 +404,7 @@ fn an_annotation_is_kept_when_it_may_be_drawn() {
         "semantics",
         vec![content(), presentation("before"), Host::token("annotation", "tex"), ci(), content(), Host::token("annotation", "tex"), mn(), annotation("MathML-Presentation", vec![]), presentation("first"), presentation("second"), mn()],
     );
-    let expected = vec![bare(), shown("before"), Node::new("annotation"), Node::new("ci").with_text("x"), shown("first")];
+    let expected = vec![bare(), shown("before"), Node::new("annotation"), Node::new("ci").with_text("x"), kept("MathML-Content", vec![one()]), shown("first")];
     assert_eq!(kept_of(&root), Node::new("semantics").with_children(expected));
     // Without such a child, every annotation is kept as it is elsewhere.
     let root = Host::new("semantics", vec![content(), presentation("a"), presentation("b")]);

@@ -8,7 +8,8 @@
 //! `scriptminsize`, the line-breaking and indentation attributes, and their deprecated spellings)
 //! are not listed here.
 //!
-//! The same pass puts a presentation annotation in the place of Content MathML
+//! [`content`] converts Content MathML before the pass, unless an annotation stands for it. The same
+//! pass puts such a presentation annotation in the place of Content MathML
 //! ([`presentation_annotation`]), and for layout numbers the elements whose boxes it reports and
 //! expands each `mfenced` ([`resolve_marking`]).
 
@@ -16,7 +17,8 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use crate::limits;
+use crate::content;
+use crate::limits::{self, Limit};
 use crate::mathml::{Node, PRESENTATION};
 use crate::semantics::{Fences, is_markup_annotation, is_presentation_encoding, separators, shown_index};
 
@@ -131,9 +133,10 @@ type Scope<'a> = Rc<BTreeMap<usize, &'a str>>;
 /// The tree with the defaults in place, and whether all of them are.
 pub(crate) struct Resolved<'a> {
     pub root: Cow<'a, Node>,
-    /// The names and values passed down, counted at every element that takes them, came to more
-    /// than [`limits::MARKUP_BYTES`]: the elements past that have none.
-    pub truncated: bool,
+    /// The bound that the tree is past: one of the conversion of Content MathML, or
+    /// [`limits::MARKUP_BYTES`] for the names and values passed down, counted at every element that
+    /// takes them. What is past the bound is not in the tree.
+    pub exceeded: Option<Limit>,
     /// The marked elements, in document order, when they were asked for: each has its place here as
     /// its [`ELEMENT`].
     pub marked: Vec<Marked>,
@@ -145,7 +148,7 @@ fn sets_defaults(node: &Node) -> bool {
 
 /// The annotation that is drawn and read for a `semantics` whose child is no Presentation MathML: its
 /// first `annotation-xml` that says it is, and holds some (MathML 3, 5.1.3).
-fn presentation_annotation(node: &Node) -> Option<usize> {
+pub(crate) fn presentation_annotation(node: &Node) -> Option<usize> {
     if node.name != "semantics" || PRESENTATION.contains(&node.children[shown_index(node)?].name.as_str()) {
         return None;
     }
@@ -169,16 +172,27 @@ pub(crate) fn resolve_marking(root: &Node) -> Resolved<'_> {
 }
 
 fn resolved(root: &Node, marking: bool) -> Resolved<'_> {
+    let converted = content::presentation(root);
+    match converted.root {
+        Cow::Borrowed(root) => with_defaults(root, marking),
+        Cow::Owned(root) => {
+            let Resolved { root, exceeded, marked } = with_defaults(&root, marking);
+            Resolved { root: Cow::Owned(root.into_owned()), exceeded: converted.exceeded.or(exceeded), marked }
+        }
+    }
+}
+
+fn with_defaults(root: &Node, marking: bool) -> Resolved<'_> {
     let mut pending = vec![root];
     loop {
         match pending.pop() {
-            None => return Resolved { root: Cow::Borrowed(root), truncated: false, marked: Vec::new() },
+            None => return Resolved { root: Cow::Borrowed(root), exceeded: None, marked: Vec::new() },
             Some(node) if sets_defaults(node) || presentation_annotation(node).is_some() || marking && (is_marked(node) || node.name == "mfenced") => break,
             Some(node) => pending.extend(&node.children),
         }
     }
     let mut budget = limits::MARKUP_BYTES;
-    let mut truncated = false;
+    let mut exceeded = None;
     let mut marked = Vec::new();
     let mut copy = |node: &Node, scope: &Scope| {
         let mut result = Node::new(node.name.clone()).with_text(node.text.clone());
@@ -210,7 +224,7 @@ fn resolved(root: &Node, marking: bool) -> Resolved<'_> {
                     budget = left;
                     result.attributes.insert(name, value.to_string());
                 }
-                None => truncated = true,
+                None => exceeded = Some(Limit::MarkupBytes),
             }
         }
         result
@@ -253,7 +267,7 @@ fn resolved(root: &Node, marking: bool) -> Resolved<'_> {
             }
         }
     };
-    Resolved { root: Cow::Owned(result), truncated, marked }
+    Resolved { root: Cow::Owned(result), exceeded, marked }
 }
 
 /// The row that `node`, an `mfenced`, abbreviates (MathML 3, 3.3.8), with `children` as its own.

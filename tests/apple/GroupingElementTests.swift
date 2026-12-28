@@ -430,7 +430,8 @@ import Testing
             try assertSameBox(content, fraction, encoding)
             #expect(try mathML(content).accessibilityDescription == mathML(fraction).accessibilityDescription)
         }
-        #expect(throws: MathLayoutError.unsupported("ci")) { try typeset("<semantics><ci>x</ci>\(annotations)</semantics>") }
+        // Without one it is drawn itself.
+        try assertSameBox("<semantics><ci>x</ci>\(annotations)</semantics>", "<mi>x</mi>")
         // No other annotation's content is laid out, whatever it holds.
         #expect(throws: Never.self) { try typeset("<semantics><mi>x</mi><annotation-xml><no-such-element><mfrac/></no-such-element></annotation-xml></semantics>") }
     }
@@ -447,10 +448,23 @@ import Testing
         #expect(try mathML("<semantics><annotation encoding=\"TeX\">x</annotation><mi>x</mi></semantics>").accessibilityDescription == "x", "the annotation comes first, and x is drawn")
     }
 
-    // MARK: What is not presentation MathML
+    /// The core converts Content MathML, so the tree that it is handed must have all that it parsed:
+    /// the text of a `cn` and the places of its `sep`s.
+    @Test("testContentMarkupIsDrawnAndReadAsPresentationMarkup") @MainActor func testContentMarkupIsDrawnAndReadAsPresentationMarkup() throws {
+        for (content, presentation) in [
+            ("<apply><plus/><ci>é</ci><cn type=\"rational\">1<sep/>2</cn></apply>", "<mi>é</mi><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac>"),
+            ("<apply><root/><ci><msub><mi>x</mi><mn>1</mn></msub></ci></apply>", "<msqrt><msub><mi>x</mi><mn>1</mn></msub></msqrt>"),
+            ("<apply><csymbol cd=\"arith1\">divide</csymbol><ci>a</ci><ci>b</ci></apply>", "<mfrac><mi>a</mi><mi>b</mi></mfrac>"),
+        ] {
+            try assertSameBox(content, presentation)
+            #expect(try mathML(content).accessibilityDescription == mathML(presentation).accessibilityDescription)
+        }
+    }
+
+    // MARK: What is not MathML
 
     @Test("testUnknownElementsThrowUnsupportedWithTheirName") @MainActor func testUnknownElementsThrowUnsupportedWithTheirName() {
-        for name in ["apply", "ci", "cn", "csymbol", "foo", "div", "span", "svg", "mspan", "mmath", "MI", "Mrow"] {
+        for name in ["foo", "div", "span", "svg", "mspan", "mmath", "MI", "Mrow"] {
             #expect(throws: MathLayoutError.unsupported(name), Comment(rawValue: name)) { try typeset("<\(name)/>") }
             #expect(throws: MathLayoutError.unsupported(name), "\(name), nested") {
                 try typeset("<mrow><mi>x</mi><mfrac><mi>a</mi><\(name)><mi>b</mi></\(name)></mfrac></mrow>")

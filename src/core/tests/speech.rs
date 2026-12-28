@@ -93,6 +93,20 @@ fn a_presentation_annotation_stands_for_content_markup() {
     }
 }
 
+/// Content MathML is read as the Presentation MathML that is drawn for it.
+#[test]
+fn content_markup_is_read_as_it_is_drawn() {
+    for (content, presentation) in [
+        ("<apply><divide/><cn>1</cn><ci>x</ci></apply>", "<mfrac><mn>1</mn><mi>x</mi></mfrac>"),
+        ("<apply><power/><ci>x</ci><cn>2</cn></apply>", "<msup><mi>x</mi><mn>2</mn></msup>"),
+        ("<apply><eq/><ci>a</ci><apply><root/><ci>b</ci></apply></apply>", "<mi>a</mi><mo>=</mo><msqrt><mi>b</mi></msqrt>"),
+    ] {
+        for locale in ["en", "fr"] {
+            assert_eq!(speak(content, locale), speak(presentation, locale), "{content}");
+        }
+    }
+}
+
 /// An equation with a number is no table, and its number follows it.
 #[test]
 fn the_label_of_a_single_equation_is_read_after_it() {

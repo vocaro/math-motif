@@ -177,13 +177,14 @@ pub unsafe extern "C" fn mml_node_name(node: *const MMLNode) -> MMLString {
     guard!(MMLString::EMPTY, unsafe { self::node(node) }.map_or(MMLString::EMPTY, |node| MMLString::lend(&node.name)))
 }
 
-/// A token's text, with U+FFFC where each `mglyph` stands.
+/// The text of a token, with U+FFFC where each `mglyph` stands, or of a content element that holds text.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_node_text(node: *const MMLNode) -> MMLString {
     guard!(MMLString::EMPTY, unsafe { self::node(node) }.map_or(MMLString::EMPTY, |node| MMLString::lend(&node.text)))
 }
 
-/// Where an `malignmark` stands in its token's text, in bytes of UTF-8, or -1.
+/// Where an `malignmark` stands in its token's text, or a child of a content element such as `cn` in
+/// its, in bytes of UTF-8, or -1.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_node_token_text_offset(node: *const MMLNode) -> i64 {
     guard!(-1, unsafe { self::node(node) }.and_then(|node| node.token_text_offset).map_or(-1, |offset| offset as i64))

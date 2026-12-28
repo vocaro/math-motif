@@ -448,7 +448,8 @@ typedef struct MMLText MMLText;
 //
 // Of `none`, `mprescripts` and an annotation the tree keeps the name alone, and of a `semantics`
 // the children up to the one that stands for it and the annotation of Presentation MathML that
-// may be drawn in that one's place.
+// may be drawn in that one's place. Where that one is a `ci`, it also keeps the first annotation of
+// Content MathML before that, which may name the operator that the `ci` stands for.
 typedef struct MMLTree MMLTree;
 
 // Text that belongs to someone else.
@@ -797,10 +798,11 @@ void mml_node_add_child(struct MMLNode *parent,
 // The element's local name.
 struct MMLString mml_node_name(const struct MMLNode *node);
 
-// A token's text, with U+FFFC where each `mglyph` stands.
+// The text of a token, with U+FFFC where each `mglyph` stands, or of a content element that holds text.
 struct MMLString mml_node_text(const struct MMLNode *node);
 
-// Where an `malignmark` stands in its token's text, in bytes of UTF-8, or -1.
+// Where an `malignmark` stands in its token's text, or a child of a content element such as `cn` in
+// its, in bytes of UTF-8, or -1.
 int64_t mml_node_token_text_offset(const struct MMLNode *node);
 
 // Where the children of `token` stand in its text, in UTF-16 units: for each of its first `count`

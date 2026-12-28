@@ -424,8 +424,8 @@ pub fn layout<'a>(root: &Node, fonts: &'a FontStack, style: &Style<'a>) -> Resul
 
 fn one_row<'a>(root: &Node, fonts: &'a FontStack, style: &Style<'a>) -> Result<DisplayList, Error> {
     let resolved = defaults::resolve_marking(root);
-    if resolved.truncated {
-        return Err(Error::LimitExceeded(Limit::MarkupBytes));
+    if let Some(limit) = resolved.exceeded {
+        return Err(Error::LimitExceeded(limit));
     }
     let root = &*resolved.root;
     let mut engine = Engine::new(fonts, style, root);

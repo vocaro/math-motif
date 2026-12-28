@@ -84,8 +84,8 @@ fn broken_lines<'a>(
     let host_limit = bound(maximum_width);
     let host_first = first_row_maximum_width.map_or(host_limit, |width| if width.is_nan() { host_limit } else { bound(width) });
     let resolved = crate::defaults::resolve_marking(root);
-    if resolved.truncated {
-        return Err(crate::Error::LimitExceeded(Limit::MarkupBytes));
+    if let Some(limit) = resolved.exceeded {
+        return Err(crate::Error::LimitExceeded(limit));
     }
     let root = &*resolved.root;
     let mut engine = Engine::new(fonts, style, root);

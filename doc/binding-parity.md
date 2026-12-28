@@ -25,7 +25,7 @@ What the Swift, Kotlin, C++ and C# bindings offer, capability by capability. A c
 | Attributes | `MathMLNode.attributes` | `MathMLNode.attributes` | `Node::attributes` | `MathMLNode.Attributes` |
 | Children | `MathMLNode.children` | `MathMLNode.children` | `Node::children` | `MathMLNode.Children` |
 | Text of a token | `MathMLNode.text` | `MathMLNode.text` | `Node::text` | `MathMLNode.Text` |
-| Place of a `malignmark` in a token's text | `MathMLNode.tokenTextOffset` | `MathMLNode.tokenTextOffset` | `Node::token_text_offset` | `MathMLNode.TokenTextOffset` |
+| Place of a `malignmark` in a token's text, or of a child in that of a `cn` | `MathMLNode.tokenTextOffset` | `MathMLNode.tokenTextOffset` | `Node::token_text_offset` | `MathMLNode.TokenTextOffset` |
 | An element with some of it replaced | No name: a node is a value, and a host assigns to the properties of a copy. | `MathMLNode.copy` | No name: a node is a value, and a host assigns to the members of a copy. | `MathMLNode.Copy`, `MathMLNode.WithTokenTextOffset` |
 | Compare two elements | No name: the == operator. | No name: equals, which every object has. | No name: the == and != operators. | `MathMLNode.Equals` |
 | Describe an element for a debugger or a log | `MathMLNode.customMirror` | No name: toString, which every object has. | Absent: C++ has no description that every type gives. | No name: ToString, which every object has. |

@@ -26,3 +26,4 @@ foreign-attribute	Ahem.ttf	-	-	-	<math xmlns:d="urn:x"><mn d:mathsize="40px">1</
 tooltip-message	Ahem.ttf	-	-	-	<math><maction actiontype="tooltip" selection="2"><mn>1</mn><mn>22</mn></maction></math>	20.0000,16.0000,4.0000,5.0000,20.0000;0.0000,-0.0000,20.0000,16.0000,4.0000
 presentation-annotation	Ahem.ttf	-	-	-	<math><semantics><cn>1</cn><annotation encoding="application/x-tex">1</annotation><annotation-xml encoding="MathML-Presentation"><mn>1</mn></annotation-xml></semantics></math>	20.0000,16.0000,4.0000,5.0000,20.0000;0.0000,-0.0000,20.0000,16.0000,4.0000
 string-quote	Ahem.ttf	-	-	-	<math><ms>a"b</ms></math>	120.0000,16.0000,4.0000,5.0000,120.0000;0.0000,-0.0000,120.0000,16.0000,4.0000
+content-markup	Ahem.ttf	-	-	-	<math><cn type="rational">1<sep/>22</cn></math>	31.2000,20.2000,10.2000,5.0000,31.2000;0.0000,-0.0000,31.2000,20.2000,10.2000

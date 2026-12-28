@@ -23,7 +23,7 @@ const ADVERSARIAL: &str = "shared-adversarial.tsv";
 
 /// How many cases each file has. Each binding's test has the same numbers, so a case that is added
 /// or removed changes them in all five.
-const LAYOUT_CASES: usize = 28;
+const LAYOUT_CASES: usize = 29;
 const ADVERSARIAL_CASES: usize = 81;
 
 /// How far a measure may be from its reference, as in the bindings' tests.

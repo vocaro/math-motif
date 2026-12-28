@@ -237,14 +237,35 @@ fn layout_matches_the_golden_file() {
     }
 }
 
-/// Without an annotation to draw in its place, Content MathML is refused.
+/// Content MathML is laid out as the Presentation MathML it is converted to, at any width.
 #[test]
-fn content_markup_needs_a_presentation_annotation() {
+fn content_markup_is_laid_out_as_presentation_markup() {
     let Some(fonts) = stix() else { return };
-    for annotation in ["", "<annotation-xml encoding='MathML-Content'><mi>a</mi></annotation-xml>", "<annotation-xml encoding='MathML-Presentation'/>"] {
-        let refused = lay_out(&fonts, &format!("<math><semantics><ci>y</ci>{annotation}</semantics></math>"));
-        assert!(matches!(refused, Err(Error::Unsupported(name)) if name == "ci"), "{annotation}");
+    let sum = |count: usize| (0..count).map(|_| "<apply><times/><ci>a</ci><ci>b</ci></apply>").collect::<String>();
+    let shown = |count: usize| vec!["<mrow><mi>a</mi><mo>&#x2062;</mo><mi>b</mi></mrow>"; count].join("<mo>+</mo>");
+    let (content, expected) = (format!("<math><apply><plus/>{}</apply></math>", sum(40)), format!("<math><mrow>{}</mrow></math>", shown(40)));
+    let images = HashMap::new();
+    for width in [150.0, f64::INFINITY] {
+        let [content, expected] = [&content, &expected].map(|markup| lay_out_lines(&fonts, markup, width).unwrap());
+        assert_eq!(measured(&content, &images), measured(&expected, &images), "{width}");
+        assert_eq!(content.rows.len() > 1, width.is_finite());
     }
+    // One without an annotation that stands for it is drawn itself.
+    for annotation in ["", "<annotation-xml encoding='MathML-Content'><mi>a</mi></annotation-xml>", "<annotation-xml encoding='MathML-Presentation'/>"] {
+        let content = lay_out(&fonts, &format!("<math><semantics><ci>y</ci>{annotation}</semantics></math>")).unwrap();
+        assert_eq!(measured(&content, &images), measured(&lay_out(&fonts, "<math><mi>y</mi></math>").unwrap(), &images), "{annotation}");
+    }
+    assert_eq!(lay_out(&fonts, "<math><apply><plus/><foo/><ci>a</ci></apply></math>").err(), Some(Error::Unsupported("foo".into())));
+}
+
+/// Content that makes more than the bounds allow is refused, however little markup it is.
+#[test]
+fn content_markup_that_shares_without_end_is_refused() {
+    let Some(fonts) = stix() else { return };
+    let doubled: String = (1..40).map(|n| format!("<apply id='n{n}'><plus/><share href='#n{0}'/><share href='#n{0}'/></apply>", n - 1)).collect();
+    assert_eq!(lay_out(&fonts, &format!("<math><ci id='n0'>x</ci>{doubled}</math>")).err(), Some(Error::LimitExceeded(Limit::Nodes)));
+    let deep = format!("<math>{}<ci>x</ci>{}</math>", "<apply><minus/>".repeat(200), "</apply>".repeat(200));
+    assert_eq!(lay_out(&fonts, &deep).err(), Some(Error::LimitExceeded(Limit::Depth)));
 }
 
 #[test]

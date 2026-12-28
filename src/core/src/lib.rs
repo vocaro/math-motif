@@ -13,6 +13,7 @@
 mod bidi;
 #[doc(hidden)]
 pub mod c_interface;
+mod content;
 mod defaults;
 pub mod display;
 pub mod error;

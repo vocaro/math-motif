@@ -1,11 +1,11 @@
 # User guide
 
-Math Motif takes presentation MathML or LaTeX math and produces an immutable layout and a spoken description. You can prepare layouts on a background thread and reuse them when redrawing. Your app supplies the drawing surface and exposes the description to assistive technology.
+Math Motif takes MathML, presentation or content, or LaTeX math and produces an immutable layout and a spoken description. You can prepare layouts on a background thread and reuse them when redrawing. Your app supplies the drawing surface and exposes the description to assistive technology.
 
 | Task | Start here |
 | --- | --- |
 | Install a package and draw a formula | [Apple](#apple) · [Android](#android) · [Windows](#windows) |
-| Check an input document | [LaTeX input](#latex-input) · [Supported markup](#supported-markup) · [Bounds and limitations](#bounds-and-limitations) |
+| Check an input document | [LaTeX input](#latex-input) · [Supported markup](#supported-markup) · [Content MathML](#content-mathml) · [Bounds and limitations](#bounds-and-limitations) |
 | Share, reuse and dispose of layouts, and handle errors | [Contracts](#contracts) |
 | Fit a formula into a paragraph | [Line breaking](#line-breaking) · [Indentation targets](#indentation-targets) |
 | Follow a link or outline a part of a formula | [Element boxes](#element-boxes) |
@@ -382,7 +382,7 @@ A `math` without `display` takes the deprecated `mode="display"` as `display="bl
 
 `maction` draws and reads the child that `selection` names, or its first. With `actiontype` `tooltip` or `statusline` that is always the first child: the other is the message, which Math Motif neither draws nor reads ([MathML 3 §3.7.1](https://www.w3.org/TR/MathML3/chapter3.html#presm.maction)).
 
-`semantics` draws and reads its first child that is no annotation. Where that is Content MathML, its first `annotation-xml` with the `encoding` `MathML-Presentation` or `application/mathml-presentation+xml` stands in for it, as [MathML 3 §5.1.3](https://www.w3.org/TR/MathML3/chapter5.html#mixing.semantic.annotations) allows. Without one, Content MathML is an unsupported element.
+`semantics` draws and reads its first child that is no annotation. Where that is Content MathML, its first `annotation-xml` with the `encoding` `MathML-Presentation` or `application/mathml-presentation+xml` stands in for it, as [MathML 3 §5.1.3](https://www.w3.org/TR/MathML3/chapter5.html#mixing.semantic.annotations) allows. Without one, the [Content MathML](#content-mathml) itself is drawn.
 
 The parser ignores attributes of other namespaces, such as `my:color`, as [MathML 3 §2.1.6](https://www.w3.org/TR/MathML3/chapter2.html#fund.globatt) says. It keeps those of the `xml`, MathML and XLink namespaces under their local names: `xml:id` is read as `id` and `xlink:href` as `href`.
 
@@ -403,6 +403,52 @@ White space in a token collapses to single spaces. `mi`, `mn` and `mo` drop it a
 The digits lean as far as the italic `I` of the same style in the math font, so that they match the letters beside them: about 12° in STIX Two Math and 14° in Latin Modern Math. A slanted digit or letter at the end of a token has an italic correction, as the font's italic letters have, which keeps what follows clear of it and tucks a subscript in under it.
 
 Only a style that is asked for slants. A single letter in an `mi` is italic without one, and `<mi>é</mi>` stays upright. In LaTeX, `\mathit{12}` and `\textit{12}` have slanted digits, and `\boldsymbol{12}` has bold upright ones.
+
+### Content MathML
+
+[Content MathML](https://www.w3.org/TR/MathML3/chapter4.html) says what a formula means, and not how it looks. Math Motif converts it to Presentation MathML before layout, so line breaking, element boxes and readings work with it as with any other markup. Both forms are read: MathML 3's pragmatic markup, with elements such as `plus`, and Strict Content MathML, with `csymbol`s of the content dictionaries, named by `cd` or by a `definitionURL` that ends in `cd/arith1#plus`. The same formula is drawn the same in both. A `ci` in a `semantics` whose `annotation-xml` of the encoding `MathML-Content` holds an operator, such as `<tendsto type="above"/>`, applies that operator: strict markup has no other way to name one that is in no content dictionary.
+
+Content MathML can hold Presentation MathML and be held by it: `<mfrac>` can have an `apply` for its numerator, and a `ci` can hold an `msub`.
+
+| Group | Elements |
+| --- | --- |
+| Tokens | `ci`; `cn` of the types `integer`, `real`, `double`, `hexdouble`, `e-notation`, `rational`, `complex-cartesian`, `complex-polar` and `constant`, with `base`; `csymbol`; `cs` |
+| Structure | `apply`, `bind`, `bvar`, `share`, `cerror`, `semantics`, and MathML 1's `reln` and `fn` |
+| Qualifiers | `lowlimit`, `uplimit`, `interval`, `condition`, `domainofapplication`, `degree`, `logbase`, `momentabout` |
+| Arithmetic and algebra | `plus`, `minus`, `times`, `divide`, `power`, `root`, `abs`, `conjugate`, `arg`, `real`, `imaginary`, `floor`, `ceiling`, `quotient`, `rem`, `factorial`, `factorof`, `gcd`, `lcm`, `max`, `min` |
+| Logic | `and`, `or`, `xor`, `not`, `implies`, `equivalent`, `forall`, `exists` |
+| Relations | `eq`, `neq`, `gt`, `lt`, `geq`, `leq`, `approx` |
+| Functions | `lambda`, `inverse`, `compose`, `ident`, `domain`, `codomain`, `image`, `piecewise`, `piece`, `otherwise` |
+| Calculus | `int`, `diff`, `partialdiff`, `divergence`, `grad`, `curl`, `laplacian` |
+| Sets | `set`, `list`, `union`, `intersect`, `in`, `notin`, `subset`, `prsubset`, `notsubset`, `notprsubset`, `setdiff`, `card`, `cartesianproduct` |
+| Series and limits | `sum`, `product`, `limit`, `tendsto` |
+| Elementary functions | `exp`, `ln`, `log`, and the 24 trigonometric and hyperbolic functions and their inverses |
+| Statistics | `mean`, `sdev`, `variance`, `median`, `mode`, `moment` |
+| Linear algebra | `vector`, `matrix`, `matrixrow`, `determinant`, `transpose`, `selector`, `vectorproduct`, `scalarproduct`, `outerproduct` |
+| Constants | `integers`, `reals`, `rationals`, `naturalnumbers`, `complexes`, `primes`, `emptyset`, `exponentiale`, `imaginaryi`, `notanumber`, `true`, `false`, `pi`, `eulergamma`, `infinity` |
+
+A `csymbol` of any other dictionary, and a `ci`, is drawn as its text or the markup in it: as a function before its arguments in parentheses where it is applied, and before its variables where it binds them. `cbytes` and `declare` draw nothing. The content dictionaries themselves are not consulted, nor is the `type` of a `ci`.
+
+Parentheses go only where the meaning needs them: `a − (b − c)`, and `a + b − c` for a sum with a difference in it. A sum with a negative term is written as a difference.
+
+The renderings are those that the specification suggests, except where another is easier to read:
+
+- `divide` is a fraction, not a slash.
+- `approx` is ≈, which is the usual sign, not ≃, and `scalarproduct` is a raised dot, which is not taken for a full stop.
+- `inverse` is `f` with the exponent −1, without parentheses around that.
+- `diff` and `partialdiff` have what they derive above the fraction's line only if it is a name or a function in parentheses. Anything longer goes after the fraction.
+- `forall` and `exists` have a period, and not a colon, before the statement.
+- `lambda` is written with the arrow ↦.
+- `determinant` has bars around a `matrix` that is written out, and is `det` before anything else.
+- `max` and `min` have their arguments in braces.
+- `in` and `notin` with more than two arguments have commas between the members, and the sign before the set alone: `x, y ∈ S`.
+- A function's name has a thin space before it in a product, and after the fraction of a derivative.
+
+The words in `piecewise`, "if" and "otherwise", are in English in every language.
+
+An operator with a number of arguments that it does not take is drawn as a function of those that it has, with its sign or its name. A constructor or a qualifier that is out of place is drawn as what it holds. An element that is not MathML is unsupported, as elsewhere.
+
+`id`, `href`, `mathcolor` and `mathbackground` on a content element apply to what is drawn for it, without parentheses added around it. On an operator's element they apply to its sign wherever it is repeated, except that the `id` is the first's alone. A `share` draws the element of the same formula that its `href` names. The copy has no `id`s, and a `share` of another document, or of an element that it is in, is drawn as its `href`.
 
 ### Script shifts
 
@@ -1055,6 +1101,8 @@ A formula past a bound is refused with the *limit exceeded* error, `MathLayoutEr
 | Nodes of an XML document, with its comments, processing instructions and text | 100,000 per document | `markupNodes` |
 | Attributes in XML, namespace declarations included | 256 per element and 200,000 per document | `elementAttributes`, `attributes` |
 | Namespace declarations in scope, counted at each element and again for each declaration and prefixed attribute it has | 4,000,000 per document | `namespaceWork` |
+| Elements visited to convert [Content MathML](#content-mathml), each with its children, where one that is shared counts each time | 80,000 per formula | `nodes` |
+| Text and attributes of those elements | 4 MiB per formula | `markupBytes` |
 | Width, ascent or descent | 50,000 layout units each | `extent` |
 | Grid positions and cell comparisons across all tables, including spans | 200,000 per formula | `tableWork` |
 | Text and row assembly during line breaking | 2,000,000 UTF-16 units and row parts per layout pass | `textWork` |
