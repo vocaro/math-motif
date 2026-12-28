@@ -655,9 +655,11 @@ inline Node Node::parse_input(std::string_view xml, bool latex) {
 ///
 /// It is one row unless the markup forces a line break or a host width or `math maxwidth` requires one.
 /// Its box covers everything it draws, and each row's box everything that row draws, as laid out.
-/// Direct2D antialiases, so a host that clips to a box allows a device pixel around it.
+/// Direct2D may move a glyph onto its pixel grid and smooths its edges, so a host that clips to a box
+/// leaves the margin around it that doc/user-guide.md#contracts gives.
 ///
-/// Lengths are in the units of the style's font size, and y grows downward.
+/// Lengths are in the units of the style's font size, and y grows downward, as in Direct2D.
+/// doc/user-guide.md#contracts compares this with the other bindings, and has lifetimes and errors.
 class Layout {
  public:
   /// Where a row draws a marked element: one with an `id` or an `href`.
