@@ -10,6 +10,7 @@ those in DOCUMENTS are read. A landing of documents alone skips this test, but f
 queue.unread.exclude in queuekeeper.json names, so each of them is there.
 """
 from pathlib import Path
+import json
 import os
 import re
 import subprocess
@@ -340,6 +341,34 @@ class VersionTests(Comparison):
                 patterns = [re.compile(pattern) for pattern in (tool.decides, *tool.named)]
                 self.assert_all_name(stated(self.texts, patterns), expected[1], tool.source)
                 self.assert_all_name(stated(self.documents, [re.compile(tool.prose)]), expected[1], tool.source, shorter=True)
+
+
+class RunnerTests(unittest.TestCase):
+    """What runs with the pinned Rust."""
+
+    def test_no_lane_runs_the_cargo_in_path(self):
+        """rustup finds the toolchain file only from src/ or below, and another Rust may come first in PATH."""
+        lanes = json.loads(sources()["queuekeeper.json"])["lanes"]
+        self.assertEqual(lanes["rust"]["command"], ["scripts/build-rust-core.sh", "--test"])
+        self.assertEqual([name for name, lane in lanes.items()
+                          if re.search(r"(?<![\w/-])(?:cargo|rustc)(?![\w-])", " ".join(lane.get("command", ())))], [])
+
+    def test_the_rust_lanes_script_runs_the_pinned_cargo_with_the_lanes_arguments(self):
+        with tempfile.TemporaryDirectory() as directory:
+            # A rustup that answers `which --toolchain VERSION NAME` with a program of that version's folder.
+            pinned = Path(directory) / pins.RUST
+            pinned.mkdir()
+            for path, text in ((Path(directory) / "rustup", f'echo "{directory}/$3/$4"'),
+                               (pinned / "cargo", 'printf "%s\\n" "$RUSTC" "$RUSTDOC" "$@"')):
+                path.write_text(f"#!/bin/sh\n{text}\n")
+                path.chmod(0o755)
+            environment = {**os.environ, "PATH": f"{directory}{os.pathsep}{os.environ['PATH']}"}
+            for arguments in ([], ["--test", "layout", "--", "--nocapture"], ["--", "--nocapture"]):
+                with self.subTest(arguments=arguments):
+                    ran = subprocess.run(["bash", ROOT / "scripts/build-rust-core.sh", "--test", *arguments], env=environment,
+                                         capture_output=True, text=True, check=True, timeout=60).stdout.splitlines()
+                    self.assertEqual(ran, [f"{pinned}/rustc", f"{pinned}/rustdoc", "test", "--manifest-path",
+                                           str(ROOT / "src/Cargo.toml"), "--locked", *arguments])
 
 
 class FeatureTests(Comparison):

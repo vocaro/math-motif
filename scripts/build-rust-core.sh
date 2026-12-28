@@ -6,7 +6,7 @@
 #   PLATFORM... -- COMMAND...   runs a command once the core is built
 #   --check   builds nothing, and fails if there is no core or the sources have changed since
 #   --record KEY   prints what the record of the last build has for KEY: sources, platforms, or an option
-#   --test    runs the core's own tests with the same Rust
+#   --test [ARGUMENT...]   runs the workspace's tests with the same Rust; the arguments go to `cargo test`
 #   --test-ios-limits UDID   runs the core stack-limit tests on a booted iOS simulator
 #   --test-package   packages the math-motif crate, verifies that it builds, and runs its tests from the package
 #   --test-mathml-only, --test-latex-only   test the C interface built with one input format
@@ -61,11 +61,11 @@ if [[ $mode == test-ios-limits ]]; then
     shift
 fi
 wanted=()
-while [[ $# -gt 0 && $1 != -- ]]; do
+while [[ $mode != test && $# -gt 0 && $1 != -- ]]; do
     case $1 in macos | ios-simulator | ios) wanted+=("$1") ;; *) echo "unknown platform: $1" >&2; exit 2 ;; esac
     shift
 done
-[[ ${1:-} == -- ]] && shift
+[[ $mode != test && ${1:-} == -- ]] && shift
 [[ ${#wanted[@]} -gt 0 ]] || wanted=(macos ios-simulator ios)
 
 if [[ $mode == check ]]; then
@@ -102,7 +102,7 @@ case $mode in
         "$cargo" fetch --manifest-path "$root/src/Cargo.toml" --locked
         # The crates of the tool that prints the crate's public API.
         exec "$cargo" fetch --manifest-path "$root/tools/publicapi/Cargo.toml" --locked ;;
-    test) exec "$cargo" test --manifest-path "$root/src/Cargo.toml" --locked ;;
+    test) exec "$cargo" test --manifest-path "$root/src/Cargo.toml" --locked "$@" ;;
     test-ios-limits)
         export IPHONEOS_DEPLOYMENT_TARGET=17.0
         export CARGO_TARGET_AARCH64_APPLE_IOS_SIM_RUNNER="xcrun simctl spawn $simulator"

@@ -106,7 +106,7 @@ MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf
 
 `MATHML_REQUIRE_FONTS` makes a test that is missing one of those fonts fail instead. The shaping fixtures were recorded with CoreText against the fetched Noto fonts, and Liberation Sans stands in for Arial where macOS's is absent. On Linux the core needs fontconfig's headers to build (Debian's `libfontconfig-dev`), one shaping case needs an installed Chinese font to fall back to, such as `fonts-wqy-microhei`, and one test looks up Liberation Sans by its family name, which Debian's `fonts-liberation` installs. Android's own Roboto serves that test there.
 
-Queuekeeper users can run the workspace tests or the pinned gate lane from the checkout root.
+Queuekeeper users can run the workspace tests or the gate lane from the checkout root. Both use the pinned Rust. Arguments after `--` go to `cargo test`, as in `qk run rust -- --test layout`.
 
 ```sh
 qk run rust
