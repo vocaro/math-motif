@@ -88,7 +88,7 @@ enums! {
     MMLPathVerb: MML_PATH_VERB_CLOSE = Close, 4
     MMLScriptPosition: MML_SCRIPT_POSITION_LEFT_SUPERSCRIPT = LeftSuperscript, 3
     MMLStretch: MML_STRETCH_VERTICAL = Vertical, 2
-    MMLWord: MML_WORD_COUNT = Count, 116
+    MMLWord: MML_WORD_COUNT = Count, 166
 }
 
 #[cfg(target_pointer_width = "64")]

@@ -68,14 +68,19 @@ MathAccent.reading(on:): public func reading(on base: String) -> String
 MathAccent: conformsTo Swift.Sendable
 MathAccent: conformsTo Swift.SendableMetatype
 MathAccent: public enum MathAccent
+MathAccents.acute: public var acute: MathAccent
 MathAccents.bar: public var bar: MathAccent
 MathAccents.breve: public var breve: MathAccent
 MathAccents.check: public var check: MathAccent
 MathAccents.dot: public var dot: MathAccent
 MathAccents.doubleDot: public var doubleDot: MathAccent
+MathAccents.grave: public var grave: MathAccent
 MathAccents.hat: public var hat: MathAccent
-MathAccents.init(hat:tilde:bar:underbar:dot:doubleDot:vector:check:breve:overbrace:underbrace:): public init(hat: MathAccent, tilde: MathAccent, bar: MathAccent, underbar: MathAccent, dot: MathAccent, doubleDot: MathAccent, vector: MathAccent, check: MathAccent, breve: MathAccent, overbrace: MathAccent, underbrace: MathAccent)
+MathAccents.init(hat:tilde:bar:underbar:dot:doubleDot:vector:check:breve:overbrace:underbrace:acute:grave:ring:leftArrow:leftRightArrow:): public init(hat: MathAccent, tilde: MathAccent, bar: MathAccent, underbar: MathAccent, dot: MathAccent, doubleDot: MathAccent, vector: MathAccent, check: MathAccent, breve: MathAccent, overbrace: MathAccent, underbrace: MathAccent, acute: MathAccent = .after(""), grave: MathAccent = .after(""), ring: MathAccent = .after(""), leftArrow: MathAccent = .after(""), leftRightArrow: MathAccent = .after(""))
+MathAccents.leftArrow: public var leftArrow: MathAccent
+MathAccents.leftRightArrow: public var leftRightArrow: MathAccent
 MathAccents.overbrace: public var overbrace: MathAccent
+MathAccents.ring: public var ring: MathAccent
 MathAccents.tilde: public var tilde: MathAccent
 MathAccents.underbar: public var underbar: MathAccent
 MathAccents.underbrace: public var underbrace: MathAccent
@@ -399,19 +404,37 @@ MathStyle: conformsTo Swift.Equatable
 MathStyle: conformsTo Swift.Sendable
 MathStyle: conformsTo Swift.SendableMetatype
 MathStyle: public struct MathStyle
+MathSymbols.aleph: public var aleph: String
 MathSymbols.and: public var and: String
+MathSymbols.angle: public var angle: String
 MathSymbols.approximately: public var approximately: String
+MathSymbols.asymptoticallyEqual: public var asymptoticallyEqual: String
+MathSymbols.because: public var because: String
+MathSymbols.bigIntersection: public var bigIntersection: String
+MathSymbols.bigUnion: public var bigUnion: String
+MathSymbols.bottom: public var bottom: String
+MathSymbols.circledPlus: public var circledPlus: String
+MathSymbols.circledTimes: public var circledTimes: String
 MathSymbols.closeAngle: public var closeAngle: String
 MathSymbols.closeBrace: public var closeBrace: String
 MathSymbols.closeBracket: public var closeBracket: String
 MathSymbols.closeParen: public var closeParen: String
+MathSymbols.composed: public var composed: String
+MathSymbols.congruent: public var congruent: String
 MathSymbols.contourIntegral: public var contourIntegral: String
+MathSymbols.coproduct: public var coproduct: String
+MathSymbols.dagger: public var dagger: String
 MathSymbols.degrees: public var degrees: String
+MathSymbols.diagonalEllipsis: public var diagonalEllipsis: String
+MathSymbols.directSum: public var directSum: String
 MathSymbols.dividedBy: public var dividedBy: String
+MathSymbols.doubleIntegral: public var doubleIntegral: String
 MathSymbols.doublePrime: public var doublePrime: String
 MathSymbols.doubleVerticalBar: public var doubleVerticalBar: String
+MathSymbols.downArrow: public var downArrow: String
 MathSymbols.element: public var element: String
 MathSymbols.ellipsis: public var ellipsis: String
+MathSymbols.emptySet: public var emptySet: String
 MathSymbols.equals: public var equals: String
 MathSymbols.equivalent: public var equivalent: String
 MathSymbols.exists: public var exists: String
@@ -419,17 +442,26 @@ MathSymbols.factorial: public var factorial: String
 MathSymbols.forAll: public var forAll: String
 MathSymbols.greater: public var greater: String
 MathSymbols.greaterOrEqual: public var greaterOrEqual: String
+MathSymbols.hBar: public var hBar: String
 MathSymbols.ifAndOnlyIf: public var ifAndOnlyIf: String
+MathSymbols.imaginaryPart: public var imaginaryPart: String
 MathSymbols.implies: public var implies: String
 MathSymbols.infinity: public var infinity: String
-MathSymbols.init(plus:minus:plusOrMinus:minusOrPlus:times:dividedBy:slash:equals:notEqual:less:greater:lessOrEqual:greaterOrEqual:approximately:equivalent:similar:proportional:rightArrow:leftArrow:implies:ifAndOnlyIf:element:notElement:subset:subsetOrEqual:union:intersection:sum:product:integral:contourIntegral:partial:nabla:squareRoot:prime:doublePrime:factorial:percent:degrees:infinity:openParen:closeParen:openBracket:closeBracket:openBrace:closeBrace:verticalBar:doubleVerticalBar:openAngle:closeAngle:ellipsis:forAll:exists:not:and:or:): public init(plus: String, minus: String, plusOrMinus: String, minusOrPlus: String, times: String, dividedBy: String, slash: String, equals: String, notEqual: String, less: String, greater: String, lessOrEqual: String, greaterOrEqual: String, approximately: String, equivalent: String, similar: String, proportional: String, rightArrow: String, leftArrow: String, implies: String, ifAndOnlyIf: String, element: String, notElement: String, subset: String, subsetOrEqual: String, union: String, intersection: String, sum: String, product: String, integral: String, contourIntegral: String, partial: String, nabla: String, squareRoot: String, prime: String, doublePrime: String, factorial: String, percent: String, degrees: String, infinity: String, openParen: String, closeParen: String, openBracket: String, closeBracket: String, openBrace: String, closeBrace: String, verticalBar: String, doubleVerticalBar: String, openAngle: String, closeAngle: String, ellipsis: String, forAll: String, exists: String, not: String, and: String, or: String)
+MathSymbols.init(plus:minus:plusOrMinus:minusOrPlus:times:dividedBy:slash:equals:notEqual:less:greater:lessOrEqual:greaterOrEqual:approximately:equivalent:similar:proportional:rightArrow:leftArrow:implies:ifAndOnlyIf:element:notElement:subset:subsetOrEqual:union:intersection:sum:product:integral:contourIntegral:partial:nabla:squareRoot:prime:doublePrime:factorial:percent:degrees:infinity:openParen:closeParen:openBracket:closeBracket:openBrace:closeBrace:verticalBar:doubleVerticalBar:openAngle:closeAngle:ellipsis:forAll:exists:not:and:or:parallel:perpendicular:bottom:top:congruent:asymptoticallyEqual:muchLess:muchGreater:mapsTo:leftRightArrow:upArrow:downArrow:emptySet:setMinus:superset:supersetOrEqual:properSubset:circledPlus:circledTimes:composed:bigUnion:bigIntersection:directSum:coproduct:doubleIntegral:tripleIntegral:hBar:scriptL:realPart:imaginaryPart:aleph:angle:leftFloor:rightFloor:leftCeiling:rightCeiling:proves:models:therefore:because:dagger:precedes:succeeds:verticalEllipsis:diagonalEllipsis:): public init(plus: String, minus: String, plusOrMinus: String, minusOrPlus: String, times: String, dividedBy: String, slash: String, equals: String, notEqual: String, less: String, greater: String, lessOrEqual: String, greaterOrEqual: String, approximately: String, equivalent: String, similar: String, proportional: String, rightArrow: String, leftArrow: String, implies: String, ifAndOnlyIf: String, element: String, notElement: String, subset: String, subsetOrEqual: String, union: String, intersection: String, sum: String, product: String, integral: String, contourIntegral: String, partial: String, nabla: String, squareRoot: String, prime: String, doublePrime: String, factorial: String, percent: String, degrees: String, infinity: String, openParen: String, closeParen: String, openBracket: String, closeBracket: String, openBrace: String, closeBrace: String, verticalBar: String, doubleVerticalBar: String, openAngle: String, closeAngle: String, ellipsis: String, forAll: String, exists: String, not: String, and: String, or: String, parallel: String = "", perpendicular: String = "", bottom: String = "", top: String = "", congruent: String = "", asymptoticallyEqual: String = "", muchLess: String = "", muchGreater: String = "", mapsTo: String = "", leftRightArrow: String = "", upArrow: String = "", downArrow: String = "", emptySet: String = "", setMinus: String = "", superset: String = "", supersetOrEqual: String = "", properSubset: String = "", circledPlus: String = "", circledTimes: String = "", composed: String = "", bigUnion: String = "", bigIntersection: String = "", directSum: String = "", coproduct: String = "", doubleIntegral: String = "", tripleIntegral: String = "", hBar: String = "", scriptL: String = "", realPart: String = "", imaginaryPart: String = "", aleph: String = "", angle: String = "", leftFloor: String = "", rightFloor: String = "", leftCeiling: String = "", rightCeiling: String = "", proves: String = "", models: String = "", therefore: String = "", because: String = "", dagger: String = "", precedes: String = "", succeeds: String = "", verticalEllipsis: String = "", diagonalEllipsis: String = "")
 MathSymbols.integral: public var integral: String
 MathSymbols.intersection: public var intersection: String
 MathSymbols.leftArrow: public var leftArrow: String
+MathSymbols.leftCeiling: public var leftCeiling: String
+MathSymbols.leftFloor: public var leftFloor: String
+MathSymbols.leftRightArrow: public var leftRightArrow: String
 MathSymbols.less: public var less: String
 MathSymbols.lessOrEqual: public var lessOrEqual: String
+MathSymbols.mapsTo: public var mapsTo: String
 MathSymbols.minus: public var minus: String
 MathSymbols.minusOrPlus: public var minusOrPlus: String
+MathSymbols.models: public var models: String
+MathSymbols.muchGreater: public var muchGreater: String
+MathSymbols.muchLess: public var muchLess: String
 MathSymbols.nabla: public var nabla: String
 MathSymbols.not: public var not: String
 MathSymbols.notElement: public var notElement: String
@@ -439,23 +471,41 @@ MathSymbols.openBrace: public var openBrace: String
 MathSymbols.openBracket: public var openBracket: String
 MathSymbols.openParen: public var openParen: String
 MathSymbols.or: public var or: String
+MathSymbols.parallel: public var parallel: String
 MathSymbols.partial: public var partial: String
 MathSymbols.percent: public var percent: String
+MathSymbols.perpendicular: public var perpendicular: String
 MathSymbols.plus: public var plus: String
 MathSymbols.plusOrMinus: public var plusOrMinus: String
+MathSymbols.precedes: public var precedes: String
 MathSymbols.prime: public var prime: String
 MathSymbols.product: public var product: String
+MathSymbols.properSubset: public var properSubset: String
 MathSymbols.proportional: public var proportional: String
+MathSymbols.proves: public var proves: String
+MathSymbols.realPart: public var realPart: String
 MathSymbols.rightArrow: public var rightArrow: String
+MathSymbols.rightCeiling: public var rightCeiling: String
+MathSymbols.rightFloor: public var rightFloor: String
+MathSymbols.scriptL: public var scriptL: String
+MathSymbols.setMinus: public var setMinus: String
 MathSymbols.similar: public var similar: String
 MathSymbols.slash: public var slash: String
 MathSymbols.squareRoot: public var squareRoot: String
 MathSymbols.subset: public var subset: String
 MathSymbols.subsetOrEqual: public var subsetOrEqual: String
+MathSymbols.succeeds: public var succeeds: String
 MathSymbols.sum: public var sum: String
+MathSymbols.superset: public var superset: String
+MathSymbols.supersetOrEqual: public var supersetOrEqual: String
+MathSymbols.therefore: public var therefore: String
 MathSymbols.times: public var times: String
+MathSymbols.top: public var top: String
+MathSymbols.tripleIntegral: public var tripleIntegral: String
 MathSymbols.union: public var union: String
+MathSymbols.upArrow: public var upArrow: String
 MathSymbols.verticalBar: public var verticalBar: String
+MathSymbols.verticalEllipsis: public var verticalEllipsis: String
 MathSymbols: conformsTo Swift.Sendable
 MathSymbols: conformsTo Swift.SendableMetatype
 MathSymbols: public struct MathSymbols

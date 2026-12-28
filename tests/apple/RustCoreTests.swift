@@ -11,7 +11,7 @@ private enum NumberedVocabulary: MathRegionalVocabulary {
     typealias Base = EnglishVocabulary
     static let language = "qaa"
     static let numbers = (0..<Int(MML_WORD_COUNT.rawValue)).map(String.init)
-    static let accentsBefore: UInt32 = 0b101_0011_0001
+    static let accentsBefore: UInt32 = 0b1010_1101_0011_0001
     static let words = RustVocabulary(language, words: numbers, accentsBefore: accentsBefore, ordinalRoots: [:])
     static var symbols: MathSymbols { words.symbols }
     static var accents: MathAccents { words.accents }

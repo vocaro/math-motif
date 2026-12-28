@@ -9,7 +9,7 @@ use std::sync::Arc;
 use math_motif::semantics::{CarryLocation, LongDivision, StackAlignment};
 use math_motif::limits::{DEPTH, Limit, NODES, TEXT_LENGTH};
 use math_motif::mathml::{Node, parse};
-use math_motif::speech::{Accent, Accents, Catalog, English, FlatVocabulary, French, Phrase, ScriptPosition, SpatialWords, Symbols, Vocabulary, Word, read};
+use math_motif::speech::{Accent, Accents, Catalog, English, FlatVocabulary, French, FurtherAccents, FurtherSymbols, Phrase, ScriptPosition, SpatialWords, Symbols, Vocabulary, Word, read};
 use serde_json::Value;
 
 mod common;
@@ -337,7 +337,7 @@ fn flat(words: &dyn Vocabulary, compose: impl Fn(Phrase, &[&str], i64, bool) -> 
 /// word's number is that of one place and of no other.
 #[test]
 fn each_word_has_a_number_and_a_place() {
-    assert_eq!(Word::ALL.len(), 116);
+    assert_eq!(Word::ALL.len(), 166);
     assert!(Word::ALL.iter().enumerate().all(|(number, &word)| word as usize == number));
     let named = FlatVocabulary::new("qaa", |word| format!("{word:?}").into(), |accent| accent == Word::AccentVector, Vec::new(), |_, _, _, _| String::new());
     let camel = |name: &str| name.split('_').map(|part| part[..1].to_uppercase() + &part[1..]).collect::<String>();
@@ -370,6 +370,12 @@ fn each_word_has_a_number_and_a_place() {
     ];
     assert_eq!(spatial.frames, frames);
     assert_eq!([named.end_stack(), named.line(), named.blank(), named.end_long_division()], ["EndStack", "Line", "Blank", "EndLongDivision"]);
+    for (name, word) in FurtherSymbols::NAMES.iter().zip(named.further_symbols().all()) {
+        assert_eq!(*word, camel(name));
+    }
+    for (name, accent) in FurtherAccents::NAMES.iter().zip(named.further_accents().all()) {
+        assert_eq!(*accent, Accent::After(format!("Accent{}", camel(name)).into()));
+    }
     // The numbers run through those places in that order, and each word comes back by its number.
     let mut places: Vec<&str> = named.symbols().all().map(|word| &**word).collect();
     places.extend(named.accents().all().map(|accent| {
@@ -380,6 +386,15 @@ fn each_word_has_a_number_and_a_place() {
     let lists = lists.chain([&spatial.carries_or_borrows]).chain(&spatial.alignments).chain(&spatial.locations).chain(&spatial.strikes).chain(&spatial.frames);
     places.extend(lists.map(|word| &**word));
     places.extend([named.end_stack(), named.line(), named.blank(), named.end_long_division()]);
+    // The words that a vocabulary may leave out are the last, so those before them keep their numbers.
+    assert_eq!(places.len(), 116);
+    places.extend(named.further_symbols().all().map(|word| &**word));
+    places.extend(named.further_accents().all().map(|accent| {
+        let (Accent::After(word) | Accent::Before(word)) = accent;
+        &**word
+    }));
+    let accents: Vec<_> = Word::ALL.iter().copied().filter(|word| format!("{word:?}").starts_with("Accent")).collect();
+    assert_eq!(accents, Word::ACCENTS);
     assert_eq!(places, Word::ALL.iter().map(|word| format!("{word:?}")).collect::<Vec<_>>());
     for &word in Word::ALL {
         assert_eq!((named.word(word), named.is_before(word)), (format!("{word:?}").as_str(), word == Word::AccentVector));
@@ -608,4 +623,108 @@ fn a_reading_says_what_bound_it_is_past() {
     // What is not read is not left out.
     let hidden = Node::new("mphantom").with_children(vec![nested("mrow", 2 * DEPTH)]);
     assert_eq!(exceeded(&Node::new("math").with_children(vec![x(), hidden])), None);
+}
+
+/// `Marked` has none of the further words, as a vocabulary written before there were any. It is in a catalog
+/// all the same, and says what it has no name for as it is written.
+#[test]
+fn a_vocabulary_need_not_have_the_further_words() {
+    let marked = Marked::new("qaa");
+    assert!(marked.further_symbols().all().all(|word| word.is_empty()));
+    assert!([Word::Parallel, Word::DiagonalEllipsis, Word::AccentAcute].iter().all(|&word| marked.word(word).is_empty() && !marked.is_before(word)));
+    let flat = flat(&Marked::new("qab"), |phrase, parts, number, flag| Marked::new("qab").compose(phrase, parts, number, flag));
+    let catalog = Catalog::new([Arc::new(marked) as Arc<dyn Vocabulary>, Arc::new(flat)]);
+    for (body, reading) in [
+        ("<mi>A</mi><mo>⊕</mo><mi>B</mi><mo>≅</mo><mi>ℓ</mi>", "A|⊕|B|≅|ℓ"),
+        ("<mi>a</mi><mo>∥</mo><mi>b</mi>", "a|∥|b"),
+        ("<mi>a</mi><mo>⊥</mo><mi>b</mi>", "a|⊥|b"),
+        ("<mo>∥</mo><mi>b</mi><mo>∥</mo>", "double vertical bar|b|double vertical bar"),
+        ("<mover accent='true'><mi>x</mi><mo>´</mo></mover>", "over[x;´]"),
+        ("<mover accent='true'><mi>x</mi><mo>←</mo></mover>", "over[x;left arrow]"),
+        ("<munder accentunder='true'><mi>x</mi><mo>´</mo></munder>", "under[x;´]"),
+        ("<mi>p</mi><mo>⟹</mo><mi>q</mi>", "p|implies|q"),
+        ("<msubsup><mi>f</mi><mn>1</mn><mo>′</mo></msubsup>", "sub[primed[f;1];1]"),
+    ] {
+        for language in ["qaa", "qab"] {
+            let reading_of = read(&parse(format!("<math>{body}</math>").as_bytes()).unwrap(), language, &catalog);
+            assert_eq!((reading_of.text.as_str(), reading_of.language.as_str()), (reading, language), "{body}");
+        }
+    }
+}
+
+/// A vocabulary may name some of the further words and not the others.
+#[test]
+fn a_vocabulary_may_have_some_of_the_further_words() {
+    let some = |word: Word| if word == Word::DirectSum || word == Word::AccentGrave || (word as usize) < 116 { format!("{word:?}").into() } else { "".into() };
+    let words = FlatVocabulary::new("qaa", some, |accent| accent == Word::AccentGrave, Vec::new(), |phrase, parts, number, flag| English::General.compose(phrase, parts, number, flag));
+    let catalog = Catalog::new([Arc::new(words) as Arc<dyn Vocabulary>]);
+    let body = "<math><mo>⨁</mo><mo>⊕</mo><mover><mi>x</mi><mo>`</mo></mover><mover><mi>x</mi><mo>´</mo></mover></math>";
+    assert_eq!(read(&parse(body.as_bytes()).unwrap(), "qaa", &catalog).text, "DirectSum ⊕ AccentGrave x x over ´");
+}
+
+/// No built-in vocabulary leaves a word out.
+#[test]
+fn the_built_in_vocabularies_have_every_word() {
+    for words in built_in() {
+        for &word in Word::ALL {
+            assert!(!words.word(word).is_empty(), "{} {word:?}", words.language());
+        }
+    }
+}
+
+/// A prime is said with its base, before a subscript, and is never a power.
+#[test]
+fn a_prime_is_read_with_its_base() {
+    for (body, reading) in [
+        ("<msup><mi>f</mi><mo>′</mo></msup>", "f prime"),
+        ("<msubsup><mi>f</mi><mn>1</mn><mo>′</mo></msubsup>", "f prime sub 1"),
+        ("<msubsup><mi>f</mi><mn>1</mn><mo>″</mo></msubsup>", "f prime prime sub 1"),
+        ("<msubsup><mi>f</mi><mn>1</mn><mo>‴</mo></msubsup>", "f prime prime prime sub 1"),
+        ("<msubsup><mi>f</mi><mn>1</mn><mrow><mo>′</mo><mo>′</mo></mrow></msubsup>", "f prime prime sub 1"),
+        ("<msup><msub><mi>f</mi><mn>1</mn></msub><mo>′</mo></msup>", "f prime sub 1"),
+        ("<msub><msup><mi>f</mi><mo>′</mo></msup><mn>1</mn></msub>", "f prime sub 1"),
+        ("<msub><mi>f</mi><msup><mn>1</mn><mo>′</mo></msup></msub>", "f sub 1 prime"),
+        ("<msup><mi>f</mi><mrow><mo>′</mo><mn>2</mn></mrow></msup>", "f prime squared"),
+        ("<msup><mi>f</mi><mrow><mo>′</mo><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msup>", "f prime to the power of n plus 1 end power"),
+        ("<msubsup><mi>f</mi><mn>1</mn><mrow><mo>′</mo><mn>2</mn></mrow></msubsup>", "f prime sub 1 to the power of 2"),
+        ("<msup><msub><mi>f</mi><mn>1</mn></msub><mn>2</mn></msup>", "f sub 1 squared"),
+        ("<msubsup><mo>∑</mo><mi>i</mi><mo>′</mo></msubsup>", "the sum prime sub i"),
+        ("<msubsup><mo>∑</mo><mi>i</mi><mrow><mo>′</mo><mi>n</mi></mrow></msubsup>", "the sum prime from i to n"),
+        ("<munderover><mo>∑</mo><mi>i</mi><mo>′</mo></munderover>", "the sum prime under i"),
+        ("<munderover><mo>∑</mo><mi>i</mi><mrow><mo>′</mo><mi>n</mi></mrow></munderover>", "the sum prime from i to n"),
+        ("<mover><mo>∑</mo><mo>′</mo></mover>", "the sum prime"),
+        // Not led by a prime: a power like any other.
+        ("<msup><mi>f</mi><mrow><mi>n</mi><mo>′</mo></mrow></msup>", "f to the power of n prime end power"),
+    ] {
+        assert_eq!(speak(body, "en"), reading, "{body}");
+    }
+}
+
+/// What a character is called where it says different things in different places.
+#[test]
+fn a_character_is_read_by_its_place() {
+    for (body, reading) in [
+        ("<mi>a</mi><mo>∥</mo><mi>b</mi>", "a parallel to b"),
+        ("<msub><mi>v</mi><mo>∥</mo></msub>", "v sub parallel to"),
+        ("<mo>∥</mo><mi>v</mi><mo>∥</mo>", "double vertical bar v double vertical bar"),
+        ("<mn>2</mn><mo>∥</mo><mi>v</mi><mo>∥</mo>", "2 double vertical bar v double vertical bar"),
+        ("<mn>2</mn><mo fence='true'>∥</mo><mi>v</mi>", "2 double vertical bar v"),
+        ("<mfenced open='∥' close='∥'><mi>v</mi></mfenced>", "double vertical bar v double vertical bar"),
+        ("<mi>a</mi><mo>⊥</mo><mi>b</mi>", "a perpendicular to b"),
+        ("<mi>a</mi><mo>⟂</mo><mi>b</mi>", "a perpendicular to b"),
+        ("<mo>(</mo><mi>a</mi><mo>)</mo><mo>⊥</mo><mo>(</mo><mi>b</mi><mo>)</mo>", "open paren a close paren perpendicular to open paren b close paren"),
+        ("<msup><mi>V</mi><mo>⊥</mo></msup>", "V to the power of perpendicular to"),
+        ("<mi>x</mi><mo>=</mo><mo>⊥</mo>", "x equals bottom"),
+        ("<mo>⊥</mo><mo>≤</mo><mi>x</mi>", "bottom is less than or equal to x"),
+        ("<mi>P</mi><mo>⊢</mo><mspace width='1em'/><mo>⊥</mo>", "P proves bottom"),
+        ("<mi>a</mi><mo>⊥</mo><mspace width='1em'/><mi>b</mi>", "a perpendicular to b"),
+        ("<mi>f</mi><mo>∘</mo><mi>g</mi>", "f composed with g"),
+        ("<msup><mn>90</mn><mo>∘</mo></msup>", "90 degrees"),
+        ("<msup><mn>90</mn><mrow><mo>°</mo></mrow></msup>", "90 degrees"),
+        ("<msup><mi>K</mi><mo>∘</mo></msup>", "K to the power of ∘"),
+        ("<munder><mrow><mi>A</mi><mi>B</mi></mrow><mo>←</mo></munder>", "A B under left arrow"),
+        ("<mover accent='false'><mi>x</mi><mo>´</mo></mover>", "x over ´"),
+    ] {
+        assert_eq!(speak(body, "en"), reading, "{body}");
+    }
 }

@@ -73,7 +73,7 @@ class SpeechTests {
                 count++
             }
         }
-        assertEquals(6 * 730, count)
+        assertEquals(6 * 827, count)
     }
 
     /** A vocabulary whose words are their names, and whose phrases show what they were given. */
@@ -103,6 +103,30 @@ class SpeechTests {
         // Other locales read as they do without it.
         assertEquals("fr", formula.accessibilityDescription(Locale.FRENCH, catalog).language)
         assertEquals("en", formula.accessibilityDescription(Locale.forLanguageTag("vo"), catalog).language)
+    }
+
+    /** A vocabulary written before there were words past [MathWord.END_LONG_DIVISION] has none of them. */
+    @Test
+    fun aVocabularyNeedNotHaveTheFurtherWords() {
+        val without = object : MathVocabulary by Named("tlh") {
+            override val words = Named("tlh").words.filterKeys { it <= MathWord.END_LONG_DIVISION }
+        }
+        val acuteBefore = object : MathVocabulary by Named("vo") {
+            override val accentsBefore = setOf(MathWord.ACCENT_ACUTE)
+        }
+        val catalog = MathVocabularyCatalog(listOf(without, acuteBefore))
+        val formula = math("<math><mi>A</mi><mo>⊕</mo><mover accent='true'><mi>x</mi><mo>´</mo></mover><mover accent='true'><mi>x</mi><mo>`</mo></mover></math>")
+        assertEquals(MathReading("A ⊕ over(x, ´; 0; false) over(x, `; 0; false)", "tlh"), formula.accessibilityDescription(Locale.forLanguageTag("tlh"), catalog))
+        assertEquals(
+            MathReading("A circled_plus accent(accent_acute, x; 0; true) accent(accent_grave, x; 0; false)", "vo"),
+            formula.accessibilityDescription(Locale.forLanguageTag("vo"), catalog),
+        )
+        // The built-in ones have every word.
+        for (locale in MathReading.supportedLocales) {
+            val words = MathBuiltInVocabulary(locale).words
+            assertEquals(MathWord.entries.size, words.size)
+            assertTrue(locale, words.values.all(String::isNotEmpty))
+        }
     }
 
     @Test

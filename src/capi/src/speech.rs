@@ -141,6 +141,58 @@ pub enum MMLWord {
     Line,
     Blank,
     EndLongDivision,
+    /// More symbols, as `speech::FurtherSymbols` has them. Each may be empty: the symbol is then read as it is written.
+    Parallel,
+    Perpendicular,
+    Bottom,
+    Top,
+    Congruent,
+    AsymptoticallyEqual,
+    MuchLess,
+    MuchGreater,
+    MapsTo,
+    LeftRightArrow,
+    UpArrow,
+    DownArrow,
+    EmptySet,
+    SetMinus,
+    Superset,
+    SupersetOrEqual,
+    ProperSubset,
+    CircledPlus,
+    CircledTimes,
+    Composed,
+    BigUnion,
+    BigIntersection,
+    DirectSum,
+    Coproduct,
+    DoubleIntegral,
+    TripleIntegral,
+    HBar,
+    ScriptL,
+    RealPart,
+    ImaginaryPart,
+    Aleph,
+    Angle,
+    LeftFloor,
+    RightFloor,
+    LeftCeiling,
+    RightCeiling,
+    Proves,
+    Models,
+    Therefore,
+    Because,
+    Dagger,
+    Precedes,
+    Succeeds,
+    VerticalEllipsis,
+    DiagonalEllipsis,
+    /// More accents, over a base. Each may be empty: the accent is then read as any other script over the base is.
+    AccentAcute,
+    AccentGrave,
+    AccentRing,
+    AccentLeftArrow,
+    AccentLeftRightArrow,
     /// How many words there are.
     Count,
 }
@@ -255,9 +307,10 @@ pub struct MMLOrdinal {
 pub struct MMLVocabulary {
     /// A BCP 47 tag: a language, and perhaps a script, a region and variants.
     pub language: MMLString,
-    /// `MML_WORD_COUNT` words by `MMLWord`.
+    /// `MML_WORD_COUNT` words by `MMLWord`. Those from `MML_WORD_PARALLEL` on may be empty.
     pub words: *const MMLString,
-    /// Accents that are said before their base: bit 0 for `MML_WORD_ACCENT_HAT`, bit 1 for the next.
+    /// Accents that are said before their base: bit 0 for `MML_WORD_ACCENT_HAT` and so on to bit 10 for
+    /// `MML_WORD_ACCENT_UNDERBRACE`, then bit 11 for `MML_WORD_ACCENT_ACUTE` and so on.
     pub accents_before: u32,
     /// May be none: an index without an ordinal is read by `MML_PHRASE_ROOT`.
     pub ordinals: *const MMLOrdinal,
@@ -303,6 +356,13 @@ impl Composer {
     }
 }
 
+/// The bit of `accents_before` for `word`: bit 0 for the first of the core's accents, bit 1 for the next. A
+/// word that is no accent has none.
+fn accent_bit(word: Word) -> u32 {
+    const { assert!(Word::ACCENTS.len() <= u32::BITS as usize) };
+    Word::ACCENTS.iter().position(|&accent| accent == word).map_or(0, |place| 1 << place)
+}
+
 /// `host` as the core has a vocabulary in flat form. `None` without a way to compose its phrases, which
 /// releases the context. One without words has every word empty, and the catalog leaves it out.
 ///
@@ -313,9 +373,7 @@ unsafe fn flat(host: &MMLVocabulary, context: Context) -> Option<FlatVocabulary>
     let text = |string: MMLString| unsafe { string.text() }.into_owned();
     let words = unsafe { slice(host.words, MMLWord::Count as usize) };
     let word = |word: Word| Spoken::Owned(words.get(word as usize).map_or_else(String::new, |&word| text(word)));
-    // Bit 0 is for the first accent. A word that is no accent has no bit.
-    let first = MMLWord::AccentHat as u32;
-    let is_before = |accent: Word| host.accents_before.checked_shr((accent as u32).wrapping_sub(first)).is_some_and(|bits| bits & 1 == 1);
+    let is_before = |accent: Word| host.accents_before & accent_bit(accent) != 0;
     let ordinals = unsafe { slice(host.ordinals, host.ordinal_count) }.iter().map(|ordinal| (text(ordinal.index), text(ordinal.name))).collect();
     Some(FlatVocabulary::new(text(host.language), word, is_before, ordinals, move |phrase, parts, number, flag| composer.say(phrase, parts, number, flag)))
 }
@@ -324,7 +382,7 @@ unsafe fn flat(host: &MMLVocabulary, context: Context) -> Option<FlatVocabulary>
 pub struct MMLCatalog(Catalog);
 
 /// `count` vocabularies of a host's, ahead of the built-in ones. The first for a tag wins. One with a
-/// malformed tag, a word missing, an ordinal without a name or no `compose` is left out, and released.
+/// malformed tag, a word missing that may not be, an ordinal without a name or no `compose` is left out, and released.
 /// Free the catalog with `mml_catalog_free`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_catalog_new(vocabularies: *const MMLVocabulary, count: usize) -> *mut MMLCatalog {
@@ -414,9 +472,9 @@ pub unsafe extern "C" fn mml_builtin_words(language: MMLString, words: *mut MMLS
         let mut before = 0;
         for (number, &word) in Word::ALL.iter().enumerate() {
             unsafe { words.add(number).write(MMLString::lend(vocabulary.word(word))) };
-            // Only an accent is said before anything, and bit 0 is for the first of them.
+            // Only an accent is said before anything.
             if vocabulary.is_before(word) {
-                before |= 1 << (number - MMLWord::AccentHat as usize);
+                before |= accent_bit(word);
             }
         }
         unsafe { accents_before.write(before) };

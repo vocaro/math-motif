@@ -74,7 +74,7 @@ public sealed class SpeechTests
                 count++;
             }
         }
-        Check.Equal(6 * 730, count);
+        Check.Equal(6 * 827, count);
     }
 
     /// <summary>A vocabulary whose words are their names, and whose phrases show what they were given.</summary>
@@ -121,6 +121,31 @@ public sealed class SpeechTests
         // Other locales read as they do without it.
         Check.Equal("fr", formula.GetAccessibilityDescription(new CultureInfo("fr"), catalog).Language);
         Check.Equal("en", formula.GetAccessibilityDescription("vo", catalog).Language);
+    }
+
+    /// <summary>A vocabulary with the words up to one and an accent that goes before its base.</summary>
+    private sealed class UpTo(string language, MathWord last, MathWord before) : Named(language), IMathVocabulary
+    {
+        IReadOnlyDictionary<MathWord, string> IMathVocabulary.Words { get; } = new Named(language).Words.Where(pair => pair.Key <= last).ToDictionary(pair => pair.Key, pair => pair.Value);
+
+        IReadOnlySet<MathWord> IMathVocabulary.AccentsBefore { get; } = new HashSet<MathWord> { before };
+    }
+
+    /// <summary>A vocabulary written before there were words past <see cref="MathWord.EndLongDivision"/> has none of them.</summary>
+    [Test]
+    public void AVocabularyNeedNotHaveTheFurtherWords()
+    {
+        var catalog = new MathVocabularyCatalog(new IMathVocabulary[] { new UpTo("tlh", MathWord.EndLongDivision, MathWord.AccentVector), new UpTo("vo", MathWord.AccentLeftRightArrow, MathWord.AccentAcute) });
+        MathMLNode formula = Formula("<math><mi>A</mi><mo>⊕</mo><mover accent='true'><mi>x</mi><mo>´</mo></mover><mover accent='true'><mi>x</mi><mo>`</mo></mover></math>");
+        Check.Equal(new MathReading("A ⊕ over(x, ´; 0; false) over(x, `; 0; false)", "tlh"), formula.GetAccessibilityDescription("tlh", catalog));
+        Check.Equal(new MathReading("A circled_plus accent(accent_acute, x; 0; true) accent(accent_grave, x; 0; false)", "vo"), formula.GetAccessibilityDescription("vo", catalog));
+        // The built-in ones have every word.
+        foreach (string locale in MathReading.SupportedLocales)
+        {
+            IReadOnlyDictionary<MathWord, string> words = new MathBuiltInVocabulary(locale).Words;
+            Check.Equal(Enum.GetValues<MathWord>().Length, words.Count);
+            Check.True(words.Values.All(word => word.Length > 0));
+        }
     }
 
     private sealed class RegionalTestVocabulary() : MathRegionalVocabulary("en-AU", new MathBuiltInVocabulary("en-GB"),

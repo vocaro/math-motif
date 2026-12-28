@@ -32,7 +32,7 @@ pub use french::French;
 pub use german::German;
 pub use italian::Italian;
 pub use spanish::Spanish;
-pub use vocabulary::{Accent, Accents, ScriptPosition, SpatialWords, Spoken, Symbols, Vocabulary};
+pub use vocabulary::{Accent, Accents, FurtherAccents, FurtherSymbols, ScriptPosition, SpatialWords, Spoken, Symbols, Vocabulary};
 
 use crate::defaults;
 use crate::limits::{self, Limit, TEXT_LENGTH};
@@ -95,6 +95,27 @@ struct StackRow<'a> {
     node: &'a Node,
     depth: usize,
     position: i64,
+}
+
+/// What stands over a base to its right: the primes that lead it, then the rest.
+struct Exponent<'a> {
+    primes: usize,
+    /// What is read of the rest, empty where the primes are all there is.
+    rest: String,
+    /// The node that is all of the rest, `None` for several.
+    node: Option<&'a Node>,
+}
+
+impl Exponent<'_> {
+    /// Whether the rest is the number `text`.
+    fn is(&self, text: &str) -> bool {
+        self.rest == text && self.node.is_some_and(|node| node.name == "mn" && !has_glyph(node))
+    }
+
+    /// Whether the rest reads as one word.
+    fn is_simple(&self) -> bool {
+        self.node.is_some_and(is_simple)
+    }
 }
 
 /// A token's text between two `mglyph`s, or an `mglyph`'s `alt`.
@@ -160,12 +181,33 @@ fn prime_count(text: &str) -> Option<usize> {
     counts.sum::<Option<usize>>().filter(|&count| count > 0)
 }
 
+/// How many primes an operator of nothing but primes stands for.
+fn primes(node: &Node) -> Option<usize> {
+    simple_operator(node).and_then(|token| prime_count(&token.text))
+}
+
+/// Whether an operator says that it is a fence, or that it stands before or after its operand alone.
+fn is_no_infix(token: &Node) -> bool {
+    boolean(token, "fence") == Some(true) || token.attributes.get("form").is_some_and(|form| matches!(form.trim(), "prefix" | "postfix"))
+}
+
+/// Whether what `node` is part of ends with it, or begins with it, so that an operand is on that side of the
+/// operator next to it: anything but an operator, or a closing or an opening one.
+fn is_operand(node: &Node, form: Form) -> bool {
+    node.name != "mo" || operator::listed_form(&normalized(&node.text, true), form) == Some(form)
+}
+
 fn is_digits(node: &Node) -> bool {
     node.name != "msline" && node.name != "mscarries"
 }
 
 fn digit_rows(rows: &[StackRow]) -> usize {
     rows.iter().filter(|row| is_digits(row.node)).count()
+}
+
+/// `name`, or `text` where there is none or it is empty.
+fn named(name: Option<&Spoken>, text: String) -> String {
+    name.filter(|name| !name.is_empty()).map_or(text, |name| name.to_string())
 }
 
 impl<'a> Reader<'a> {
@@ -221,8 +263,33 @@ impl<'a> Reader<'a> {
         self.words.phrase(&parts.iter().map(String::as_str).collect::<Vec<_>>())
     }
 
+    /// The name of `text`, or `text` where it has none. A "∥" is the fence of a norm and a "⊥" is the least
+    /// element, unless [`Reader::relation`] says what they are.
     fn symbol(&self, text: String) -> String {
-        self.words.symbols().get(&text).map_or(text, |name| name.to_string())
+        if text.len() == 1 && text.as_bytes()[0].is_ascii_alphanumeric() {
+            return text;
+        }
+        let symbols = self.words.symbols();
+        let name = match text.as_str() {
+            "∥" => Some(&symbols.double_vertical_bar),
+            _ => symbols.get(&text).or_else(|| self.words.further_symbols().get(&text)),
+        };
+        named(name, text)
+    }
+
+    /// What a "∥" or "⊥" is called as a relation, `None` for anything else and for one that says it is none.
+    fn relation(&self, token: &Node) -> Option<String> {
+        if !token.text.contains(['∥', '⊥']) || is_no_infix(token) {
+            return None;
+        }
+        let words = self.words.further_symbols();
+        let text = normalized(&token.text, true);
+        let name = match text.as_str() {
+            "∥" => &words.parallel,
+            "⊥" => &words.perpendicular,
+            _ => return None,
+        };
+        Some(named(Some(name), text))
     }
 
     // MARK: Tokens
@@ -322,7 +389,7 @@ impl<'a> Reader<'a> {
             "mfrac" => self.fraction(node, depth),
             "msup" => self.superscript(node, depth),
             "msub" => {
-                let (base, script) = (self.child(node, 0, depth), self.child(node, 1, depth));
+                let (base, script) = (self.child(node, 0, depth), self.script(node, 1, depth));
                 self.words.subscripted(&base, &script)
             }
             "msubsup" => self.sub_superscript(node, depth),
@@ -352,13 +419,57 @@ impl<'a> Reader<'a> {
         node.children.get(index).map_or(String::new(), |child| self.element(child, depth + 1))
     }
 
+    /// The child of `node` at `index`, which is a script.
+    fn script(&mut self, node: &'a Node, index: usize, depth: usize) -> String {
+        node.children.get(index).map_or(String::new(), |script| {
+            let reading = self.element(script, depth + 1);
+            self.alone(script, reading)
+        })
+    }
+
+    /// What `script`, read as `reading`, says alone in its place. A "∥" or "⊥" there is the relation, as in the
+    /// component of a vector parallel to a line, and a "∘" composes nothing.
+    fn alone(&self, script: &Node, reading: String) -> String {
+        if reading.is_empty() || script.name == "mi" || script.name == "mn" {
+            return reading;
+        }
+        let Some(token) = simple_operator(script) else { return reading };
+        if token.text.contains('∘') && normalized(&token.text, true) == "∘" { "∘".to_string() } else { self.relation(token).unwrap_or(reading) }
+    }
+
+    /// The nodes of a row one after the other. A "⊥" between two operands is a relation, and so is a "∥" that
+    /// is the only one of its row: two enclose a norm.
     fn row(&mut self, nodes: &'a [Node], depth: usize) -> String {
         let mut parts = Vec::new();
+        // The last node that says something, the relation that waits for its right operand, and the "∥"s.
+        let mut last: Option<&Node> = None;
+        let mut waiting: Option<(usize, String)> = None;
+        let (mut bars, mut parallel) = (0, None);
         for node in nodes {
             if self.are_nodes_spent() {
                 break;
             }
-            parts.push(self.element(node, depth));
+            let reading = self.element(node, depth);
+            if !reading.is_empty() {
+                if let Some((index, relation)) = waiting.take().filter(|_| is_operand(node, Form::Prefix)) {
+                    if nodes[index].text.contains('∥') {
+                        parallel = Some((index, relation));
+                    } else {
+                        parts[index] = relation;
+                    }
+                }
+                if node.name == "mo" && node.text.contains(['∥', '⊥']) && !has_glyph(node) {
+                    bars += usize::from(node.text.contains('∥'));
+                    if last.is_some_and(|last| is_operand(last, Form::Postfix)) {
+                        waiting = self.relation(node).map(|relation| (parts.len(), relation));
+                    }
+                }
+                last = Some(node);
+            }
+            parts.push(reading);
+        }
+        if let Some((index, relation)) = parallel.filter(|_| bars == 1) {
+            parts[index] = relation;
         }
         self.phrase(&parts)
     }
@@ -384,28 +495,91 @@ impl<'a> Reader<'a> {
         self.words.fraction(&numerator, &denominator, simple)
     }
 
-    fn superscript(&mut self, node: &'a Node, depth: usize) -> String {
-        let (base, exponent) = (self.child(node, 0, depth), self.child(node, 1, depth));
-        if exponent.is_empty() {
-            return base;
+    /// What the child at `index` says over a base: its primes, which are no power, apart from what follows them.
+    fn exponent(&mut self, node: &'a Node, index: usize, depth: usize) -> Exponent<'a> {
+        let Some(power) = node.children.get(index) else { return Exponent { primes: 0, rest: String::new(), node: None } };
+        let [first, _, ..] = &power.children[..] else { return self.whole_exponent(node, index, depth) };
+        if power.name != "mrow" || self.is_text_spent() || primes(first).is_none() {
+            return self.whole_exponent(node, index, depth);
         }
-        let power = &node.children[1];
-        match exponent.as_str() {
-            "2" if power.name == "mn" && !has_glyph(power) => self.words.squared(&base),
-            "3" if power.name == "mn" && !has_glyph(power) => self.words.cubed(&base),
-            _ => match simple_operator(power).and_then(|token| prime_count(&token.text)) {
-                Some(count) => self.words.primed(&base, count),
-                None => self.words.power(&base, &exponent, is_simple(power)),
-            },
+        // A row that primes lead, read here as `element` would, but for the primes.
+        let (mut count, mut led) = (0, 0);
+        if self.takes(depth + 1) {
+            while let Some(child) = power.children.get(led) {
+                if self.is_text_spent() || self.are_nodes_spent() {
+                    break;
+                }
+                let Some(more) = primes(child) else { break };
+                if !self.element(child, depth + 2).is_empty() {
+                    count += more;
+                }
+                led += 1;
+            }
+        }
+        let rest = &power.children[led..];
+        let reading = if count > 0 { self.row(rest, depth + 2) } else { String::new() };
+        Exponent { primes: count, rest: reading, node: if let [only] = rest { Some(only) } else { None } }
+    }
+
+    /// The child at `index` over a base, which is primes alone or none.
+    fn whole_exponent(&mut self, node: &'a Node, index: usize, depth: usize) -> Exponent<'a> {
+        let (rest, power) = (self.script(node, index, depth), &node.children[index]);
+        match primes(power).filter(|_| !rest.is_empty()) {
+            Some(primes) => Exponent { primes, rest: String::new(), node: None },
+            None => Exponent { primes: 0, rest, node: Some(power) },
         }
     }
 
-    fn sub_superscript(&mut self, node: &'a Node, depth: usize) -> String {
-        let (base, lower, upper) = (self.child(node, 0, depth), self.child(node, 1, depth), self.child(node, 2, depth));
-        if node.children.first().is_some_and(is_limit_operator) {
-            return self.words.limits(&base, &lower, &upper);
+    /// `base` with its primes and then its subscript: a prime after the subscript would be heard as the
+    /// subscript's.
+    fn primed(&self, base: String, primes: usize, lower: Option<&str>) -> String {
+        let base = if primes > 0 { self.words.primed(&base, primes) } else { base };
+        match lower {
+            Some(lower) => self.words.subscripted(&base, lower),
+            None => base,
         }
-        self.words.power(&self.words.subscripted(&base, &lower), &upper, node.children.get(2).is_none_or(is_simple))
+    }
+
+    fn superscript(&mut self, node: &'a Node, depth: usize) -> String {
+        // A base with a subscript is read here, for the primes to go between the two.
+        let (base, lower) = match node.children.first() {
+            Some(base) if base.name == "msub" => match self.takes(depth + 1) {
+                true => (self.child(base, 0, depth + 1), Some(self.script(base, 1, depth + 1))),
+                false => (String::new(), None),
+            },
+            _ => (self.child(node, 0, depth), None),
+        };
+        let exponent = self.exponent(node, 1, depth);
+        let base = self.primed(base, exponent.primes, lower.as_deref());
+        if exponent.rest.is_empty() {
+            return base;
+        }
+        if exponent.is("2") {
+            return self.words.squared(&base);
+        }
+        if exponent.is("3") {
+            return self.words.cubed(&base);
+        }
+        let is_degrees = exponent.primes == 0
+            && exponent.node.and_then(simple_operator).is_some_and(|token| matches!(normalized(&token.text, true).as_str(), "∘" | "°"))
+            && simple_token(&node.children[0]).is_some_and(|token| token.name == "mn");
+        if is_degrees {
+            return self.words.phrase(&[&base, &self.words.symbols().degrees]);
+        }
+        self.words.power(&base, &exponent.rest, exponent.is_simple())
+    }
+
+    fn sub_superscript(&mut self, node: &'a Node, depth: usize) -> String {
+        let (base, lower) = (self.child(node, 0, depth), self.script(node, 1, depth));
+        let exponent = self.exponent(node, 2, depth);
+        if exponent.primes > 0 && exponent.rest.is_empty() {
+            return self.primed(base, exponent.primes, Some(&lower));
+        }
+        if node.children.first().is_some_and(is_limit_operator) {
+            return self.words.limits(&self.primed(base, exponent.primes, None), &lower, &exponent.rest);
+        }
+        let is_simple = exponent.node.is_none_or(is_simple) && (exponent.node.is_some() || node.children.len() < 3);
+        self.words.power(&self.primed(base, exponent.primes, Some(&lower)), &exponent.rest, is_simple)
     }
 
     fn root(&mut self, node: &'a Node, depth: usize) -> String {
@@ -432,12 +606,14 @@ impl<'a> Reader<'a> {
             return None;
         }
         let text = normalized(&token.text, true);
-        let accents = self.words.accents();
-        let accent = accents.get(&text)?;
+        let (accents, further) = (self.words.accents(), self.words.further_accents());
+        let accent = accents.get(&text).or_else(|| further.get(&text)).filter(|accent| !accent.name().is_empty())?;
         Some(match text.as_str() {
             _ if !under => accent.clone(),
             "_" | "¯" | "‾" | "\u{305}" | "\u{332}" => accents.underbar.clone(),
             "⏟" => accents.underbrace.clone(),
+            // Their names say that they are above.
+            "←" | "↔" | "\u{20D6}" | "\u{20E1}" => return None,
             _ => Accent::After(self.words.under("", &self.words.accent(accent, "")).into()),
         })
     }
@@ -456,12 +632,32 @@ impl<'a> Reader<'a> {
     }
 
     fn under_or_over(&mut self, node: &'a Node, depth: usize) -> String {
-        let (base, script) = (self.child(node, 0, depth), self.child(node, 1, depth));
+        let base = self.child(node, 0, depth);
+        if node.name == "mover" && node.children.first().is_some_and(is_limit_operator) {
+            let exponent = self.exponent(node, 1, depth);
+            if exponent.primes > 0 {
+                let base = self.primed(base, exponent.primes, None);
+                return if exponent.rest.is_empty() { base } else { self.words.over(&base, &exponent.rest) };
+            }
+            return self.with_script(node, base, 1, &exponent.rest, false);
+        }
+        let script = self.script(node, 1, depth);
         self.with_script(node, base, 1, &script, node.name == "munder")
     }
 
     fn under_over(&mut self, node: &'a Node, depth: usize) -> String {
-        let (base, lower, upper) = (self.child(node, 0, depth), self.child(node, 1, depth), self.child(node, 2, depth));
+        let (base, lower) = (self.child(node, 0, depth), self.script(node, 1, depth));
+        let upper = if node.children.first().is_some_and(is_limit_operator) {
+            let exponent = self.exponent(node, 2, depth);
+            if exponent.primes > 0 {
+                // The primes of an operator whose limits stand over and under it.
+                let base = self.primed(base, exponent.primes, None);
+                return if exponent.rest.is_empty() { self.with_script(node, base, 1, &lower, true) } else { self.words.limits(&base, &lower, &exponent.rest) };
+            }
+            exponent.rest
+        } else {
+            self.script(node, 2, depth)
+        };
         let is_accent = |index: usize, under: bool, name: &str| node.children.get(index).is_some_and(|script| self.accent(script, under, boolean(node, name)).is_some());
         if !is_accent(1, true, "accentunder") && !is_accent(2, false, "accent") {
             return self.words.limits(&base, &lower, &upper);
@@ -488,6 +684,7 @@ impl<'a> Reader<'a> {
                 "none" => self.count += 1,
                 _ => {
                     let script = self.element(item, depth + 1);
+                    let script = self.alone(item, script);
                     let position = match (is_left, is_superscript) {
                         (false, false) => ScriptPosition::RightSubscript,
                         (false, true) => ScriptPosition::RightSuperscript,

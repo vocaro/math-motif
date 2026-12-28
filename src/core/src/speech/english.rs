@@ -4,7 +4,7 @@
 
 use std::sync::LazyLock;
 
-use super::vocabulary::{Accents, ScriptPosition, SpatialWords, Symbols, Vocabulary, after, listed, word, words};
+use super::vocabulary::{Accents, FurtherAccents, FurtherSymbols, ScriptPosition, SpatialWords, Symbols, Vocabulary, after, listed, word, words};
 
 /// English, and the reading of every locale without a vocabulary of its own. The phrases follow
 /// the user guide (<https://github.com/vocaro/math-motif/blob/main/doc/user-guide.md#spoken-readings>).
@@ -58,6 +58,30 @@ static ACCENTS: Accents = Accents {
     breve: after("breve"),
     overbrace: after("top brace"),
     underbrace: after("bottom brace"),
+};
+
+static FURTHER_SYMBOLS: FurtherSymbols = words!(FurtherSymbols {
+    parallel: "parallel to", perpendicular: "perpendicular to", bottom: "bottom", top: "top",
+    congruent: "is congruent to", asymptotically_equal: "is asymptotically equal to", much_less: "is much less than",
+    much_greater: "is much greater than", maps_to: "maps to", left_right_arrow: "left right arrow",
+    up_arrow: "up arrow", down_arrow: "down arrow", empty_set: "the empty set", set_minus: "set minus",
+    superset: "is a superset of", superset_or_equal: "is a superset of or equal to",
+    proper_subset: "is a proper subset of", circled_plus: "circled plus", circled_times: "circled times",
+    composed: "composed with", big_union: "the union", big_intersection: "the intersection",
+    direct_sum: "the direct sum", coproduct: "the coproduct", double_integral: "the double integral",
+    triple_integral: "the triple integral", h_bar: "h bar", script_l: "script l", real_part: "real part",
+    imaginary_part: "imaginary part", aleph: "aleph", angle: "angle", left_floor: "left floor",
+    right_floor: "right floor", left_ceiling: "left ceiling", right_ceiling: "right ceiling", proves: "proves",
+    models: "models", therefore: "therefore", because: "because", dagger: "dagger", precedes: "precedes",
+    succeeds: "succeeds", vertical_ellipsis: "vertical ellipsis", diagonal_ellipsis: "diagonal ellipsis",
+});
+
+static FURTHER_ACCENTS: FurtherAccents = FurtherAccents {
+    acute: after("acute"),
+    grave: after("grave"),
+    ring: after("ring"),
+    left_arrow: after("with left arrow above"),
+    left_right_arrow: after("with left right arrow above"),
 };
 
 static SPATIAL: SpatialWords = SpatialWords {
@@ -129,6 +153,12 @@ impl Vocabulary for English {
     }
     fn accents(&self) -> &Accents {
         &ACCENTS
+    }
+    fn further_symbols(&self) -> &FurtherSymbols {
+        &FURTHER_SYMBOLS
+    }
+    fn further_accents(&self) -> &FurtherAccents {
+        &FURTHER_ACCENTS
     }
     fn spatial(&self) -> &SpatialWords {
         &SPATIAL

@@ -48,7 +48,7 @@
 
 // The number of the interface that this header declares. It differs between any two versions of the
 // interface whose declarations differ, in this header or in math_motif_windows.h.
-#define MML_ABI_VERSION 8
+#define MML_ABI_VERSION 9
 
 // How many elements deep a formula may be. `mml_node_parse` and `mml_layout_new` refuse a deeper
 // one with `MML_STATUS_LIMIT_EXCEEDED`, and a reading leaves out what is deeper.
@@ -352,6 +352,58 @@ typedef enum MMLWord {
     MML_WORD_LINE,
     MML_WORD_BLANK,
     MML_WORD_END_LONG_DIVISION,
+    // More symbols, as `speech::FurtherSymbols` has them. Each may be empty: the symbol is then read as it is written.
+    MML_WORD_PARALLEL,
+    MML_WORD_PERPENDICULAR,
+    MML_WORD_BOTTOM,
+    MML_WORD_TOP,
+    MML_WORD_CONGRUENT,
+    MML_WORD_ASYMPTOTICALLY_EQUAL,
+    MML_WORD_MUCH_LESS,
+    MML_WORD_MUCH_GREATER,
+    MML_WORD_MAPS_TO,
+    MML_WORD_LEFT_RIGHT_ARROW,
+    MML_WORD_UP_ARROW,
+    MML_WORD_DOWN_ARROW,
+    MML_WORD_EMPTY_SET,
+    MML_WORD_SET_MINUS,
+    MML_WORD_SUPERSET,
+    MML_WORD_SUPERSET_OR_EQUAL,
+    MML_WORD_PROPER_SUBSET,
+    MML_WORD_CIRCLED_PLUS,
+    MML_WORD_CIRCLED_TIMES,
+    MML_WORD_COMPOSED,
+    MML_WORD_BIG_UNION,
+    MML_WORD_BIG_INTERSECTION,
+    MML_WORD_DIRECT_SUM,
+    MML_WORD_COPRODUCT,
+    MML_WORD_DOUBLE_INTEGRAL,
+    MML_WORD_TRIPLE_INTEGRAL,
+    MML_WORD_H_BAR,
+    MML_WORD_SCRIPT_L,
+    MML_WORD_REAL_PART,
+    MML_WORD_IMAGINARY_PART,
+    MML_WORD_ALEPH,
+    MML_WORD_ANGLE,
+    MML_WORD_LEFT_FLOOR,
+    MML_WORD_RIGHT_FLOOR,
+    MML_WORD_LEFT_CEILING,
+    MML_WORD_RIGHT_CEILING,
+    MML_WORD_PROVES,
+    MML_WORD_MODELS,
+    MML_WORD_THEREFORE,
+    MML_WORD_BECAUSE,
+    MML_WORD_DAGGER,
+    MML_WORD_PRECEDES,
+    MML_WORD_SUCCEEDS,
+    MML_WORD_VERTICAL_ELLIPSIS,
+    MML_WORD_DIAGONAL_ELLIPSIS,
+    // More accents, over a base. Each may be empty: the accent is then read as any other script over the base is.
+    MML_WORD_ACCENT_ACUTE,
+    MML_WORD_ACCENT_GRAVE,
+    MML_WORD_ACCENT_RING,
+    MML_WORD_ACCENT_LEFT_ARROW,
+    MML_WORD_ACCENT_LEFT_RIGHT_ARROW,
     // How many words there are.
     MML_WORD_COUNT,
 } MMLWord;
@@ -628,9 +680,10 @@ typedef struct MMLOrdinal {
 typedef struct MMLVocabulary {
     // A BCP 47 tag: a language, and perhaps a script, a region and variants.
     struct MMLString language;
-    // `MML_WORD_COUNT` words by `MMLWord`.
+    // `MML_WORD_COUNT` words by `MMLWord`. Those from `MML_WORD_PARALLEL` on may be empty.
     const struct MMLString *words;
-    // Accents that are said before their base: bit 0 for `MML_WORD_ACCENT_HAT`, bit 1 for the next.
+    // Accents that are said before their base: bit 0 for `MML_WORD_ACCENT_HAT` and so on to bit 10 for
+    // `MML_WORD_ACCENT_UNDERBRACE`, then bit 11 for `MML_WORD_ACCENT_ACUTE` and so on.
     uint32_t accents_before;
     // May be none: an index without an ordinal is read by `MML_PHRASE_ROOT`.
     const struct MMLOrdinal *ordinals;
@@ -929,7 +982,7 @@ size_t mml_word_count(void);
 size_t mml_phrase_count(void);
 
 // `count` vocabularies of a host's, ahead of the built-in ones. The first for a tag wins. One with a
-// malformed tag, a word missing, an ordinal without a name or no `compose` is left out, and released.
+// malformed tag, a word missing that may not be, an ordinal without a name or no `compose` is left out, and released.
 // Free the catalog with `mml_catalog_free`.
 struct MMLCatalog *mml_catalog_new(const struct MMLVocabulary *vocabularies,
                                    size_t count);

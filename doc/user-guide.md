@@ -827,6 +827,24 @@ Side limits on a large operator (`msubsup`, including a single operator selected
 
 Recognized under-accents name the accent and its position. Bars below a base use the underbar name; a lower brace uses the underbrace name. An explicit `accent="false"` or `accentunder="false"` preserves the ordinary over/under reading. Combined under/over accents are read lower first, then upper. Prime sequences, whether repeated ASCII/Unicode primes or double/triple/quadruple-prime characters, announce each prime within the source-text budget. Mixed strings retain ordinary exponent wording.
 
+A prime is said with its base and is no power. It comes before a subscript, and whatever else is over the base comes last:
+
+| LaTeX | English reading |
+| --- | --- |
+| `f_1'` | f prime sub 1 |
+| `f_1''` | f prime prime sub 1 |
+| `f'^2` | f prime squared |
+| `f_1'^2` | f prime sub 1 to the power of 2 |
+| `\sum_i'^n` | the sum prime from i to n |
+
+This holds for `msup`, `msubsup`, an `msup` around an `msub`, and an operator with limits over and under it. In `mmultiscripts` each script is read at its corner.
+
+The accents of every [LaTeX accent command](#latex-input) have names. `\overrightarrow{AB}` is read as `\vec` is, "A B vector", and `\overleftarrow{AB}` is "A B with left arrow above".
+
+Some characters are read by where they are. "∥" is "parallel to" between two operands where it is the only one of its row, or as a script alone, and a double vertical bar otherwise. "⊥" is "perpendicular to" between two operands or as a script alone, and "bottom" otherwise. A `form` of `prefix` or `postfix`, or `fence="true"`, says that either is not a relation. "∘" or "°" over a number is degrees: `90^\circ` is "90 degrees".
+
+A symbol without a name is read as it is written, and what is then heard depends on the voice. The [wording audit](speech-wording-audit.md#further-symbols-and-accents) lists the names of symbols and accents in each language.
+
 `mfenced` reads its configured separators: whitespace is ignored, an empty list inserts nothing, and the last separator repeats when there are more gaps than separators. Known mathematical symbols in `mi`, including infinity, receive the same localized name as in `mo`. `mtext`, `ms`, unknown identifiers, and image `alt` retain author wording.
 
 Square and cube roots retain their special names. Indices 1 and 4–10 use source-backed ordinal forms in all five languages. The conventional variable `n` uses an ordinal in English, French, German and Italian; Spanish uses `raíz de índice n de x fin de raíz`. Spanish numeric roots follow MathCAT's ordinal-first order, for example `cuarta raíz de x`. Other numeric or compound indices use an explicit index phrase. French root and limit templates elide `de` before a written vowel (`d'a`); they do not infer silent/aspirated `h`, unwritten letter pronunciations, or the language of author text. The disjunctive words `oui`, `onze` and `onzième` retain `de`. The choice to elide before vowel-letter variables is a deterministic speech policy; letter-name usage and regional naturalness still need human validation; see [Remaining human review](speech-wording-audit.md#remaining-human-review).
@@ -888,17 +906,30 @@ Tags support a language, optional script, optional region, and standard BCP 47 v
 
 Selection tries the exact canonical tag, then the unqualified base language, then built-in English for the **whole** reading. It never tries another region, strips only part of an unsupported script/region combination, or borrows English terms for a selected language. Thus `fr-CA` selects `fr`; `en-AU` selects `en`; `en-Latn-GB` selects `en` unless that exact script/region provider is registered. A complete `qaa-Latn-ZZ` fixture selects that exact tag, while `qaa-Cyrl-ZZ` uses `qaa`. Language codes retain Foundation’s normalization (including `fra`/`deu`/`spa` aliases). This is a deliberately bounded matching policy, not a full BCP 47 registry or grandfathered-tag lookup. Matching must not guess the language of authored text.
 
-Malformed provider tags, empty symbol/accent names, incomplete geometry maps, a digit without a name, or an empty name in `ordinalRoots` make the provider ineligible. The core decides this, so every binding accepts the same providers. An empty `ordinalRoots` table is valid: an index without an entry uses the provider's explicit `root` composition. The selected `MathReading.language` is canonical, rather than the requested locale's tag. The original `MathReading.languages` continues to list the five base languages; `supportedLocales` includes built-in regional providers.
+Malformed provider tags, empty symbol/accent names other than [those that may be left out](#names-that-may-be-left-out), incomplete geometry maps, a digit without a name, or an empty name in `ordinalRoots` make the provider ineligible. The core decides this, so every binding accepts the same providers. An empty `ordinalRoots` table is valid: an index without an entry uses the provider's explicit `root` composition. The selected `MathReading.language` is canonical, rather than the requested locale's tag. The original `MathReading.languages` continues to list the five base languages; `supportedLocales` includes built-in regional providers.
 
 ### Complete language providers
 
-Implement `MathVocabulary` directly for a new language. `MathSymbols` and `MathAccents` require all named fields in their public initializers. The core knows which characters each field names. `MathSpatialWords` requires names for ten digits, literal punctuation, alignment and columns, carry/borrow positions, four strike directions, and all ten long-division frames. Maps must cover every public `MathStackAlignment`, `CarryLocation`, and `LongDivision` case. There is no implicit inherited English vocabulary for a new language.
+Implement `MathVocabulary` directly for a new language. `MathSymbols` and `MathAccents` require all named fields in their public initializers, except for [those that may be left out](#names-that-may-be-left-out). The core knows which characters each field names. `MathSpatialWords` requires names for ten digits, literal punctuation, alignment and columns, carry/borrow positions, four strike directions, and all ten long-division frames. Maps must cover every public `MathStackAlignment`, `CarryLocation`, and `LongDivision` case. There is no implicit inherited English vocabulary for a new language.
 
 Every structural composition is a protocol requirement: fractions, powers and scripts, roots, limits and accents, tables and row-count agreement, stack introductions, carries, crossouts, and divisor/dividend/result labels. Already-spoken operands arrive in source order. The `simple`/`closed` flags say where the engine needs explicit boundaries. Put operands and generated words in the language's required order inside each function; select agreement using counts or operand text where that is sufficient. Presentation MathML does not provide arbitrary grammatical gender or the pronunciation/language of an author token.
 
 `phrase([String])` joins already-read parts. Its default removes empty operands and separates nonempty parts with spaces. It is a protocol requirement, so custom joining dispatches through the selected provider even in nested rows. `accent(_:on:)`, `column(_:)`, and `alignment(_:)` also dispatch through the provider; their defaults use only that provider's terminology. Construct functions can implement their own joining policy and explicit endings. Prime sequences use `primed(_:count:)` in one call, allowing language-specific order without quadratic rebuilding; `primed(_:)` is the one-prime convenience. Carry/borrow groups dispatch through `carries(_:)`, whose built-in implementations retain the existing combined carry-or-borrow introduction. An omitted operand is an empty string and must not trigger a fresh source traversal.
 
 Composers are trusted application code. They must return finite output proportional to the bounded operands, must not read the source tree or do automatic translation, and should remove dangling labels where operands are empty. The engine retains its source node/depth/UTF-16-text and thread-stack budgets; it cannot sandbox arbitrary user-supplied Swift functions. Composition must stay bounded: a depth limit alone does not bound stack use or total work.
+
+### Names that may be left out
+
+A vocabulary need not name the 45 [further symbols](speech-wording-audit.md#further-symbols-and-accents), such as ≅ and ⊕, nor the acute, grave and ring accents and the left and left-right arrows over a base. Without a name, or with an empty one, the symbol is read as it is written, and the accent as a script over or under its base. The built-in vocabularies have them all, and a regional vocabulary inherits those of its base.
+
+| Binding | The names | Left out by |
+| --- | --- | --- |
+| Swift | `parallel` to `diagonalEllipsis` of `MathSymbols`; `acute`, `grave`, `ring`, `leftArrow` and `leftRightArrow` of `MathAccents` | Not passing them to the initializer |
+| Kotlin | `MathWord.PARALLEL` and the values after it | Not putting them in `words` |
+| C# | `MathWord.Parallel` and the values after it | Not putting them in `Words` |
+| C++ | `Word::parallel` and the values after it | Not putting them in `words` |
+| C | `MML_WORD_PARALLEL` and the values after it | An empty text |
+| Rust | `FurtherSymbols` and `FurtherAccents` | Not implementing `further_symbols` and `further_accents`, or an empty text |
 
 ### Where a vocabulary runs
 

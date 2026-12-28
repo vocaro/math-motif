@@ -2,7 +2,7 @@
 // this engine's phrases. See doc/licenses/THIRD_PARTY_NOTICES.md and
 // doc/speech-wording-audit.md for sources, decisions and what remains uncertain.
 
-use super::vocabulary::{Accents, ScriptPosition, SpatialWords, Symbols, Vocabulary, after, before, listed, word, words};
+use super::vocabulary::{Accents, FurtherAccents, FurtherSymbols, ScriptPosition, SpatialWords, Symbols, Vocabulary, after, before, listed, word, words};
 
 /// German.
 pub struct German;
@@ -38,6 +38,30 @@ static ACCENTS: Accents = Accents {
     breve: after("Breve"),
     overbrace: after("Obere geschweifte Klammer"),
     underbrace: after("Untere geschweifte Klammer"),
+};
+
+static FURTHER_SYMBOLS: FurtherSymbols = words!(FurtherSymbols {
+    parallel: "parallel zu", perpendicular: "senkrecht auf", bottom: "umgekehrtes T", top: "T-Symbol",
+    congruent: "kongruent zu", asymptotically_equal: "asymptotisch gleich", much_less: "viel kleiner als",
+    much_greater: "viel größer als", maps_to: "wird abgebildet auf", left_right_arrow: "Pfeil nach links und rechts",
+    up_arrow: "Pfeil nach oben", down_arrow: "Pfeil nach unten", empty_set: "leere Menge", set_minus: "ohne",
+    superset: "Obermenge von", superset_or_equal: "Obermenge von oder gleich", proper_subset: "echte Teilmenge von",
+    circled_plus: "eingekreistes Plus", circled_times: "eingekreiste Multiplikation", composed: "verknüpft mit",
+    big_union: "die Vereinigung", big_intersection: "der Durchschnitt", direct_sum: "die direkte Summe",
+    coproduct: "das Koprodukt", double_integral: "das Doppelintegral", triple_integral: "das Dreifachintegral",
+    h_bar: "h quer", script_l: "Schreibschrift l", real_part: "Realteil", imaginary_part: "Imaginärteil",
+    aleph: "Aleph", angle: "Winkel", left_floor: "linke Abrundungsklammer", right_floor: "rechte Abrundungsklammer",
+    left_ceiling: "linke Aufrundungsklammer", right_ceiling: "rechte Aufrundungsklammer", proves: "ergibt",
+    models: "ist Modell von", therefore: "folglich", because: "weil", dagger: "Dolch", precedes: "Vorgänger von",
+    succeeds: "Nachfolger von", vertical_ellipsis: "vertikale Ellipsis", diagonal_ellipsis: "diagonale Ellipsis",
+});
+
+static FURTHER_ACCENTS: FurtherAccents = FurtherAccents {
+    acute: after("Akut"),
+    grave: after("Gravis"),
+    ring: after("Ring"),
+    left_arrow: after("mit Pfeil nach links darüber"),
+    left_right_arrow: after("mit Pfeil nach links und rechts darüber"),
 };
 
 static SPATIAL: SpatialWords = SpatialWords {
@@ -103,6 +127,12 @@ impl Vocabulary for German {
     }
     fn accents(&self) -> &Accents {
         &ACCENTS
+    }
+    fn further_symbols(&self) -> &FurtherSymbols {
+        &FURTHER_SYMBOLS
+    }
+    fn further_accents(&self) -> &FurtherAccents {
+        &FURTHER_ACCENTS
     }
     fn spatial(&self) -> &SpatialWords {
         &SPATIAL

@@ -491,6 +491,13 @@ fn a_hosts_vocabulary_reads_as_a_built_in_one() {
     texts.extend([&spatial.column, &spatial.alignment, &spatial.full_width, &spatial.carries_or_borrows].map(|word| &**word));
     texts.extend(spatial.alignments.iter().chain(&spatial.locations).chain(&spatial.strikes).chain(&spatial.frames).map(|word| &**word));
     texts.extend([words.end_stack(), words.line(), words.blank(), words.end_long_division()]);
+    texts.extend(words.further_symbols().all().map(|word| &**word));
+    // Their bits follow those of the first accents, though their numbers do not.
+    for (index, accent) in words.further_accents().all().enumerate() {
+        let (Accent::After(word) | Accent::Before(word)) = accent;
+        accents_before |= u32::from(matches!(accent, Accent::Before(_))) << (Accents::NAMES.len() + index);
+        texts.push(word);
+    }
     assert_eq!(texts.len(), MMLWord::Count as usize);
     let strings: Vec<MMLString> = texts.iter().map(|text| string(text)).collect();
     let indexes: Vec<String> = (0..200).map(|index| index.to_string()).chain(('a'..='z').map(String::from)).collect();
@@ -544,6 +551,47 @@ fn a_hosts_vocabulary_reads_as_a_built_in_one() {
     }
 }
 
+/// A vocabulary written before there were further words leaves them empty. It is in the catalog, and what it has
+/// no name for is read as it is written. The bit of a further accent is after those of the first ones.
+#[test]
+fn a_vocabulary_need_not_have_the_further_words() {
+    unsafe extern "C" fn compose(_: *mut c_void, phrase: MMLPhrase, parts: *const MMLString, count: usize, number: i64, flag: bool, result: *mut MMLText) {
+        unsafe {
+            let composed = mml_builtin_compose(string("en"), phrase as u32, parts, count, number, flag);
+            mml_text_append(result, mml_text_string(composed));
+            mml_text_free(composed);
+        }
+    }
+    let mut words = [string(""); MMLWord::Count as usize];
+    let mut accents_before = 0;
+    assert!(unsafe { mml_builtin_words(string("en"), words.as_mut_ptr(), &mut accents_before) });
+    let named = words;
+    words[MMLWord::Parallel as usize..].fill(string(""));
+    let vocabulary = |language: &'static str, words: &[MMLString], accents_before: u32| MMLVocabulary {
+        language: string(language),
+        words: words.as_ptr(),
+        accents_before,
+        ordinals: null(),
+        ordinal_count: 0,
+        context: null_mut(),
+        compose: Some(compose),
+        release: None,
+    };
+    let hosts = [vocabulary("eo", &words, 0), vocabulary("is", &named, 1 << 11)];
+    let formula = parse("<math><mi>A</mi><mo>⊕</mo><mover accent='true'><mi>x</mi><mo>´</mo></mover><mover accent='true'><mi>x</mi><mo>`</mo></mover></math>".as_bytes()).unwrap();
+    unsafe {
+        let catalog = mml_catalog_new(hosts.as_ptr(), hosts.len());
+        let node = built(&formula);
+        for (language, expected) in [("eo", "A ⊕ x over ´ x over `"), ("is", "A circled plus acute x x grave")] {
+            let mut tag = null_mut();
+            assert_eq!(taken(mml_node_read(node, string(language), catalog, &mut tag, null_mut())), expected);
+            assert_eq!(taken(tag), language);
+        }
+        mml_node_free(node);
+        mml_catalog_free(catalog);
+    }
+}
+
 /// Each built-in vocabulary handed back as a host's, as a binding does that lets an app change one: its
 /// words, its ordinals and its phrases all come from `mml_builtin_*`, and it reads as the built-in one.
 #[test]
@@ -569,7 +617,7 @@ fn a_built_in_vocabulary_goes_out_and_comes_back() {
             let mut words = [string(""); MMLWord::Count as usize];
             let mut accents_before = u32::MAX;
             assert!(mml_builtin_words(string(language), words.as_mut_ptr(), &mut accents_before));
-            assert!(words.iter().all(|word| word.length > 0) && accents_before < 1 << Accents::NAMES.len());
+            assert!(words.iter().all(|word| word.length > 0) && accents_before < 1 << Word::ACCENTS.len());
             let ordinals: Vec<MMLOrdinal> = (0..).map(|index| mml_builtin_ordinal(string(language), index)).take_while(|ordinal| ordinal.index.length > 0).collect();
             assert!(!ordinals.is_empty() && ordinals.iter().all(|ordinal| ordinal.name.length > 0));
 

@@ -2,6 +2,7 @@
 //! order its phrases put them in.
 
 use std::borrow::Cow;
+use std::sync::LazyLock;
 
 use crate::grapheme::graphemes;
 
@@ -63,6 +64,17 @@ pub trait Vocabulary: Send + Sync {
     fn symbols(&self) -> &Symbols;
     /// The language's names for accents, each with the side of its base it is said on.
     fn accents(&self) -> &Accents;
+    /// The language's names for more symbols. One that is empty, as each is by default, has no name: the
+    /// symbol is read as it is written, and the vocabulary is complete without it.
+    fn further_symbols(&self) -> &FurtherSymbols {
+        &NO_SYMBOLS
+    }
+    /// The language's names for more accents. One that is empty, as each is by default, has no name: the
+    /// accent is read by [`Vocabulary::over`] or [`Vocabulary::under`], as any other script is, and the
+    /// vocabulary is complete without it.
+    fn further_accents(&self) -> &FurtherAccents {
+        &NO_ACCENTS
+    }
     /// The language's names for digits, punctuation and places, for elementary math.
     fn spatial(&self) -> &SpatialWords;
     /// The ordinal for a root of `index` ("4", "n"), `None` to read it by [`Vocabulary::root`].
@@ -164,7 +176,8 @@ pub trait Vocabulary: Send + Sync {
     fn end_long_division(&self) -> &str;
 
     /// The vocabulary's word for `word`: a name of its [`Vocabulary::symbols`],
-    /// [`Vocabulary::accents`] or [`Vocabulary::spatial`], or what one of its own functions returns.
+    /// [`Vocabulary::accents`], [`Vocabulary::spatial`], [`Vocabulary::further_symbols`] or
+    /// [`Vocabulary::further_accents`], or what one of its own functions returns.
     fn word(&self, word: Word) -> &str {
         flat::word(self, word)
     }
@@ -180,14 +193,14 @@ pub trait Vocabulary: Send + Sync {
     }
 }
 
-/// A struct with a field for each name, and the texts that have it.
+/// A struct with a field for each name, the characters that have it, and a sequence of characters that may too.
 macro_rules! names {
-    ($(#[$meta:meta])* $type:ident, $value:ty, $($field:ident: $($text:literal)|+,)+) => {
+    ($(#[$meta:meta])* $type:ident, $value:ty, $($field:ident: $($character:literal)|+ $(or $sequence:literal)?,)+) => {
         $(#[$meta])*
         #[derive(Clone, Debug)]
         pub struct $type {
             $(
-                #[doc = concat!("What is said for", $(" `", $text, "`"),+, ".")]
+                #[doc = concat!("What is said for", $(" `", $character, "`",)+ $(" `", $sequence, "`",)? ".")]
                 pub $field: $value
             ),+
         }
@@ -203,8 +216,16 @@ macro_rules! names {
 
             /// What `text` is called, `None` for a text without a name here.
             pub fn get(&self, text: &str) -> Option<&$value> {
-                Some(match text {
-                    $($($text)|+ => &self.$field,)+
+                let mut characters = text.chars();
+                let first = characters.next()?;
+                if characters.next().is_some() {
+                    $($(if text == $sequence {
+                        return Some(&self.$field);
+                    })?)+
+                    return None;
+                }
+                Some(match first {
+                    $($($character)|+ => &self.$field,)+
                     _ => return None,
                 })
             }
@@ -217,31 +238,57 @@ macro_rules! names {
     };
 }
 
-// `≠`, `∉` and `·` also as their canonical equivalents.
+// `≠`, `∉` and `·` also as their canonical equivalents. TeX's long arrows are the arrows they lengthen.
 names! {
     /// The names of operators, relations and fences in one language. Characters that read alike
     /// share one, so a language cannot name the minus sign and forget the hyphen.
     Symbols, Spoken,
-    plus: "+", minus: "\u{2212}" | "-", plus_or_minus: "±", minus_or_plus: "∓",
-    times: "×" | "·" | "\u{387}" | "⋅" | "∗" | "*", divided_by: "÷", slash: "/", equals: "=",
-    not_equal: "≠" | "=\u{338}", less: "<", greater: ">", less_or_equal: "≤", greater_or_equal: "≥",
-    approximately: "≈", equivalent: "≡", similar: "∼", proportional: "∝", right_arrow: "→", left_arrow: "←",
-    implies: "⇒", if_and_only_if: "⇔", element: "∈", not_element: "∉" | "∈\u{338}", subset: "⊂",
-    subset_or_equal: "⊆", union: "∪", intersection: "∩", sum: "∑", product: "∏", integral: "∫",
-    contour_integral: "∮", partial: "∂", nabla: "∇", square_root: "√", prime: "′", double_prime: "″",
-    factorial: "!", percent: "%", degrees: "°", infinity: "∞", open_paren: "(", close_paren: ")",
-    open_bracket: "[", close_bracket: "]", open_brace: "{", close_brace: "}", vertical_bar: "|",
-    double_vertical_bar: "‖", open_angle: "⟨", close_angle: "⟩", ellipsis: "…" | "⋯", for_all: "∀",
-    exists: "∃", not: "¬", and: "∧", or: "∨",
+    plus: '+', minus: '\u{2212}' | '-', plus_or_minus: '±', minus_or_plus: '∓',
+    times: '×' | '·' | '\u{387}' | '⋅' | '∗' | '*', divided_by: '÷', slash: '/', equals: '=',
+    not_equal: '≠' or "=\u{338}", less: '<', greater: '>', less_or_equal: '≤', greater_or_equal: '≥',
+    approximately: '≈', equivalent: '≡', similar: '∼', proportional: '∝', right_arrow: '→' | '⟶', left_arrow: '←' | '⟵',
+    implies: '⇒' | '⟹', if_and_only_if: '⇔' | '⟺', element: '∈', not_element: '∉' or "∈\u{338}", subset: '⊂',
+    subset_or_equal: '⊆', union: '∪', intersection: '∩', sum: '∑', product: '∏', integral: '∫',
+    contour_integral: '∮', partial: '∂', nabla: '∇', square_root: '√', prime: '′', double_prime: '″',
+    factorial: '!', percent: '%', degrees: '°', infinity: '∞', open_paren: '(', close_paren: ')',
+    open_bracket: '[', close_bracket: ']', open_brace: '{', close_brace: '}', vertical_bar: '|' | '∣',
+    double_vertical_bar: '‖', open_angle: '⟨', close_angle: '⟩', ellipsis: '…' | '⋯', for_all: '∀',
+    exists: '∃', not: '¬', and: '∧', or: '∨',
 }
 
 names! {
     /// The recognized over- and under-accents in one language, by the script of an `mover`.
     Accents, Accent,
-    hat: "^" | "ˆ" | "\u{302}", tilde: "~" | "˜" | "\u{303}", bar: "¯" | "‾" | "\u{305}",
-    underbar: "_" | "\u{332}", dot: "˙" | "\u{307}", double_dot: "¨" | "\u{308}",
-    vector: "→" | "\u{20D7}", check: "ˇ", breve: "˘", overbrace: "⏞", underbrace: "⏟",
+    hat: '^' | 'ˆ' | '\u{302}', tilde: '~' | '˜' | '\u{303}', bar: '¯' | '‾' | '\u{305}',
+    underbar: '_' | '\u{332}', dot: '˙' | '\u{307}', double_dot: '¨' | '\u{308}',
+    vector: '→' | '\u{20D7}', check: 'ˇ', breve: '˘', overbrace: '⏞', underbrace: '⏟',
 }
+
+names! {
+    /// The names of more symbols in one language. A vocabulary need not have them: a symbol whose name
+    /// is empty is read as it is written.
+    FurtherSymbols, Spoken,
+    parallel: '∥', perpendicular: '⟂', bottom: '⊥', top: '⊤', congruent: '≅', asymptotically_equal: '≃',
+    much_less: '≪', much_greater: '≫', maps_to: '↦' | '⟼', left_right_arrow: '↔' | '⟷', up_arrow: '↑',
+    down_arrow: '↓', empty_set: '∅', set_minus: '∖', superset: '⊃', superset_or_equal: '⊇',
+    proper_subset: '⊊', circled_plus: '⊕', circled_times: '⊗', composed: '∘', big_union: '⋃',
+    big_intersection: '⋂', direct_sum: '⨁', coproduct: '∐', double_integral: '∬', triple_integral: '∭',
+    h_bar: 'ℏ' | 'ħ', script_l: 'ℓ', real_part: 'ℜ', imaginary_part: 'ℑ', aleph: 'ℵ', angle: '∠',
+    left_floor: '⌊', right_floor: '⌋', left_ceiling: '⌈', right_ceiling: '⌉', proves: '⊢', models: '⊧' | '⊨',
+    therefore: '∴', because: '∵', dagger: '†', precedes: '≺', succeeds: '≻', vertical_ellipsis: '⋮',
+    diagonal_ellipsis: '⋱',
+}
+
+names! {
+    /// The names of more accents in one language, by the script of an `mover`. A vocabulary need not
+    /// have them: an accent whose name is empty is read as any other script over its base.
+    FurtherAccents, Accent,
+    acute: '´' | '\u{301}', grave: '`' | '\u{300}', ring: '˚' | '\u{30A}', left_arrow: '←' | '\u{20D6}',
+    left_right_arrow: '↔' | '\u{20E1}',
+}
+
+static NO_SYMBOLS: LazyLock<FurtherSymbols> = LazyLock::new(|| FurtherSymbols::from_names(|_| Spoken::default()));
+static NO_ACCENTS: LazyLock<FurtherAccents> = LazyLock::new(|| FurtherAccents::from_names(|_| Accent::After(Spoken::default())));
 
 impl Symbols {
     pub(super) fn is_complete(&self) -> bool {

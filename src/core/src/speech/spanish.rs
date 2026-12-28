@@ -2,7 +2,7 @@
 // this engine's phrases. See doc/licenses/THIRD_PARTY_NOTICES.md and
 // doc/speech-wording-audit.md for sources, decisions and what remains uncertain.
 
-use super::vocabulary::{Accents, ScriptPosition, SpatialWords, Symbols, Vocabulary, after, before, listed, word, words};
+use super::vocabulary::{Accents, FurtherAccents, FurtherSymbols, ScriptPosition, SpatialWords, Symbols, Vocabulary, after, before, listed, word, words};
 
 /// Spanish. Regional terminology has not been verified. No ordinal for a root of index n was found.
 pub struct Spanish;
@@ -38,6 +38,31 @@ static ACCENTS: Accents = Accents {
     breve: after("breve"),
     overbrace: after("corchete rizado superior"),
     underbrace: after("corchete rizado inferior"),
+};
+
+static FURTHER_SYMBOLS: FurtherSymbols = words!(FurtherSymbols {
+    parallel: "paralelo a", perpendicular: "perpendicular a", bottom: "T invertida", top: "símbolo T",
+    congruent: "es congruente con", asymptotically_equal: "es asintóticamente igual a",
+    much_less: "es mucho menor que", much_greater: "es mucho mayor que", maps_to: "tiene por imagen",
+    left_right_arrow: "flecha hacia izquierda y derecha", up_arrow: "flecha arriba", down_arrow: "flecha abajo",
+    empty_set: "conjunto vacío", set_minus: "menos", superset: "es superconjunto de",
+    superset_or_equal: "es superconjunto de o igual a", proper_subset: "es subconjunto propio de",
+    circled_plus: "más en círculo", circled_times: "por en círculo", composed: "compuesta con", big_union: "la unión",
+    big_intersection: "la intersección", direct_sum: "la suma directa", coproduct: "el coproducto",
+    double_integral: "la integral doble", triple_integral: "la integral triple", h_bar: "h barra",
+    script_l: "l cursiva", real_part: "parte real", imaginary_part: "parte imaginaria", aleph: "alef",
+    angle: "ángulo", left_floor: "suelo izquierdo", right_floor: "suelo derecho", left_ceiling: "techo izquierdo",
+    right_ceiling: "techo derecho", proves: "demuestra", models: "modela", therefore: "por lo tanto",
+    because: "porque", dagger: "daga", precedes: "precede a", succeeds: "sigue a",
+    vertical_ellipsis: "puntos suspensivos verticales", diagonal_ellipsis: "puntos suspensivos diagonales",
+});
+
+static FURTHER_ACCENTS: FurtherAccents = FurtherAccents {
+    acute: after("acento agudo"),
+    grave: after("acento grave"),
+    ring: after("anillo"),
+    left_arrow: after("con flecha hacia la izquierda encima"),
+    left_right_arrow: after("con flecha hacia izquierda y derecha encima"),
 };
 
 static SPATIAL: SpatialWords = SpatialWords {
@@ -102,6 +127,12 @@ impl Vocabulary for Spanish {
     }
     fn accents(&self) -> &Accents {
         &ACCENTS
+    }
+    fn further_symbols(&self) -> &FurtherSymbols {
+        &FURTHER_SYMBOLS
+    }
+    fn further_accents(&self) -> &FurtherAccents {
+        &FURTHER_ACCENTS
     }
     fn spatial(&self) -> &SpatialWords {
         &SPATIAL
