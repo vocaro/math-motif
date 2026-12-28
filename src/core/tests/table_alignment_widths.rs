@@ -101,6 +101,75 @@ fn a_spanning_cell_with_groups_never_takes_more_lines_in_more_room() {
     assert_more_room_costs_no_lines(&table(&[&["SPAN|SUM|<mi>z</mi>"], &["SPAN|<mi>x</mi>|<mo>=</mo><mi>z</mi>"], &["|<mi>u</mi>|<mi>w</mi>", "|SHORT"]]), 1.0);
 }
 
+/// Lays a table of `rows` out at every width down to `narrowest` of its whole width, in both
+/// directions, and asserts that only its first row breaks. A cell is on one line when its first
+/// letter and its equals sign, the only things in it with these colors, share a baseline.
+#[track_caller]
+fn assert_only_the_first_row_breaks(rows: &[[&str; 2]], narrowest: f64) {
+    for relation in ["<maligngroup/>", "<malignmark/>"] {
+        assert_only_the_first_row_breaks_aligned_by(relation, rows, narrowest);
+    }
+}
+
+#[track_caller]
+fn assert_only_the_first_row_breaks_aligned_by(relation: &str, rows: &[[&str; 2]], narrowest: f64) {
+    let Some(setting) = Setting::stix() else { return };
+    let baselines = |formula: &Formula, green: f64| -> Vec<f64> {
+        let mut found: Vec<(f64, f64)> = Vec::new();
+        for run in formula.rows[0].part.runs().iter().filter(|run| run.color.green == green) {
+            found.extend(run.positions.iter().map(|at| (run.color.blue, at.y)));
+        }
+        found.sort_by(|a, b| a.0.total_cmp(&b.0));
+        found.into_iter().map(|(_, y)| y).collect()
+    };
+    for (direction, modes) in [("ltr", "right left"), ("rtl", "left right")] {
+        // A mark takes the edge of the sign that is toward the start of the line.
+        let relation = if direction == "ltr" { relation.to_string() } else { relation.replace("<malignmark/>", "<malignmark edge='right'/>") };
+        let rows: String = rows
+            .iter()
+            .enumerate()
+            .map(|(row, [left, right])| {
+                let left = left.replacen("<mi>", &format!("<mi mathcolor='#00ff{row:02x}'>"), 1);
+                format!("<mtr><mtd><maligngroup/>{left}{relation}<mo mathcolor='#0000{row:02x}'>=</mo>{right}</mtd></mtr>")
+            })
+            .collect();
+        let body = format!("<mtable groupalign='{{{modes}}}'>{}</mtable>", rows.replace("#0000", "#0080"));
+        let attributes = format!("dir='{direction}'");
+        let at = |width: f64| setting.try_formula_in(&attributes, &body, width).unwrap();
+        let natural = at(f64::INFINITY);
+        for part in (1..).map(|step| 1.0 - 0.02 * f64::from(step)).take_while(|&part| part >= narrowest) {
+            let formula = at(natural.width * part);
+            assert!(formula.width <= natural.width * part + 0.001);
+            assert!(formula.height() > natural.height() + 1.0, "nothing broke at {part} {direction}: {body}");
+            let (letters, equals) = (baselines(&formula, 1.0), baselines(&formula, 128.0 / 255.0));
+            assert_eq!(letters.len(), equals.len());
+            for (row, (letter, equals)) in letters.iter().zip(&equals).enumerate() {
+                assert!((letter - equals).abs() < 0.001, "row {row} is broken at {part} {direction}: {body}");
+            }
+        }
+    }
+}
+
+const POLYNOMIAL: &str = "<msup><mi>x</mi><mn>4</mn></msup><mo>+</mo><mn>3</mn><msup><mi>x</mi><mn>3</mn></msup><mo>-</mo>\
+                          <mn>7</mn><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mi>x</mi><mo>-</mo><mn>12</mn>";
+const OF_X: &str = "<mo>(</mo><mi>x</mi><mo>)</mo>";
+
+/// The fraction makes the fences of its row taller and wider while the row is whole.
+#[test]
+fn a_cell_that_fits_whole_beside_a_broken_one_stays_whole() {
+    let (long, short) = (format!("<mi>P</mi>{OF_X}"), format!("<mi>Q</mi>{OF_X}<mo>+</mo><mi>R</mi>{OF_X}"));
+    let half = "<mfrac><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mn>2</mn></mfrac><mo>+</mo><mi>x</mi>";
+    assert_only_the_first_row_breaks(&[[&long, POLYNOMIAL], [&short, half]], 0.73);
+    assert_only_the_first_row_breaks(&[[&long, POLYNOMIAL], [&short, half], ["<mi>S</mi>", "<mn>2</mn><mi>x</mi><mo>+</mo><mn>1</mn>"]], 0.73);
+}
+
+#[test]
+fn a_cell_with_a_table_stays_whole_where_it_fits() {
+    let nested = "<mtable><mtr><mtd><mi>x</mi><mo>+</mo><mn>1</mn></mtd></mtr><mtr><mtd><mn>2</mn></mtd></mtr></mtable>";
+    let (long, short) = (format!("<mi>P</mi>{OF_X}"), format!("<mi>Q</mi>{OF_X}<mo>+</mo><mi>R</mi>{OF_X}"));
+    assert_only_the_first_row_breaks(&[[&long, POLYNOMIAL], [&short, nested]], 0.73);
+}
+
 /// A table that tried widths for the tables in its cells while they did the same would take ten
 /// times the work for each level.
 #[test]
