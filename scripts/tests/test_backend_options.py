@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 
 
@@ -71,6 +72,52 @@ class BackendOptionsTests(unittest.TestCase):
         result = self.select(input_formats="unknown")
         self.assertEqual(result.returncode, 2)
         self.assertIn("MATH_MOTIF_INPUT_FORMATS", result.stderr)
+
+
+class WindowsBuildTests(unittest.TestCase):
+    """The backends of scripts/build-windows.sh. A library for another system has neither DirectWrite nor
+    Windows's decoder, so one without Rust's ink could open no font."""
+
+    MAC, WINDOWS = "Darwin", "MINGW64_NT-10.0-26100"
+    MSVC, APPLE = "x86_64-pc-windows-msvc", "aarch64-apple-darwin"
+
+    def build(self, system, *arguments, **selection):
+        """Run the script as on `system`, with a rustup that prints its arguments in place of the real one."""
+        with tempfile.TemporaryDirectory() as directory:
+            for name, body in (("rustup", 'echo "$@"'), ("uname", f"echo {system}")):
+                command = Path(directory) / name
+                command.write_text(f"#!/bin/sh\n{body}\n")
+                command.chmod(0o755)
+            environment = {name: value for name, value in os.environ.items()
+                           if not name.startswith("MATH_MOTIF_") and name != "CARGO_BUILD_TARGET"}
+            environment.update(selection, PATH=f"{directory}{os.pathsep}{environment['PATH']}")
+            return subprocess.run(["bash", SCRIPT.with_name("build-windows.sh"), *arguments], env=environment,
+                                  capture_output=True, text=True, timeout=60)
+
+    def test_the_defaults_are_native_for_windows_alone(self):
+        for system, arguments, environment, is_native in (
+                (self.WINDOWS, (), {}, True),
+                (self.WINDOWS, ("--target", self.MSVC), {}, True),
+                (self.MAC, ("--target", self.MSVC), {}, True),
+                (self.MAC, (f"--target={self.MSVC}",), {}, True),
+                (self.MAC, (), {"CARGO_BUILD_TARGET": self.MSVC}, True),
+                (self.MAC, (), {}, False),
+                (self.MAC, (), {"MATH_MOTIF_INK": "auto", "MATH_MOTIF_ENCODINGS": "auto"}, False),
+                (self.MAC, ("--target", self.APPLE), {}, False),
+                ("Linux", (), {}, False)):
+            with self.subTest(system=system, arguments=arguments, environment=environment):
+                result = self.build(system, *arguments, **environment)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                for feature in ("outline-ink", "rust-encodings"):
+                    self.assertEqual(feature not in result.stdout.split(), is_native, result.stdout)
+                self.assertTrue(result.stdout.strip().endswith(" ".join(arguments)), result.stdout)
+
+    def test_native_ink_is_refused_for_another_system(self):
+        result = self.build(self.MAC, MATH_MOTIF_INK="native")
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("MATH_MOTIF_INK=rust", result.stderr)
+        self.assertEqual(self.build(self.MAC, "--target", self.MSVC, MATH_MOTIF_INK="native").returncode, 0)
 
 
 if __name__ == "__main__":

@@ -437,16 +437,16 @@ class FeatureTests(Comparison):
                              "FEATURES in tools/rust/crate_licenses.py, and the features of src/capi/Cargo.toml")
 
     def windows_build(self, **selection):
-        """The arguments that scripts/build-windows.sh gives rustup for a selection of backends, with a
-        rustup that prints them in place of the real one."""
+        """The arguments that scripts/build-windows.sh gives rustup for a Windows target and a selection of
+        backends, with a rustup that prints them in place of the real one."""
         with tempfile.TemporaryDirectory() as directory:
             rustup = Path(directory) / "rustup"
             rustup.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
             rustup.chmod(0o755)
             environment = {name: value for name, value in os.environ.items() if not name.startswith("MATH_MOTIF_")}
             environment.update(selection, PATH=f"{directory}{os.pathsep}{environment['PATH']}")
-            return subprocess.run(["bash", ROOT / "scripts/build-windows.sh"], env=environment, capture_output=True,
-                                  text=True, check=True, timeout=60).stdout.splitlines()
+            return subprocess.run(["bash", ROOT / "scripts/build-windows.sh", "--target", "x86_64-pc-windows-msvc"],
+                                  env=environment, capture_output=True, text=True, check=True, timeout=60).stdout.splitlines()
 
     def test_the_platform_gate_checks_the_features_that_the_windows_build_selects(self):
         rust = {f"MATH_MOTIF_{name}": "rust" for name in ("ENCODINGS", "INK")}

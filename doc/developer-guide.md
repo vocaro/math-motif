@@ -394,7 +394,7 @@ ctest --test-dir src/target/windows-cpp --build-config Release --output-on-failu
 dotnet run --project src/bindings/windows/dotnet/MathMotif.Tests
 ```
 
-On other systems the library is the C interface alone, and the same commands run the tests of both packages that need no font of the system's and draw nothing: parsing, layout in the test fonts, and the core's speech fixture. What DirectWrite and Direct2D do is tested on Windows alone, by GitHub's runners ([the workflow](../.github/workflows/windows.yml)).
+On other systems the library is the C interface alone. A build there, as on a Mac, needs no options: `scripts/build-windows.sh` selects the Rust [glyph ink](#build-time-glyph-ink-selection) and [encodings](#build-time-encoding-selection) by default for any target but Windows. It refuses `MATH_MOTIF_INK=native` there, because without DirectWrite such a library could open no font. The same commands run the tests of both packages that need no font of the system's and draw nothing: parsing, layout in the test fonts, and the core's speech fixture. What DirectWrite and Direct2D do is tested on Windows alone, by GitHub's runners ([the workflow](../.github/workflows/windows.yml)).
 
 ### Windows platform services
 

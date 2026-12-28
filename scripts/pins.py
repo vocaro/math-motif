@@ -12,6 +12,6 @@ ROOT = Path(__file__).resolve().parents[1]
 RUST = tomllib.loads((ROOT / 'src/rust-toolchain.toml').read_text())['toolchain']['channel']
 NDK = '29.0.14206865'
 GRADLE = '9.9.1'
-# What scripts/build-windows.sh builds the Windows library with, for its default selection and for the Rust one.
+# What scripts/build-windows.sh builds the library for a Windows target with, by default and with the Rust backends.
 FEATURES = {'native': 'latex,mathml',
             'rust': 'latex,mathml,outline-ink,rust-encodings'}
