@@ -7,7 +7,7 @@
 // A `system:` font is the file of that name in MATHML_FONT_DIRECTORY, which must hold the fonts that
 // scripts/fetch-test-fonts.sh fetches: the Noto fonts are not on macOS, and the STIX Two fonts there are the same.
 //
-// Each case is shaped as the Swift engine shapes a token: one CTLine of an attributed string
+// Each case is shaped as one token is: one CTLine of an attributed string
 // with the font, and with a base writing direction unless it is natural. A script level adds
 // the OpenType `ssty` feature, as `MathFont.font(size:scriptLevel:)` does. Fonts are measured at
 // a size equal to their units per em, so positions are in design units. Characters the font

@@ -1,8 +1,8 @@
 //! Shaping, checked against CoreText.
 //!
-//! `tests/fixtures/coretext/coretext-shaping.json` records how CoreText shapes each case as the Swift engine
-//! does, at a size equal to units per em, made by `tests/fixtures/coretext/coretext_shaping.swift`. Glyphs from
-//! the case's own font must match CoreText's in identity, position and cluster. Glyphs CoreText
+//! `tests/fixtures/coretext/coretext-shaping.json` records how CoreText shapes each case at a
+//! size equal to units per em, made by `tests/fixtures/coretext/coretext_shaping.swift`. Glyphs from the
+//! case's own font must match CoreText's in identity, position and cluster. Glyphs CoreText
 //! takes from its fallback cascade must come from a fallback here too, though the system may
 //! choose another font for them. Fonts not on this machine are skipped and counted.
 

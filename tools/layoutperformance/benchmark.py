@@ -16,7 +16,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = Path(__file__).with_name("ContentionProbe.swift")
 BUILD = ROOT / ".build/layoutperformance"
-EXPECTED_DIGEST = "b8020fb37308615f"  # The Rust core's; the Swift engine's was b30845b5518d4630.
+EXPECTED_DIGEST = "b8020fb37308615f"
 
 
 def command(*args):
