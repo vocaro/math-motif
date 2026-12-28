@@ -591,11 +591,8 @@ impl Engine<'_> {
                 "mo" => {
                     if let Some(point) = &item.point {
                         if let (true, Some(text)) = (point.invisible_times, &point.style.multiplication) {
-                            let shown = Node::new("mo").with_text(text.clone());
-                            // What is drawn for the operator is the operator.
-                            let mut form = self.layout(&shown, context, Embellishment::form(Form::Infix), depth + 1)?;
-                            self.mark(&mut form, child);
-                            visible.insert(index, form);
+                            let shown = shown_operator(child, text);
+                            visible.insert(index, self.layout(&shown, context, Embellishment::form(Form::Infix), depth + 1)?);
                         }
                     }
                 }
@@ -621,6 +618,18 @@ impl Engine<'_> {
         }
         Some(Arc::new(BreakPoint::new(BreakClass::None, style.linebreak, style)))
     }
+}
+
+/// `operator`, an invisible times, as the sign `text`: the same element, so drawn in its style and
+/// marked as it is. Its spaces are not the sign's, since they were set for an operator that is not
+/// seen, and only the operator in the row has its `id`'s place.
+fn shown_operator(operator: &Node, text: &str) -> Node {
+    let mut shown = Node::new("mo").with_text(text);
+    shown.attributes = operator.attributes.clone();
+    for name in ["lspace", "rspace", "id"] {
+        shown.attributes.remove(name);
+    }
+    shown
 }
 
 /// An `mtext`'s words as a row a line may break in, at the spaces between them.
