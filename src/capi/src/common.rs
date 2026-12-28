@@ -99,20 +99,29 @@ macro_rules! guard {
     };
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-hooks"))]
 thread_local! {
     /// Whether the next body that this thread runs through `guard!` panics before anything else.
     pub(crate) static PANICS_NEXT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// The panic that a test asked for.
+#[cfg(any(test, feature = "test-hooks"))]
+pub(crate) fn asked_for() -> ! {
+    // This crate's own tests throw it without a word on the standard error, where a real one has a message.
+    #[cfg(test)]
+    std::panic::resume_unwind(Box::new("a test asked for this panic"));
+    #[cfg(not(test))]
+    panic!("a test asked for this panic");
 }
 
 /// What `work` returns, or `None` if it panics. Use it through `guard!`.
 #[doc(hidden)]
 pub fn caught<T>(work: impl FnOnce() -> T) -> Option<T> {
     catch_unwind(AssertUnwindSafe(|| {
-        // The tests' panic says nothing on its way, as a real one would on the standard error.
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-hooks"))]
         if PANICS_NEXT.replace(false) {
-            std::panic::resume_unwind(Box::new("a test asked for this panic"));
+            asked_for();
         }
         work()
     }))
@@ -203,7 +212,10 @@ pub(crate) unsafe fn finish<T>(result: *mut *mut T, detail: *mut *mut MMLText, w
     if result.is_null() {
         return MMLStatus::InvalidArgument;
     }
-    let (status, reason) = match work().map_err(Fault::from) {
+    let outcome = work();
+    #[cfg(feature = "test-hooks")]
+    crate::hooks::after_work();
+    let (status, reason) = match outcome.map_err(Fault::from) {
         Ok(value) => {
             unsafe { give(result, Some(value)) };
             return MMLStatus::Ok;

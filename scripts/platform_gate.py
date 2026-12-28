@@ -8,11 +8,12 @@ import re
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 import xml.etree.ElementTree as ET
 
-from gate import (BUILD, CACHE, CARGO_ENVIRONMENT, Failed, ROOT, TEST_ENVIRONMENT, Unmeasured,
+from gate import (BUILD, CACHE, CARGO_ENVIRONMENT, Failed, HOOK_CHECK, PANIC_TESTS, ROOT, TEST_ENVIRONMENT, Unmeasured,
                   counted_rust_tests, outcomes, report, run, status, stop, tree)
 from pins import FEATURES, GRADLE, NDK, RUST
 
@@ -28,6 +29,8 @@ ANDROID_TARGET = 'aarch64-linux-android'
 FONTS = ROOT / 'src/target/test-fonts'
 # Each command's hang bound in seconds, far above what any takes (doc/developer-guide.md#time-limits).
 BOUND = 1200
+# Where scripts/build-panic-tests.sh puts the libraries of the panic tests.
+PANICS = ROOT / 'src/target/panics'
 
 
 def executable(name):
@@ -94,6 +97,11 @@ def windows_check():
     return f'{MSVC} library and tests type-checked in both backend configurations'
 
 
+def no_hook(library):
+    """Fails for a library, built as the shipped one is, that has the hook of the panic tests."""
+    required([sys.executable, HOOK_CHECK, library], failure=f'{library} is not free of the test hook')
+
+
 def cpp_count(output):
     match = re.search(r'^(\d+) of (\d+) tests passed, \d+ checks$', output, re.M)
     if not match or int(match[1]) == 0 or match[1] != match[2]:
@@ -118,13 +126,18 @@ def windows_tests():
     cmake, dotnet = executable('cmake'), executable('dotnet')
     required(rust_command('build', '--release', '--features', 'rust-encodings'), rust_environment())
     library = ROOT / 'src/target/release'
+    no_hook(library / 'libmath_motif_windows.dylib')
+    required([PANIC_TESTS, 'windows'], CARGO_ENVIRONMENT, failure='the library of the panic tests did not build')
     build = BUILD / 'windows-cpp'
     required([cmake, '-S', WINDOWS / 'cpp', '-B', build,
-              f'-DMATH_MOTIF_LIBRARY_DIR={library}', '-DCMAKE_BUILD_TYPE=Release'])
+              f'-DMATH_MOTIF_LIBRARY_DIR={library}', f'-DMATH_MOTIF_PANIC_LIBRARY_DIR={PANICS / "debug"}', '-DCMAKE_BUILD_TYPE=Release'])
     required([cmake, '--build', build, '--parallel', '2'])
     cpp = cpp_count(required([build / 'math_motif_tests']))
+    cpp += cpp_count(required([build / 'panics/math_motif_panic_tests']))
     cs, skipped = csharp_count(required(csharp_test_command(dotnet),
                                          {'MATHML_NATIVE_LIBRARY': str(library / 'libmath_motif_windows.dylib')}))
+    cs += csharp_count(required([dotnet, 'run', '--no-build', '--project', WINDOWS / 'dotnet/MathMotif.Tests', '--', '--panics'],
+                                {'MATHML_NATIVE_LIBRARY': str(PANICS / 'debug/libmath_motif_windows.dylib')}))[0]
     print(f'Executed {cpp + cs} tests; {skipped} Windows-only C# cases excluded')
     return f'{cpp} C++ and {cs} C# tests passed; {skipped} C# tests require Windows'
 
@@ -247,13 +260,17 @@ def android_tests():
     CACHE.mkdir(parents=True, exist_ok=True)
     with (CACHE / 'android-gate.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        # The package's host tests first: they read the bytes that cross from the core without a library or a device.
+        # The package's host tests first, which need no device: the readers of the bytes that cross from the core,
+        # and the panic tests, on a library for this Mac's JVM.
+        required([PANIC_TESTS, 'kotlin'], CARGO_ENVIRONMENT, failure='the library of the panic tests did not build')
         host = ANDROID / 'build/test-results/testDebugUnitTest'
         shutil.rmtree(host, ignore_errors=True)
-        required([gradle, '--offline', '--no-daemon', '-p', ANDROID, 'checkKotlinAbi', 'testDebugUnitTest'], env,
+        required([gradle, '--offline', '--no-daemon', '-p', ANDROID, f'-PmathMotifPanicLibrary={PANICS / "jni"}',
+                  'checkKotlinAbi', 'testDebugUnitTest'], env,
                  failure='the Android host tests failed, or the public API differs from the recorded one')
         host_count = android_count(host)
         required([ROOT / 'scripts/build-android.sh', 'arm64-v8a'], env)
+        no_hook(ROOT / 'src/target/android/jni')
         # Before the emulator starts: tests that do not build for Android need none. An item that only
         # tests left out there use is unused in this build, which is an error.
         required(rust_test_command('--no-run'), rust, failure='the Rust tests did not build for Android')

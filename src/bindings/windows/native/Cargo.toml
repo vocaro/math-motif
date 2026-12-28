@@ -23,6 +23,8 @@ default = ["latex", "mathml", "outline-ink"]
 rust-encodings = ["math-motif-c/encodings"]
 mathml = ["math-motif-c/mathml"]
 outline-ink = ["math-motif-c/outline-ink"]
+# For the panic tests of the C++ and C# packages (src/capi/src/hooks.rs). A release build with it does not compile.
+test-hooks = ["math-motif-c/test-hooks"]
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62.2", features = [

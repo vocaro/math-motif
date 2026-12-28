@@ -27,6 +27,8 @@ cp src/bindings/android/build/outputs/aar/math-motif-release.aar dist/android/ma
 repository="$PWD/src/bindings/android/build/maven-staging"
 gradle -p src/bindings/android/font-stix -PmathMotifVersion="$version" publishReleasePublicationToStagingRepository
 python3 scripts/maven_bundle.py "$repository" "$version" --aar dist/android/math-motif.aar --companion
+# The libraries are shipped ones: without the hook of the panic tests.
+python3 scripts/check_test_hooks.py dist/android "$repository"
 python3 - <<'PY'
 from pathlib import Path
 import shutil, zipfile

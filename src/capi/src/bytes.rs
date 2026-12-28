@@ -252,7 +252,8 @@ pub fn layout(layout: &MMLLayout) -> Option<Vec<u8>> {
 }
 
 /// The functions that only the Android library has, for its JNI layer, which declares them: no header does.
-#[cfg(target_os = "android")]
+/// A build with the test hooks has them too, for the panic tests of the Android package on the host's JVM.
+#[cfg(any(target_os = "android", feature = "test-hooks"))]
 mod jni {
     use std::ffi::c_void;
 

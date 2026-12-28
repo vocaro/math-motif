@@ -501,6 +501,40 @@ mod tests {
         Face::from_bytes_with_ink(Arc::new(font), 0, &[], Some(ink))
     }
 
+    /// A panic while a thread has a lock of the face's leaves the lock poisoned. What the face remembers is whole
+    /// at every step, so it answers as before, on that thread and on others.
+    #[test]
+    fn a_face_is_used_after_a_panic_that_held_its_locks() {
+        fn poison<T: Send>(lock: &Mutex<T>) {
+            let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let _held = lock.lock().unwrap();
+                std::panic::resume_unwind(Box::new("a panic with the lock held"));
+            }));
+            assert!(outcome.is_err() && lock.is_poisoned());
+        }
+        let measured = Arc::new(AtomicUsize::new(0));
+        let mut face = face();
+        let count = measured.clone();
+        face.host_ink = Some(Box::new(move |glyph| {
+            count.fetch_add(1, Ordering::Relaxed);
+            Some(Bounds { x: 0.0, y: 0.0, width: f64::from(glyph), height: 1.0 })
+        }));
+        let width = |glyph| face.ink(glyph).map(|ink| ink.width);
+        assert_eq!(width(3), Some(3.0));
+        poison(&face.inks);
+        poison(&face.outlines);
+        poison(&face.plans);
+        let uses = || {
+            assert_eq!((width(3), width(4)), (Some(3.0), Some(4.0)));
+            assert_eq!(face.outline(3), None);
+            let plan = face.shaping_plan(None, Direction::LeftToRight, &[]);
+            assert!(Arc::ptr_eq(&plan, &face.shaping_plan(None, Direction::LeftToRight, &[])));
+        };
+        uses();
+        std::thread::scope(|scope| scope.spawn(uses).join().unwrap());
+        assert_eq!(measured.load(Ordering::Relaxed), 2, "what was remembered is kept");
+    }
+
     #[test]
     fn a_font_with_no_units_per_em_is_refused() {
         assert_eq!(with_units_per_em(1000).map(|face| face.units_per_em()), Ok(1000.0));

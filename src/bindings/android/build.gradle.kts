@@ -47,6 +47,9 @@ tasks.matching { Regex("merge.*JniLibFolders").matches(it.name) }.configureEach 
 // The arrays of bytes that the host tests in src/test read: what src/capi/tests/bytes.rs holds the core's writers to.
 val byteFixtures: File = repositoryDirectory.resolve("tests/fixtures/android")
 
+// The folder of the library that `scripts/build-panic-tests.sh kotlin` builds, for the host tests that need one.
+val panicLibrary: File? = providers.gradleProperty("mathMotifPanicLibrary").orNull?.let { file(it) }
+
 android {
     namespace = "com.vocaro.mathmotif"
     compileSdk = 36
@@ -76,6 +79,12 @@ android {
         unitTests.all {
             it.inputs.dir(byteFixtures)
             it.systemProperty("mathMotifByteFixtures", byteFixtures.path)
+            if (panicLibrary == null) {
+                it.filter.excludeTestsMatching("com.vocaro.mathmotif.PanicTests")
+            } else {
+                it.inputs.dir(panicLibrary)
+                it.systemProperty("java.library.path", panicLibrary.path)
+            }
         }
     }
 
@@ -142,7 +151,7 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("debug")
 }
 
 dependencies {
-    // The host tests, which need no device and no native library: `gradle testDebugUnitTest`.
+    // The host tests, which need no device: `gradle testDebugUnitTest`.
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:runner:1.7.0")
 }

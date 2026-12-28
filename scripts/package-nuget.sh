@@ -17,6 +17,8 @@ rm -f dist/MathMotif.*.nupkg
 # Version is the library's own, which its assembly states, and PackageVersion is the package's.
 dotnet pack src/bindings/windows/dotnet/MathMotif -c Release -o dist -p:Version="$version" -p:PackageVersion="$version" -p:NativeArtifactDirectory="$runtimes"
 python3 scripts/verify_nuget_package.py "dist/MathMotif.$version.nupkg" "$version"
+# The libraries are shipped ones: without the hook of the panic tests.
+python3 scripts/check_test_hooks.py "dist/MathMotif.$version.nupkg"
 python3 - <<'PY'
 from pathlib import Path
 import zipfile

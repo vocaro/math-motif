@@ -32,4 +32,6 @@ source scripts/backend-options.sh windows
 python tools/rust/crate_licenses.py --manifest src/bindings/windows/native/Cargo.toml --target "$target" "${mathml_cargo_backend_features[@]}" --output "$sdk/licenses/RUST-CRATES.txt"
 cp "$sdk/licenses/RUST-CRATES.txt" dist/runtime/
 cmake -DSDK_DIR="$PWD/$sdk" -DRID="$rid" -DVERSION="$version" -P src/bindings/windows/cpp/cmake/package-sdk.cmake
+# The library is a shipped one: without the hook of the panic tests.
+python scripts/check_test_hooks.py "$sdk" dist/runtime
 python -c "import shutil; shutil.make_archive('dist/math-motif-$rid', 'zip', 'dist/sdk')"

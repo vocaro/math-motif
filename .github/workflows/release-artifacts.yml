@@ -22,6 +22,7 @@ on:
       - 'src/bindings/windows/cpp/cmake/**'
       - 'src/bindings/windows/cpp/tests/sdk-consumer/**'
       - 'scripts/verify_nuget_package.py'
+      - 'scripts/check_test_hooks.py'
       - 'scripts/nuget_consumer.sh'
       - 'doc/examples/native/**'
   workflow_dispatch:

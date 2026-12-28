@@ -22,6 +22,9 @@ encodings = ["math-motif/encodings"]
 system-fonts = ["math-motif/system-fonts"]
 mathml = ["math-motif/mathml"]
 outline-ink = ["math-motif/outline-ink"]
+# A function that makes the library panic, for the bindings' panic tests (src/hooks.rs). It is in no release
+# build: with this feature, one does not compile.
+test-hooks = []
 
 [dev-dependencies]
 cbindgen = { version = "0.29.4", default-features = false }

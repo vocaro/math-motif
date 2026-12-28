@@ -26,6 +26,8 @@ mkdir -p "$(dirname "$archive")"
 rm -f "$archive"
 # Without resource forks or extended attributes, so that the archive holds only the framework.
 (cd "$root/src/bindings/apple/generated" && ditto -c -k --norsrc --noextattr --keepParent CMathMotif.xcframework "$archive")
+# The library is a shipped one: without the hook of the panic tests.
+python3 "$root/scripts/check_test_hooks.py" "$archive"
 checksum=$(swift package compute-checksum "$archive")
 
 url="https://github.com/vocaro/math-motif/releases/download/v$version/CMathMotif.xcframework.zip"
