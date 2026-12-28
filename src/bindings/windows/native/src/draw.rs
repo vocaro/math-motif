@@ -20,7 +20,8 @@ use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, Co
 use windows::core::{Error, Interface, Result};
 use windows_numerics::{Matrix3x2, Vector2};
 
-use crate::fonts::{MMLWFonts, factory};
+use crate::font_cache::MMLWFonts;
+use crate::fonts::factory;
 
 /// An image that an `mglyph` names, to draw: the pixels of the image whose size `MMLStyle.images` gave.
 #[repr(C)]

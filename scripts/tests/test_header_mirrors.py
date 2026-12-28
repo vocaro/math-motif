@@ -54,9 +54,9 @@ JNI_SIGNATURES = {
 # for them. One that it does import is compared all the same.
 NOT_IN_CSHARP = {
     "mml_string",  # `Arena` and `Scratch` measure their own strings.
-    # C# gets its faces and fallback from `mmlw_fonts_new`, and never looks inside a face.
-    "mml_font_index_named", "mml_face_retain", "mml_face_data", "mml_face_index", "mml_face_variation_count", "mml_face_variation",
-    "mml_fonts_new_with_system_fallback",
+    # C# gets its fonts from `mmlw_fonts_new` and `mmlw_fonts_new_from_file`, and never sees a face.
+    "mml_font_index_named", "mml_face_new", "mml_face_retain", "mml_face_release", "mml_face_data", "mml_face_index",
+    "mml_face_variation_count", "mml_face_variation", "mml_fonts_new", "mml_fonts_new_with_system_fallback", "mml_fonts_free",
     # `mmlw_layout_draw_row` and `mmlw_layout_render` draw, so C# reads no commands.
     "mml_layout_commands", "mml_layout_face_count", "mml_layout_face",
     # C# parses through `mmlw_node_parse` on Windows, where the decoder is, and has none elsewhere.

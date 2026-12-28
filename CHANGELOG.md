@@ -38,6 +38,8 @@
 - A reading that leaves out what is past a bound says so and which bound: `exceededLimit` of `MathReading` in Swift, Kotlin and C# (`ExceededLimit`), `Reading::exceeded_limit` in C++ and Rust, and a last parameter of `mml_node_read` in C.
 - An exception from a vocabulary's `compose` in C++ and C# ends the reading and reaches its caller, as in Kotlin. It no longer leaves its phrase out of the reading.
 - `math_motif.hpp` includes no header of Windows, defines no `NOMINMAX` and compiles before or after `<windows.h>` and `<gdiplus.h>`. A program that relied on it for `<d2d1.h>`, `<windows.h>` or `NOMINMAX` adds its own. `VocabularyCatalog::native()` is private.
+- Adds a call that lets go of the fonts a process keeps for reuse: `MathLayout.emptyFontCache()` in Swift and Kotlin, `Layout::empty_font_cache()` in C++, `MathLayout.EmptyFontCache()` in C# and `mmlw_fonts_empty_cache` in the C interface for Windows. Every package keeps the 16 math fonts that were used last, where a seventeenth had all of them dropped, and takes variation settings that are equal for the same whatever their order. In a process on Windows, C++ and C# share one such cache.
+- The Windows packages read a style's font file into memory and close it, so an app can replace or delete the file while its font is in use.
 
 ## 2.0.1
 

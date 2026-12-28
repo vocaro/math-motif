@@ -1,6 +1,6 @@
 // Math Motif lays out presentation MathML with an OpenType MATH font, draws it with Direct2D and
 // reads it aloud. This header is the whole C++ package: it wraps the C interface of the Rust core
-// (math_motif.h) and, on Windows, what the Windows library has beside it (math_motif_windows.h).
+// (math_motif.h) and what the Windows library has beside it (math_motif_windows.h).
 // Link it with math_motif_windows.dll's import library.
 //
 // It defines no macro, includes nothing of Windows and may stand before or after <windows.h>, with or
@@ -16,13 +16,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <fstream>
 #include <functional>
-#include <iterator>
 #include <limits>
 #include <map>
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <set>
 #include <stdexcept>
@@ -33,8 +30,8 @@
 #include <vector>
 
 #include "math_motif.h"
-#if defined(_WIN32)
 #include "math_motif_windows.h"
+#if defined(_WIN32)
 
 // Direct2D's, from <d2d1.h>, which a program that draws includes itself.
 struct ID2D1RenderTarget;
@@ -436,7 +433,8 @@ struct Style {
   /// Elsewhere than Windows there are no installed fonts: use `font_file`.
   std::string font_name;
 
-  /// The path of a font file, in UTF-8, which need not be installed. It wins over `font_name`.
+  /// The path of a font file, in UTF-8, which need not be installed. It wins over `font_name`. The file is read
+  /// into memory and closed. After it has changed, call `Layout::empty_font_cache`.
   std::string font_file;
 
   /// Which face of `font_file` a collection has.
@@ -578,108 +576,22 @@ inline void convert(const MMLNode *from, Node &to) {
 
 // MARK: Fonts
 
-/// What tells one font from another.
-struct FontKey {
-  std::string name;
-  std::string file;
-  std::uint32_t index;
-  std::map<std::uint32_t, float> variations;
-
-  bool operator==(const FontKey &other) const {
-    return index == other.index && name == other.name && file == other.file && variations == other.variations;
-  }
+struct FontsDeleter {
+  void operator()(MMLWFonts *fonts) const noexcept { mmlw_fonts_free(fonts); }
 };
+/// A reference to the fonts a formula is laid out and drawn with.
+using FontsHandle = std::unique_ptr<MMLWFonts, FontsDeleter>;
 
-/// The fonts a formula is laid out and drawn with, which the core and, on Windows, the library share.
-class Fonts {
- public:
-  Fonts(const Fonts &) = delete;
-  Fonts &operator=(const Fonts &) = delete;
-
-  ~Fonts() {
-#if defined(_WIN32)
-    mmlw_fonts_free(windows_);
-#else
-    mml_fonts_free(core_);
-#endif
-  }
-
-  /// The fonts that `style` names, kept for the next layout: a small number are, and are read once.
-  /// @throws FontUnavailable if the font cannot be read.
-  static std::shared_ptr<Fonts> with(const Style &style) {
-    FontKey key{style.font_name, style.font_file, style.font_face_index, style.font_variations};
-    {
-      std::lock_guard<std::mutex> guard(cache().lock);
-      for (const auto &entry : cache().entries) {
-        if (entry.first == key) return entry.second;
-      }
-    }
-    std::shared_ptr<Fonts> made = make(key);
-    std::lock_guard<std::mutex> guard(cache().lock);
-    // Another thread may have been first; then these are freed once nothing uses them.
-    for (const auto &entry : cache().entries) {
-      if (entry.first == key) return entry.second;
-    }
-    if (cache().entries.size() >= 16) cache().entries.clear();
-    cache().entries.emplace_back(std::move(key), made);
-    return made;
-  }
-
-  const MMLFonts *core() const noexcept {
-#if defined(_WIN32)
-    return mmlw_fonts_core(windows_);
-#else
-    return core_;
-#endif
-  }
-
-#if defined(_WIN32)
-  const MMLWFonts *windows() const noexcept { return windows_; }
-#endif
-
- private:
-  struct Cache {
-    std::mutex lock;
-    std::vector<std::pair<FontKey, std::shared_ptr<Fonts>>> entries;
-  };
-
-  static Cache &cache() {
-    static Cache shared;
-    return shared;
-  }
-
-  static std::shared_ptr<Fonts> make(const FontKey &key) {
-    std::vector<MMLVariation> variations;
-    for (const auto &[tag, value] : key.variations) variations.push_back(MMLVariation{tag, static_cast<double>(value)});
-#if defined(_WIN32)
-    MMLWFonts *fonts = key.file.empty() ? mmlw_fonts_new(view(key.name), variations.data(), variations.size())
-                                        : mmlw_fonts_new_from_file(view(key.file), key.index, variations.data(), variations.size());
-    if (!fonts) throw FontUnavailable();
-    return std::shared_ptr<Fonts>(new Fonts(fonts));
-#else
-    if (key.file.empty()) throw FontUnavailable();
-    std::ifstream file(key.file, std::ios::binary);
-    if (!file) throw FontUnavailable();
-    const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-    // No release: the core copies the bytes.
-    const MMLFontData data{bytes.data(), bytes.size(), nullptr, nullptr, nullptr, nullptr};
-    const MMLFace *face = mml_face_new(data, key.index, variations.data(), variations.size());
-    if (!face) throw FontUnavailable();
-    MMLFonts *fonts = mml_fonts_new(&face, 1, nullptr);
-    mml_face_release(face);
-    if (!fonts) throw FontUnavailable();
-    return std::shared_ptr<Fonts>(new Fonts(fonts));
-#endif
-  }
-
-#if defined(_WIN32)
-  explicit Fonts(MMLWFonts *windows) : windows_(windows) {}
-  MMLWFonts *windows_;
-#else
-  explicit Fonts(MMLFonts *core) : core_(core) {}
-  MMLFonts *core_;
-#endif
-};
+/// The fonts that `style` names, which the library keeps for the next layout.
+/// @throws FontUnavailable if the font cannot be read.
+inline FontsHandle fonts_of(const Style &style) {
+  std::vector<MMLVariation> variations;
+  for (const auto &[tag, value] : style.font_variations) variations.push_back(MMLVariation{tag, static_cast<double>(value)});
+  FontsHandle fonts(style.font_file.empty() ? mmlw_fonts_new(view(style.font_name), variations.data(), variations.size())
+                                            : mmlw_fonts_new_from_file(view(style.font_file), style.font_face_index, variations.data(), variations.size()));
+  if (!fonts) throw FontUnavailable();
+  return fonts;
+}
 
 }  // namespace detail
 
@@ -771,7 +683,7 @@ class Layout {
          std::optional<float> first_row_maximum_width = std::nullopt) {
     detail::check_library();
     // A font that the core cannot read is as one that is not there.
-    std::shared_ptr<detail::Fonts> fonts = detail::Fonts::with(style);
+    detail::FontsHandle fonts = detail::fonts_of(style);
     const detail::TreeHandle tree = detail::hand(root);
     if (const std::optional<Limit> limit = detail::exceeded(tree)) throw LimitExceeded(*limit);
     auto state = std::make_shared<State>();
@@ -801,7 +713,7 @@ class Layout {
     native.image_count = placed.size();
 
     MMLText *message = nullptr;
-    const MMLStatus status = mml_layout_new(mml_tree_node(tree.get()), state->fonts->core(), &native, static_cast<double>(maximum_width),
+    const MMLStatus status = mml_layout_new(mml_tree_node(tree.get()), mmlw_fonts_core(state->fonts.get()), &native, static_cast<double>(maximum_width),
                                             first_row_maximum_width ? static_cast<double>(*first_row_maximum_width) : std::nan(""),
                                             &state->layout, &message);
     if (!state->layout) detail::fail(status, message);
@@ -844,6 +756,16 @@ class Layout {
     state_ = std::move(state);
   }
 
+  /// Lets go of the fonts that the library keeps for the next layout: the 16 math fonts that were used last, and
+  /// the fonts they fell back to. A layout keeps its own until its last copy is gone. The next layout finds and
+  /// reads its font again, so call this after a font file has changed or a font was installed, or to free the
+  /// memory. The process has one such cache, which the C# package shares. Any thread may call this, also while
+  /// others lay out.
+  static void empty_font_cache() {
+    detail::check_library();
+    mmlw_fonts_empty_cache();
+  }
+
   /// The width of the formula.
   float width() const noexcept { return width_; }
 
@@ -882,7 +804,7 @@ class Layout {
   /// text lines. The row's baseline starts at (`x`, `y`).
   void draw_row(std::size_t index, ID2D1RenderTarget *target, float x, float y) const {
     if (index >= rows_.size()) throw std::out_of_range("no such row");
-    check(mmlw_layout_draw_row(state_->layout, state_->fonts->windows(), index, target, x, y, state_->pictures.data(),
+    check(mmlw_layout_draw_row(state_->layout, state_->fonts.get(), index, target, x, y, state_->pictures.data(),
                                state_->pictures.size()));
   }
 
@@ -895,7 +817,7 @@ class Layout {
                                    Color background) const {
     std::vector<std::uint8_t> pixels(std::size_t{pixel_width} * pixel_height * 4);
     if (pixels.empty()) return pixels;
-    check(mmlw_layout_render(state_->layout, state_->fonts->windows(), pixel_width, pixel_height, x, y, scale,
+    check(mmlw_layout_render(state_->layout, state_->fonts.get(), pixel_width, pixel_height, x, y, scale,
                              MMLColor{background.red, background.green, background.blue, background.alpha}, state_->pictures.data(),
                              state_->pictures.size(), pixels.data()));
     return pixels;
@@ -907,7 +829,7 @@ class Layout {
     ~State() { mml_layout_free(layout); }
 
     // The fonts are in use until the layout is freed.
-    std::shared_ptr<detail::Fonts> fonts;
+    detail::FontsHandle fonts;
     MMLLayout *layout = nullptr;
     std::vector<std::pair<std::string, Image>> images;
 #if defined(_WIN32)

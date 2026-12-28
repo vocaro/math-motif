@@ -46,6 +46,7 @@ What the Swift, Kotlin, C++ and C# bindings offer, capability by capability. A c
 | Variation settings of the font | `MathStyle.fontVariations` | No name: a Font carries the settings it was built with. | `Style::font_variations` | `MathStyle.FontVariations` |
 | Device corrections of the MATH table | `MathStyle.mathDeviceScale` | `MathStyle.mathDeviceScale` | `Style::math_device_scale` | `MathStyle.MathDeviceScale` |
 | Images for `mglyph` elements | `MathStyle.imageProvider` | `MathStyle.imageProvider` | `Style::image_provider` | `MathStyle.ImageProvider` |
+| Let go of the fonts kept for reuse | `MathLayout.emptyFontCache()` | `MathLayout.emptyFontCache` | `Layout::empty_font_cache` | `MathLayout.EmptyFontCache` |
 
 ## Images
 

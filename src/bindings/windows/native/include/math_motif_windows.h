@@ -6,6 +6,9 @@
 // pixels, and where this file draws, y grows downward as it does there. The core's own structures keep
 // y up, as math_motif.h says.
 //
+// Built for another system, the library has the functions of `MMLWFonts` alone, and those only for a font
+// file.
+//
 // Every function may be called from any thread. A render target is drawn to by one thread at a time,
 // as Direct2D requires.
 
@@ -14,8 +17,6 @@
 
 
 #include "math_motif.h"
-
-#if defined(_WIN32)
 
 // The fonts a formula is laid out and drawn with: a math font, and the fonts DirectWrite falls back
 // to for characters it lacks. Keep it for as long as a layout made with it is drawn.
@@ -42,19 +43,32 @@ extern "C" {
 // Fonts whose math font is the installed font with this PostScript name, with these variation settings
 // if it has the axes. Without a name, or a font of that name, it is the first that is installed of
 // STIX Two Math, Latin Modern Math and Cambria Math, which Windows comes with, and without those a
-// serif. NULL only where DirectWrite gives no font at all. Free it with `mmlw_fonts_free`.
+// serif. NULL only where DirectWrite gives no font at all, and on a system without DirectWrite.
+//
+// The library keeps the 16 fonts that were used last, for the whole process, and gives them again for the
+// same name and settings. Free each result with `mmlw_fonts_free`, also one that was given before.
 struct MMLWFonts *mmlw_fonts_new(MMLString name,
                                  const MMLVariation *variations,
                                  size_t variation_count);
 
 // Fonts whose math font is the face at `index` of the font file at `path`, which need not be
-// installed. NULL when it is no font file.
+// installed. NULL when it is no font file. The library keeps them as it does those of `mmlw_fonts_new`.
+//
+// The file is read into memory and closed. While the library keeps the fonts, it does not look at the file
+// again: after the file has changed, call `mmlw_fonts_empty_cache`.
 struct MMLWFonts *mmlw_fonts_new_from_file(MMLString path,
                                            uint32_t index,
                                            const MMLVariation *variations,
                                            size_t variation_count);
 
+// Gives back one result of `mmlw_fonts_new` or `mmlw_fonts_new_from_file`. The fonts go with the last of
+// them, once the library does not keep them either.
 void mmlw_fonts_free(struct MMLWFonts *fonts);
+
+// Lets go of the fonts that the library keeps for the next layout, with the fonts they fell back to.
+// Fonts that are not freed yet can still be used, and go when they are. What is asked for after this is
+// found and read again. Another thread may lay out meanwhile.
+void mmlw_fonts_empty_cache(void);
 
 // The fonts as `mml_layout_new` takes them. They belong to `fonts`.
 const MMLFonts *mmlw_fonts_core(const struct MMLWFonts *fonts);
@@ -97,7 +111,5 @@ int32_t mmlw_layout_render(const MMLLayout *layout,
 #ifdef __cplusplus
 }  // extern "C"
 #endif  // __cplusplus
-
-#endif  // defined(_WIN32)
 
 #endif  /* MATH_MOTIF_WINDOWS_H */

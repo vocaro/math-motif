@@ -203,6 +203,7 @@ MathLayout.ascent: public let ascent: CGFloat
 MathLayout.axisHeight: public let axisHeight: CGFloat
 MathLayout.descent: public let descent: CGFloat
 MathLayout.draw(in:baselineOrigin:): public func draw(in context: CGContext, baselineOrigin: CGPoint)
+MathLayout.emptyFontCache(): public static func emptyFontCache()
 MathLayout.init(_:style:maximumWidth:firstRowMaximumWidth:): public init(_ root: MathMLNode, style: MathStyle, maximumWidth: CGFloat = .infinity, firstRowMaximumWidth: CGFloat? = nil) throws
 MathLayout.rows: public let rows: [Row]
 MathLayout.widestUnbreakableWidth: public let widestUnbreakableWidth: CGFloat

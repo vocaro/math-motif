@@ -4,8 +4,9 @@
 //! `include/math_motif_windows.h` is generated from these files and documents them;
 //! `tests/header.rs` keeps it current.
 //!
-//! On other systems the library is the C interface alone, which the tests of the C++ and C# packages
-//! in `src/bindings/windows/` run on.
+//! On other systems the library has the C interface and the functions of `font_cache.rs`, with a font file
+//! in place of DirectWrite's fonts, which the tests of the C++ and C# packages in `src/bindings/windows/`
+//! run on.
 #![allow(clippy::missing_safety_doc)]
 
 // The interface's functions are this library's too.
@@ -13,7 +14,11 @@ pub use math_motif_c::*;
 
 #[cfg(target_os = "windows")]
 pub mod draw;
+pub mod font_cache;
 #[cfg(target_os = "windows")]
-pub mod fonts;
+mod fonts;
+#[cfg(not(target_os = "windows"))]
+#[path = "file_fonts.rs"]
+mod fonts;
 #[cfg(target_os = "windows")]
 pub mod parse;

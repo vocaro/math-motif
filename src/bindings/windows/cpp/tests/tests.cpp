@@ -8,7 +8,11 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <limits>
+#include <random>
 #include <set>
 #include <sstream>
 #include <thread>
@@ -377,6 +381,57 @@ TEST(a_fonts_variations_are_the_layouts) {
   // The font's AxisHeight is 200 units of its 1000, and 400 more at its greatest weight.
   CHECK_NEAR(Layout(formula, light).axis_height(), 4.0, 0.01);
   CHECK_NEAR(Layout(formula, bold).axis_height(), 12.0, 0.01);
+}
+
+TEST(a_font_file_is_read_again_after_the_cache_is_emptied) {
+  const auto file = std::filesystem::temp_directory_path() / ("math-motif-cpp-" + std::to_string(std::random_device{}()) + ".ttf");
+  const auto put = [&](const char *name) {
+    std::filesystem::copy_file(fonts_directory + name, file, std::filesystem::copy_options::overwrite_existing);
+  };
+  const Node formula = math("<math><mn>1</mn></math>");
+  Style own = style();
+  own.font_file = file.u8string();
+  // A setting that is no number is as none, and does not have the font read each time.
+  own.font_variations[0x77676874] = std::numeric_limits<float>::quiet_NaN();
+  put("Ahem.ttf");
+  {
+    const Layout before(formula, own);
+    CHECK_NEAR(before.width(), 20, 0.01);
+    // The layout does not keep the file open.
+    CHECK(std::filesystem::remove(file));
+    CHECK_NEAR(Layout(formula, own).width(), 20, 0.01);
+    Layout::empty_font_cache();
+    REFUSED(FontUnavailable, Layout(formula, own));
+    put("MathMLVariationTest.ttf");
+    CHECK(std::fabs(Layout(formula, own).width() - 20) > 1);
+    CHECK_NEAR(before.width(), 20, 0.01);
+#if defined(_WIN32)
+    const std::vector<std::uint8_t> pixels = before.render(60, 60, 10, 30, 1, Color{1, 1, 1, 1});
+    CHECK_EQ(static_cast<int>(pixels[4 * (24 * 60 + 20)]), 0);
+#endif
+  }
+  Layout::empty_font_cache();
+  CHECK(std::filesystem::remove(file));
+}
+
+TEST(the_font_cache_is_emptied_while_others_lay_out) {
+  const Node formula = math("<math><mn>1</mn><mo>+</mo><mfrac><mn>2</mn><mi>x</mi></mfrac></math>");
+  const float expected = Layout(formula, style()).width();
+  std::atomic<int> same{0};
+  std::vector<std::thread> threads;
+  for (int index = 0; index < 4; index++) {
+    threads.emplace_back([&] {
+      for (int count = 0; count < 50; count++) {
+        try {
+          if (Layout(formula, style()).width() == expected) same++;
+        } catch (...) {
+        }
+      }
+    });
+  }
+  for (int count = 0; count < 200; count++) Layout::empty_font_cache();
+  for (std::thread &thread : threads) thread.join();
+  CHECK_EQ(same.load(), 200);
 }
 
 TEST(a_glyph_of_a_font_that_is_not_installed_is_its_text) {
