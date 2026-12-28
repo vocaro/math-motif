@@ -194,6 +194,18 @@ To add a case, add its input and run the command, which fills in the rest. For a
 - **Deliberate overlaps.** Backgrounds, strikes and crossed-out digits are taken out of the markup before layout. The lines of a long division may meet at their corners.
 - **Reviewed collisions.** The lists at the end of the test name each formula that may collide, with the reason or the issue. A listed formula that no longer collides fails the test: remove its entry.
 
+### Script tests
+
+The tests of `scripts/`, and of some of the tools in `tools/`, are Python `unittest` modules in `scripts/tests`. Run all of them, or name one module, class or test, from the repository root:
+
+```sh
+qk unittest -s scripts/tests
+qk unittest -s scripts/tests test_backend_options
+qk unittest -s scripts/tests test_backend_options.WindowsBuildTests
+```
+
+`scripts/tests` is not a package, so a name starts at the module, without `scripts.tests`. The commands need no `PYTHONPATH`. The `gate-checks` lane runs all of these tests with the [other first checks](#release-gate).
+
 ### Generated files and pinned versions
 
 `scripts/tests/test_generated_files.py` runs the `--check` of each generator in `tools/rust`, which regenerates in memory and fails when the file in the repository differs: the [operator dictionary](#operator-dictionary), the mathvariant mappings, the mirrored characters and the [crate license report](licenses/RUST-CRATES.txt). A check passes only after it compared, so it fails on a machine that lacks what its generator reads:
