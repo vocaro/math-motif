@@ -64,6 +64,8 @@ pub struct ShapedRun {
     pub advance: f64,
     /// The union of the run's glyph ink, from the line's origin.
     pub ink: Option<Rect>,
+    /// How far the glyphs are slanted, in x for each y; zero for a run drawn with the glyphs as they are.
+    pub slant: f64,
 }
 
 /// A part of a line's text that is shaped apart from what is around it.
@@ -115,7 +117,7 @@ impl ShapedLine {
     }
 }
 
-fn is_combining(character: char) -> bool {
+pub(crate) fn is_combining(character: char) -> bool {
     harfrust::unicode::combining_class(character as u32) != 0
 }
 
@@ -358,6 +360,7 @@ impl ShapedRun {
             pens: Vec::new(),
             advance: 0.0,
             ink: None,
+            slant: 0.0,
         }
     }
 }

@@ -5,6 +5,7 @@ use std::sync::Arc;
 use super::fraction::reflected;
 use super::image::{Attachment, TokenContent};
 use super::lines::{BreakPoint, Linebreak, Word, Words};
+use super::slant::slanting;
 use super::{Context, Embellishment, Engine, MathBox, OperatorProperties, Stretch, TEXT_LENGTH};
 use crate::bidi;
 use crate::display::{GlyphRun, Item};
@@ -319,7 +320,7 @@ impl Engine<'_> {
     }
 
     /// Text shaped with the math font, and fallback fonts for what it lacks; with the glyph when
-    /// the text is exactly one glyph of the math font.
+    /// the text is exactly one glyph of the math font, drawn as the font has it.
     pub(crate) fn text_box(&mut self, text: &str, context: &Context) -> (MathBox, Option<u16>) {
         let line = self.shaped(text, &[], context);
         self.line_box(&line, context)
@@ -341,14 +342,31 @@ impl Engine<'_> {
                 color: context.color,
                 ink: run.ink.unwrap_or_default(),
                 reflection_width: None,
-                glyph_transform: None,
+                glyph_transform: slanting(run.slant),
             }));
         }
+        if let Some(run) = line.runs.last().filter(|run| run.slant != 0.0) {
+            self.lean(&mut result, run, line.runs.len() == 1);
+        }
         let single = match line.runs.as_slice() {
-            [run] if run.glyphs.len() == 1 && std::sync::Arc::ptr_eq(&run.face, &self.fonts.primary) => Some(run.glyphs[0]),
+            [run] if run.slant == 0.0 && run.glyphs.len() == 1 && std::sync::Arc::ptr_eq(&run.face, &self.fonts.primary) => Some(run.glyphs[0]),
             _ => None,
         };
         (result, single)
+    }
+
+    /// Gives a box that ends with a slanted `run` what the font gives its italic letters: an italic
+    /// correction for what leans out on the right, in its width too, and, for a single glyph, an
+    /// attachment for an accent over its top.
+    fn lean(&self, result: &mut MathBox, run: &ShapedRun, is_whole: bool) {
+        let overhang = run.ink.map_or(0.0, |ink| (ink.max_x() - result.width).max(0.0));
+        if let (&[glyph], Some(ink), true) = (run.glyphs.as_slice(), run.ink, is_whole) {
+            let table = self.fonts.table.as_ref().filter(|_| Arc::ptr_eq(&run.face, &self.fonts.primary));
+            let upright = table.and_then(|table| table.top_accent_attachment(glyph, Some(run.size))).map_or(result.width / 2.0, |x| self.points(x, run.size));
+            result.top_accent_attachment = Some(upright + run.slant * ink.max_y());
+        }
+        result.italic_correction = overhang;
+        result.width += overhang;
     }
 
     /// One glyph of the math font at the context's size. A zero-advance glyph (a combining

@@ -27,6 +27,7 @@ mod logical;
 mod paragraph;
 mod row;
 mod scripts;
+mod slant;
 mod stack;
 mod stretch;
 mod table;

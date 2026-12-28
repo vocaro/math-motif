@@ -381,6 +381,20 @@ White space in a token collapses to single spaces. `mi`, `mn` and `mo` drop it a
 
 `ms` is drawn between its `lquote` and `rquote`, double quotes unless they are given, with a backslash before each of them in its content: `<ms>a"b</ms>` is drawn as `"a\"b"` ([MathML 3 §3.2.8](https://www.w3.org/TR/MathML3/chapter3.html#presm.ms)). Nothing else in it is escaped, a backslash included. Readings say the content alone.
 
+### Italic digits
+
+`mathvariant` draws a letter with the mathematical character that Unicode has for the style, as [MathML Core](https://www.w3.org/TR/mathml-core/#new-text-transform-values) maps it. Unicode has no italic digits, and Core leaves them upright. Math Motif slants them, since an author who writes `mathvariant="italic"`, or the deprecated `fontstyle="italic"`, on a number asks for a number that looks different. The rule, for `italic`, `bold-italic`, `sans-serif-italic` and `sans-serif-bold-italic`:
+
+- A character with a form in the style is drawn with it.
+- A digit without one is drawn slanted: the font's own digit for `italic`, its bold digit for `bold-italic`, and its sans-serif or bold sans-serif digit for the other two. A digamma (ϝ) is treated in the same way.
+- Any other character takes the italic form it has, with less weight or with serifs: a bold-italic `ı` is `𝚤`, and a sans-serif-italic `α` is `𝛼`.
+- A letter of the Latin, Greek or Cyrillic alphabet with no italic form at all, such as `é` or `ж`, is drawn slanted.
+- Everything else, such as operators, punctuation and the letters of other alphabets, stays as it is: the decimal point of an italic number is the usual one.
+
+The digits lean as far as the italic `I` of the same style in the math font, so that they match the letters beside them: about 12° in STIX Two Math and 14° in Latin Modern Math. A slanted digit or letter at the end of a token has an italic correction, as the font's italic letters have, which keeps what follows clear of it and tucks a subscript in under it.
+
+Only a style that is asked for slants. A single letter in an `mi` is italic without one, and `<mi>é</mi>` stays upright. In LaTeX, `\mathit{12}` and `\textit{12}` have slanted digits, and `\boldsymbol{12}` has bold upright ones.
+
 ### Script shifts
 
 `subscriptshift` and `superscriptshift` on `msub`, `msup`, `msubsup` or `mmultiscripts` set the least distance from the base's baseline down to the subscripts' baseline, and up to the superscripts' ([MathML 3 §3.4.1.2](https://www.w3.org/TR/MathML3/chapter3.html#presm.msub), [§3.4.2.2](https://www.w3.org/TR/MathML3/chapter3.html#presm.msup)). A length larger than the automatic shift replaces it; a smaller, negative or invalid one changes nothing. `em` and `ex` use the element's own font size, after its `mathsize` and `scriptlevel`. Percentages and unitless numbers are multiples of the automatic shift, so `150%` adds half of it.

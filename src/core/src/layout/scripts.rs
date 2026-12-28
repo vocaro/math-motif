@@ -194,6 +194,10 @@ impl Engine<'_> {
         if run.ink.width == 0.0 && run.ink.height == 0.0 {
             return None;
         }
+        // The font's corners are those of the glyph as it is, not slanted.
+        if run.glyph_transform.is_some_and(|transform| transform.c != 0.0) {
+            return None;
+        }
         if !std::sync::Arc::ptr_eq(&self.fonts.faces[run.font], &self.fonts.primary) {
             return None;
         }
