@@ -104,6 +104,22 @@ class PlatformGateTests(unittest.TestCase):
                 with self.subTest(text=text), self.assertRaises(gate.Failed):
                     parse(text)
 
+    def test_the_csharp_tests_leave_no_compiler_server_running(self):
+        ran = []
+
+        def run(command, *, timeout, env=None):
+            ran.append(words(command))
+            return 0, '41 of 41 tests passed, 100 checks\n49 passed, 0 failed, 9 skipped (Windows only)\n'
+
+        with mock.patch.object(gate, 'run', side_effect=run), \
+                mock.patch.object(gate, 'executable', side_effect=lambda name: name), \
+                mock.patch.object(gate, 'rust_tool', side_effect=lambda name: name), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(gate.windows_tests(), '41 C++ and 49 C# tests passed; 9 C# tests require Windows')
+        self.assertEqual([command for command in ran if command.startswith('dotnet ')],
+                         ['dotnet run --project src/bindings/windows/dotnet/MathMotif.Tests '
+                          '--property:UseSharedCompilation=false'])
+
     def test_android_must_report_tests_and_no_failures_or_skips(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

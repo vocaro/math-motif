@@ -108,6 +108,12 @@ def csharp_count(output):
     return int(match[1]), int(match[3])
 
 
+def csharp_test_command(dotnet):
+    """The C# tests, compiled without .NET's compiler server: it outlives the build, and Queuekeeper waits a minute
+    for a process that a lane leaves running before it stops it."""
+    return [dotnet, 'run', '--project', WINDOWS / 'dotnet/MathMotif.Tests', '--property:UseSharedCompilation=false']
+
+
 def windows_tests():
     cmake, dotnet = executable('cmake'), executable('dotnet')
     required(rust_command('build', '--release', '--features', 'rust-encodings'), rust_environment())
@@ -117,7 +123,7 @@ def windows_tests():
               f'-DMATH_MOTIF_LIBRARY_DIR={library}', '-DCMAKE_BUILD_TYPE=Release'])
     required([cmake, '--build', build, '--parallel', '2'])
     cpp = cpp_count(required([build / 'math_motif_tests']))
-    cs, skipped = csharp_count(required([dotnet, 'run', '--project', WINDOWS / 'dotnet/MathMotif.Tests'],
+    cs, skipped = csharp_count(required(csharp_test_command(dotnet),
                                          {'MATHML_NATIVE_LIBRARY': str(library / 'libmath_motif_windows.dylib')}))
     print(f'Executed {cpp + cs} tests; {skipped} Windows-only C# cases excluded')
     return f'{cpp} C++ and {cs} C# tests passed; {skipped} C# tests require Windows'
