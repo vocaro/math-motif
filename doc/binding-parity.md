@@ -125,7 +125,6 @@ The C++ header declares `draw`, `draw_row` and `render` on Windows alone.
 | The catalog of the built-in vocabularies | `MathVocabularyCatalog.standard` | `MathVocabularyCatalog.standard` | `VocabularyCatalog::standard` | `MathVocabularyCatalog.Standard` |
 | The tags that a catalog selects | `MathVocabularyCatalog.languages` | `MathVocabularyCatalog.languages` | `VocabularyCatalog::languages` | `MathVocabularyCatalog.Languages` |
 | Free a catalog at a chosen time | No name: a catalog is freed with its last reference. | No name: the catalog is a Closeable of Java, and its close is an override. | No name: a catalog is freed with its last copy. | Absent: garbage collection frees it. |
-| The core's own catalog | Absent: the package keeps it to itself. | Absent: the package keeps it to itself. | `VocabularyCatalog::native`. It is public because `read`, which is not a member, hands it to the core. | Absent: the library keeps it to itself. |
 
 ## Errors
 

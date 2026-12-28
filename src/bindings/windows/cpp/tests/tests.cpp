@@ -14,11 +14,19 @@
 #include <thread>
 
 #if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <d2d1.h>
 #include <objbase.h>
 #include <wincodec.h>
 #endif
 
 using namespace math_motif;
+
+std::string read_after_windows_header();
+std::string read_before_windows_header();
 
 // MARK: Runner
 
@@ -857,6 +865,11 @@ TEST(a_reading_says_what_bound_it_is_past) {
   Node hidden("mphantom");
   hidden.children.resize(100000, token("mn", "7"));
   CHECK(read(hidden).exceeded_limit == Limit::nodes);
+}
+
+TEST(the_header_compiles_before_and_after_that_of_windows) {
+  CHECK_EQ(read_after_windows_header(), "x");
+  CHECK_EQ(read_before_windows_header(), "x");
 }
 
 TEST(a_catalog_of_nothing_is_the_built_in_one) {

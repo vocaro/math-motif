@@ -14,7 +14,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_executable(math_motif_tests tests/tests.cpp)
+add_executable(math_motif_tests tests/tests.cpp tests/windows_header_before.cpp tests/windows_header_after.cpp)
 target_include_directories(math_motif_tests PRIVATE
   include
   "${MATH_MOTIF_ROOT}/src/capi/include"

@@ -37,6 +37,7 @@
 - A formula past a bound says which: `MathLayoutError.limitExceeded` has a `MathLimit` in Swift, as the `LimitExceeded` errors have in Kotlin and C#, and a `Limit` in C++ and Rust. In C, the detail of `MML_STATUS_LIMIT_EXCEEDED` is the name of the bound, and `mml_tree_exceeded`, which names the bound a host's tree is past, replaces `mml_tree_is_whole`.
 - A reading that leaves out what is past a bound says so and which bound: `exceededLimit` of `MathReading` in Swift, Kotlin and C# (`ExceededLimit`), `Reading::exceeded_limit` in C++ and Rust, and a last parameter of `mml_node_read` in C.
 - An exception from a vocabulary's `compose` in C++ and C# ends the reading and reaches its caller, as in Kotlin. It no longer leaves its phrase out of the reading.
+- `math_motif.hpp` includes no header of Windows, defines no `NOMINMAX` and compiles before or after `<windows.h>` and `<gdiplus.h>`. A program that relied on it for `<d2d1.h>`, `<windows.h>` or `NOMINMAX` adds its own. `VocabularyCatalog::native()` is private.
 
 ## 2.0.1
 

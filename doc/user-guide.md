@@ -262,6 +262,7 @@ The package targets `net10.0` (.NET 10) and carries native Windows x64 and ARM64
 ### Drawing with C++
 
 ```cpp
+#include <d2d1.h>
 #include "math_motif.hpp"
 
 namespace mm = math_motif;
@@ -281,6 +282,7 @@ mm::Reading reading = mm::read(formula, "en-GB");
 [Contracts](#contracts) has the units, y direction, thread use, lifetimes and errors.
 
 - Text is UTF-8 in `std::string`. `token_text_offset.reset()` clears a node's offset.
+- `math_motif.hpp` includes nothing of Windows and defines no macro, so a program that draws includes `<d2d1.h>` itself. The two headers may stand in either order, with or without `NOMINMAX`.
 - A `Layout` is cheap to copy. A reference from `rows()` is valid for the lifetime of that layout; a copied row keeps its metrics.
 - `and`, `or`, `not` and `union` are words of C++, so those of a vocabulary are `Word::logical_and`, `logical_or`, `logical_not` and `set_union`.
 
