@@ -1,5 +1,6 @@
-//! Readings against the Swift engine's (`tests/fixtures/swift-engine/swift-speech.jsonl`; see doc/developer-guide.md#rust-core), and what the fixture cannot show: language selection, a host's
-//! vocabulary, and the bounds. Some formulas and readings in the fixture are adapted from MathCAT (MIT)
+//! Readings of the formulas in `tests/fixtures/golden/speech.jsonl` (see
+//! doc/developer-guide.md#golden-files), and what a golden file cannot show: language selection, a host's
+//! vocabulary, and the bounds. Some formulas and readings in the file are adapted from MathCAT (MIT)
 //! and Speech Rule Engine (Apache-2.0); see doc/licenses/THIRD_PARTY_NOTICES.md.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -38,34 +39,40 @@ fn nested(levels: usize, name: &str) -> Node {
     (0..levels).fold(token("mi", "x"), |inner, _| Node::new(name).with_children(vec![inner]))
 }
 
-/// The fixture's cases: a tree, and its reading in each language.
+const GOLDEN: &str = "speech.jsonl";
+
+/// The golden file's cases: a tree, and its reading in each language.
 fn cases() -> Vec<Value> {
-    let fixture = std::fs::read_to_string(common::repository().join("tests/fixtures/swift-engine/swift-speech.jsonl")).unwrap();
     let case = |line: &str| {
         let mut reader = serde_json::Deserializer::from_str(line);
         reader.disable_recursion_limit();
         <Value as serde::Deserialize>::deserialize(&mut reader).unwrap()
     };
-    fixture.lines().map(case).collect()
+    common::golden::read(GOLDEN).lines().map(case).collect()
 }
 
 #[test]
-fn readings_match_swift() {
-    let mut different = Vec::new();
-    let mut count = 0;
-    for case in cases() {
+fn readings_match_the_golden_file() {
+    use common::golden;
+    let mut differences = Vec::new();
+    let mut cases = cases();
+    for case in &mut cases {
         let root = tree(&case["tree"]);
-        for (language, theirs) in case["readings"].as_object().unwrap() {
-            count += 1;
+        let mut readings = serde_json::Map::new();
+        for language in Catalog::standard().languages() {
             let reading = read(&root, language, Catalog::standard());
-            assert_eq!(&reading.language, language);
-            if reading.text != theirs.as_str().unwrap() {
-                different.push(format!("[{language}] {}\n  ours:   {}\n  theirs: {theirs}", case["tree"], reading.text));
-            }
+            assert_eq!(reading.language, language);
+            readings.insert(language.to_string(), reading.text.into());
         }
+        golden::compare(&case["tree"].to_string(), &Value::Object(readings.clone()), &case["readings"], 0.0, &mut differences);
+        case["readings"] = Value::Object(readings);
     }
-    assert!(count > 1_000, "{count} readings");
-    assert!(different.is_empty(), "{} differ:\n{}", different.len(), different.join("\n"));
+    assert!(cases.len() > 700, "{} cases", cases.len());
+    if golden::updating() {
+        golden::write(GOLDEN, &cases.iter().map(|case| format!("{case}\n")).collect::<String>());
+    } else {
+        golden::review(GOLDEN, &differences);
+    }
 }
 
 #[test]

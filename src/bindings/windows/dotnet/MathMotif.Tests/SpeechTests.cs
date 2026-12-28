@@ -57,12 +57,12 @@ public sealed class SpeechTests
         return new MathMLNode(value.GetProperty("name").GetString()!, attributes, children, text);
     }
 
-    /// <summary>Every formula of the core's speech fixture, in every vocabulary: what the Swift engine read.</summary>
+    /// <summary>Every formula of the core's speech fixture, in every vocabulary, as the file says.</summary>
     [Test]
     public void TheFixturesFormulasReadAsTheCoreReadsThem()
     {
         int count = 0;
-        foreach (string line in File.ReadLines(Fixture("tests/fixtures/swift-engine/swift-speech.jsonl")).Where(line => line.Trim().Length > 0))
+        foreach (string line in File.ReadLines(Fixture("tests/fixtures/golden/speech.jsonl")).Where(line => line.Trim().Length > 0))
         {
             using JsonDocument fixture = JsonDocument.Parse(line, new JsonDocumentOptions { MaxDepth = 1024 });
             MathMLNode node = Tree(fixture.RootElement.GetProperty("tree"));

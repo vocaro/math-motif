@@ -202,7 +202,7 @@ fn formulas() -> Vec<Node> {
         node.children = value["children"].as_array().into_iter().flatten().map(tree).collect();
         node
     }
-    let fixture = std::fs::read_to_string(common::repository().join("tests/fixtures/swift-engine/swift-speech.jsonl")).unwrap();
+    let fixture = std::fs::read_to_string(common::repository().join("tests/fixtures/golden/speech.jsonl")).unwrap();
     // The deepest are past what serde_json reads; the core's own test has them.
     let mut trees: Vec<Node> = fixture.lines().filter_map(|line| serde_json::from_str::<Value>(line).ok()).map(|case| tree(&case["tree"])).collect();
     assert!(trees.len() > 500, "{}", trees.len());
