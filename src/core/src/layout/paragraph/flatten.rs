@@ -521,6 +521,7 @@ impl Paragraph {
                 let mut result = current.clone();
                 result.items.clear();
                 result.hidden_ink = None;
+                result.hidden.clear();
                 result.alignment.clear();
                 result.anchors = None;
                 if let Some(first) = row.children.first() {
@@ -554,6 +555,7 @@ impl Paragraph {
                 if frame.row.right_to_left {
                     frame.result.items.clear();
                     frame.result.hidden_ink = None;
+                    frame.result.hidden.clear();
                     frame.result.alignment.clear();
                     let width = frame.result.width;
                     for child in &frame.children {

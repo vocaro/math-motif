@@ -8,8 +8,9 @@
 
 use std::collections::{BTreeMap, HashMap};
 
+use super::clearance::foreground;
 use super::image::Caret;
-use super::{Context, Engine, MathBox, shown_index};
+use super::{Context, Engine, MathBox, items_ink, shown_index};
 use crate::display::{Frame, Item};
 use crate::geometry::{Point, Rect};
 use crate::limits;
@@ -277,6 +278,31 @@ impl MathBox {
         groups
     }
 
+    /// Gives `result` what the phantoms within hide, each item moved with the group nearest to its middle.
+    fn align_hidden(&self, groups: &[AlignmentGroup], shifts: &[f64], result: &mut MathBox) {
+        let mut places: Vec<(f64, f64, f64)> = groups.iter().zip(shifts).map(|(group, &shift)| (group.start, group.end, shift)).collect();
+        places.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let shift = |x: f64| {
+            let after = places.partition_point(|place| place.0 <= x);
+            let distance = |place: &&(f64, f64, f64)| (place.0 - x).max(x - place.1).max(0.0);
+            places[after.saturating_sub(1)..places.len().min(after + 1)].iter().min_by(|a, b| distance(a).total_cmp(&distance(b))).map_or(0.0, |place| place.2)
+        };
+        let mut pending: Vec<(&[Item], Point)> = vec![(&self.hidden, Point::default())];
+        if self.phantom {
+            pending.push((&self.items, Point::default()));
+        }
+        while let Some((items, origin)) = pending.pop() {
+            for item in foreground(items) {
+                if let Item::Group { items, at, .. } = item {
+                    pending.push((items, Point::new(origin.x + at.x, origin.y + at.y)));
+                } else if let Some(ink) = items_ink(std::slice::from_ref(item)) {
+                    let at = Point::new(origin.x + shift(origin.x + ink.x + ink.width / 2.0), origin.y);
+                    result.hidden.push(Item::Group { items: std::sync::Arc::new(vec![item.clone()]), at, frames: Vec::new() });
+                }
+            }
+        }
+    }
+
     /// The box with what each group draws moved by its shift, in a box `width` wide. What belongs to
     /// a group is told by its place in the source rather than by where it is: fractions and scripts
     /// overhang, and groups on different lines of a cell share positions. `sections` are the room
@@ -294,6 +320,7 @@ impl MathBox {
             let (left, right) = (ink.x + nearest(ink.x), ink.max_x() + nearest(ink.max_x()));
             Rect::new(left.min(right), ink.y, (right - left).abs(), ink.height)
         });
+        self.align_hidden(groups, shifts, &mut result);
         if self.phantom {
             return result;
         }

@@ -433,7 +433,9 @@ impl Engine<'_> {
             if let Some(notch) = notch.filter(|_| index.width > 0.0) {
                 index_shift = sign_shift + notch.peak.y + thickness / 2.0 + index.descent;
                 let mut corners = Vec::new();
-                self.corners(index.clearance_items(), Point::default(), &mut corners);
+                for items in index.clearance_items() {
+                    self.corners(items, Point::default(), &mut corners);
+                }
                 if context.right_to_left {
                     corners.iter_mut().for_each(|corner| corner.x = index.width - corner.x);
                 }

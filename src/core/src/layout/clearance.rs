@@ -81,7 +81,7 @@ impl Engine<'_> {
     /// Adds to `profile` what a box draws that reaches past `limit` on the profile's side.
     fn profile(&self, (part, at): (&MathBox, Point), profile: &mut Profile, limit: f64) {
         let top = profile.bottom + profile.band * profile.edges.len() as f64;
-        let mut pending: Vec<(&[Item], Point)> = vec![(part.clearance_items(), at)];
+        let mut pending: Vec<(&[Item], Point)> = part.clearance_items().map(|items| (items, at)).to_vec();
         let side = profile.side;
         // How far a point is past the box on the profile's side.
         let past = |x: f64| if side > 0.0 { x - at.x - part.width } else { at.x - x };
@@ -157,10 +157,10 @@ pub(super) fn foreground(items: &[Item]) -> impl Iterator<Item = &Item> {
     items.iter().enumerate().filter(move |&(index, item)| !(marks(Some(item)) || matches!(item, Item::Rect(..)) && marks(items.get(index + 1)))).map(|(_, item)| item)
 }
 
-/// The union of what `items` draw over their backgrounds, from their origin.
-fn foreground_ink(items: &[Item]) -> Option<Rect> {
+/// The union of what the items of `lists` draw over their backgrounds, from their origin.
+fn foreground_ink(lists: [&[Item]; 2]) -> Option<Rect> {
     let mut ink: Option<Rect> = None;
-    let mut pending = vec![(items, Point::default())];
+    let mut pending = lists.map(|items| (items, Point::default())).to_vec();
     while let Some((items, origin)) = pending.pop() {
         for item in foreground(items) {
             if let Item::Group { items, at, .. } = item {
