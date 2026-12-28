@@ -49,3 +49,30 @@ endif()
 
 enable_testing()
 add_test(NAME math_motif_tests COMMAND math_motif_tests)
+
+# The tests of a panic in the library, on one of their own: scripts/build-panic-tests.sh builds it, and says where.
+set(MATH_MOTIF_PANIC_LIBRARY_DIR "" CACHE PATH "The directory of the math_motif_windows library of the panic tests")
+if(MATH_MOTIF_PANIC_LIBRARY_DIR)
+  add_executable(math_motif_panic_tests tests/panics.cpp)
+  target_include_directories(math_motif_panic_tests PRIVATE
+    include
+    "${MATH_MOTIF_ROOT}/src/capi/include"
+    "${MATH_MOTIF_ROOT}/src/bindings/windows/native/include")
+  target_compile_definitions(math_motif_panic_tests PRIVATE "MATH_MOTIF_ROOT=\"${MATH_MOTIF_ROOT}\"")
+  # Away from the other program, beside which Windows has the library of the same name that is shipped.
+  set_target_properties(math_motif_panic_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/panics")
+  if(MSVC)
+    target_compile_options(math_motif_panic_tests PRIVATE /W4 /WX /permissive- /utf-8)
+    target_link_libraries(math_motif_panic_tests PRIVATE "${MATH_MOTIF_PANIC_LIBRARY_DIR}/math_motif_windows.dll.lib" d2d1)
+    add_custom_command(TARGET math_motif_panic_tests POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${MATH_MOTIF_PANIC_LIBRARY_DIR}/math_motif_windows.dll" $<TARGET_FILE_DIR:math_motif_panic_tests>)
+  else()
+    target_compile_options(math_motif_panic_tests PRIVATE -Wall -Wextra -pedantic -Werror)
+    find_package(Threads REQUIRED)
+    target_link_directories(math_motif_panic_tests PRIVATE "${MATH_MOTIF_PANIC_LIBRARY_DIR}")
+    target_link_libraries(math_motif_panic_tests PRIVATE math_motif_windows Threads::Threads)
+    set_target_properties(math_motif_panic_tests PROPERTIES BUILD_RPATH "${MATH_MOTIF_PANIC_LIBRARY_DIR}")
+  endif()
+  add_test(NAME math_motif_panic_tests COMMAND math_motif_panic_tests)
+endif()

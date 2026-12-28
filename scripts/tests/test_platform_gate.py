@@ -220,13 +220,17 @@ class AndroidRustTests(unittest.TestCase):
         return result, events, printed.getvalue()
 
     def test_the_tests_build_before_the_emulator_starts_and_run_on_it(self):
-        result, events, printed = self.android((0, ''), (0, ''), (0, ''), (0, RUST_LOG), (0, ''))
+        result, events, printed = self.android((0, ''), (0, ''), (0, ''), (0, ''), (0, ''), (0, RUST_LOG), (0, ''))
         self.assertEqual(result, '474 Rust tests, 6 Android host tests and 61 Android instrumentation tests passed, none ignored or skipped')
-        (host, on_host), (package, _), (build, building), started, (tests, testing), (gradle, instrumenting) = events
-        # The host tests need no library and no device.
+        (panics, _), (host, on_host), (package, _), (check, _), (build, building), started, (tests, testing), (gradle, instrumenting) = events
+        # The host tests need no device, and the panic tests among them a library of their own.
+        self.assertEqual(panics, [str(gate.PANIC_TESTS), 'kotlin'])
         self.assertEqual((host[0], host[-1]), ('gradle', 'testDebugUnitTest'))
+        self.assertIn(f'-PmathMotifPanicLibrary={gate.PANICS}/jni', host)
         self.assertNotIn('ANDROID_SERIAL', on_host)
         self.assertEqual(package[0], str(gate.ROOT / 'scripts/build-android.sh'))
+        # The library that is packaged has not their hook.
+        self.assertEqual(check[1:], [str(gate.HOOK_CHECK), str(gate.ROOT / 'src/target/android/jni')])
         self.assertEqual(build, [str(part) for part in gate.rust_test_command('--no-run')])
         self.assertEqual(started, 'emulator')
         self.assertEqual(tests, [str(part) for part in gate.rust_test_command()])
@@ -241,17 +245,17 @@ class AndroidRustTests(unittest.TestCase):
         self.assertEqual(counted(RUST_LOG + printed), (474 + 67, 0))
 
     def test_tests_that_do_not_build_for_android_fail_before_an_emulator_starts(self):
-        result, events, _ = self.android((0, ''), (0, ''), (101, 'error: function `is_of_a_name` is never used\n'))
+        result, events, _ = self.android((0, ''), (0, ''), (0, ''), (0, ''), (101, 'error: function `is_of_a_name` is never used\n'))
         self.assertIsInstance(result, gate.Failed)
         self.assertEqual(str(result), 'the Rust tests did not build for Android')
-        self.assertEqual(len(events), 3)
+        self.assertEqual(len(events), 5)
         self.assertNotIn('emulator', events)
 
     def test_host_tests_that_fail_stop_the_step_before_the_library_is_built(self):
-        result, events, printed = self.android((1, 'ByteFormatTests > aLayoutIsReadAsItWasWritten FAILED\n'))
+        result, events, printed = self.android((0, ''), (1, 'ByteFormatTests > aLayoutIsReadAsItWasWritten FAILED\n'))
         self.assertIsInstance(result, gate.Failed)
         self.assertEqual(str(result), 'the Android host tests failed, or the public API differs from the recorded one')
-        self.assertEqual((len(events), printed), (1, ''))
+        self.assertEqual((len(events), printed), (2, ''))
 
     def test_the_tests_must_pass_and_some_must_run(self):
         ignored = RUST_LOG.replace('4 passed; 0 failed; 0 ignored', '3 passed; 0 failed; 1 ignored')
@@ -263,12 +267,13 @@ class AndroidRustTests(unittest.TestCase):
                                        ((0, none), '0 tests passed, 0 ignored (at least 1 must pass)'),
                                        ((0, ''), '0 tests passed, 0 ignored (at least 1 must pass)')):
             with self.subTest(message=message):
-                result, events, printed = self.android((0, ''), (0, ''), (0, ''), (status, log))
+                result, events, printed = self.android((0, ''), (0, ''), (0, ''), (0, ''), (0, ''), (status, log))
                 self.assertIsInstance(result, gate.Failed)
                 self.assertEqual(str(result), f'Rust tests: {message}')
                 # The package's tests do not run, and the gate counts none.
                 self.assertEqual([event if event == 'emulator' else Path(event[0][0]).name for event in events],
-                                 ['gradle', 'build-android.sh', 'android-cargo.sh', 'emulator', 'android-cargo.sh'])
+                                 ['build-panic-tests.sh', 'gradle', 'build-android.sh', Path(sys.executable).name, 'android-cargo.sh',
+                                  'emulator', 'android-cargo.sh'])
                 self.assertEqual(printed, '')
 
     def test_a_missing_required_font_leaves_the_step_unmeasured(self):

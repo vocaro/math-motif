@@ -78,6 +78,7 @@ class AndroidPackageTests(unittest.TestCase):
         tree.stand_in('scripts/build-android.sh')
         tree.stand_in('scripts/fetch-test-fonts.sh')
         tree.stand_in('scripts/maven_bundle.py')
+        tree.stand_in('scripts/check_test_hooks.py')
         tree.stand_in('tools/rust/crate_licenses.py', '''
 Path(arguments[arguments.index('--output') + 1]).write_text('crates')''')
         # Gradle leaves the AAR where the package's build does, with the native library for each of ABIS.
@@ -110,6 +111,7 @@ if 'assembleRelease' in arguments:
             ' publishReleasePublicationToStagingRepository',
             f'maven_bundle {root}/src/bindings/android/build/maven-staging 2.3.4'
             ' --aar dist/android/math-motif.aar --companion',
+            f'check_test_hooks dist/android {root}/src/bindings/android/build/maven-staging',
         ])
         aar = (root / 'src/bindings/android/build/outputs/aar/math-motif-release.aar').read_bytes()
         self.assertEqual(tree.files('dist/math-motif-android.zip'), {
@@ -129,7 +131,8 @@ if 'assembleRelease' in arguments:
 
     def test_a_step_that_fails_stops_the_script(self):
         for step, later in (('build-android', 'fetch-test-fonts'), ('crate_licenses', 'gradle'),
-                            ('gradle', 'maven_bundle'), ('maven_bundle', None)):
+                            ('gradle', 'maven_bundle'), ('maven_bundle', 'check_test_hooks'),
+                            ('check_test_hooks', None)):
             with self.subTest(step=step):
                 result = self.run_script('2.3.4', FAIL=step)
                 self.assertNotEqual(result.returncode, 0)
@@ -152,6 +155,7 @@ class WindowsSDKTests(unittest.TestCase):
         self.tree = tree = Tree(self, 'package-windows-sdk.sh')
         tree.stand_in('tools/rust/crate_licenses.py', '''
 Path(arguments[arguments.index('--output') + 1]).write_text('crates')''')
+        tree.stand_in('scripts/check_test_hooks.py')
         # CMake adds the package files to the SDK folder it is given.
         tree.stand_in('bin/cmake', '''
 sdk = Path(next(argument for argument in arguments if argument.startswith('-DSDK_DIR=')).split('=', 1)[1])
@@ -176,6 +180,7 @@ sdk = Path(next(argument for argument in arguments if argument.startswith('-DSDK
             ' --output dist/sdk/licenses/RUST-CRATES.txt',
             f'cmake -DSDK_DIR={root}/dist/sdk -DRID=win-arm64 -DVERSION=2.3.4'
             ' -P src/bindings/windows/cpp/cmake/package-sdk.cmake',
+            'check_test_hooks dist/sdk dist/runtime',
         ])
         self.assertEqual(tree.files('dist/math-motif-win-arm64.zip'), {
             'include/math_motif.hpp': b'math_motif.hpp', 'include/math_motif.h': b'math_motif.h',
@@ -190,7 +195,7 @@ sdk = Path(next(argument for argument in arguments if argument.startswith('-DSDK
                          {'math_motif_windows.dll': b'math_motif_windows.dll', 'RUST-CRATES.txt': b'crates'})
 
     def test_a_step_that_fails_stops_the_script(self):
-        for step in ('crate_licenses', 'cmake'):
+        for step in ('crate_licenses', 'cmake', 'check_test_hooks'):
             with self.subTest(step=step):
                 result = self.tree.run(self.TARGET, 'win-arm64', '2.3.4', FAIL=step)
                 self.assertNotEqual(result.returncode, 0)
@@ -219,6 +224,7 @@ class NuGetPackageTests(unittest.TestCase):
     def setUp(self):
         self.tree = tree = Tree(self, 'package-nuget.sh')
         tree.stand_in('scripts/verify_nuget_package.py')
+        tree.stand_in('scripts/check_test_hooks.py')
         # What the script compares the packed README with.
         tree.file('scripts/nuget_readme.py').write_text(
             'from pathlib import Path\nGUIDE = Path(__file__).with_name("guide")\n'
@@ -248,6 +254,7 @@ with zipfile.ZipFile(output / f'MathMotif.{version}.nupkg', 'w') as package:
             f'dotnet pack src/bindings/windows/dotnet/MathMotif -c Release -o dist -p:Version=2.3.4'
             f' -p:PackageVersion=2.3.4 -p:NativeArtifactDirectory={self.runtimes.resolve()}',
             'verify_nuget_package dist/MathMotif.2.3.4.nupkg 2.3.4',
+            'check_test_hooks dist/MathMotif.2.3.4.nupkg',
         ])
         self.assertEqual([path.name for path in (root / 'dist').iterdir()], ['MathMotif.2.3.4.nupkg'])
 
@@ -257,6 +264,7 @@ with zipfile.ZipFile(output / f'MathMotif.{version}.nupkg', 'w') as package:
         self.assertNotEqual(self.run_script('2.3.4', runtimes, FAIL='dotnet').returncode, 0)
         self.assertEqual([call.split()[0] for call in self.tree.called()], ['dotnet'])
         self.assertNotEqual(self.run_script('2.3.4', runtimes, FAIL='verify_nuget_package').returncode, 0)
+        self.assertNotEqual(self.run_script('2.3.4', runtimes, FAIL='check_test_hooks').returncode, 0)
         self.assertNotEqual(self.run_script('2.3.4', runtimes, readme='another guide').returncode, 0)
         for name in self.NAMES[1:]:
             with self.subTest(missing=name):

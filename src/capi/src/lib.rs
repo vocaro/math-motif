@@ -8,6 +8,8 @@
 pub mod bytes;
 pub mod common;
 pub mod font;
+#[cfg(feature = "test-hooks")]
+pub mod hooks;
 pub mod layout;
 pub mod limits;
 pub mod node;

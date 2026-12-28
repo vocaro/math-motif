@@ -1382,14 +1382,15 @@ class RepositoryTests(MirrorCase):
                    for member in self.headers.enums["MMLPhrase"].members if not reader.places(f"case {member.name} :")])
 
     def test_nothing_else_declares_native_functions(self):
-        """The copies are all in the files read above."""
+        """The copies are all in the files read above. The host tests declare the hook of the panic tests, which
+        no shipped library has."""
         for folder, pattern, wanted, only in (
             (DOTNET, "*.cs", r"\[\s*(?:DllImport|LibraryImport)\b", f"{DOTNET}/Native.cs"),
             (ANDROID, "**/*.kt", r"\bexternal\s+fun\b", f"{KOTLIN}/Native.kt"),
             (ANDROID, "**/*.c", r"\bJava_\w", JNI),
         ):
             files = [path.relative_to(ROOT).as_posix() for path in sorted((ROOT / folder).glob(pattern))
-                     if re.search(wanted, path.read_text(encoding="utf-8"))]
+                     if f"{ANDROID}/test/" not in path.as_posix() and re.search(wanted, path.read_text(encoding="utf-8"))]
             self.assertEqual(files, [only], f"scripts/tests/test_header_mirrors.py reads {only} alone")
 
 

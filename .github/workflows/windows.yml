@@ -75,9 +75,15 @@ jobs:
           scripts/build-windows.sh --target "${{ matrix.target }}"
           ls -l "src/target/${{ matrix.target }}/release/math_motif_windows.dll" "src/target/${{ matrix.target }}/release/math_motif_windows.dll.lib"
 
+      # A library of their own, which has a hook that makes it panic, and a check that the one above has none.
+      - name: Build the library of the panic tests
+        run: |
+          python scripts/check_test_hooks.py "src/target/${{ matrix.target }}/release/math_motif_windows.dll"
+          scripts/build-panic-tests.sh windows "${{ matrix.target }}"
+
       - name: Test the C++ package
         run: |
-          cmake -S src/bindings/windows/cpp -B src/target/windows-cpp -DMATH_MOTIF_LIBRARY_DIR="${{ github.workspace }}/src/target/${{ matrix.target }}/release"
+          cmake -S src/bindings/windows/cpp -B src/target/windows-cpp -DMATH_MOTIF_LIBRARY_DIR="${{ github.workspace }}/src/target/${{ matrix.target }}/release" -DMATH_MOTIF_PANIC_LIBRARY_DIR="${{ github.workspace }}/src/target/panics/${{ matrix.target }}/debug"
           cmake --build src/target/windows-cpp --config Release
           ctest --test-dir src/target/windows-cpp --build-config Release --verbose
 
@@ -90,6 +96,11 @@ jobs:
         env:
           MATHML_NATIVE_LIBRARY: ${{ github.workspace }}/src/target/${{ matrix.target }}/release/math_motif_windows.dll
         run: dotnet run --project src/bindings/windows/dotnet/MathMotif.Tests
+
+      - name: Test the C# package on a library that panics
+        env:
+          MATHML_NATIVE_LIBRARY: ${{ github.workspace }}/src/target/panics/${{ matrix.target }}/debug/math_motif_windows.dll
+        run: dotnet run --no-build --project src/bindings/windows/dotnet/MathMotif.Tests -- --panics
 
       - name: Test the all-Rust backend overrides through the native bindings
         env:

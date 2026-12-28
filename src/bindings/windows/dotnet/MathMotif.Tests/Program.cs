@@ -5,7 +5,8 @@ using MathMotif;
 using MathMotif.Tests;
 
 // Each public method marked [Test] of a class here is run, and the program exits nonzero if one failed.
-// The tests that need Windows are skipped elsewhere.
+// The tests that need Windows are skipped elsewhere. With --panics it runs PanicTests, and otherwise the others:
+// those need a library of their own.
 
 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 NativeLibrary.SetDllImportResolver(typeof(MathMLNode).Assembly, Support.ResolveNativeLibrary);
@@ -14,8 +15,9 @@ if (args.Length > 0 && args[0] == "--probe") return PackageProbe.Run(args[1..]);
 
 int passed = 0, skipped = 0;
 var failures = new List<string>();
-var pattern = args.Length > 0 ? args[0] : null;
-foreach (Type type in Assembly.GetExecutingAssembly().GetTypes().Where(type => type.IsClass && type.IsPublic).OrderBy(type => type.Name))
+bool isForPanics = args.Length > 0 && args[0] == "--panics";
+var pattern = args.Length > 0 && !isForPanics ? args[0] : null;
+foreach (Type type in Assembly.GetExecutingAssembly().GetTypes().Where(type => type.IsClass && type.IsPublic && (type == typeof(PanicTests)) == isForPanics).OrderBy(type => type.Name))
 {
     foreach (MethodInfo method in type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).OrderBy(method => method.Name))
     {

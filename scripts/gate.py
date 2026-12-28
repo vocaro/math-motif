@@ -90,6 +90,10 @@ RESULTS = BUILD / "results"
 LANES = ROOT / ".build/queuekeeper" / GROUP / "lanes"
 SETUP = "python3 scripts/gate.py --setup"
 RUST_CORE = ROOT / "scripts/build-rust-core.sh"
+# The panic tests' own library, which has the hook that makes it panic, and the check that no shipped one has it.
+PANIC_TESTS = ROOT / "scripts/build-panic-tests.sh"
+HOOK_CHECK = ROOT / "scripts/check_test_hooks.py"
+XCFRAMEWORK = ROOT / "src/bindings/apple/generated/CMathMotif.xcframework"
 # Cargo takes the crates that SETUP fetched and downloads nothing. A warning fails the build, as in the
 # hosted workflows.
 CARGO_ENVIRONMENT = {"CARGO_BUILD_JOBS": JOBS, "CARGO_NET_OFFLINE": "true", "RUSTFLAGS": "-D warnings"}
@@ -255,6 +259,24 @@ def swift_suite(name, *configuration):
     build_core()
     return swift_tests(*run(["swift", "test", "--jobs", JOBS, "--no-parallel", "--scratch-path", BUILD / name, *configuration],
                        timeout=5400, env=TEST_ENVIRONMENT))
+
+
+PANICS = re.compile(r"^(\d+) of (\d+) Swift panic tests passed$", re.M)
+
+
+def swift_panic_tests():
+    """The Swift package on a core that panics on request, and a check that the core it ships, which the
+    suite before this step built, cannot."""
+    checked([sys.executable, HOOK_CHECK, XCFRAMEWORK])
+    if not shutil.which("rustup"):
+        raise Unmeasured("the panic tests need rustup (https://rustup.rs)")
+    if run([PANIC_TESTS, "swift"], timeout=1800, env=CARGO_ENVIRONMENT)[0]:
+        raise Failed("the panic tests did not build")
+    status, output = run([ROOT / "src/target/panics/swift/panic-tests"], timeout=600)
+    found = PANICS.search(output)
+    if status or not found or found[1] != found[2] or not int(found[1]):
+        raise Failed(f"the panic tests exited {status}")
+    return f"{found[1]} tests passed; the core that is shipped has no test hook"
 
 
 CARGO_TEST = re.compile(r"^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;", re.M)
@@ -455,7 +477,8 @@ CHECKS = [
 # The suites that run side by side, each the lane gate-NAME of the GROUP, which runs its steps in
 # turn. The validation tools follow the debug suite in its lane, which builds the core that both link.
 SUITES = {
-    "macos-debug": [("macOS debug", lambda: swift_suite("debug")), ("validation tools", tool_tests),
+    "macos-debug": [("macOS debug", lambda: swift_suite("debug")), ("Swift panic tests", swift_panic_tests),
+                    ("validation tools", tool_tests),
                     ("Swift public API", lambda: public_api("swift"))],
     "macos-optimized": [("macOS optimized",
                          lambda: swift_suite("release", "-c", "release", "-Xswiftc", "-enable-testing"))],

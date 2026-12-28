@@ -149,6 +149,31 @@ MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf
 
 For the binding tests, see [Android builds](#android-builds) and [Windows builds](#windows-builds).
 
+### Panic tests
+
+The C interface catches a panic in the core, and each binding turns the status into its internal error. The panic tests make the core panic during a parse and a layout in Swift, Kotlin, C++ and C#. They check that the call throws that error, and that the library then gives the same results as before, on the same thread and on another. The Kotlin tests run on the host's JVM, where Android's fonts are missing, so their layouts are made to panic but never succeed.
+
+A shipped library has no way to be made to panic, so these tests have a library of their own. The Cargo feature `test-hooks` of the C interface adds the function in [`hooks.rs`](../src/capi/src/hooks.rs), which no header declares: it makes the next call of the thread panic before its work, or the next parse or layout after it. `scripts/build-panic-tests.sh` builds that library as a debug build in `src/target/panics`, apart from every library that is shipped. On a Mac, run the tests of each binding from the repository root:
+
+```sh
+scripts/build-panic-tests.sh swift
+src/target/panics/swift/panic-tests
+
+scripts/build-panic-tests.sh kotlin
+gradle -p src/bindings/android testDebugUnitTest -PmathMotifPanicLibrary="$PWD/src/target/panics/jni"
+
+scripts/build-panic-tests.sh windows
+cmake -S src/bindings/windows/cpp -B src/target/windows-cpp -DMATH_MOTIF_LIBRARY_DIR="$PWD/src/target/release" -DMATH_MOTIF_PANIC_LIBRARY_DIR="$PWD/src/target/panics/debug"
+cmake --build src/target/windows-cpp --target math_motif_panic_tests --config Release
+ctest --test-dir src/target/windows-cpp --build-config Release --tests-regex panic --output-on-failure
+MATHML_NATIVE_LIBRARY="$PWD/src/target/panics/debug/libmath_motif_windows.dylib" \
+    dotnet run --project src/bindings/windows/dotnet/MathMotif.Tests -- --panics
+```
+
+The `gate-macos-debug` lane runs the Swift tests and `gate-platform` the others. The hosted Windows workflow runs the C++ and C# tests on the Windows build of the library.
+
+Two things keep the hook out of what is shipped. Every shipped library is a release build, and a release build with `test-hooks` does not compile. And `scripts/check_test_hooks.py` fails for a library, an archive or a folder that has the function's name or the message of its panic. The two lanes run it on the libraries that they build as the release does, the hosted Windows workflow on the DLL, and the packaging scripts on each package. The build of the panic tests runs it with `--present` on their own library, which shows that the check finds the hook where there is one.
+
 ### Attribute pairs
 
 `tests/fixtures/formulas/mathml3-attributes.json` lists the presentation elements and attributes of MathML 3, chapter 3, as pairs of formulas. A row's `markup` is the body of a `math` element (or a whole `math` element), with `@` where the attribute in `set` goes. It is compared with one other formula:
@@ -261,7 +286,7 @@ The merge queue runs each of the three lanes only for a change to a path that on
 
 An input is a glob of the whole path: `src/core/**` matches every file in the folder, and `src/core/` matches nothing. When you add a file outside the listed paths, add it to the `inputs` of every lane that builds or tests it. `scripts/tests/test_lanes.py` fails for a tracked path that no lane names, and prints the path. It has a list, with reasons, of the paths that only the checks read. It also fails for a file that a Rust source includes with `include_str!` or `include_bytes!` and that is not an input of both lanes that build the Rust tests. The same file fails for a test that no lane of the queue runs, Rust, Kotlin, C# and C++ tests included: `testLanes.selects` names the folders of each lane's tests, and `testLanes.skip` names the tests that are run by hand, with the reason.
 
-The platform gate runs on the primary Mac, where the Android emulator and the Windows test toolchains are installed. It checks the Windows x64 MSVC target with native and Rust backend features using LLVM, runs the C++ and C# portable suites, and on an API 35 arm64 emulator runs the workspace's Rust tests and then the Android binding tests, the latter using the application defaults. The Windows C# cases that need Windows and the three Android on-demand probes are excluded. The gate checks test totals and fails if a suite reports no tests.
+The platform gate runs on the primary Mac, where the Android emulator and the Windows test toolchains are installed. It checks the Windows x64 MSVC target with native and Rust backend features using LLVM, runs the C++ and C# portable suites and the [panic tests](#panic-tests) of C++, C# and Kotlin, and on an API 35 arm64 emulator runs the workspace's Rust tests and then the Android binding tests, the latter using the application defaults. The Windows C# cases that need Windows and the three Android on-demand probes are excluded. The gate checks test totals and fails if a suite reports no tests.
 
 The Rust tests are built for Android and run on the emulator [as the hosted Android workflow does](#rust-tests): with the pinned Rust, a warning as an error, and the six fetched fonts and the font oracle required. Tests that do not build for Android fail the gate before the emulator starts, and a test that reads a file the emulator lacks fails on it. The gate builds them without debug information (`CARGO_PROFILE_DEV_DEBUG=0`), which changes no warning and no result. See [Time limits](#time-limits) for what that saves.
 
@@ -291,7 +316,7 @@ Gradle fails a build that would package no native library, and says to run the s
 
 A parsed tree and a layout cross from the core to Kotlin in one array of bytes each. [`bytes.rs`](../src/capi/src/bytes.rs) in the C crate writes both and says what the bytes are, and `Tree.kt` and `LayoutBytes.kt` read them. Each array starts with the version of its format, and a reader throws an `IllegalStateException` for a version it does not know. To change a format, change the writer and raise its version there, write the fixtures in `tests/fixtures/android` again as [`tests/bytes.rs`](../src/capi/tests/bytes.rs) says, then change the reader, its `FORMAT` and the host test. The Rust test fails for a writer that the fixtures do not match, the host tests for a reader that does not read them, and `test_header_mirrors.py` for versions that differ.
 
-The host tests need no library and no device:
+The host tests need no device, and only the [panic tests](#panic-tests) among them need a library. Without the property that names it, Gradle leaves those out:
 
 ```sh
 gradle -p src/bindings/android testDebugUnitTest
@@ -766,7 +791,7 @@ The [Rust tests](#rust-tests) include the C interface. [`interface.rs`](../src/c
 
 [`tree.rs`](../src/capi/tests/tree.rs) hands trees over through an `MMLTree` as a binding does. It compares what the tree keeps with the core's rules written out apart from it, lays out and reads what is kept beside the whole tree, and takes a tree to each bound and one past it.
 
-[`guard.rs`](../src/capi/tests/guard.rs) reads the sources of both crates and fails for a function that C calls whose body is not one `guard!`, and reads the headers and fails for an enum that a host supplies. [`panics.rs`](../src/capi/src/panics.rs) makes each function of the header panic and checks what it returns and that the library still works. A new function needs a line there. [`structures.rs`](../src/capi/tests/structures.rs) compares the size of each structure and the place of each field with what the system C compiler makes of the header, and with the numbers that a 64-bit system has.
+[`guard.rs`](../src/capi/tests/guard.rs) reads the sources of both crates and fails for a function that C calls whose body is not one `guard!`, and reads the headers and fails for an enum that a host supplies. [`panics.rs`](../src/capi/src/panics.rs) makes each function of the header panic and checks what it returns and that the library still works. A new function needs a line there. The [panic tests](#panic-tests) do the same through each binding. [`structures.rs`](../src/capi/tests/structures.rs) compares the size of each structure and the place of each field with what the system C compiler makes of the header, and with the numbers that a 64-bit system has.
 
 ## Native backends
 
