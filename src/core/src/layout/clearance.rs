@@ -3,7 +3,7 @@
 
 use super::fraction::flattened;
 use super::{Engine, MathBox, items_ink};
-use crate::display::Item;
+use crate::display::{Color, Item};
 use crate::geometry::{Affine, Path, Point, Rect};
 
 /// The bands of height that ink is compared in are this part of an em, and at most this many.
@@ -54,7 +54,7 @@ impl Engine<'_> {
     /// metrics put it, and so does what is placed past its own box, as a negative space or a narrower
     /// `mpadded` does on purpose. Each box is given with its place.
     pub(crate) fn shortfall(&self, left: (&MathBox, Point), right: (&MathBox, Point), clearance: f64, em: f64) -> f64 {
-        let ink = |(part, at): (&MathBox, Point)| foreground_ink(&part.items).map(|ink| ink.offset(at.x, at.y));
+        let ink = |(part, at): (&MathBox, Point)| foreground_ink(part.clearance_items()).map(|ink| ink.offset(at.x, at.y));
         let (Some(left_ink), Some(right_ink)) = (ink(left), ink(right)) else { return 0.0 };
         let bottom = left_ink.y.max(right_ink.y);
         let height = left_ink.max_y().min(right_ink.max_y()) - bottom;
@@ -81,12 +81,12 @@ impl Engine<'_> {
     /// Adds to `profile` what a box draws that reaches past `limit` on the profile's side.
     fn profile(&self, (part, at): (&MathBox, Point), profile: &mut Profile, limit: f64) {
         let top = profile.bottom + profile.band * profile.edges.len() as f64;
-        let mut pending: Vec<(&[Item], Point)> = vec![(&part.items, at)];
+        let mut pending: Vec<(&[Item], Point)> = vec![(part.clearance_items(), at)];
         let side = profile.side;
         // How far a point is past the box on the profile's side.
         let past = |x: f64| if side > 0.0 { x - at.x - part.width } else { at.x - x };
         while let Some((items, origin)) = pending.pop() {
-            for item in &items[backgrounds(items)..] {
+            for item in foreground(items) {
                 if let Item::Group { items, at, .. } = item {
                     pending.push((items, Point::new(origin.x + at.x, origin.y + at.y)));
                     continue;
@@ -145,15 +145,16 @@ impl Engine<'_> {
     }
 }
 
-/// How many of the first of `items` are backgrounds under the rest, one of an element in another: they are
-/// no ink to keep clear of. A fraction's bar also comes first, but is thin beside its parts.
-pub(super) fn backgrounds(items: &[Item]) -> usize {
-    let leading = items.iter().take_while(|item| matches!(item, Item::Rect(..))).count();
-    if leading == 0 {
-        return 0;
-    }
-    let Some(ink) = items_ink(&items[leading..]) else { return 0 };
-    items[..leading].iter().take_while(|item| matches!(item, Item::Rect(rect, _) if rect.height > ink.height / 2.0)).count()
+/// A background as a box draws it: its rectangle, then an empty group, which nothing else is and which
+/// draws nothing. It tells the rectangle from a bar or a rule, which are ink to keep clear of.
+pub(crate) fn background_items(rect: Rect, color: Color) -> [Item; 2] {
+    [Item::Rect(rect, color), Item::Group { items: Default::default(), at: Point::default(), frames: Vec::new() }]
+}
+
+/// Those of `items` that are no background.
+pub(super) fn foreground(items: &[Item]) -> impl Iterator<Item = &Item> {
+    let marks = |item: Option<&Item>| matches!(item, Some(Item::Group { items, .. }) if items.is_empty());
+    items.iter().enumerate().filter(move |&(index, item)| !(marks(Some(item)) || matches!(item, Item::Rect(..)) && marks(items.get(index + 1)))).map(|(_, item)| item)
 }
 
 /// The union of what `items` draw over their backgrounds, from their origin.
@@ -161,7 +162,7 @@ fn foreground_ink(items: &[Item]) -> Option<Rect> {
     let mut ink: Option<Rect> = None;
     let mut pending = vec![(items, Point::default())];
     while let Some((items, origin)) = pending.pop() {
-        for item in &items[backgrounds(items)..] {
+        for item in foreground(items) {
             if let Item::Group { items, at, .. } = item {
                 pending.push((items, Point::new(origin.x + at.x, origin.y + at.y)));
             } else if let Some(rect) = items_ink(std::slice::from_ref(item)) {

@@ -741,10 +741,12 @@ impl Engine<'_> {
 /// A `mathbackground` behind everything `content` draws.
 pub(crate) fn background(content: &mut MathBox, color: Color) {
     let rect = Rect::new(0.0, -content.descent, content.width, content.height());
-    content.items.insert(0, Item::Rect(rect, color));
+    let items = super::clearance::background_items(rect, color);
+    let count = items.len();
+    content.items.splice(0..0, items);
     for event in &mut content.alignment {
         if let Some(first) = event.path.first_mut() {
-            *first += 1;
+            *first += count;
         }
     }
 }

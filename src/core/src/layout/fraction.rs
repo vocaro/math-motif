@@ -1,7 +1,7 @@
 //! Fractions and radicals (MathML Core 3.3.2 and 3.3.3), with OpenType MATH constants. A
 //! numerator, denominator or radicand too wide for the line wraps inside it ([`super::wrap`]).
 
-use super::clearance::backgrounds;
+use super::clearance::foreground;
 use super::lines::IndentAlign;
 use super::{Context, Embellishment, Engine, MathBox};
 use crate::display::{Frame, Item};
@@ -177,7 +177,6 @@ impl Engine<'_> {
     /// The corners of what `items` draw, with each curve as a few lines: of a glyph's ink where the
     /// font has no outline to give. A background has none.
     fn corners(&self, items: &[Item], at: Point, corners: &mut Vec<Point>) {
-        let items = &items[backgrounds(items)..];
         let mut path_corners = |path: &Path, pen: f64, at: Point| {
             for (_, end) in flattened(path) {
                 corners.extend([-pen, pen].map(|pen| Point::new(at.x + end.x + pen, at.y + end.y)));
@@ -188,7 +187,7 @@ impl Engine<'_> {
             path.add_rect(rect);
             path
         };
-        for item in items {
+        for item in foreground(items) {
             match item {
                 Item::Glyphs(run) => {
                     let face = &self.fonts.faces[run.font];
@@ -211,7 +210,7 @@ impl Engine<'_> {
                 Item::Group { .. } => {}
             }
         }
-        for item in items {
+        for item in foreground(items) {
             if let Item::Group { items, at: inner, .. } = item {
                 self.corners(items, Point::new(at.x + inner.x, at.y + inner.y), corners);
             }
@@ -434,7 +433,7 @@ impl Engine<'_> {
             if let Some(notch) = notch.filter(|_| index.width > 0.0) {
                 index_shift = sign_shift + notch.peak.y + thickness / 2.0 + index.descent;
                 let mut corners = Vec::new();
-                self.corners(&index.items, Point::default(), &mut corners);
+                self.corners(index.clearance_items(), Point::default(), &mut corners);
                 if context.right_to_left {
                     corners.iter_mut().for_each(|corner| corner.x = index.width - corner.x);
                 }

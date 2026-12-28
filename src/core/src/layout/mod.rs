@@ -165,6 +165,8 @@ pub(crate) struct MathBox {
     /// The ink of phantoms within, which is not drawn but counts where ink is covered, as the
     /// ink they stand in for would.
     pub(crate) hidden_ink: Option<Rect>,
+    /// What a phantom that draws its background would draw, for what is beside it to keep clear of.
+    pub(crate) concealed: Option<Items>,
     /// A row's children, apart, for whoever may still break it. Nothing that draws the box uses it.
     pub(crate) row: Option<Arc<BreakableRow>>,
     /// A stretched fence's recipe, to size it to the one row its pair ends up on.
@@ -301,6 +303,12 @@ impl MathBox {
     /// The union of everything drawn, from the origin; `None` when nothing is.
     pub fn ink(&self) -> Option<Rect> {
         if self.phantom { None } else { items_ink(&self.items) }
+    }
+
+    /// What the parts beside the box keep clear of, but for the backgrounds in it: what it draws, or what
+    /// it would draw if it were no phantom.
+    pub(crate) fn clearance_items(&self) -> &[Item] {
+        self.concealed.as_ref().unwrap_or(&self.items)
     }
 
     /// The ink, with that of phantoms: what spacing and coverage go by.
@@ -710,7 +718,7 @@ impl<'a> Engine<'a> {
                     // The background shows; what the phantom holds does not.
                     result.hidden_ink = result.spacing_ink();
                     result.phantom = false;
-                    result.items.clear();
+                    result.concealed = Some(std::mem::take(&mut result.items));
                     for event in &mut result.alignment {
                         event.path = vec![0];
                     }
