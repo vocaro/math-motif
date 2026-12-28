@@ -13,19 +13,17 @@ import hashlib
 import html
 import io
 import json
-import os
 import plistlib
-import shutil
-import signal
 import struct
 import subprocess
 import sys
-import tempfile
 import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+from browsers import APPLICATIONS, EXECUTABLES, screenshot
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -39,8 +37,6 @@ PALETTE = ['#e00000', '#0000ff', '#00a000', '#ff00ff', '#00b0b0', '#ff9000', '#8
 BLACK, MARKER = '#000000', (0, 255, 0)
 COLUMNS, ROWS, CELL_WIDTH, CELL_HEIGHT = 3, 3, 1600, 850  # Chrome paints only so tall a window
 CELL_LEFT, CELL_TOP = 100, 80   # where a formula starts in its cell
-APPLICATIONS = {'firefox': Path('/Applications/Firefox.app'), 'chrome': Path('/Applications/Google Chrome.app')}
-EXECUTABLES = {'firefox': 'Contents/MacOS/firefox', 'chrome': 'Contents/MacOS/Google Chrome'}
 CALIBRATION = {'id': 'calibration', 'kind': 'calibration', 'markup': '<mi id="x">x</mi><mo id="plus">+</mo><mi id="y">y</mi>'}
 
 ET.register_namespace('', MATHML)
@@ -159,33 +155,6 @@ def page(cases, size):
 def version(renderer):
     with (APPLICATIONS[renderer] / 'Contents/Info.plist').open('rb') as file:
         return plistlib.load(file)['CFBundleShortVersionString']
-
-
-def screenshot(renderer, source, target, width, height, timeout=300):
-    """Runs a headless browser of its own, with a new profile, and stops only that process."""
-    profile = tempfile.mkdtemp(prefix=f'compare-{renderer}-')
-    executable = str(APPLICATIONS[renderer] / EXECUTABLES[renderer])
-    if renderer == 'firefox':
-        arguments = ['--headless', '--no-remote', '--profile', profile, f'--window-size={width},{height}',
-                     '--screenshot', str(target), source.as_uri()]
-    else:
-        arguments = ['--headless=new', '--no-first-run', '--no-default-browser-check', '--use-mock-keychain',
-                     '--password-store=basic', '--hide-scrollbars', '--force-device-scale-factor=1',
-                     '--force-color-profile=srgb', f'--user-data-dir={profile}', f'--window-size={width},{height}',
-                     f'--screenshot={target}', source.as_uri()]
-    target.unlink(missing_ok=True)
-    log = tempfile.TemporaryFile()
-    process = subprocess.Popen([executable, *arguments], stdout=log, stderr=log, start_new_session=True)
-    try:
-        process.wait(timeout=timeout)  # A hang bound, not a time limit.
-    finally:
-        if process.poll() is None:
-            os.killpg(process.pid, signal.SIGKILL)
-            process.wait()
-        shutil.rmtree(profile, ignore_errors=True)
-    if not target.exists():
-        log.seek(0)
-        raise RuntimeError(f'{renderer} made no screenshot:\n{log.read().decode(errors="replace")[-2000:]}')
 
 
 def draw_reference(renderer, cases, size, output, capture=screenshot, build=page):

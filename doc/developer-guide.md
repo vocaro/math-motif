@@ -952,7 +952,7 @@ Open `external-validation-output/index.html` for each formula's two drawings, an
 - **Reviews.** [`comparison/review.json`](../tools/externalvalidation/comparison/review.json) records each difference as `acceptable` or a `fault`, with the reason, and under `issue` a name shared by the faults of one cause. The run fails on a difference without a review, on one that no longer matches what was reviewed, and on a review without a difference. Look at the pictures before recording one. Where renderers disagree, the MathML specification decides, or TeX's rules where it is silent.
 - **What a browser cannot judge.** A formula with `unjudged` is drawn but not compared: elementary math, `bevelled` and `numalign`, and the `radical` and `northeastarrow` notations. Look at its drawing when it changes. `mfenced` is compared with the `mrow` that MathML 3 defines as equivalent (`referenceMarkup`).
 
-`--also chrome` adds Chrome's drawing and differences, which need no review; Chrome implements no `menclose`. `--renderer chrome` compares with Chrome instead, against its own section of the reviews. Each browser runs headless with a new temporary profile.
+`--also chrome` adds Chrome's drawing and differences, which need no review; Chrome implements no `menclose`. `--renderer chrome` compares with Chrome instead, against its own section of the reviews. Each browser runs headless with a new temporary profile, and stays open for all the pictures of a run ([`browsers.py`](../tools/externalvalidation/browsers.py)).
 
 To check that a misplaced part is reported, raise one in Math Motif's drawing only; the run fails and names it:
 
@@ -998,7 +998,7 @@ This writes `sheet.png`, or `sheet-1.png` and so on for more than 15 formulas. B
 | MathJax, KaTeX | `peers.py`, and Firefox to run them and draw what they make |
 | SwiftMath | `peers.py`; the tool builds a small program that draws with it |
 | Safari | nothing more; `webkit_snapshot.swift` draws with the system's WebKit |
-| Firefox, Chrome | the browser in `/Applications`, run headless with a new temporary profile |
+| Firefox, Chrome | the browser in `/Applications`, run headless with a new temporary profile and kept open for all the pictures of a run |
 
 - **Missing renderers.** The tool names a renderer that it cannot run, leaves its column or pairs out, fails, and does not replace the README's pictures.
 - **Input.** The browsers get the MathML that Math Motif gets. TeX, KaTeX and SwiftMath get the LaTeX beside it, and so does MathJax, or the MathML where a formula has no LaTeX.
