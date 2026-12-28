@@ -15,6 +15,8 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import gate  # noqa: E402
+sys.path.insert(0, str(gate.ROOT / "tools/rust"))
+import mathml_core  # noqa: E402
 from queuekeeper import config as queue_config  # noqa: E402
 from queuekeeper_apple.simulators.matrix import BundleResults  # noqa: E402
 
@@ -214,6 +216,9 @@ class SetupTests(unittest.TestCase):
     TEST_FONTS = [str(gate.ROOT / "scripts/fetch-test-fonts.sh"), str(gate.ROOT / "src/target/test-fonts")]
     # The step that fetches the MathML Core tables the generators in tools/rust read.
     TABLES = [sys.executable, str(gate.ROOT / "tools/rust/mathml_core.py"), "fetch"]
+
+    def test_the_pinned_tables_are_kept_in_the_gates_cache_by_revision(self):
+        self.assertEqual(mathml_core.cache(), gate.CACHE / "mathml-core" / mathml_core.pins()["revision"])
 
     def setUp(self):
         directory = tempfile.TemporaryDirectory()

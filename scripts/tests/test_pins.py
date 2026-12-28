@@ -8,6 +8,8 @@ The files are found by what they say, not by their names: every tracked workflow
 manifest is read, so a version that moves from one of them to another is still compared. Of the documents,
 those in DOCUMENTS are read. A landing of documents alone skips this test, but for those that
 queue.unread.exclude in queuekeeper.json names, so each of them is there.
+
+A hosted workflow runs this file and test_generated_files.py too, so neither imports Queuekeeper.
 """
 from pathlib import Path
 import json
@@ -344,7 +346,7 @@ class VersionTests(Comparison):
 
 
 class RunnerTests(unittest.TestCase):
-    """What runs with the pinned Rust."""
+    """What runs with the pinned Rust, and where these tests run."""
 
     def test_no_lane_runs_the_cargo_in_path(self):
         """rustup finds the toolchain file only from src/ or below, and another Rust may come first in PATH."""
@@ -369,6 +371,18 @@ class RunnerTests(unittest.TestCase):
                                          capture_output=True, text=True, check=True, timeout=60).stdout.splitlines()
                     self.assertEqual(ran, [f"{pinned}/rustc", f"{pinned}/rustdoc", "test", "--manifest-path",
                                            str(ROOT / "src/Cargo.toml"), "--locked", *arguments])
+
+    def test_the_tests_that_a_hosted_workflow_runs_need_no_queuekeeper(self):
+        """A hosted runner has none, and a workflow runs only after a change has landed."""
+        text = (ROOT / ".github/workflows/linux.yml").read_text(encoding="utf-8")
+        modules = re.findall(r"\bscripts\.tests\.(\w+)", text)
+        self.assertEqual(modules, ["test_pins", "test_generated_files"])
+        # A module that is None in sys.modules cannot be imported.
+        code = "import importlib, sys; sys.modules.update(queuekeeper=None, queuekeeper_apple=None); " \
+               "[importlib.import_module(f'scripts.tests.{name}') for name in sys.argv[1:]]"
+        result = subprocess.run([sys.executable, "-B", "-c", code, *modules], cwd=ROOT, capture_output=True, text=True,
+                                timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 class FeatureTests(Comparison):
