@@ -162,6 +162,26 @@ Two tests read the table: `attribute_pairs.rs` in the core compares what is to b
 UPDATE_SUPPORTED_ATTRIBUTES=1 cargo test --manifest-path src/Cargo.toml --locked --test attribute_pairs
 ```
 
+### Golden files
+
+The files in `tests/fixtures/golden` record what the core does with a set of formulas. A test fails where the core differs from them.
+
+| File | What it has |
+| --- | --- |
+| `layout.json` | Formulas with their layout in STIX Two Math at 20 points, or in the project's test font where `font` names it, in the default style: the size of each formula and row, the widest unbreakable unit, where each glyph starts, and what the backgrounds, images, rules and strokes of each color cover. All are in points, y down. The glyphs and colors of a row are placed from the left end of its baseline. |
+| `speech.jsonl` | Trees with their readings in each built-in vocabulary, one to a line. The tests of the C interface and of the Swift, Kotlin, C++ and C# bindings read this file too. |
+| `operator-dictionary.json` | Every entry of the [operator dictionary](#operator-dictionary). |
+
+Numbers are rounded to 0.001 point and compared within 0.01. After a deliberate change to layout, speech or the dictionary, write the files again:
+
+```sh
+UPDATE_GOLDENS=1 cargo test --manifest-path src/Cargo.toml --locked --package math-motif --test layout --test speech --test operators golden
+```
+
+The command needs STIX Two Math, which macOS has. A layout that still agrees keeps its numbers, so the diff has only the cases that changed: review each, with drawings where the change can be seen, and commit the files with the change.
+
+To add a case, add its input and run the command, which fills in the rest. For a layout, the input is `id`, `markup` and, where needed, `maximumWidth` in points. For a reading it is a line with a `tree`, as `{"tree":{"name":"mi","text":"x"}}`. `SpeechTests.kt`, `SpeechTests.cs` and the C++ `tests.cpp` state how many readings there are, so change their counts with it.
+
 ### Element boxes
 
 `src/core/tests/elements.rs` checks `Line.elements` against what is drawn. A case marks one element with `@`. It is laid out red, so that its ink is told from the rest, and again with a yellow `mathbackground`, which paints its layout box. An element has a box in a row exactly when the row draws something red, its boxes hold that ink, they are together what is red and yellow, and each piece of background is in a box of its own. Every case is also laid out inside a sum that breaks around it, and from right to left. `ElementFrameTests.swift` compares `MathLayout.Row.elements` with the pixels a context draws.
@@ -170,7 +190,7 @@ UPDATE_SUPPORTED_ATTRIBUTES=1 cargo test --manifest-path src/Cargo.toml --locked
 
 `src/core/tests/collisions.rs` lays formulas out and fails where the ink of one part covers the ink of another. It fills the shape of each drawing command (glyph outlines, rules, strokes, filled paths and images) on 50 lines to the em and adds up what two commands share. Glyphs of one run are not compared with each other.
 
-- **Formulas.** Seventeen schemata, such as scripts, fractions, roots, fences, enclosures and tables, are filled with 19 parts chosen for ink near their edges, in both directions, with STIX Two Math and with Latin Modern Math. Large operators are also tried inline. All pairs of parts are tried side by side in a row. A schema that sets its second part apart takes six for it (three letters, a fraction, a root and a script), and one that only sets parts side by side takes three, which keeps the test to a few seconds in debug. The formulas of `swift-layout-manifest.json`, `mathml3-attributes.json` and `input-formats.json` are scanned as well.
+- **Formulas.** Seventeen schemata, such as scripts, fractions, roots, fences, enclosures and tables, are filled with 19 parts chosen for ink near their edges, in both directions, with STIX Two Math and with Latin Modern Math. Large operators are also tried inline. All pairs of parts are tried side by side in a row. A schema that sets its second part apart takes six for it (three letters, a fraction, a root and a script), and one that only sets parts side by side takes three, which keeps the test to a few seconds in debug. The formulas of `golden/layout.json`, `mathml3-attributes.json` and `input-formats.json` are scanned as well.
 - **Deliberate overlaps.** Backgrounds, strikes and crossed-out digits are taken out of the markup before layout. The lines of a long division may meet at their corners.
 - **Reviewed collisions.** The lists at the end of the test name each formula that may collide, with the reason or the issue. A listed formula that no longer collides fails the test: remove its entry.
 
@@ -405,8 +425,6 @@ The crate's API is what its [README](../src/core/README.md#modules) lists. What 
 
 The descriptions below assume the standalone Cargo defaults. See [native backends](#native-backends) for the services each application build delegates to the platform.
 
-The [`swift-*` fixtures](../tests/fixtures/swift-engine) contain reference measurements and readings from the pre-1.0 Swift engine. The current Swift package uses the Rust core, so it cannot regenerate these independent references.
-
 Module paths such as `layout/table.rs` below are relative to [`src/core/src/`](../src/core/src).
 
 ### Font layer
@@ -517,7 +535,7 @@ A `malignmark`'s `token_text_offset` counts UTF-8 bytes in Rust and UTF-16 units
 - 56 additional entries, such as `lim` and the combining accents
 - inline-axis stretching for those accents
 
-The overlay changes three entries. It spaces `:` as a relation and `\` as a set difference, and lets `|` stretch between operands. [Operator tests](../src/core/tests/operators.rs) document the expected differences from the reference table, including the thin spaces around products such as `×`.
+The overlay changes three entries. It spaces `:` as a relation and `\` as a set difference, and lets `|` stretch between operands. Products such as `×` have Core's thin spaces, where sums have medium ones. A [golden file](#golden-files) has every entry.
 
 A product is a binary operator under TeX's rule 5, so the minus in `a × −b` is a sign with no space.
 
@@ -576,11 +594,11 @@ For `mglyph`, the host fills `Style::images` with sizes and optional metrics key
 
 #### Styling and regression fixtures
 
-`Style::script_forms` enables the font's `ssty` forms at script levels by default (see [Shaping](#shaping)). The reference layout tests disable these forms to match the STIX Two Math glyphs in the fixtures.
+`Style::script_forms` enables the font's `ssty` forms at script levels by default (see [Shaping](#shaping)).
 
 `length` parses MathML lengths, `display::Color::parse` parses colors and `variant` applies `mathvariant`. The [variant generator](../tools/rust/math_variants.py) writes MathML Core's mappings, including the Arabic mathematical alphabet and bold digamma, to [`variant/core.rs`](../src/core/src/variant/core.rs). Where no font has the Arabic mathematical symbol a letter maps to, layout draws the letter.
 
-[Layout tests](../src/core/tests/layout.rs) compare 656 reference formulas, including wrapped rows, alignment groups, elementary math, images and bidirectional text. They check formula and row metrics, the widest unbreakable unit and the positions of marked backgrounds and strokes within 0.01 point. Cases with different operator spacing are covered separately by the [operator tests](../src/core/tests/operators.rs).
+[Layout tests](../src/core/tests/layout.rs) compare 656 formulas with a [golden file](#golden-files), including wrapped rows, alignment groups, elementary math, images and bidirectional text.
 
 Layout recurses once per level of markup up to `limits::DEPTH`. See [worker stack coverage](#worker-stack-coverage) for how the core handles deep formulas on small stacks.
 
@@ -595,7 +613,7 @@ Layout recurses once per level of markup up to `limits::DEPTH`. See [worker stac
 - **Digits** in a stack are named in every script, by Unicode's Numeric_Value (`speech/numbers.rs`).
 - **Large operators** are those of this crate's operator dictionary.
 
-[Speech tests](../src/core/tests/speech.rs) compare 730 reference formulas in all six built-in vocabularies, with cases covering each word.
+[Speech tests](../src/core/tests/speech.rs) compare the readings of 730 formulas in all six built-in vocabularies with a [golden file](#golden-files), with cases covering each word.
 
 #### Testing custom vocabularies
 
