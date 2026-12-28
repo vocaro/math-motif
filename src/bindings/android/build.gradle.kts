@@ -1,6 +1,14 @@
+import com.android.build.api.artifact.ScopedArtifact
+import com.android.build.api.variant.ScopedArtifacts
+import kotlinx.validation.api.dump
+import kotlinx.validation.api.filterOutNonPublic
+import kotlinx.validation.api.loadApiFromJvmClasses
+
 plugins {
     id("com.android.library") version "9.5.3"
     `maven-publish`
+    // For its library alone, which the API tasks below call.
+    id("org.jetbrains.kotlinx.binary-compatibility-validator") version "0.18.1" apply false
 }
 
 group = "com.vocaro"
@@ -81,6 +89,55 @@ android {
             // the fonts that scripts/fetch-test-fonts.sh fetches there, if it has.
             assets.srcDirs("../../../tests/fixtures/fonts", "../../../tests/fixtures/formulas", "../../../tests/fixtures/corpora", "../../../tests/fixtures/swift-engine", "../../target/test-fonts", "../../../tools/layoutperformance/data")
         }
+    }
+}
+
+// The public API as Java and Kotlin callers link it, against the recorded one: `gradle checkKotlinAbi`
+// compares, and `gradle updateKotlinAbi` records a deliberate change. The validator's own plugin and the
+// Kotlin plugin's `abiValidation` make no tasks for the Kotlin that the Android plugin builds in, so these
+// call the validator's library. They read the debug variant, which the host tests compile too.
+abstract class KotlinAbi : DefaultTask() {
+    @get:Classpath abstract val jars: ListProperty<RegularFile>
+    @get:Classpath abstract val folders: ListProperty<Directory>
+    @get:Internal abstract val record: RegularFileProperty
+    @get:Input abstract val updates: Property<Boolean>
+
+    @TaskAction
+    fun compare() {
+        val classes = folders.get().flatMap { it.asFile.walk().filter { file -> file.extension == "class" }.sorted() }
+        // The jars hold the R class, which the package has no resources for.
+        val current = classes.asSequence().map { it.inputStream() }.loadApiFromJvmClasses().filterOutNonPublic()
+            .dump(StringBuilder()).toString()
+        if (current.isBlank()) throw GradleException("The Android package showed no public API.")
+        val file = record.get().asFile
+        if (updates.get()) {
+            file.parentFile.mkdirs()
+            file.writeText(current)
+            return
+        }
+        val recorded = if (file.exists()) file.readText() else ""
+        if (current == recorded) return
+        val (old, new) = recorded.lines() to current.lines()
+        val difference = (old - new.toSet()).map { "-$it" } + (new - old.toSet()).map { "+$it" }
+        throw GradleException(
+            "The public API of the Android package differs from ${file.path}:\n" +
+                difference.ifEmpty { listOf("Its declarations are in another order or class.") }.joinToString("\n") +
+                "\nIf the change is deliberate, record it with `gradle -p src/bindings/android updateKotlinAbi`, and " +
+                "see doc/developer-guide.md#public-api-records for what else it needs.",
+        )
+    }
+}
+
+val abiTasks = mapOf("checkKotlinAbi" to false, "updateKotlinAbi" to true).map { (name, isUpdate) ->
+    tasks.register<KotlinAbi>(name) {
+        record = layout.projectDirectory.file("api/math-motif.api")
+        updates = isUpdate
+    }
+}
+androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->
+    for (task in abiTasks) {
+        variant.artifacts.forScope(ScopedArtifacts.Scope.PROJECT).use(task)
+            .toGet(ScopedArtifact.CLASSES, KotlinAbi::jars, KotlinAbi::folders)
     }
 }
 

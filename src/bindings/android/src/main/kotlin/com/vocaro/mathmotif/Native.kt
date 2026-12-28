@@ -5,9 +5,13 @@ import java.nio.ByteBuffer
 /**
  * The Rust core that does the package's work, through the JNI layer in `src/main/jni`, which says what
  * each function takes and gives. A pointer of the core's is a `Long`, zero for none.
+ *
+ * Kotlin's `internal` is public in the class file, so each member is `@JvmSynthetic`, which hides it from Java.
+ * The JNI layer finds a synthetic method as any other.
  */
 internal object Native {
     /** The version of the core's C interface that this package is written for: the header's `MML_ABI_VERSION`. */
+    @JvmSynthetic
     const val INTERFACE_VERSION = 7
 
     init {
@@ -19,10 +23,12 @@ internal object Native {
     }
 
     /** Why this package cannot use a library with `version` of the interface, or null when it can. */
+    @JvmSynthetic
     fun mismatch(version: Int): String? = if (version == INTERFACE_VERSION) null else
         "libmath_motif.so has version $version of its C interface, and this package needs version $INTERFACE_VERSION. $SAME_SOURCES"
 
     /** Why this package cannot use a library that has `method`, a name and a JNI signature, for a function of this object. */
+    @JvmSynthetic
     fun undeclared(method: String): String =
         "libmath_motif.so has the method $method, which this package does not declare with that signature. $SAME_SOURCES"
 
@@ -30,6 +36,7 @@ internal object Native {
      * Why this package cannot use a library with this many words and phrases for a vocabulary, or null
      * when it can: the library reads and writes as many words as it has, whatever [MathWord] has.
      */
+    @JvmSynthetic
     fun countMismatch(words: Int, phrases: Int): String? =
         if (words == MathWord.entries.size && phrases == MathPhrase.entries.size) null else
             "libmath_motif.so has $words words and $phrases phrases for a vocabulary, and this package has " +
@@ -41,77 +48,77 @@ internal object Native {
      * The name and the JNI signature of a function that the library has and this object does not declare
      * so, or null: the library registers each of its functions when it loads.
      */
-    @JvmStatic external fun unregistered(): String?
+    @JvmSynthetic @JvmStatic external fun unregistered(): String?
 
-    @JvmStatic external fun abiVersion(): Int
+    @JvmSynthetic @JvmStatic external fun abiVersion(): Int
 
     /** How many words and phrases the library has: `mml_word_count` and `mml_phrase_count`. */
-    @JvmStatic external fun wordCount(): Int
-    @JvmStatic external fun phraseCount(): Int
+    @JvmSynthetic @JvmStatic external fun wordCount(): Int
+    @JvmSynthetic @JvmStatic external fun phraseCount(): Int
 
     /** The header's `MML_LIMIT_DEPTH`, `MML_LIMIT_NODES` and `MML_LIMIT_MARKUP_BYTES`, for [MathLimits]. */
-    @JvmStatic external fun limitDepth(): Int
-    @JvmStatic external fun limitNodes(): Int
-    @JvmStatic external fun limitMarkupBytes(): Int
+    @JvmSynthetic @JvmStatic external fun limitDepth(): Int
+    @JvmSynthetic @JvmStatic external fun limitNodes(): Int
+    @JvmSynthetic @JvmStatic external fun limitMarkupBytes(): Int
 
     /** The parsed tree as [Tree.decode] reads it. Throws a [MathLayoutException]. */
-    @JvmStatic external fun parse(data: ByteArray): ByteArray
-    @JvmStatic external fun parseLatex(data: ByteArray): ByteArray
+    @JvmSynthetic @JvmStatic external fun parse(data: ByteArray): ByteArray
+    @JvmSynthetic @JvmStatic external fun parseLatex(data: ByteArray): ByteArray
 
     /** An `MMLTree` of the core's, which [Tree.handed] fills and frees. */
-    @JvmStatic external fun treeNew(): Long
-    @JvmStatic external fun treeFree(tree: Long)
+    @JvmSynthetic @JvmStatic external fun treeNew(): Long
+    @JvmSynthetic @JvmStatic external fun treeFree(tree: Long)
 
     /** Offers the tree the next element in document order. False when the tree needs no more of it. */
-    @JvmStatic external fun treeOpen(tree: Long, name: String): Boolean
+    @JvmSynthetic @JvmStatic external fun treeOpen(tree: Long, name: String): Boolean
 
     /** Gives the element that is open its attributes, a name and then its value for each, and its text. */
-    @JvmStatic external fun treeFill(tree: Long, attributes: Array<String>, text: String)
+    @JvmSynthetic @JvmStatic external fun treeFill(tree: Long, attributes: Array<String>, text: String)
 
     /** Places the element that is open, an `malignmark`, in its token's text, in UTF-16 units. */
-    @JvmStatic external fun treeSetTokenTextOffset(tree: Long, offset: Long)
+    @JvmSynthetic @JvmStatic external fun treeSetTokenTextOffset(tree: Long, offset: Long)
 
     /** Whether the element that is open takes another child. */
-    @JvmStatic external fun treeWantsChild(tree: Long): Boolean
-    @JvmStatic external fun treeClose(tree: Long)
+    @JvmSynthetic @JvmStatic external fun treeWantsChild(tree: Long): Boolean
+    @JvmSynthetic @JvmStatic external fun treeClose(tree: Long)
 
     /** False for a tree that is past the bounds on what is handed over, which is not laid out. */
-    @JvmStatic external fun treeIsWhole(tree: Long): Boolean
+    @JvmSynthetic @JvmStatic external fun treeIsWhole(tree: Long): Boolean
 
     /** The `src`s of the tree's `mglyph`s, each once, in the markup's order. */
-    @JvmStatic external fun treeSources(tree: Long): Array<String>?
+    @JvmSynthetic @JvmStatic external fun treeSources(tree: Long): Array<String>?
 
     /** Which face of the font file in `buffer` has this PostScript name, or -1. */
-    @JvmStatic external fun fontIndexNamed(buffer: ByteBuffer, name: String): Int
+    @JvmSynthetic @JvmStatic external fun fontIndexNamed(buffer: ByteBuffer, name: String): Int
 
-    @JvmStatic external fun faceNew(buffer: ByteBuffer, index: Int, tags: IntArray, values: DoubleArray, measurer: Any?): Long
+    @JvmSynthetic @JvmStatic external fun faceNew(buffer: ByteBuffer, index: Int, tags: IntArray, values: DoubleArray, measurer: Any?): Long
 
-    @JvmStatic external fun faceRelease(face: Long)
+    @JvmSynthetic @JvmStatic external fun faceRelease(face: Long)
 
-    @JvmStatic external fun fontsNew(face: Long, fallback: Any): Long
+    @JvmSynthetic @JvmStatic external fun fontsNew(face: Long, fallback: Any): Long
 
-    @JvmStatic external fun fontsFree(fonts: Long)
+    @JvmSynthetic @JvmStatic external fun fontsFree(fonts: Long)
 
     /** The layout as [LayoutBytes] reads it. Throws a [MathLayoutException]. */
-    @JvmStatic external fun layout(
+    @JvmSynthetic @JvmStatic external fun layout(
         tree: Long, fonts: Long, fontSize: Double, color: Int, isDisplay: Boolean, hasScriptForms: Boolean, deviceScale: Double,
         sources: Array<String>, images: DoubleArray, maximumWidth: Double, firstRowMaximumWidth: Double,
     ): ByteArray
 
     /** A catalog that has only weak references to `vocabularies`: hold them while [read] uses it. */
-    @JvmStatic external fun catalogNew(
+    @JvmSynthetic @JvmStatic external fun catalogNew(
         vocabularies: Array<Any>, languages: Array<String>, words: Array<String>, accentsBefore: IntArray, ordinals: Array<Array<String>>,
     ): Long
 
-    @JvmStatic external fun builtinVocabulary(language: String): Array<String>?
-    @JvmStatic external fun builtinCompose(language: String, phrase: Int, parts: Array<String>, number: Long, flag: Boolean): String
+    @JvmSynthetic @JvmStatic external fun builtinVocabulary(language: String): Array<String>?
+    @JvmSynthetic @JvmStatic external fun builtinCompose(language: String, phrase: Int, parts: Array<String>, number: Long, flag: Boolean): String
 
-    @JvmStatic external fun catalogFree(catalog: Long)
+    @JvmSynthetic @JvmStatic external fun catalogFree(catalog: Long)
 
-    @JvmStatic external fun languages(catalog: Long): Array<String>?
+    @JvmSynthetic @JvmStatic external fun languages(catalog: Long): Array<String>?
 
     /** The reading, then the tag of the vocabulary it is in. */
-    @JvmStatic external fun read(tree: Long, locale: String, catalog: Long): Array<String>?
+    @JvmSynthetic @JvmStatic external fun read(tree: Long, locale: String, catalog: Long): Array<String>?
 
     // What the JNI layer calls. Any thread may, and several at once. An exception from one ends the call
     // that led to it, `parse`, `layout` or `read`, which throws it.
@@ -120,7 +127,7 @@ internal object Native {
      * The exception for an `MMLStatus` that came without a result. A status that the core does not answer
      * this package with, such as that of a missing argument, is a defect.
      */
-    @JvmStatic
+    @JvmSynthetic @JvmStatic
     fun failure(status: Int, detail: String?): Throwable = when (status) {
         1 -> MathLayoutException.Unsupported(detail ?: "")
         2 -> MathLayoutException.LimitExceeded()
@@ -131,19 +138,19 @@ internal object Native {
     }
 
     /** The document `data` as UTF-8, from the legacy encoding that its XML declaration names, or null. */
-    @JvmStatic
+    @JvmSynthetic @JvmStatic
     fun decode(name: String, data: ByteArray): ByteArray? = markupInUtf8(name, data)
 
-    @JvmStatic
+    @JvmSynthetic @JvmStatic
     fun faceFor(source: Any, character: Int): Long = (source as FontLibrary).faceFor(character)
 
-    @JvmStatic
+    @JvmSynthetic @JvmStatic
     fun faceNamed(source: Any, name: String, isBold: Boolean, isItalic: Boolean): Long = (source as FontLibrary).faceNamed(name, isBold, isItalic)
 
-    @JvmStatic
+    @JvmSynthetic @JvmStatic
     fun ink(measurer: Any, glyph: Int): FloatArray? = (measurer as InkMeasurer).ink(glyph)
 
-    @JvmStatic
+    @JvmSynthetic @JvmStatic
     fun compose(vocabulary: Any, phrase: Int, parts: Array<String>, number: Long, flag: Boolean): String {
         // The library has the phrases of this package, which `countMismatch` holds it to, so another number is a defect.
         val known = MathPhrase.entries.getOrNull(phrase) ?: throw IllegalArgumentException("No MathPhrase has the number $phrase")

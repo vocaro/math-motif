@@ -1,0 +1,380 @@
+public final class com/vocaro/mathmotif/MathBuiltInVocabulary : com/vocaro/mathmotif/MathVocabulary {
+	public fun <init> (Ljava/lang/String;)V
+	public fun compose (Lcom/vocaro/mathmotif/MathPhrase;Ljava/util/List;JZ)Ljava/lang/String;
+	public fun getAccentsBefore ()Ljava/util/Set;
+	public fun getLanguage ()Ljava/lang/String;
+	public fun getOrdinalRoots ()Ljava/util/Map;
+	public fun getWords ()Ljava/util/Map;
+}
+
+public final class com/vocaro/mathmotif/MathImage {
+	public fun <init> (Landroid/graphics/Bitmap;)V
+	public fun <init> (Landroid/graphics/Bitmap;F)V
+	public fun <init> (Landroid/graphics/Bitmap;FLcom/vocaro/mathmotif/MathImageStretchDirection;)V
+	public fun <init> (Landroid/graphics/Bitmap;FLcom/vocaro/mathmotif/MathImageStretchDirection;Ljava/lang/Float;)V
+	public fun <init> (Landroid/graphics/Bitmap;FLcom/vocaro/mathmotif/MathImageStretchDirection;Ljava/lang/Float;Ljava/lang/Float;)V
+	public synthetic fun <init> (Landroid/graphics/Bitmap;FLcom/vocaro/mathmotif/MathImageStretchDirection;Ljava/lang/Float;Ljava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Landroid/graphics/Bitmap;Landroid/util/SizeF;)V
+	public fun <init> (Landroid/graphics/Bitmap;Landroid/util/SizeF;Lcom/vocaro/mathmotif/MathImageStretchDirection;)V
+	public fun <init> (Landroid/graphics/Bitmap;Landroid/util/SizeF;Lcom/vocaro/mathmotif/MathImageStretchDirection;Ljava/lang/Float;)V
+	public fun <init> (Landroid/graphics/Bitmap;Landroid/util/SizeF;Lcom/vocaro/mathmotif/MathImageStretchDirection;Ljava/lang/Float;Ljava/lang/Float;)V
+	public synthetic fun <init> (Landroid/graphics/Bitmap;Landroid/util/SizeF;Lcom/vocaro/mathmotif/MathImageStretchDirection;Ljava/lang/Float;Ljava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getBitmap ()Landroid/graphics/Bitmap;
+	public final fun getItalicCorrection ()Ljava/lang/Float;
+	public final fun getLogicalSize ()Landroid/util/SizeF;
+	public final fun getStretchDirection ()Lcom/vocaro/mathmotif/MathImageStretchDirection;
+	public final fun getTopAccentAttachment ()Ljava/lang/Float;
+}
+
+public abstract interface class com/vocaro/mathmotif/MathImageProvider {
+	public abstract fun image (Ljava/lang/String;)Lcom/vocaro/mathmotif/MathImage;
+}
+
+public final class com/vocaro/mathmotif/MathImageStretchDirection : java/lang/Enum {
+	public static final field HORIZONTAL Lcom/vocaro/mathmotif/MathImageStretchDirection;
+	public static final field VERTICAL Lcom/vocaro/mathmotif/MathImageStretchDirection;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/vocaro/mathmotif/MathImageStretchDirection;
+	public static fun values ()[Lcom/vocaro/mathmotif/MathImageStretchDirection;
+}
+
+public final class com/vocaro/mathmotif/MathLayout {
+	public fun <init> (Lcom/vocaro/mathmotif/MathMLNode;Lcom/vocaro/mathmotif/MathStyle;)V
+	public fun <init> (Lcom/vocaro/mathmotif/MathMLNode;Lcom/vocaro/mathmotif/MathStyle;F)V
+	public fun <init> (Lcom/vocaro/mathmotif/MathMLNode;Lcom/vocaro/mathmotif/MathStyle;FLjava/lang/Float;)V
+	public synthetic fun <init> (Lcom/vocaro/mathmotif/MathMLNode;Lcom/vocaro/mathmotif/MathStyle;FLjava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun draw (Landroid/graphics/Canvas;FF)V
+	public final fun getAscent ()F
+	public final fun getAxisHeight ()F
+	public final fun getDescent ()F
+	public final fun getRows ()Ljava/util/List;
+	public final fun getWidestUnbreakableWidth ()F
+	public final fun getWidth ()F
+}
+
+public final class com/vocaro/mathmotif/MathLayout$Element {
+	public final fun getFrame ()Landroid/graphics/RectF;
+	public final fun getHref ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+}
+
+public final class com/vocaro/mathmotif/MathLayout$Row {
+	public final fun draw (Landroid/graphics/Canvas;FF)V
+	public final fun getAscent ()F
+	public final fun getDescent ()F
+	public final fun getElements ()Ljava/util/List;
+	public final fun getOriginX ()F
+	public final fun getOriginY ()F
+	public final fun getWidth ()F
+}
+
+public abstract class com/vocaro/mathmotif/MathLayoutException : java/lang/Exception {
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class com/vocaro/mathmotif/MathLayoutException$FontUnavailable : com/vocaro/mathmotif/MathLayoutException {
+	public fun <init> ()V
+}
+
+public final class com/vocaro/mathmotif/MathLayoutException$Internal : com/vocaro/mathmotif/MathLayoutException {
+	public fun <init> ()V
+}
+
+public final class com/vocaro/mathmotif/MathLayoutException$InvalidMarkup : com/vocaro/mathmotif/MathLayoutException {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getReason ()Ljava/lang/String;
+}
+
+public final class com/vocaro/mathmotif/MathLayoutException$LimitExceeded : com/vocaro/mathmotif/MathLayoutException {
+	public fun <init> ()V
+}
+
+public final class com/vocaro/mathmotif/MathLayoutException$ParserUnavailable : com/vocaro/mathmotif/MathLayoutException {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getFormat ()Ljava/lang/String;
+}
+
+public final class com/vocaro/mathmotif/MathLayoutException$Unsupported : com/vocaro/mathmotif/MathLayoutException {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getElement ()Ljava/lang/String;
+}
+
+public final class com/vocaro/mathmotif/MathMLNode {
+	public static final field Companion Lcom/vocaro/mathmotif/MathMLNode$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;Ljava/util/List;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;Ljava/util/List;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun accessibilityDescription (Ljava/util/Locale;)Lcom/vocaro/mathmotif/MathReading;
+	public final fun accessibilityDescription (Ljava/util/Locale;Lcom/vocaro/mathmotif/MathVocabularyCatalog;)Lcom/vocaro/mathmotif/MathReading;
+	public static synthetic fun accessibilityDescription$default (Lcom/vocaro/mathmotif/MathMLNode;Ljava/util/Locale;Lcom/vocaro/mathmotif/MathVocabularyCatalog;ILjava/lang/Object;)Lcom/vocaro/mathmotif/MathReading;
+	public final fun copy (Ljava/lang/String;Ljava/util/Map;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;)Lcom/vocaro/mathmotif/MathMLNode;
+	public static synthetic fun copy$default (Lcom/vocaro/mathmotif/MathMLNode;Ljava/lang/String;Ljava/util/Map;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)Lcom/vocaro/mathmotif/MathMLNode;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccessibilityDescription ()Ljava/lang/String;
+	public final fun getAttributes ()Ljava/util/Map;
+	public final fun getChildren ()Ljava/util/List;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+	public final fun getTokenTextOffset ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public static final fun parse ([B)Lcom/vocaro/mathmotif/MathMLNode;
+	public static final fun parseLatex (Ljava/lang/String;)Lcom/vocaro/mathmotif/MathMLNode;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/vocaro/mathmotif/MathMLNode$Companion {
+	public final fun parse ([B)Lcom/vocaro/mathmotif/MathMLNode;
+	public final fun parseLatex (Ljava/lang/String;)Lcom/vocaro/mathmotif/MathMLNode;
+}
+
+public final class com/vocaro/mathmotif/MathPhrase : java/lang/Enum {
+	public static final field ACCENT Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field ALIGNMENT Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field CARRIES Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field COLUMN Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field CROSSED_OUT Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field CUBED Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field CUBE_ROOT Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field DIVIDEND Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field DIVISOR Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field FRACTION Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field JOIN Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field LIMITS Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field LONG_DIVISION Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field ORDINAL_ROOT Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field OVER Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field POWER Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field PRIMED Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field RESULT Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field ROOT Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field ROW Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field SCRIPT Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field SQUARED Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field SQUARE_ROOT Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field STACK Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field SUBSCRIPTED Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field TABLE Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field UNDER Lcom/vocaro/mathmotif/MathPhrase;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/vocaro/mathmotif/MathPhrase;
+	public static fun values ()[Lcom/vocaro/mathmotif/MathPhrase;
+}
+
+public final class com/vocaro/mathmotif/MathReading {
+	public static final field Companion Lcom/vocaro/mathmotif/MathReading$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/vocaro/mathmotif/MathReading;
+	public static synthetic fun copy$default (Lcom/vocaro/mathmotif/MathReading;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/vocaro/mathmotif/MathReading;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLanguage ()Ljava/lang/String;
+	public static final fun getLanguages ()Ljava/util/List;
+	public static final fun getSupportedLocales ()Ljava/util/List;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/vocaro/mathmotif/MathReading$Companion {
+	public final fun getLanguages ()Ljava/util/List;
+	public final fun getSupportedLocales ()Ljava/util/List;
+}
+
+public class com/vocaro/mathmotif/MathRegionalVocabulary : com/vocaro/mathmotif/MathVocabulary {
+	public fun <init> (Ljava/lang/String;Lcom/vocaro/mathmotif/MathVocabulary;Ljava/util/Map;Ljava/util/Set;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/vocaro/mathmotif/MathVocabulary;Ljava/util/Map;Ljava/util/Set;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun compose (Lcom/vocaro/mathmotif/MathPhrase;Ljava/util/List;JZ)Ljava/lang/String;
+	public fun getAccentsBefore ()Ljava/util/Set;
+	public final fun getLanguage ()Ljava/lang/String;
+	public fun getOrdinalRoots ()Ljava/util/Map;
+	public fun getWords ()Ljava/util/Map;
+}
+
+public final class com/vocaro/mathmotif/MathScriptPosition : java/lang/Enum {
+	public static final field LEFT_SUBSCRIPT Lcom/vocaro/mathmotif/MathScriptPosition;
+	public static final field LEFT_SUPERSCRIPT Lcom/vocaro/mathmotif/MathScriptPosition;
+	public static final field RIGHT_SUBSCRIPT Lcom/vocaro/mathmotif/MathScriptPosition;
+	public static final field RIGHT_SUPERSCRIPT Lcom/vocaro/mathmotif/MathScriptPosition;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/vocaro/mathmotif/MathScriptPosition;
+	public static fun values ()[Lcom/vocaro/mathmotif/MathScriptPosition;
+}
+
+public final class com/vocaro/mathmotif/MathStyle {
+	public fun <init> (F)V
+	public fun <init> (FI)V
+	public fun <init> (FIZ)V
+	public fun <init> (FIZLandroid/graphics/fonts/Font;)V
+	public fun <init> (FIZLandroid/graphics/fonts/Font;Lcom/vocaro/mathmotif/MathImageProvider;)V
+	public fun <init> (FIZLandroid/graphics/fonts/Font;Lcom/vocaro/mathmotif/MathImageProvider;Ljava/lang/Float;)V
+	public synthetic fun <init> (FIZLandroid/graphics/fonts/Font;Lcom/vocaro/mathmotif/MathImageProvider;Ljava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()I
+	public final fun component3 ()Z
+	public final fun component4 ()Landroid/graphics/fonts/Font;
+	public final fun component5 ()Lcom/vocaro/mathmotif/MathImageProvider;
+	public final fun component6 ()Ljava/lang/Float;
+	public final fun copy (FIZLandroid/graphics/fonts/Font;Lcom/vocaro/mathmotif/MathImageProvider;Ljava/lang/Float;)Lcom/vocaro/mathmotif/MathStyle;
+	public static synthetic fun copy$default (Lcom/vocaro/mathmotif/MathStyle;FIZLandroid/graphics/fonts/Font;Lcom/vocaro/mathmotif/MathImageProvider;Ljava/lang/Float;ILjava/lang/Object;)Lcom/vocaro/mathmotif/MathStyle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColor ()I
+	public final fun getFont ()Landroid/graphics/fonts/Font;
+	public final fun getFontSize ()F
+	public final fun getImageProvider ()Lcom/vocaro/mathmotif/MathImageProvider;
+	public final fun getMathDeviceScale ()Ljava/lang/Float;
+	public fun hashCode ()I
+	public final fun isDisplay ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/vocaro/mathmotif/MathVocabulary {
+	public abstract fun compose (Lcom/vocaro/mathmotif/MathPhrase;Ljava/util/List;JZ)Ljava/lang/String;
+	public fun getAccentsBefore ()Ljava/util/Set;
+	public abstract fun getLanguage ()Ljava/lang/String;
+	public fun getOrdinalRoots ()Ljava/util/Map;
+	public abstract fun getWords ()Ljava/util/Map;
+}
+
+public final class com/vocaro/mathmotif/MathVocabulary$DefaultImpls {
+	public static fun getAccentsBefore (Lcom/vocaro/mathmotif/MathVocabulary;)Ljava/util/Set;
+	public static fun getOrdinalRoots (Lcom/vocaro/mathmotif/MathVocabulary;)Ljava/util/Map;
+}
+
+public final class com/vocaro/mathmotif/MathVocabularyCatalog : java/io/Closeable {
+	public static final field Companion Lcom/vocaro/mathmotif/MathVocabularyCatalog$Companion;
+	public fun <init> (Ljava/util/List;)V
+	public fun close ()V
+	public final fun getLanguages ()Ljava/util/List;
+	public static final fun getStandard ()Lcom/vocaro/mathmotif/MathVocabularyCatalog;
+}
+
+public final class com/vocaro/mathmotif/MathVocabularyCatalog$Companion {
+	public final fun getStandard ()Lcom/vocaro/mathmotif/MathVocabularyCatalog;
+}
+
+public final class com/vocaro/mathmotif/MathWord : java/lang/Enum {
+	public static final field ACCENT_BAR Lcom/vocaro/mathmotif/MathWord;
+	public static final field ACCENT_BREVE Lcom/vocaro/mathmotif/MathWord;
+	public static final field ACCENT_CHECK Lcom/vocaro/mathmotif/MathWord;
+	public static final field ACCENT_DOT Lcom/vocaro/mathmotif/MathWord;
+	public static final field ACCENT_DOUBLE_DOT Lcom/vocaro/mathmotif/MathWord;
+	public static final field ACCENT_HAT Lcom/vocaro/mathmotif/MathWord;
+	public static final field ACCENT_OVERBRACE Lcom/vocaro/mathmotif/MathWord;
+	public static final field ACCENT_TILDE Lcom/vocaro/mathmotif/MathWord;
+	public static final field ACCENT_UNDERBAR Lcom/vocaro/mathmotif/MathWord;
+	public static final field ACCENT_UNDERBRACE Lcom/vocaro/mathmotif/MathWord;
+	public static final field ACCENT_VECTOR Lcom/vocaro/mathmotif/MathWord;
+	public static final field ALIGNMENT Lcom/vocaro/mathmotif/MathWord;
+	public static final field ALIGNMENT_CENTER Lcom/vocaro/mathmotif/MathWord;
+	public static final field ALIGNMENT_DECIMAL_POINT Lcom/vocaro/mathmotif/MathWord;
+	public static final field ALIGNMENT_LEFT Lcom/vocaro/mathmotif/MathWord;
+	public static final field ALIGNMENT_RIGHT Lcom/vocaro/mathmotif/MathWord;
+	public static final field AND Lcom/vocaro/mathmotif/MathWord;
+	public static final field APPROXIMATELY Lcom/vocaro/mathmotif/MathWord;
+	public static final field BLANK Lcom/vocaro/mathmotif/MathWord;
+	public static final field CARRIES_OR_BORROWS Lcom/vocaro/mathmotif/MathWord;
+	public static final field CLOSE_ANGLE Lcom/vocaro/mathmotif/MathWord;
+	public static final field CLOSE_BRACE Lcom/vocaro/mathmotif/MathWord;
+	public static final field CLOSE_BRACKET Lcom/vocaro/mathmotif/MathWord;
+	public static final field CLOSE_PAREN Lcom/vocaro/mathmotif/MathWord;
+	public static final field COLON Lcom/vocaro/mathmotif/MathWord;
+	public static final field COLUMN Lcom/vocaro/mathmotif/MathWord;
+	public static final field COMMA Lcom/vocaro/mathmotif/MathWord;
+	public static final field CONTOUR_INTEGRAL Lcom/vocaro/mathmotif/MathWord;
+	public static final field DEGREES Lcom/vocaro/mathmotif/MathWord;
+	public static final field DIGIT0 Lcom/vocaro/mathmotif/MathWord;
+	public static final field DIGIT1 Lcom/vocaro/mathmotif/MathWord;
+	public static final field DIGIT2 Lcom/vocaro/mathmotif/MathWord;
+	public static final field DIGIT3 Lcom/vocaro/mathmotif/MathWord;
+	public static final field DIGIT4 Lcom/vocaro/mathmotif/MathWord;
+	public static final field DIGIT5 Lcom/vocaro/mathmotif/MathWord;
+	public static final field DIGIT6 Lcom/vocaro/mathmotif/MathWord;
+	public static final field DIGIT7 Lcom/vocaro/mathmotif/MathWord;
+	public static final field DIGIT8 Lcom/vocaro/mathmotif/MathWord;
+	public static final field DIGIT9 Lcom/vocaro/mathmotif/MathWord;
+	public static final field DIVIDED_BY Lcom/vocaro/mathmotif/MathWord;
+	public static final field DOUBLE_PRIME Lcom/vocaro/mathmotif/MathWord;
+	public static final field DOUBLE_VERTICAL_BAR Lcom/vocaro/mathmotif/MathWord;
+	public static final field ELEMENT Lcom/vocaro/mathmotif/MathWord;
+	public static final field ELLIPSIS Lcom/vocaro/mathmotif/MathWord;
+	public static final field END_LONG_DIVISION Lcom/vocaro/mathmotif/MathWord;
+	public static final field END_STACK Lcom/vocaro/mathmotif/MathWord;
+	public static final field EQUALS Lcom/vocaro/mathmotif/MathWord;
+	public static final field EQUIVALENT Lcom/vocaro/mathmotif/MathWord;
+	public static final field EXISTS Lcom/vocaro/mathmotif/MathWord;
+	public static final field FACTORIAL Lcom/vocaro/mathmotif/MathWord;
+	public static final field FOR_ALL Lcom/vocaro/mathmotif/MathWord;
+	public static final field FRAME_COLON_RIGHT_EQUALS_RIGHT Lcom/vocaro/mathmotif/MathWord;
+	public static final field FRAME_LEFT_PAREN_RIGHT Lcom/vocaro/mathmotif/MathWord;
+	public static final field FRAME_LEFT_SLASH_RIGHT Lcom/vocaro/mathmotif/MathWord;
+	public static final field FRAME_LEFT_TOP Lcom/vocaro/mathmotif/MathWord;
+	public static final field FRAME_MEDIUM_STACKED_RIGHT_RIGHT Lcom/vocaro/mathmotif/MathWord;
+	public static final field FRAME_RIGHT_TOP Lcom/vocaro/mathmotif/MathWord;
+	public static final field FRAME_SHORT_STACKED_RIGHT_RIGHT Lcom/vocaro/mathmotif/MathWord;
+	public static final field FRAME_STACKED_LEFT_LEFT Lcom/vocaro/mathmotif/MathWord;
+	public static final field FRAME_STACKED_LEFT_LINE_TOP Lcom/vocaro/mathmotif/MathWord;
+	public static final field FRAME_STACKED_RIGHT_RIGHT Lcom/vocaro/mathmotif/MathWord;
+	public static final field FULL_WIDTH Lcom/vocaro/mathmotif/MathWord;
+	public static final field GREATER Lcom/vocaro/mathmotif/MathWord;
+	public static final field GREATER_OR_EQUAL Lcom/vocaro/mathmotif/MathWord;
+	public static final field IF_AND_ONLY_IF Lcom/vocaro/mathmotif/MathWord;
+	public static final field IMPLIES Lcom/vocaro/mathmotif/MathWord;
+	public static final field INFINITY Lcom/vocaro/mathmotif/MathWord;
+	public static final field INTEGRAL Lcom/vocaro/mathmotif/MathWord;
+	public static final field INTERSECTION Lcom/vocaro/mathmotif/MathWord;
+	public static final field LEFT_ARROW Lcom/vocaro/mathmotif/MathWord;
+	public static final field LESS Lcom/vocaro/mathmotif/MathWord;
+	public static final field LESS_OR_EQUAL Lcom/vocaro/mathmotif/MathWord;
+	public static final field LINE Lcom/vocaro/mathmotif/MathWord;
+	public static final field LOCATION_EAST Lcom/vocaro/mathmotif/MathWord;
+	public static final field LOCATION_NORTH Lcom/vocaro/mathmotif/MathWord;
+	public static final field LOCATION_NORTH_EAST Lcom/vocaro/mathmotif/MathWord;
+	public static final field LOCATION_NORTH_WEST Lcom/vocaro/mathmotif/MathWord;
+	public static final field LOCATION_SOUTH Lcom/vocaro/mathmotif/MathWord;
+	public static final field LOCATION_SOUTH_EAST Lcom/vocaro/mathmotif/MathWord;
+	public static final field LOCATION_SOUTH_WEST Lcom/vocaro/mathmotif/MathWord;
+	public static final field LOCATION_WEST Lcom/vocaro/mathmotif/MathWord;
+	public static final field MINUS Lcom/vocaro/mathmotif/MathWord;
+	public static final field MINUS_OR_PLUS Lcom/vocaro/mathmotif/MathWord;
+	public static final field NABLA Lcom/vocaro/mathmotif/MathWord;
+	public static final field NOT Lcom/vocaro/mathmotif/MathWord;
+	public static final field NOT_ELEMENT Lcom/vocaro/mathmotif/MathWord;
+	public static final field NOT_EQUAL Lcom/vocaro/mathmotif/MathWord;
+	public static final field OPEN_ANGLE Lcom/vocaro/mathmotif/MathWord;
+	public static final field OPEN_BRACE Lcom/vocaro/mathmotif/MathWord;
+	public static final field OPEN_BRACKET Lcom/vocaro/mathmotif/MathWord;
+	public static final field OPEN_PAREN Lcom/vocaro/mathmotif/MathWord;
+	public static final field OR Lcom/vocaro/mathmotif/MathWord;
+	public static final field PARTIAL Lcom/vocaro/mathmotif/MathWord;
+	public static final field PERCENT Lcom/vocaro/mathmotif/MathWord;
+	public static final field PLUS Lcom/vocaro/mathmotif/MathWord;
+	public static final field PLUS_OR_MINUS Lcom/vocaro/mathmotif/MathWord;
+	public static final field POINT Lcom/vocaro/mathmotif/MathWord;
+	public static final field PRIME Lcom/vocaro/mathmotif/MathWord;
+	public static final field PRODUCT Lcom/vocaro/mathmotif/MathWord;
+	public static final field PROPORTIONAL Lcom/vocaro/mathmotif/MathWord;
+	public static final field RIGHT_ARROW Lcom/vocaro/mathmotif/MathWord;
+	public static final field SEMICOLON Lcom/vocaro/mathmotif/MathWord;
+	public static final field SIMILAR Lcom/vocaro/mathmotif/MathWord;
+	public static final field SLASH Lcom/vocaro/mathmotif/MathWord;
+	public static final field SPACE Lcom/vocaro/mathmotif/MathWord;
+	public static final field SQUARE_ROOT Lcom/vocaro/mathmotif/MathWord;
+	public static final field STRIKE_DOWNWARD_DIAGONAL Lcom/vocaro/mathmotif/MathWord;
+	public static final field STRIKE_HORIZONTAL Lcom/vocaro/mathmotif/MathWord;
+	public static final field STRIKE_UPWARD_DIAGONAL Lcom/vocaro/mathmotif/MathWord;
+	public static final field STRIKE_VERTICAL Lcom/vocaro/mathmotif/MathWord;
+	public static final field SUBSET Lcom/vocaro/mathmotif/MathWord;
+	public static final field SUBSET_OR_EQUAL Lcom/vocaro/mathmotif/MathWord;
+	public static final field SUM Lcom/vocaro/mathmotif/MathWord;
+	public static final field TIMES Lcom/vocaro/mathmotif/MathWord;
+	public static final field UNION Lcom/vocaro/mathmotif/MathWord;
+	public static final field VERTICAL_BAR Lcom/vocaro/mathmotif/MathWord;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/vocaro/mathmotif/MathWord;
+	public static fun values ()[Lcom/vocaro/mathmotif/MathWord;
+}
+
