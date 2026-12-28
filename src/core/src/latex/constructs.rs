@@ -135,6 +135,7 @@ impl Parser<'_> {
         if self.argument {
             return Err(invalid("declaration as an argument"));
         }
+        self.continues = true;
         self.row(depth, self.in_index)
     }
 
@@ -240,6 +241,7 @@ impl Parser<'_> {
         if !self.at_command("right") {
             return Err(invalid("missing right delimiter"));
         }
+        self.before = self.rest;
         self.require("\\right")?;
         children.extend(self.delimiter()?.map(|text| stretched(text, Form::Postfix, 0)));
         Ok(Node::new("mrow").with_children(children))

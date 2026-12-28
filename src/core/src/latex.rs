@@ -14,6 +14,7 @@ use crate::{
 mod accents;
 mod constructs;
 mod decorations;
+mod dots;
 mod environments;
 mod symbols;
 mod text;
@@ -53,6 +54,8 @@ pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
             argument: true,
             in_index: false,
             script: false,
+            before: "",
+            continues: false,
             tag: Tag::Allowed,
         };
         let mut children = parser.row(0, false)?;
@@ -157,6 +160,12 @@ struct Parser<'a> {
     in_index: bool,
     /// Inside a subscript or superscript.
     script: bool,
+    /// The expression from the start of the atom before the one being read, empty at the start of a
+    /// row: what `\dots` follows.
+    before: &'a str,
+    /// The row or group about to be read goes on from what is before it, as the rest of a group after
+    /// `\color` does.
+    continues: bool,
     tag: Tag,
 }
 
@@ -195,6 +204,9 @@ impl<'a> Parser<'a> {
             return Err(Error::LimitExceeded);
         }
         let outer_index = std::mem::replace(&mut self.in_index, stop_at_bracket);
+        if !std::mem::take(&mut self.continues) {
+            self.before = "";
+        }
         let mut nodes: Vec<Node> = Vec::new();
         // Whether the last node is a run of letters that the next one can join.
         let mut letters = false;
@@ -206,7 +218,9 @@ impl<'a> Parser<'a> {
             && !self.at_command("middle")
         {
             if self.at_command("tag") {
+                let before = self.before;
                 self.tag(depth)?;
+                self.before = before;
                 continue;
             }
             let letter = self.peek().is_some_and(char::is_alphabetic);
@@ -216,7 +230,9 @@ impl<'a> Parser<'a> {
             if base.name == "mn" && !base.attributes.contains_key("mathvariant") {
                 self.number(&mut base.text)?;
             }
+            let before = self.before;
             let (sub, sup, stacked) = self.scripts(&mut base, depth)?;
+            self.before = before;
             let joins = self.roman && letter && sub.is_none() && sup.is_none();
             if joins && letters {
                 if let Some(run) = nodes.last_mut() {
@@ -298,8 +314,11 @@ impl<'a> Parser<'a> {
             return Err(Error::LimitExceeded);
         }
         self.argument = !std::mem::take(&mut self.item);
-        match self.take().ok_or_else(|| invalid("missing operand"))? {
+        let continues = std::mem::take(&mut self.continues) || !self.argument;
+        let start = self.rest;
+        let node = match self.take().ok_or_else(|| invalid("missing operand"))? {
             '{' => {
+                self.continues = continues;
                 let nodes = limits::with_stack(|| self.row(depth + 1, false))?;
                 self.require("}")?;
                 Ok(Self::group(nodes))
@@ -315,7 +334,9 @@ impl<'a> Parser<'a> {
                 c.to_string()
             }))),
             _ => Err(invalid("unexpected character")),
-        }
+        }?;
+        self.precede(start);
+        Ok(node)
     }
 
     fn at_command(&self, name: &str) -> bool {
@@ -429,6 +450,8 @@ impl<'a> Parser<'a> {
             "phantom" | "hphantom" | "vphantom" => self.phantom(name, depth),
             "not" => self.negation(depth),
             "pmod" | "mod" | "pod" => self.modulus(name, depth),
+            // Nothing is beside dots that are an argument, as in `x^\dots+y`.
+            "dots" if !self.argument && self.centers_dots() => Ok(Node::new("mo").with_text("⋯")),
             _ => symbols::symbol(name).map(unstretched).ok_or_else(|| Error::Unsupported(format!("\\{name}"))),
         }
     }

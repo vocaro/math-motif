@@ -343,6 +343,16 @@ Pass a LaTeX math string to the format-specific parser. For example, the followi
 
 Use the resulting node with the existing layout and accessibility APIs. Set display style through the layout style as with MathML. The parser accepts math expressions without surrounding dollar signs or a LaTeX document preamble. It supports fractions, radicals, scripts, matrices, scalable delimiters, single and multiple integrals, math alphabets such as `\mathbf` and `\mathbb`, equation labels with `\tag`, and many named mathematical symbols. The [developer guide](developer-guide.md#input-formats) lists the precise syntax and parsing bounds.
 
+`\dots` draws its three dots at the height that mathematics is normally set with:
+
+- **Centered** beside an operator, where the dots stand for its operands: `a_1+\dots+a_n`, `a<\dots<b`, `\int\dots\int`. An operator on one side is enough, so a series that goes on has centered dots at its end, as in `1+\frac12+\frac14+\dots` and `(1+2+\dots)`.
+- **Centered** also between factors in parentheses or square brackets, `(1-x)(1-x^2)\dots(1-x^n)` and `n(n-1)\dots 1`. Authorities differ on dots in products, and beside parentheses the centered ones look better. A closing parenthesis before the dots or an opening one after them is enough.
+- **On the baseline** in a list, `x_1,\dots,x_n`, between other factors with no sign between them, `a_1a_2\dots a_n`, and where there is no operator, `f(\dots)`. Dots after a comma stay on the baseline before a relation too: `x_1,x_2,\dots\in S`.
+
+After a relation or a closing parenthesis, a comma decides by what follows it: `a=b=\dots,` ends a formula and has centered dots, and `n=\dots,-1,0,1` is a list and has them on the baseline. Spaces, braces and colors beside the dots make no difference. Use `\cdots` for dots that are always centered, as some publishers have them between factors, and `\ldots` for dots that are always on the baseline.
+
+The `amsmath` package of LaTeX goes by the token after the dots alone. It differs mainly at the end of a formula or group, where it always puts them on the baseline, after a comma, where it centers them before a relation, and beside parentheses, where it puts them on the baseline.
+
 Both parsers are included by default. When building your own library, set `MATH_MOTIF_INPUT_FORMATS=mathml` or `latex` to include a single format. A request for an omitted parser or an unknown LaTeX command produces the existing unsupported error. Malformed math produces an invalid markup error, and expressions past the parsing bounds produce a limit exceeded error.
 
 ## Supported markup
