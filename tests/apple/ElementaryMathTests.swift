@@ -959,7 +959,7 @@ import Testing
             + "<menclose notation='bottom'><mn>10</mn></menclose></mscarries>"
             + "<mn>52</mn><msrow><mo>-</mo><mn> 7</mn></msrow><msline/><mn>45</mn></mstack>"
         let sweden = try drawing(swedish)
-        let diagonal = try #require(sweden.segments.first { $0.from.y != $0.to.y })
+        let diagonal = try #require(sweden.segments.first { $0.from.x != $0.to.x && $0.from.y != $0.to.y })
         #expect(try diagonal.from.x < sweden.glyph("five").ink.minX)
         #expect(try diagonal.to.x > sweden.glyph("five").ink.maxX)
         #expect(try sweden.glyph("one").ink.minY > sweden.glyph("two").ink.maxY)

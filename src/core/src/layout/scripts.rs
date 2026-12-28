@@ -333,10 +333,10 @@ impl Engine<'_> {
             }
         }
         let flush = FlushSide::of(node);
-        let mut result = self.assemble_under_over(boxes.clone(), context, core_flags, stretchy, accent, accent_under, flush);
-        if let Some(shown) = boxes[0].as_ref().and_then(|base| base.shown.clone()) {
+        let mut shown = None;
+        if let Some(base) = boxes[0].as_ref().and_then(|base| base.shown.clone()) {
             let mut boxes = boxes.clone();
-            boxes[0] = Some(std::sync::Arc::unwrap_or_clone(shown));
+            boxes[0] = Some(std::sync::Arc::unwrap_or_clone(base));
             let widest = (0..3).filter(|&index| !stretchy[index]).filter_map(|index| boxes[index].as_ref()).map(|part| part.width).reduce(f64::max);
             for index in 1..3 {
                 // Laying out again what may itself hold such operators would double the work at each level.
@@ -344,26 +344,53 @@ impl Engine<'_> {
                 let stretch = Embellishment { stretch: Some(Stretch::Over { width }), ..Embellishment::form(Form::Postfix) };
                 boxes[index] = Some(self.layout(child, &contexts[index], stretch, depth + 1)?);
             }
-            result.shown = Some(std::sync::Arc::new(self.assemble_under_over(boxes, context, core_flags, stretchy, accent, accent_under, flush)));
+            shown = Some(std::sync::Arc::new(self.assemble_under_over(boxes, context, core_flags, stretchy, accent, accent_under, flush)));
         }
+        let parts = UnderOverParts { nodes: nodes.map(|node| node.cloned()), contexts, boxes, stretchy, context: context.clone(), core_flags, accent, accent_under, flush };
+        Ok(self.annotated(parts, shown))
+    }
+
+    /// `content` with the bar over it that `mover` draws with `¯`, or under it that `munder` draws
+    /// with `_`: `menclose`'s `top` or `bottom` alone. The enclosure is no embellished operator, so
+    /// neither is the result, whatever is under the bar.
+    pub(crate) fn barred(&mut self, content: &[Node], over: bool, context: &Context, depth: usize) -> Result<MathBox, Error> {
+        let mut base_context = context.clone();
+        base_context.cramped |= over;
+        let bar_context = self.script_context(context, 0, (!over).then_some(true));
+        let base = self.row(content, &base_context, Embellishment::NONE, depth)?;
+        let bar = Node::new("mo").with_text(if over { "¯" } else { "_" });
+        let place = Embellishment { stretch: Some(Stretch::Over { width: base.width }), ..Embellishment::form(Form::Postfix) };
+        // The bar is no element of the formula, so it is no deeper than the enclosure.
+        let drawn = Some(self.layout(&bar, &bar_context, place, depth)?);
+        let (base, bar) = (Some(base), Some(bar));
+        let mut result = self.annotated(UnderOverParts {
+            nodes: if over { [None, None, bar] } else { [None, bar, None] },
+            contexts: [base_context, bar_context.clone(), bar_context],
+            boxes: if over { [base, None, drawn] } else { [base, drawn, None] },
+            stretchy: [false, !over, over],
+            context: context.clone(),
+            core_flags: Flags::NONE,
+            accent: over,
+            accent_under: !over,
+            flush: None,
+        }, None);
+        result.op = None;
+        Ok(result)
+    }
+
+    /// A base with what goes under and over it. `shown` is the same around the sign that a line break shows of
+    /// an invisible base.
+    fn annotated(&mut self, parts: UnderOverParts, shown: Option<std::sync::Arc<MathBox>>) -> MathBox {
+        let mut result = self.assemble_under_over(parts.boxes.clone(), &parts.context, parts.core_flags, parts.stretchy, parts.accent, parts.accent_under, parts.flush);
+        result.shown = shown;
         // A row base may break across rows: each part carries the annotations, those that stretch
         // stretched to that part.
-        if let Some(base) = boxes[0].clone() {
-            let parts = UnderOverParts {
-                nodes: nodes.map(|node| node.cloned()),
-                contexts,
-                boxes,
-                stretchy,
-                context: context.clone(),
-                core_flags,
-                accent,
-                accent_under,
-                flush,
-            };
-            let leading = FlushSide::leading(flush, result.width, base.width, context);
-            self.retain_fragments(&mut result, &base, leading, context, FragmentKind::UnderOver(Box::new(parts)));
+        if let Some(base) = parts.boxes[0].clone() {
+            let context = parts.context.clone();
+            let leading = FlushSide::leading(parts.flush, result.width, base.width, &context);
+            self.retain_fragments(&mut result, &base, leading, &context, FragmentKind::UnderOver(Box::new(parts)));
         }
-        Ok(result)
+        result
     }
 
     pub(crate) fn assemble_under_over(&mut self, boxes: [Option<MathBox>; 3], context: &Context, core_flags: Flags, stretchy: [bool; 3], accent: bool, accent_under: bool, flush: Option<FlushSide>) -> MathBox {

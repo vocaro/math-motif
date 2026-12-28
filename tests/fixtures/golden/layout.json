@@ -848,6 +848,44 @@
       "black": {"left": 0, "right": 37.6, "top": -16.96, "bottom": 4.28},
       "blue": {"left": 23.62, "right": 33.52, "top": -12.88, "bottom": 0},
       "red": {"left": 4.08, "right": 15.46, "top": -9.58, "bottom": 0.2}}}]},
+  {"id": "enclose-top", "markup": "<math><msup><menclose notation='top'><mi mathbackground='red'>x</mi></menclose><mn>2</mn></msup><menclose notation='top'><mi>y</mi></menclose></math>",
+   "width": 30.016, "ascent": 16.834, "descent": 4.4, "widestUnbreakable": 30.016,
+   "rows": [
+    {"x": 0, "y": 0, "width": 30.016, "ascent": 16.834, "descent": 4.4,
+     "glyphs": [[0,0],[11.38,-7.44],[19.516,0]],
+     "rectangles": {
+      "black": {"left": 0.8, "right": 29.196, "top": -12.08, "bottom": -11.1},
+      "red": {"left": 0, "right": 11.38, "top": -9.58, "bottom": 0.2}}}]},
+  {"id": "enclose-bottom", "markup": "<math dir='rtl'><menclose notation='bottom'><mi mathbackground='red'>x</mi><mo>+</mo><mi>y</mi></menclose><mn>2</mn></math>",
+   "width": 55.069, "ascent": 12.88, "descent": 6.96, "widestUnbreakable": 39.244,
+   "rows": [
+    {"x": 0, "y": 0, "width": 55.069, "ascent": 12.88, "descent": 6.96,
+     "glyphs": [[43.689,0],[24.844,0],[9.9,0],[0,0]],
+     "rectangles": {
+      "black": {"left": 10.7, "right": 54.249, "top": 5.94, "bottom": 6.96},
+      "red": {"left": 43.689, "right": 55.069, "top": -9.58, "bottom": 0.2}}}]},
+  {"id": "enclose-pieces", "markup": "<math><menclose notation='left top bottom'><mi>A</mi></menclose><menclose notation='top bottom'><mi>B</mi></menclose><menclose notation='top bottom right'><mi>C</mi></menclose></math>",
+   "width": 64.68, "ascent": 17.48, "descent": 4.3, "widestUnbreakable": 64.68,
+   "rows": [
+    {"x": 0, "y": 0, "width": 64.68, "ascent": 17.48, "descent": 4.3,
+     "glyphs": [[4.08,0],[25.86,0],[46.48,0]],
+     "rectangles": {
+      "black": {"left": 0, "right": 64.68, "top": -17.48, "bottom": 4.3}}}]},
+  {"id": "wrap-enclose-top", "maximumWidth": 60, "markup": "<math><menclose notation='top'><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo>+</mo><mi>d</mi></menclose></math>",
+   "width": 44.849, "ascent": 16.54, "descent": 48.1, "widestUnbreakable": 30.364,
+   "rows": [
+    {"x": 0, "y": 0, "width": 44.849, "ascent": 16.54, "descent": 0.8,
+     "glyphs": [[0,0],[15.544,0],[34.389,0]],
+     "rectangles": {
+      "black": {"left": 0.8, "right": 44.029, "top": -16.54, "bottom": -15.6}}},
+    {"x": 0, "y": 23, "width": 27.124, "ascent": 13.6, "descent": 0.8,
+     "glyphs": [[0,0],[18.844,0]],
+     "rectangles": {
+      "black": {"left": 0.8, "right": 26.304, "top": -13.6, "bottom": -12.66}}},
+    {"x": 0, "y": 47.3, "width": 30.364, "ascent": 16.54, "descent": 0.8,
+     "glyphs": [[0,0],[18.844,0]],
+     "rectangles": {
+      "black": {"left": 0.8, "right": 29.544, "top": -16.54, "bottom": -15.6}}}]},
   {"id": "enclose-strikes", "markup": "<math><menclose notation='horizontalstrike verticalstrike updiagonalstrike downdiagonalstrike'><mi mathbackground='red'>x</mi></menclose><mn mathbackground='blue'>2</mn></math>",
    "width": 21.28, "ascent": 13.58, "descent": 4.2, "widestUnbreakable": 21.28,
    "rows": [

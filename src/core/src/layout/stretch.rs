@@ -15,7 +15,7 @@ use crate::text::BaseDirection;
 
 /// How far what stretches over or under a base stops short of each of its ends, in ems. Two of these
 /// are the space between neighbors: a pixel or more in a script of 12-point text on a 2x screen.
-const COVER_INSET: f64 = 0.04;
+pub(super) const COVER_INSET: f64 = 0.04;
 
 /// How much shorter than asked, or longer than its base, an assembly over or under a base can be, in ems.
 const COVER_SLACK: f64 = 0.05;
