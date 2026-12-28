@@ -1018,6 +1018,45 @@ python3 tools/externalvalidation/test_contact_sheet.py
 python3 tools/externalvalidation/test_peers.py
 ```
 
+### Coverage of several renderers
+
+`coverage.py` measures how much of the markup in [W3C's MathML test suite](#w3c-mathml-test-suite) Math Motif, MathJax, Firefox, Safari and Chrome act on. For each test it takes out one element or attribute at a time and compares the drawings with and without it. A drawing that does not change shows that the renderer ignores the markup there. Every comparison is between two drawings of one renderer, so no renderer is the reference for another.
+
+```sh
+python3 -I tools/externalvalidation/w3c_suite.py fetch --markup-only
+scripts/build-rust-core.sh macos
+python3 tools/externalvalidation/peers.py
+python3 tools/externalvalidation/coverage.py .build/coverage
+```
+
+`report.json` has the scores, the versions and what each renderer never acts on. `details.json` has every check. `--only` takes a part of the suite, and `--resume` continues a run that stopped.
+
+- **What it does not show.** A renderer that acts on markup can still draw it wrongly. This is not a count of tests passed, and it does not compare the look of the layouts.
+- **What is taken out.** An attribute is removed. A layout element becomes an `mrow`, and an `mi`, `mo` or `ms` becomes an `mtext`. The last need not look different, so the scores are also given without these swaps.
+- **What counts.** A check counts if the change shows in at least two renderers. MathML 3 markup that all but one ignore is therefore left out.
+- **MathML Core.** Core checks have only elements, attributes and values that Core defines. The browsers implement Core, which leaves out much of MathML 3 on purpose.
+- **Left out.** The 40 tests of `ErrorHandling`, for which no drawing is prescribed, `id`, `xref`, `class` and `href`, attributes of other namespaces, and the checks whose drawing is too large for the tool in any renderer.
+- **Same conditions.** Browsers get the markup as XML at 20 points with the system's STIX Two Math. MathJax has its own STIX Two, its own style sheet and its `mml3` extension. An `mglyph` picture is the same gray block for all.
+- **Repeatability.** The tool draws 61 formulas a second time at other places, and exits with 1 if a renderer draws one differently.
+
+Checks acted on, measured on December 28, 2026, with macOS 27.3.1:
+
+| Renderer | All (3,288) | All without swaps (2,258) | Core (2,409) | Core without swaps (1,398) |
+| --- | ---: | ---: | ---: | ---: |
+| Math Motif at a58f724 | 3,182 (96.8%) | 2,212 (98.0%) | 2,323 (96.4%) | 1,372 (98.1%) |
+| MathJax 4.1.3 | 3,195 (97.2%) | 2,207 (97.7%) | 2,346 (97.4%) | 1,377 (98.5%) |
+| Safari 27.3.1 | 2,877 (87.5%) | 1,892 (83.8%) | 2,333 (96.8%) | 1,348 (96.4%) |
+| Firefox 162.0.2 | 2,651 (80.6%) | 1,685 (74.6%) | 2,312 (96.0%) | 1,348 (96.4%) |
+| Chrome 159.0.8154.113 | 2,285 (69.5%) | 1,369 (60.6%) | 2,245 (93.2%) | 1,330 (95.1%) |
+
+Math Motif and MathJax act on about the same share, and which is ahead depends on the swaps. Both act on more of MathML 3 than the browsers. On Core all five are close. Math Motif has been [checked against this suite](#w3c-mathml-test-suite) during its development, which the comparison does not correct for. 320 of the 4,480 checks were too large to draw.
+
+The tests of the checks and scores need no renderer:
+
+```sh
+python3 tools/externalvalidation/test_coverage.py
+```
+
 ### Comparison with TeX
 
 `src/core/tests/tex_positions.rs` compares where Math Motif and LuaTeX draw the parts of the formulas in [`tex-formulas.json`](../tests/fixtures/tex/tex-formulas.json), with STIX Two Math on both sides. They cover rows, fractions, roots, scripts, large operators, delimiters, accents and matrices. TeX's results are stored, so the test needs no TeX.
@@ -1139,6 +1178,8 @@ Fetch the files, measure every formula, and compare the measurements with the re
 python3 -I tools/externalvalidation/w3c_suite.py fetch
 MATHML_REQUIRE_W3C_SUITE=1 swift test --jobs 2 --filter W3CSuiteTests
 ```
+
+`fetch --markup-only` leaves out the pictures, which only the gallery needs. w3.org can serve a picture recompressed, and it then fails its hash.
 
 The files go to `~/Library/Caches/MathMotif/w3c-mathml-suite`; `--cache` and `MATHML_W3C_SUITE` name another directory. A first fetch makes one request every three seconds. w3.org refuses clients that it takes for bots: the command then stops, keeps what it has, and can be run again later.
 

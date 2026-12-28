@@ -13,6 +13,8 @@ struct Manifest: Decodable {
         let font: String?
         let fontSize: CGFloat?
         let maximumWidth: CGFloat?
+        /// Pixels to the point; 4 without it.
+        let scale: CGFloat?
     }
     struct Font: Decodable { let path: String; let postScriptName: String; let sha256: String; let mathSHA256: String? }
     /// An `mglyph`'s image by its `src`: its size and metrics in points, filled with `color`.
@@ -78,7 +80,8 @@ func render(_ sample: Manifest.Case, fonts: [String: String], images: MathImageP
     let layout: MathLayout
     if let width = sample.maximumWidth { layout = try MathLayout(node, style: style, maximumWidth: width) }
     else { layout = try MathLayout(node, style: style) }
-    let scale: CGFloat = 4, margin: CGFloat = 16
+    let scale = sample.scale ?? 4, margin: CGFloat = 16
+    guard scale.isFinite, scale > 0 else { throw failure("scale must be finite and positive") }
     let pixelWidth = ceil((layout.width + 2 * margin) * scale)
     let pixelHeight = ceil((layout.ascent + layout.descent + 2 * margin) * scale)
     // Batch reports must stay bounded even when the library legitimately permits large layouts.

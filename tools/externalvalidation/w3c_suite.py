@@ -142,14 +142,16 @@ def pin(cache):
     PINS.write_text(json.dumps(pins, indent=1) + "\n")
 
 
-def fetch(cache):
+def fetch(cache, markup_only=False):
     pins = json.loads(PINS.read_text())
-    files = get_all(cache, pins["files"])
+    files = get_all(cache, {path: digest for path, digest in pins["files"].items()
+                            if path.endswith(".mml") or not markup_only})
     absent = sorted(path for path, digest in files.items() if not digest)
     if absent:
         raise ValueError(f"{len(absent)} pinned files are no longer served, such as {absent[0]}")
     print(f"{len(files)} pinned files of {len(pins['tests'])} tests are in {cache}")
-    manifest(cache, cache / "cases.json")
+    if not markup_only:
+        manifest(cache, cache / "cases.json")
 
 
 ENTITY = re.compile(r"&(?!(?:amp|lt|gt|quot|apos);)([A-Za-z][A-Za-z0-9]*);")
@@ -241,11 +243,13 @@ def main():
     parser.add_argument("output", nargs="?", help="the manifest to write, or the rendered directory")
     parser.add_argument("--cache", type=pathlib.Path,
                         default=pathlib.Path(os.environ.get("MATHML_W3C_SUITE") or default_cache()))
+    parser.add_argument("--markup-only", action="store_true",
+                        help="fetch the tests without any picture")
     parser.add_argument("--only", help="a regular expression that test names must match")
     arguments = parser.parse_args()
     cache = arguments.cache.resolve()
     if arguments.command == "fetch":
-        fetch(cache)
+        fetch(cache, arguments.markup_only)
     elif arguments.command == "pin":
         pin(cache)
     else:
