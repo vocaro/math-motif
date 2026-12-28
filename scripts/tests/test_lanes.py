@@ -32,6 +32,7 @@ CHECKS_ONLY = {
     "CHANGELOG.md": "scripts/tests/test_release.py reads it",
     "SECURITY.md": "prose, which the documentation check reads",
     "doc/binding-parity.md": "scripts/tests/test_parity.py reads it",
+    "doc/developer-guide.md": "scripts/tests/test_pins.py reads it",
     "doc/brand/**": "pictures that the documents show",
     "doc/renderings/**": "pictures that the documents show, and the report of one",
     "doc/examples/**": "the examples of the documents, which the hosted workflows build",
@@ -378,7 +379,7 @@ class LaneTests(unittest.TestCase):
                 ("src/bindings/android/src/main/jni/math_motif_jni.c", platform),
                 ("src/bindings/windows/dotnet/MathMotif/Native.cs", platform),
                 ("src/bindings/windows/cpp/include/math_motif.hpp", platform),
-                ("scripts/platform_gate.py", platform), ("scripts/build-android.sh", platform),
+                ("scripts/platform_gate.py", platform), ("scripts/pins.py", platform), ("scripts/build-android.sh", platform),
                 ("doc/licenses/RUST-CRATES.txt", platform), ("LICENSE", platform),
                 ("tools/layoutperformance/data/formulas.tsv", platform),
                 # What no lane builds or tests: the checks alone, which hold the script tests.
@@ -419,6 +420,7 @@ class LaneTests(unittest.TestCase):
                           "doc/supported-attributes.md": sorted(EVERY_LANE),
                           "doc/user-guide.md": [CHECKS],
                           "doc/binding-parity.md": [CHECKS],
+                          "doc/developer-guide.md": [CHECKS],
                           "doc/examples/native/README.md": [CHECKS],
                           "doc/licenses/": sorted([CHECKS, "gate-platform"])})
 

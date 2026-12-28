@@ -10,21 +10,17 @@ import socket
 import subprocess
 import tempfile
 import time
-import tomllib
 import xml.etree.ElementTree as ET
 
 from gate import (BUILD, CACHE, CARGO_ENVIRONMENT, Failed, ROOT, TEST_ENVIRONMENT, Unmeasured,
                   counted_rust_tests, outcomes, report, run, status, stop, tree)
+from pins import FEATURES, GRADLE, NDK, RUST
 
 WINDOWS = ROOT / 'src/bindings/windows'
 ANDROID = ROOT / 'src/bindings/android'
-# The pinned Rust, from the file that names it for rustup, and the NDK. The build scripts and the hosted
-# workflows name them too, and scripts/tests/test_pins.py fails when one names another.
-RUST = tomllib.loads((ROOT / 'src/rust-toolchain.toml').read_text())['toolchain']['channel']
-NDK = '29.0.14206865'
 MSVC = 'x86_64-pc-windows-msvc'
-FEATURES = {'native': 'latex,mathml',
-            'rust': 'latex,mathml,outline-ink,rust-encodings'}
+# Where the toolchain that queuekeeper.json declares puts the pinned Gradle.
+GRADLE_HOME = Path.home() / f'.local/share/math-motif-gradle-{GRADLE}/gradle-{GRADLE}'
 DEFAULTS = {f'MATH_MOTIF_{name}': 'auto' for name in ('ENCODINGS', 'INK')}
 DEFAULTS['MATH_MOTIF_INPUT_FORMATS'] = 'both'
 # Rust's target for the ABI of the gate's emulator, and where the gate's setup puts the fonts that the tests read.
@@ -47,6 +43,22 @@ def rust_tool(name):
     if result.returncode:
         raise Unmeasured(f'missing Rust {RUST} {name}')
     return result.stdout.strip()
+
+
+def pinned_gradle():
+    """The pinned Gradle: the declared toolchain's where it is installed, else the one in PATH if it is of that
+    version. Another one, as after a Homebrew upgrade, would build the package with another tool than the
+    hosted workflows do."""
+    installed = GRADLE_HOME / 'bin/gradle'
+    gradle = str(installed) if installed.is_file() else executable('gradle')
+    result = subprocess.run([gradle, '--version'], capture_output=True, text=True, timeout=120)
+    found = re.search(r'^Gradle (\S+)$', result.stdout, re.M)
+    if result.returncode or not found:
+        raise Unmeasured(f'{gradle} --version named no version (exit {result.returncode}); the gate needs Gradle {GRADLE}')
+    if found[1] != GRADLE:
+        raise Unmeasured(f'{gradle} is Gradle {found[1]}, and the gate needs {GRADLE}: '
+                         f'put that one first in PATH or in {GRADLE_HOME}')
+    return gradle
 
 
 def rust_environment():
@@ -219,7 +231,7 @@ def rust_test_environment(ndk, adb):
 
 def android_tests():
     sdk, adb, emulator, ndk = sdk_paths()
-    gradle = executable('gradle')
+    gradle = pinned_gradle()
     if any(not (FONTS / name).is_file() for name in TEST_ENVIRONMENT['MATHML_REQUIRE_FONTS'].split()):
         raise Unmeasured('run scripts/fetch-test-fonts.sh src/target/test-fonts before the gate')
     env = {**DEFAULTS, **CARGO_ENVIRONMENT, 'ANDROID_HOME': str(sdk), 'ANDROID_SDK_ROOT': str(sdk),
