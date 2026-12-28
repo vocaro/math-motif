@@ -1,6 +1,6 @@
 # Related work
 
-Start with the format of the formula and the surface that will display it. Math Motif fits a native app that has LaTeX math or presentation MathML and needs to measure and draw it alongside other content. For example, a reader can give the first row the space left on a line, [place subsequent rows](user-guide.md#line-breaking) in the next lines and use the same parsed tree for a [spoken description](user-guide.md#spoken-readings).
+Start with the format of the formula and the surface that will display it. Math Motif fits a native app that has LaTeX math or MathML and needs to measure and draw it alongside other content. For example, a reader can give the first row the space left on a line, [place subsequent rows](user-guide.md#line-breaking) in the next lines and use the same parsed tree for a [spoken description](user-guide.md#spoken-readings).
 
 ## Rendering MathML
 

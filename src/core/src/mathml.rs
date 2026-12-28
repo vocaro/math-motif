@@ -13,7 +13,9 @@
 //!   declaration is refused, in every encoding, so no entity can expand and nothing external
 //!   loads.
 //! - Text is kept only in tokens (`mi`, `mn`, `mo`, `mtext`, `ms`), as written: layout normalizes
-//!   it. Text inside a token's descendants joins the token's.
+//!   it. Text inside a token's descendants joins the token's. The elements of Content MathML that
+//!   hold text (`ci`, `cn`, `csymbol`, `cs`, `cbytes`) keep their own too, and each of their children
+//!   records where in it the child stands.
 //! - A token keeps its element children, without their own children. An `mglyph` child stands at
 //!   one U+FFFC in the token's text; a U+FFFC typed in the text is dropped, so only markers have
 //!   one. An `malignmark` child records where in the text it stands.

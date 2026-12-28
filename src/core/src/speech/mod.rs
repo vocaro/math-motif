@@ -72,8 +72,7 @@ pub fn read(node: &Node, locale: &str, catalog: &Catalog) -> Reading {
     let (language, words) = catalog.vocabulary(locale);
     // Speech leaves out what is past a bound rather than failing.
     let resolved = defaults::resolve(node);
-    let exceeded = resolved.truncated.then_some(Limit::MarkupBytes);
-    let mut reader = Reader { words, count: 0, text_length: 0, decimal_point: None, exceeded };
+    let mut reader = Reader { words, count: 0, text_length: 0, decimal_point: None, exceeded: resolved.exceeded };
     Reading { text: reader.element(&resolved.root, 0), language: language.to_string(), exceeded_limit: reader.exceeded }
 }
 

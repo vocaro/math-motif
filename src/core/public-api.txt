@@ -705,6 +705,7 @@ impl core::marker::UnsafeUnpin for math_motif::semantics::StackAlignment
 impl core::panic::unwind_safe::RefUnwindSafe for math_motif::semantics::StackAlignment
 impl core::panic::unwind_safe::UnwindSafe for math_motif::semantics::StackAlignment
 pub fn math_motif::semantics::is_annotation(&str) -> bool
+pub fn math_motif::semantics::is_content_encoding(&str) -> bool
 pub fn math_motif::semantics::is_markup_annotation(&str) -> bool
 pub fn math_motif::semantics::is_presentation_encoding(&str) -> bool
 pub fn math_motif::semantics::is_silent(&str) -> bool

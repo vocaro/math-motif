@@ -10,7 +10,7 @@ namespace MathMotif;
 // into any render target of a host's, or into pixels. It uses no UI framework, web view or script engine.
 
 /// <summary>
-/// A presentation-MathML element, independent of any XML parser. Token elements (<c>mi</c>,
+/// A MathML element, independent of any XML parser. Token elements (<c>mi</c>,
 /// <c>mn</c>, <c>mo</c>, <c>mtext</c>, <c>ms</c>) carry their character data in <see cref="Text"/> and
 /// their element children, with their attributes, in <see cref="Children"/>; other elements carry
 /// their content in <see cref="Children"/>.
@@ -22,6 +22,10 @@ namespace MathMotif;
 /// position in <see cref="TokenTextOffset"/>. A host that builds nodes from its own DOM should do the
 /// same. Where it does not, <c>mglyph</c> children beyond the markers go after the text, in order, and
 /// a marker with no <c>mglyph</c> left for it is ignored.
+///
+/// The content elements that hold text, <c>ci</c>, <c>cn</c>, <c>csymbol</c>, <c>cs</c> and <c>cbytes</c>, carry it in <see
+/// cref="Text"/> too, and each of their children, such as <c>sep</c>, records its position there in <see
+/// cref="TokenTextOffset"/>.
 ///
 /// A node never changes. The dictionary and child list are snapshotted at construction.
 /// </remarks>

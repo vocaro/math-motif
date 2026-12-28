@@ -4,7 +4,7 @@ use std::collections::HashSet;
 
 use math_motif::limits::Limit;
 use math_motif::mathml::Node;
-use math_motif::semantics::{is_annotation, is_markup_annotation, is_presentation_encoding, is_silent};
+use math_motif::semantics::{is_annotation, is_content_encoding, is_markup_annotation, is_presentation_encoding, is_silent};
 
 use crate::common::{MMLString, free, name, own};
 use crate::guard;
@@ -33,7 +33,8 @@ use crate::units;
 ///
 /// Of `none`, `mprescripts` and an annotation the tree keeps the name alone, and of a `semantics`
 /// the children up to the one that stands for it and the annotation of Presentation MathML that
-/// may be drawn in that one's place.
+/// may be drawn in that one's place. Where that one is a `ci`, it also keeps the first annotation of
+/// Content MathML before that, which may name the operator that the `ci` stands for.
 #[derive(Default)]
 pub struct MMLTree {
     /// The elements that are open, the root first.
@@ -66,7 +67,7 @@ enum Keeping {
     /// and else its name alone.
     Annotation,
     /// Such an annotation after the child that stands for its `semantics`: all of it if it turns
-    /// out to be of Presentation MathML, and else nothing.
+    /// out to be of Presentation MathML or to name an operator, and else nothing.
     Candidate,
     /// Its name alone.
     Name,
@@ -82,6 +83,9 @@ struct Open {
     held: usize,
     /// Whether it has taken a child that is no annotation: the one that stands for a `semantics`.
     has_shown: bool,
+    /// Whether that child is a `ci`, and the tree has yet to take an annotation of Content MathML,
+    /// which may name the operator that the `ci` stands for.
+    may_be_operator: bool,
     /// Whether the last child it has taken is an annotation.
     ends_in_annotation: bool,
     /// The index of its text, once a child was placed in it by UTF-16 units.
@@ -125,12 +129,23 @@ impl MMLTree {
     /// holds some.
     fn settle(&mut self, has_child: bool) {
         let Some(index) = self.open.len().checked_sub(1) else { return };
-        let element = &mut self.open[index];
+        let element = &self.open[index];
         let is_candidate = element.keeping == Keeping::Candidate;
         if !is_candidate && element.keeping != Keeping::Annotation {
             return;
         }
-        if has_child && element.node.attributes.get("encoding").is_some_and(|encoding| is_presentation_encoding(encoding)) {
+        let has_encoding = |test: fn(&str) -> bool| has_child && element.node.attributes.get("encoding").is_some_and(|encoding| test(encoding));
+        if is_candidate && self.open[index - 1].may_be_operator && has_encoding(is_content_encoding) {
+            self.open[index - 1].may_be_operator = false;
+            let element = &mut self.open[index];
+            element.keeping = Keeping::Whole;
+            self.bytes += std::mem::take(&mut element.held);
+            self.count += 1;
+            return;
+        }
+        let is_presentation = has_encoding(is_presentation_encoding);
+        let element = &mut self.open[index];
+        if is_presentation {
             element.keeping = Keeping::Whole;
             self.bytes += std::mem::take(&mut element.held);
             if is_candidate {
@@ -155,7 +170,7 @@ impl MMLTree {
             return false;
         }
         // After the child that stands for it, a `semantics` takes the first annotation of Presentation
-        // MathML and nothing else.
+        // MathML, and before it one that may name an operator, and nothing else.
         !(element.node.name == "semantics" && element.has_shown) || !element.ends_in_annotation && self.passed <= MML_LIMIT_TREE_NODES && self.looks_at_annotations()
     }
 
@@ -193,6 +208,7 @@ impl MMLTree {
                 keeping = Keeping::Candidate;
             } else {
                 parent.has_shown |= !is_annotation(name);
+                parent.may_be_operator = name == "ci" && parent.node.name == "semantics";
                 parent.ends_in_annotation = is_annotation(name);
             }
         }
@@ -203,7 +219,7 @@ impl MMLTree {
             self.attach(Node::new(name));
             return false;
         }
-        self.open.push(Open { node: Node::new(name), keeping, held: 0, has_shown: false, ends_in_annotation: false, units: None });
+        self.open.push(Open { node: Node::new(name), keeping, held: 0, has_shown: false, may_be_operator: false, ends_in_annotation: false, units: None });
         true
     }
 

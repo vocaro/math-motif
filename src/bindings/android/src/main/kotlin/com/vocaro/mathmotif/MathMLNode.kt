@@ -7,7 +7,7 @@ import java.util.Locale
 // android.graphics.Canvas. It uses no view, web view or script engine: lay out anywhere, draw anywhere.
 
 /**
- * A presentation-MathML element, independent of any XML parser. Token elements (`mi`, `mn`, `mo`,
+ * A MathML element, independent of any XML parser. Token elements (`mi`, `mn`, `mo`,
  * `mtext`, `ms`) carry their character data in [text] and their element children, with their
  * attributes, in [children]; other elements carry their content in [children].
  *
@@ -16,6 +16,10 @@ import java.util.Locale
  * child. An embedded `malignmark` records its UTF-16 position in [tokenTextOffset]. A host that builds
  * nodes from its own DOM should do the same. Where it does not, `mglyph` children beyond the markers
  * go after the text, in order, and a marker with no `mglyph` left for it is ignored.
+ *
+ * The content elements that hold text, `ci`, `cn`, `csymbol`, `cs` and `cbytes`, carry it in
+ * [text] too, and each of their children, such as `sep`, records its position there in
+ * [tokenTextOffset].
  *
  * A node never changes. It snapshots its attributes and children; later changes to the supplied
  * collections cannot affect the node.

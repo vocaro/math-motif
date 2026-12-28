@@ -160,7 +160,7 @@ class ParserUnavailable : public LayoutError {
 
 // MARK: Tree
 
-/// A presentation-MathML element, independent of any XML parser. Token elements (`mi`, `mn`, `mo`,
+/// A MathML element, independent of any XML parser. Token elements (`mi`, `mn`, `mo`,
 /// `mtext`, `ms`) carry their character data in `text` and their element children, with their
 /// attributes, in `children`; other elements carry their content in `children`.
 ///
@@ -169,6 +169,10 @@ class ParserUnavailable : public LayoutError {
 /// child. An embedded `malignmark` records its position in `token_text_offset`. A host that builds
 /// nodes from its own DOM should do the same. Where it does not, `mglyph` children beyond the markers
 /// go after the text, in order, and a marker with no `mglyph` left for it is ignored.
+///
+/// The content elements that hold text, `ci`, `cn`, `csymbol`, `cs` and `cbytes`, carry it in
+/// `text` too, and each of their children, such as `sep`, records its position there in
+/// `token_text_offset`.
 ///
 /// A node owns its children, so a copy is deep. A tree may be very deep: destroying, copying and
 /// comparing one are loops, not recursion.

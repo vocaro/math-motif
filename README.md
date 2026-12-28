@@ -7,7 +7,7 @@
   A portable engine for mathematical typography.
 </p>
 
-Math Motif typesets, draws and reads **LaTeX math and presentation MathML** in native applications for Apple platforms, Android and Windows. The [shared Rust core](doc/developer-guide.md#rust-core) provides mathematical layout, text shaping, and spoken descriptions for screen readers. Layouts are immutable and thread-safe, so applications can prepare formulas off the main thread and draw them using the platform's graphics API.
+Math Motif typesets, draws and reads **LaTeX math and MathML** in native applications for Apple platforms, Android and Windows. The [shared Rust core](doc/developer-guide.md#rust-core) provides mathematical layout, text shaping, and spoken descriptions for screen readers. Layouts are immutable and thread-safe, so applications can prepare formulas off the main thread and draw them using the platform's graphics API.
 
 ## Installation
 
@@ -33,7 +33,7 @@ Packaged binaries require no Rust installation. To build from source, see the [d
 
 ## Features
 
-- LaTeX math and presentation MathML input, with build-time selection of one or both parsers.
+- LaTeX math and MathML input, both [presentation and content](doc/user-guide.md#content-mathml) markup, with build-time selection of one or both parsers.
 - Native drawing with CoreGraphics, Android Canvas, or Direct2D.
 - Fractions, radicals, scripts, stretchy operators, tables and elementary math.
 - Inherited RTL layout with mixed-direction token shaping and local overrides.

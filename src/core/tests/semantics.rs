@@ -79,15 +79,18 @@ fn an_annotation_of_presentation_markup_stands_for_content_markup() {
     let seven = || vec![token("mn", "7")];
     let shown = drawn_and_read(&Node::new("math").with_children(vec![Node::new("mrow").with_children(seven())]), &fonts);
     assert!(shown.0.is_ok() && shown.1 == "7");
+    // Without an annotation that stands for it, the content markup itself is drawn.
+    let own = drawn_and_read(&Node::new("math").with_children(vec![token("mi", "y")]), &fonts);
+    assert!(own.0.is_ok() && own.1 == "y");
     for encoding in ["MathML-Presentation", "application/mathml-presentation+xml", "mathml-presentation", " APPLICATION/MathML-Presentation+XML\n", "\u{a0}MathML-Presentation\u{2003}"] {
         assert!(is_presentation_encoding(encoding), "{encoding:?}");
         assert_eq!(drawn_and_read(&annotated(Some(encoding), seven()), &fonts), shown, "{encoding:?}");
         // One that holds nothing stands for nothing.
-        assert_eq!(drawn_and_read(&annotated(Some(encoding), Vec::new()), &fonts).0, Err(Error::Unsupported("ci".into())), "{encoding:?}");
+        assert_eq!(drawn_and_read(&annotated(Some(encoding), Vec::new()), &fonts), own, "{encoding:?}");
     }
     for encoding in ["", "MathML-Content", "MathML Presentation", "MathML-Presentation;charset=utf-8", "application/mathml+xml", "application/mathml-presentation"] {
         assert!(!is_presentation_encoding(encoding), "{encoding:?}");
-        assert_eq!(drawn_and_read(&annotated(Some(encoding), seven()), &fonts).0, Err(Error::Unsupported("ci".into())), "{encoding:?}");
+        assert_eq!(drawn_and_read(&annotated(Some(encoding), seven()), &fonts), own, "{encoding:?}");
     }
-    assert_eq!(drawn_and_read(&annotated(None, seven()), &fonts).0, Err(Error::Unsupported("ci".into())));
+    assert_eq!(drawn_and_read(&annotated(None, seven()), &fonts), own);
 }

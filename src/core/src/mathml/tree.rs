@@ -10,6 +10,10 @@ pub const GLYPH_MARKER: char = '\u{FFFC}';
 /// The elements whose text is drawn.
 const TOKENS: [&str; 5] = ["mi", "mn", "mo", "mtext", "ms"];
 
+/// The elements of Content MathML that hold text. What else they hold is read with all that is in it.
+#[cfg(feature = "mathml")]
+const TEXT_HOLDERS: [&str; 5] = ["ci", "cn", "csymbol", "cs", "cbytes"];
+
 /// The elements of Presentation MathML (MathML 3, chapter 3), apart from annotations. `semantics` is
 /// Content MathML too.
 pub(crate) const PRESENTATION: [&str; 42] = [
@@ -30,10 +34,12 @@ pub struct Node {
     /// The child elements, in document order. A token keeps its own, such as `mglyph` and
     /// `malignmark`, without their children.
     pub children: Vec<Node>,
-    /// A token's text; empty for other elements.
+    /// The text of a token, or of the `ci`, `cn`, `csymbol`, `cs` or `cbytes` of Content MathML; empty
+    /// for other elements.
     pub text: String,
-    /// An `malignmark`'s place in its token's text, as a UTF-8 byte offset. `None` places a
-    /// mark built by a host after the token's content.
+    /// The place in its parent's text of an `malignmark` in a token, or of a child of a `ci`, `cn` or
+    /// `csymbol`, such as `sep`: a UTF-8 byte offset. `None` places an element built by a host after
+    /// the text.
     pub token_text_offset: Option<usize>,
 }
 
@@ -61,8 +67,8 @@ impl Node {
         self
     }
 
-    /// The element with `offset` as its place in its token's text, a UTF-8 byte offset: for an
-    /// `malignmark`.
+    /// The element with `offset` as its place in its parent's text, a UTF-8 byte offset: for an
+    /// `malignmark` in a token, or a `sep` in a `cn`.
     pub fn with_token_text_offset(mut self, offset: usize) -> Self {
         self.token_text_offset = Some(offset);
         self
@@ -71,6 +77,13 @@ impl Node {
     /// Whether the element is a token, whose text is drawn: `mi`, `mn`, `mo`, `mtext` or `ms`.
     pub fn is_token(&self) -> bool {
         TOKENS.contains(&self.name.as_str())
+    }
+
+    /// Whether the element is one of Content MathML that holds text: `ci`, `cn`, `csymbol`, `cs` or
+    /// `cbytes`.
+    #[cfg(feature = "mathml")]
+    pub(super) fn holds_text(&self) -> bool {
+        TEXT_HOLDERS.contains(&self.name.as_str())
     }
 }
 

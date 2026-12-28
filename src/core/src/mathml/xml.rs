@@ -239,7 +239,11 @@ impl TreeBuilder {
                 token.children.push(element);
                 self.token_depth = 1;
             }
-            None => self.stack.push(element),
+            None => {
+                // A `sep` parts the text of its `cn`, and markup in a `ci` may have text around it.
+                element.token_text_offset = self.stack.last().filter(|parent| parent.holds_text()).map(|parent| parent.text.len());
+                self.stack.push(element);
+            }
         }
         Ok(())
     }
@@ -259,7 +263,7 @@ impl TreeBuilder {
     }
 
     fn text(&mut self, text: &str) {
-        if let Some(token) = self.stack.last_mut().filter(|parent| parent.is_token()) {
+        if let Some(token) = self.stack.last_mut().filter(|parent| parent.is_token() || parent.holds_text()) {
             token.text.extend(text.chars().filter(|&c| c != GLYPH_MARKER));
         }
     }

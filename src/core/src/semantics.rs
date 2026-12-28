@@ -34,6 +34,12 @@ pub fn is_presentation_encoding(encoding: &str) -> bool {
     ["MathML-Presentation", "application/mathml-presentation+xml"].iter().any(|name| encoding.trim().eq_ignore_ascii_case(name))
 }
 
+/// Whether this `encoding` of an `annotation-xml` says that it holds Content MathML. The first one of a
+/// `semantics` that shows a `ci` may name the operator that the `ci` stands for (MathML 3, 4.6).
+pub fn is_content_encoding(encoding: &str) -> bool {
+    ["MathML-Content", "application/mathml-content+xml"].iter().any(|name| encoding.trim().eq_ignore_ascii_case(name))
+}
+
 /// Where among its children the child that stands for a `semantics` or an `maction` is: the first
 /// child of `semantics` that is no annotation, and the child of `maction` that `selection` names,
 /// counted from 1, or its first. A tooltip's or a status line's other child is a message, which is never
