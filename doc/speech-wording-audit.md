@@ -169,7 +169,7 @@ Review complete utterances in English, French, German, Spanish and Italian. The 
 
 ### Review material
 
-[Generate the review packet](developer-guide.md#testing-custom-vocabularies) to see 54 examples with MathML inputs, rendered images, readings and case-specific questions. Send a reviewer the standalone `review-<language>.html` file for their language. It includes the readings, concealed context with embedded images, and a response template. It opens in a browser without a repository or separate images. The [Rust vocabularies](../src/core/src/speech) and [Swift providers](../src/bindings/apple/Sources/MathMotif/Speech) contain the corresponding templates.
+[Generate the review packet](developer-guide.md#testing-custom-vocabularies) to see 75 examples with MathML inputs, rendered images, readings and case-specific questions. Send a reviewer the standalone `review-<language>.html` file for their language. It includes the readings, concealed context with embedded images, and a response template. It opens in a browser without a repository or separate images. The [Rust vocabularies](../src/core/src/speech) and [Swift providers](../src/bindings/apple/Sources/MathMotif/Speech) contain the corresponding templates.
 
 | Case IDs | Review focus |
 | --- | --- |
@@ -178,6 +178,7 @@ Review complete utterances in English, French, German, Spanish and Italian. The 
 | D | Ten long-division frames with zero, one or several working rows |
 | P | Compound-script corners, nesting, compound indices and combined accents |
 | F | French letter names, author text, joining controls, roots and limits |
+| Y | Symbols and accents without a source, the places of ∥, ⊥ and ∘, and primes with subscripts |
 
 [SpeechStructureTests](../tests/apple/SpeechStructureTests.swift) and [MultiscriptSpeechTests](../tests/apple/MultiscriptSpeechTests.swift) supply the parsed examples the packet draws on.
 
