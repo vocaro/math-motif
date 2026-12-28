@@ -3,6 +3,9 @@
 // (math_motif.h) and, on Windows, what the Windows library has beside it (math_motif_windows.h).
 // Link it with math_motif_windows.dll's import library.
 //
+// It defines no macro, includes nothing of Windows and may stand before or after <windows.h>, with or
+// without NOMINMAX. A program that draws includes <d2d1.h> itself.
+//
 // Text is UTF-8 in std::string, everywhere. Lengths are in the units of the style's font size, usually
 // device-independent pixels, and y grows downward, as it does in Direct2D.
 #ifndef MATH_MOTIF_HPP
@@ -29,16 +32,12 @@
 #include <utility>
 #include <vector>
 
-#if defined(_WIN32)
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <d2d1.h>
-#endif
-
 #include "math_motif.h"
 #if defined(_WIN32)
 #include "math_motif_windows.h"
+
+// Direct2D's, from <d2d1.h>, which a program that draws includes itself.
+struct ID2D1RenderTarget;
 #endif
 
 namespace math_motif {
@@ -532,8 +531,8 @@ inline TreeHandle hand(const Node &root) {
     for (const auto &[name, value] : node.attributes) mml_tree_set_attribute(tree.get(), view(name), view(value));
     if (!node.text.empty()) mml_tree_set_text(tree.get(), view(node.text));
     if (node.token_text_offset) {
-      const std::uint64_t most = static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max());
-      mml_tree_set_token_text_offset(tree.get(), static_cast<std::int64_t>(std::min<std::uint64_t>(*node.token_text_offset, most)));
+      const std::uint64_t most = static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)());
+      mml_tree_set_token_text_offset(tree.get(), static_cast<std::int64_t>((std::min<std::uint64_t>)(*node.token_text_offset, most)));
     }
     return true;
   };
@@ -1288,6 +1287,9 @@ inline void release_callback(void *context) noexcept {
 
 }  // namespace detail
 
+class VocabularyCatalog;
+Reading read(const Node &node, std::string_view locale, const VocabularyCatalog &catalog);
+
 /// Immutable, per-call vocabulary selection. Custom entries precede the built-ins; the first complete
 /// entry for a canonical tag wins. There is no mutable process-wide registration. Vocabularies are
 /// trusted code: keep generated output bounded by the spoken operands.
@@ -1377,10 +1379,12 @@ class VocabularyCatalog {
     return catalog;
   }
 
+ private:
+  friend Reading read(const Node &node, std::string_view locale, const VocabularyCatalog &catalog);
+
   /// The core's catalog, null for the built-in vocabularies alone. It lasts as long as this does.
   const MMLCatalog *native() const noexcept { return catalog_.get(); }
 
- private:
   std::shared_ptr<MMLCatalog> catalog_;
   std::vector<std::string> languages_;
 };
