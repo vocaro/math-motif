@@ -293,6 +293,7 @@ pub(super) fn symbol(name: &str) -> Option<Node> {
         "doteq" => ("mo", "≐", false),
         "doteqdot" => ("mo", "≑", false),
         "dotplus" => ("mo", "∔", false),
+        // Centered beside an operator, which `Parser::centers_dots` finds.
         "dots" => ("mo", "…", false),
         "dotsb" => ("mo", "⋯", false),
         "dotsc" => ("mo", "…", false),

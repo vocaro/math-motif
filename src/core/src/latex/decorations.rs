@@ -127,6 +127,7 @@ impl<'a> Parser<'a> {
         let children = if command == "color" {
             self.rest_of_group(depth)?
         } else {
+            self.continues = true;
             vec![self.atom(depth)?]
         };
         Ok(Node::new("mstyle")
