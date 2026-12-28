@@ -1,5 +1,58 @@
 //! Bounds on untrusted input. Markup past one is refused with
-//! [`Error::LimitExceeded`](crate::Error::LimitExceeded), and a reading leaves out what is past it.
+//! [`Error::LimitExceeded`](crate::Error::LimitExceeded), which says which [`Limit`] it is, and a
+//! reading leaves out what is past it.
+
+/// Which bound a formula is past.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[non_exhaustive]
+pub enum Limit {
+    /// [`DEPTH`].
+    Depth,
+    /// [`NODES`].
+    Nodes,
+    /// [`MARKUP_NODES`].
+    MarkupNodes,
+    /// [`ELEMENT_ATTRIBUTES`].
+    ElementAttributes,
+    /// [`ATTRIBUTES`].
+    Attributes,
+    /// [`NAMESPACE_WORK`].
+    NamespaceWork,
+    /// [`REPEATED_NODES`].
+    RepeatedNodes,
+    /// [`TEXT_LENGTH`].
+    TextLength,
+    /// [`TABLE_WORK`].
+    TableWork,
+    /// [`TEXT_WORK`].
+    TextWork,
+    /// [`EXTENT`].
+    Extent,
+    /// [`MARKUP_BYTES`], which also bounds the names and values of the attributes that elements take
+    /// from those around them.
+    MarkupBytes,
+}
+
+impl Limit {
+    /// Its name in lowercase ASCII, with hyphens: `"text-length"` for [`Limit::TextLength`]. The C
+    /// interface and the packages on it have the limit by this name.
+    pub fn name(self) -> &'static str {
+        match self {
+            Limit::Depth => "depth",
+            Limit::Nodes => "nodes",
+            Limit::MarkupNodes => "markup-nodes",
+            Limit::ElementAttributes => "element-attributes",
+            Limit::Attributes => "attributes",
+            Limit::NamespaceWork => "namespace-work",
+            Limit::RepeatedNodes => "repeated-nodes",
+            Limit::TextLength => "text-length",
+            Limit::TableWork => "table-work",
+            Limit::TextWork => "text-work",
+            Limit::Extent => "extent",
+            Limit::MarkupBytes => "markup-bytes",
+        }
+    }
+}
 
 /// Element nesting. Layout recurses once a level, so this also bounds stack use.
 pub const DEPTH: usize = 64;

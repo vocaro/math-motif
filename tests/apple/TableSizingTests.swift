@@ -174,12 +174,12 @@ import Testing
         let huge = "<mtable equalcolumns=\"true\" width=\"100%\"><mtr>" + cell(1, attributes: "columnspan=\"20001\"") + "</mtr></mtable>"
         let hugeError = #expect(throws: (any Error).self) { try layout(huge, 100) }
         if let hugeError {
-            if case MathLayoutError.limitExceeded = hugeError {} else { Issue.record("unexpected \(hugeError)") }
+            if case MathLayoutError.limitExceeded(.tableWork) = hugeError {} else { Issue.record("unexpected \(hugeError)") }
         }
         let many = "<mtable columnwidth=\"fit\"><mtr>" + String(repeating: "<mtd><mo>(</mo></mtd>", count: 500) + "</mtr></mtable>"
         let manyError = #expect(throws: (any Error).self) { try layout(many, 100) }
         if let manyError {
-            if case MathLayoutError.limitExceeded = manyError {} else { Issue.record("unexpected \(manyError)") }
+            if case MathLayoutError.limitExceeded(.tableWork) = manyError {} else { Issue.record("unexpected \(manyError)") }
         }
     }
 }

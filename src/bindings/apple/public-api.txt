@@ -213,7 +213,7 @@ MathLayout: public final class MathLayout
 MathLayoutError.fontUnavailable: public case fontUnavailable
 MathLayoutError.internalError: public case internalError
 MathLayoutError.invalidMarkup(_:): public case invalidMarkup(String)
-MathLayoutError.limitExceeded: public case limitExceeded
+MathLayoutError.limitExceeded(_:): public case limitExceeded(MathLimit)
 MathLayoutError.parserUnavailable(_:): public case parserUnavailable(String)
 MathLayoutError.unsupported(_:): public case unsupported(String)
 MathLayoutError: conformsTo Swift.Equatable
@@ -221,6 +221,25 @@ MathLayoutError: conformsTo Swift.Error
 MathLayoutError: conformsTo Swift.Sendable
 MathLayoutError: conformsTo Swift.SendableMetatype
 MathLayoutError: public enum MathLayoutError
+MathLimit.attributes: public case attributes
+MathLimit.depth: public case depth
+MathLimit.elementAttributes: public case elementAttributes
+MathLimit.extent: public case extent
+MathLimit.init(rawValue:): public init?(rawValue: String)
+MathLimit.markupBytes: public case markupBytes
+MathLimit.markupNodes: public case markupNodes
+MathLimit.namespaceWork: public case namespaceWork
+MathLimit.nodes: public case nodes
+MathLimit.repeatedNodes: public case repeatedNodes
+MathLimit.tableWork: public case tableWork
+MathLimit.textLength: public case textLength
+MathLimit.textWork: public case textWork
+MathLimit: conformsTo Swift.Equatable
+MathLimit: conformsTo Swift.Hashable
+MathLimit: conformsTo Swift.RawRepresentable
+MathLimit: conformsTo Swift.Sendable
+MathLimit: conformsTo Swift.SendableMetatype
+MathLimit: public enum MathLimit
 MathMLNode.==(_:_:): public static func == (lhs: MathMLNode, rhs: MathMLNode) -> Bool
 MathMLNode.accessibilityDescription(locale:): public func accessibilityDescription(locale: Locale) -> MathReading
 MathMLNode.accessibilityDescription(locale:vocabularies:): public func accessibilityDescription(locale: Locale, vocabularies: MathVocabularyCatalog) -> MathReading

@@ -255,7 +255,7 @@ import Testing
             let shallow = MathMLNode(name: "math", children: [nested(48 / levelsEach, wrap)])
             #expect(survive(shallow, size: 12, "\(name) nested \(48 / levelsEach) deep") == .laidOut, "\(name) nested \(48 / levelsEach) deep")
             for levels in [100, 5_000] {
-                #expect(survive(MathMLNode(name: "math", children: [nested(levels, wrap)]), size: 12, "\(name) nested \(levels) deep") == .threw(.limitExceeded), "\(name) nested \(levels) deep")
+                #expect(survive(MathMLNode(name: "math", children: [nested(levels, wrap)]), size: 12, "\(name) nested \(levels) deep") == .threw(.limitExceeded(.depth)), "\(name) nested \(levels) deep")
             }
         }
     }
@@ -264,50 +264,50 @@ import Testing
         // At 1 point the row stays inside the extent bound, so only the node count decides.
         func row(_ nodes: Int) -> MathMLNode { MathMLNode(name: "math", children: Array(repeating: mi("x"), count: nodes - 1)) }
         #expect(survive(row(MathLimits.nodes), size: 1, "\(MathLimits.nodes) nodes") == .laidOut)
-        #expect(survive(row(MathLimits.nodes + 1), size: 1, "\(MathLimits.nodes + 1) nodes") == .threw(.limitExceeded))
-        #expect(survive(row(500_000), size: 1, "500,000 nodes") == .threw(.limitExceeded))
+        #expect(survive(row(MathLimits.nodes + 1), size: 1, "\(MathLimits.nodes + 1) nodes") == .threw(.limitExceeded(.nodes)))
+        #expect(survive(row(500_000), size: 1, "500,000 nodes") == .threw(.limitExceeded(.nodes)))
         // Nodes of every kind count, laid out or not: nested rows, spaces, empty elements.
         let spaces = MathMLNode(name: "math", children: Array(repeating: MathMLNode(name: "mspace"), count: MathLimits.nodes + 10))
-        #expect(survive(spaces, size: 1, "spaces") == .threw(.limitExceeded))
+        #expect(survive(spaces, size: 1, "spaces") == .threw(.limitExceeded(.nodes)))
         let rows = MathMLNode(name: "math", children: Array(repeating: MathMLNode(name: "mrow", children: [MathMLNode(name: "mrow")]), count: MathLimits.nodes / 2 + 10))
-        #expect(survive(rows, size: 1, "nested rows") == .threw(.limitExceeded))
+        #expect(survive(rows, size: 1, "nested rows") == .threw(.limitExceeded(.nodes)))
     }
 
     /// doc/user-guide.md#bounds-and-limitations: "A formula … larger than 20,000 nodes … throws `MathLayoutError.limitExceeded`."
     /// Table rows are nodes too.
     @Test("testTableRowsCountTowardTheNodeBound") @MainActor func testTableRowsCountTowardTheNodeBound() {
         let rows = MathMLNode(name: "mtable", attributes: ["rowspacing": "0"], children: Array(repeating: MathMLNode(name: "mtr"), count: 5 * MathLimits.nodes))
-        #expect(survive(MathMLNode(name: "math", children: [rows]), "100,000 empty table rows") == .threw(.limitExceeded))
+        #expect(survive(MathMLNode(name: "math", children: [rows]), "100,000 empty table rows") == .threw(.limitExceeded(.nodes)))
         let labeled = MathMLNode(name: "mtable", attributes: ["rowspacing": "0"],
                                  children: Array(repeating: MathMLNode(name: "mlabeledtr"), count: 5 * MathLimits.nodes))
-        #expect(survive(MathMLNode(name: "math", children: [labeled]), "100,000 empty labeled rows") == .threw(.limitExceeded))
+        #expect(survive(MathMLNode(name: "math", children: [labeled]), "100,000 empty labeled rows") == .threw(.limitExceeded(.nodes)))
     }
 
     @Test("testTextBoundIsExactlyFiftyThousandUnits") @MainActor func testTextBoundIsExactlyFiftyThousandUnits() {
         func text(_ units: Int, in name: String = "mtext") -> MathMLNode { math(MathMLNode(name: name, text: String(repeating: "a", count: units))) }
         #expect(survive(text(MathLimits.textLength), size: 1, "50,000 units") == .laidOut)
-        #expect(survive(text(MathLimits.textLength + 1), size: 1, "50,001 units") == .threw(.limitExceeded))
+        #expect(survive(text(MathLimits.textLength + 1), size: 1, "50,001 units") == .threw(.limitExceeded(.textLength)))
         // The bound is on the whole formula, in UTF-16 units, across every kind of token.
         let half = String(repeating: "a", count: MathLimits.textLength / 2)
         #expect(survive(math(MathMLNode(name: "mtext", text: half), MathMLNode(name: "mtext", text: half)), size: 1, "two halves") == .laidOut)
-        #expect(survive(math(MathMLNode(name: "mtext", text: half), mi(half + "a")), size: 1, "two halves and one") == .threw(.limitExceeded))
-        #expect(survive(math(mn(half), mo(half + "a")), size: 1, "number and operator") == .threw(.limitExceeded))
+        #expect(survive(math(MathMLNode(name: "mtext", text: half), mi(half + "a")), size: 1, "two halves and one") == .threw(.limitExceeded(.textLength)))
+        #expect(survive(math(mn(half), mo(half + "a")), size: 1, "number and operator") == .threw(.limitExceeded(.textLength)))
         let astral = String(repeating: "𝑥", count: MathLimits.textLength / 2 + 1)
-        #expect(survive(math(MathMLNode(name: "mtext", text: astral)), size: 1, "25,001 astral characters") == .threw(.limitExceeded))
+        #expect(survive(math(MathMLNode(name: "mtext", text: astral)), size: 1, "25,001 astral characters") == .threw(.limitExceeded(.textLength)))
         // A string's quotes are text too.
-        #expect(survive(math(MathMLNode(name: "ms", text: String(repeating: "a", count: MathLimits.textLength - 1))), size: 1, "ms") == .threw(.limitExceeded))
+        #expect(survive(math(MathMLNode(name: "ms", text: String(repeating: "a", count: MathLimits.textLength - 1))), size: 1, "ms") == .threw(.limitExceeded(.textLength)))
     }
 
     @Test("testExtentBoundInEachDimension") @MainActor func testExtentBoundInEachDimension() {
         func spaces(_ attribute: String, _ count: Int) -> String { String(repeating: "<mspace \(attribute)=\"16000px\"/>", count: count) }
         // 17pt lengths are bounded at 1000em each, so several are needed to pass 50,000 points.
-        #expect(survive(spaces("width", 3)) == .laidOut); #expect(survive(spaces("width", 4)) == .threw(.limitExceeded))
+        #expect(survive(spaces("width", 3)) == .laidOut); #expect(survive(spaces("width", 4)) == .threw(.limitExceeded(.extent)))
         func column(_ attribute: String, _ count: Int) -> String { "<mtable rowspacing=\"0\">" + String(repeating: "<mtr><mtd><mspace \(attribute)=\"16000px\"/></mtd></mtr>", count: count) + "</mtable>" }
-        #expect(survive(column("height", 3)) == .laidOut); #expect(survive(column("height", 7)) == .threw(.limitExceeded))
-        #expect(survive(column("depth", 3)) == .laidOut); #expect(survive(column("depth", 7)) == .threw(.limitExceeded))
+        #expect(survive(column("height", 3)) == .laidOut); #expect(survive(column("height", 7)) == .threw(.limitExceeded(.extent)))
+        #expect(survive(column("depth", 3)) == .laidOut); #expect(survive(column("depth", 7)) == .threw(.limitExceeded(.extent)))
         #expect(survive("<mspace height=\"16000px\"/>" + spaces("width", 3)) == .laidOut)
         // Ink that leaves the box counts as well: a huge negative space pulls what follows far to the left.
-        #expect(survive("<mi>a</mi>" + String(repeating: "<mspace width=\"-16000px\"/>", count: 4) + "<mi>b</mi>") == .threw(.limitExceeded))
+        #expect(survive("<mi>a</mi>" + String(repeating: "<mspace width=\"-16000px\"/>", count: 4) + "<mi>b</mi>") == .threw(.limitExceeded(.extent)))
     }
 
     @Test("testTheLargestFormulasFinish") @MainActor func testTheLargestFormulasFinish() throws {
@@ -344,7 +344,7 @@ import Testing
     @Test("testARowInManyPlacesIsReadOnce") @MainActor func testARowInManyPlacesIsReadOnce() {
         func exercise(_ levels: Int, _ wrap: (MathMLNode) -> MathMLNode) {
             let shared = (0..<levels).reduce(MathMLNode(name: "mspace")) { inner, _ in MathMLNode(name: "mrow", children: [inner, inner]) }
-            #expect(survive(wrap(shared), size: 1, "\(levels) levels") == .threw(.limitExceeded), "\(levels) levels")
+            #expect(survive(wrap(shared), size: 1, "\(levels) levels") == .threw(.limitExceeded(.nodes)), "\(levels) levels")
         }
         let shapes: [(String, (MathMLNode) -> MathMLNode)] = [
             ("spaces", { math($0) }), ("spaces beside an operator", { math(mo("("), $0, $0) }),
@@ -370,9 +370,9 @@ import Testing
         // The bound is exact: the root, the semantics, its annotations and its child.
         let most = MathLimits.nodes - 3
         #expect(survive(math(semantics(most, mi("x"))), size: 1, "annotations to the bound") == .laidOut)
-        #expect(survive(math(semantics(most + 1, mi("x"))), size: 1, "one annotation more") == .threw(.limitExceeded))
+        #expect(survive(math(semantics(most + 1, mi("x"))), size: 1, "one annotation more") == .threw(.limitExceeded(.nodes)))
         #expect(survive(math(semantics(most + 1)), size: 1, "annotations and no child") == .laidOut)
-        #expect(survive(math(semantics(most + 2)), size: 1, "one more, and no child") == .threw(.limitExceeded))
+        #expect(survive(math(semantics(most + 2)), size: 1, "one more, and no child") == .threw(.limitExceeded(.nodes)))
         // Those after the child are no nodes of it. Only a presentation annotation is looked for among them.
         #expect(survive(math(MathMLNode(name: "semantics", children: [mi("x")] + Array(repeating: annotation, count: 5 * MathLimits.nodes))), size: 1,
                                "annotations after the child") == .laidOut)
@@ -391,9 +391,9 @@ import Testing
             // Ten times as many parents and annotations must not produce a hundred
             // times the work: both formulas already exceed the same node budget.
             assertCPUScaling(factor: 30, "layout of \(name)", baseline: {
-                #expect(self.survive(small, size: 1, name) == .threw(.limitExceeded), Comment(rawValue: name))
+                #expect(self.survive(small, size: 1, name) == .threw(.limitExceeded(.nodes)), Comment(rawValue: name))
             }, larger: {
-                #expect(self.survive(large, size: 1, name) == .threw(.limitExceeded), Comment(rawValue: name))
+                #expect(self.survive(large, size: 1, name) == .threw(.limitExceeded(.nodes)), Comment(rawValue: name))
             })
             assertCPUScaling(factor: 30, "reading \(name)", baseline: {
                 #expect(small.accessibilityDescription.contains("x"), Comment(rawValue: name))

@@ -100,7 +100,7 @@ import Testing
             // A multiscripts and its base consume two nodes; an even number of none children
             // forms complete pairs, so the first case is valid and exactly at the bound.
             _ = try MathLayout(multiscripts(skipped: name, count: MathLimits.nodes - 2), style: style)
-            #expect(throws: MathLayoutError.limitExceeded, Comment(rawValue: name)) { try MathLayout(multiscripts(skipped: name, count: MathLimits.nodes), style: style) }
+            #expect(throws: MathLayoutError.limitExceeded(.nodes), Comment(rawValue: name)) { try MathLayout(multiscripts(skipped: name, count: MathLimits.nodes), style: style) }
         }
     }
 
@@ -108,7 +108,7 @@ import Testing
         for name in ["none", "mprescripts"] {
             let parent = multiscripts(skipped: name, count: 10_000)
             let root = MathMLNode(name: "math", children: [parent, parent])
-            #expect(throws: MathLayoutError.limitExceeded, Comment(rawValue: name)) { try MathLayout(root, style: MathStyle(fontSize: 1, color: black)) }
+            #expect(throws: MathLayoutError.limitExceeded(.nodes), Comment(rawValue: name)) { try MathLayout(root, style: MathStyle(fontSize: 1, color: black)) }
         }
     }
 
@@ -119,6 +119,6 @@ import Testing
         }
         let style = MathStyle(fontSize: 1, color: black)
         _ = try MathLayout(root((MathLimits.nodes - 2) / 2), style: style)
-        #expect(throws: MathLayoutError.limitExceeded) { try MathLayout(root(MathLimits.nodes / 2), style: style) }
+        #expect(throws: MathLayoutError.limitExceeded(.nodes)) { try MathLayout(root(MathLimits.nodes / 2), style: style) }
     }
 }

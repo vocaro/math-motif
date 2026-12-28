@@ -145,14 +145,14 @@ fn every_function_returns_from_a_panic() {
         mml_tree_close(tree);
         mml_tree_close(tree);
         tripped!(mml_tree_free(tree));
-        assert!(tripped!(mml_tree_node(tree)).is_null() && !tripped!(mml_tree_is_whole(tree)));
+        assert!(tripped!(mml_tree_node(tree)).is_null() && is_empty(tripped!(mml_tree_exceeded(tree))));
         assert_eq!(tripped!(mml_tree_source_count(tree)), 0);
         assert!(is_empty(tripped!(mml_tree_source(tree, 0))));
         let token = mml_node_child(mml_tree_node(tree), 0);
         let mut attributes = 0usize;
         mml_node_each_attribute(token, (&raw mut attributes).cast(), Some(count_attribute));
         assert_eq!((attributes, mml_node_text(token).length, mml_node_child_count(token), mml_node_token_text_offset(mml_node_child(token, 1))), (0, 2, 2, -1), "nothing was changed");
-        assert!(mml_tree_is_whole(tree) && mml_tree_source_count(tree) == 1 && mml_tree_source(tree, 0).length == 1);
+        assert!(is_empty(mml_tree_exceeded(tree)) && mml_tree_source_count(tree) == 1 && mml_tree_source(tree, 0).length == 1);
         mml_tree_free(tree);
 
         // Faces and fonts.

@@ -48,7 +48,7 @@
 
 // The number of the interface that this header declares. It differs between any two versions of the
 // interface whose declarations differ, in this header or in math_motif_windows.h.
-#define MML_ABI_VERSION 7
+#define MML_ABI_VERSION 8
 
 // How many elements deep a formula may be. `mml_node_parse` and `mml_layout_new` refuse a deeper
 // one with `MML_STATUS_LIMIT_EXCEEDED`, and a reading leaves out what is deeper.
@@ -94,7 +94,13 @@ typedef enum MMLStatus {
     MML_STATUS_OK,
     // An element that is not laid out, which the detail names. Show the formula's `alttext`.
     MML_STATUS_UNSUPPORTED,
-    // Deeper, larger or longer than the bounds on untrusted input.
+    // Deeper, larger or longer than one of the bounds on untrusted input, whose name is the detail:
+    // "depth" (`MML_LIMIT_DEPTH`), "nodes" (`MML_LIMIT_NODES`), "text-length" (`MML_LIMIT_TEXT_LENGTH`),
+    // "table-work" (`MML_LIMIT_TABLE_WORK`), "text-work" (`MML_LIMIT_TEXT_WORK`), "extent"
+    // (`MML_LIMIT_EXTENT`) or "markup-bytes" (`MML_LIMIT_MARKUP_BYTES`); "markup-nodes",
+    // "element-attributes", "attributes" or "namespace-work", for the nodes, the attributes of one
+    // element, those of all and the namespace declarations of an XML document; or "repeated-nodes",
+    // for the elements laid out again to fit tables and stretched operators.
     MML_STATUS_LIMIT_EXCEEDED,
     // Not MathML that can be read: an element with the wrong number of children, or XML that does
     // not parse. The detail says what is wrong.
@@ -386,7 +392,7 @@ typedef struct MMLText MMLText;
 // - `mml_tree_close`, once for each `mml_tree_open` that returned true.
 //
 // `mml_tree_node` then lends the tree, for `mml_layout_new` and `mml_node_read`. Lay it out only if
-// `mml_tree_is_whole`. Ask the host for the image of each `mml_tree_source`, for `MMLStyle.images`.
+// `mml_tree_exceeded` is empty. Ask the host for the image of each `mml_tree_source`, for `MMLStyle.images`.
 //
 // Of `none`, `mprescripts` and an annotation the tree keeps the name alone, and of a `semantics`
 // the children up to the one that stands for it and the annotation of Presentation MathML that
@@ -804,11 +810,13 @@ void mml_tree_close(struct MMLTree *tree);
 // The tree, once its root is closed, and NULL before. It belongs to `tree`.
 const struct MMLNode *mml_tree_node(const struct MMLTree *tree);
 
-// Whether the tree has all of the host's tree that the library draws or reads: false once it has
-// taken more than `MML_LIMIT_TREE_NODES` elements or `MML_LIMIT_TREE_BYTES` bytes of text and
-// attributes, after which it takes no more. Report a tree that is not whole as
-// `MML_STATUS_LIMIT_EXCEEDED` instead of laying it out. A reading of it leaves out what is missing.
-bool mml_tree_is_whole(const struct MMLTree *tree);
+// The bound that kept the tree from having all of the host's tree that the library draws or reads,
+// by its name in `MML_STATUS_LIMIT_EXCEEDED`: "nodes" once it has taken more than
+// `MML_LIMIT_TREE_NODES` elements, and "markup-bytes" once it has taken more than
+// `MML_LIMIT_TREE_BYTES` bytes of text and attributes, after which it takes no more. Empty for a
+// tree that has it all, and for NULL. Report any other as `MML_STATUS_LIMIT_EXCEEDED` instead of
+// laying the tree out. A reading of the tree leaves out what is missing. The name is static.
+struct MMLString mml_tree_exceeded(const struct MMLTree *tree);
 
 // How many different `src` the `mglyph`s of the tree have.
 size_t mml_tree_source_count(const struct MMLTree *tree);

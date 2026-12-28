@@ -392,10 +392,10 @@ static void take_bytes(void *context, const uint8_t *bytes, size_t length) {
     if (taken->array) (*env)->SetByteArrayRegion(env, taken->array, 0, (jsize)length, (const jbyte *)bytes);
 }
 
-// The array that `is_written` says `taken` has. Throws `limitExceeded` for bytes that were not
-// written, and leaves what Java threw where it could not make the array.
+// The array that `is_written` says `taken` has. Throws `internal` for bytes that were not written, which
+// are more than an array can have and past every bound on a formula, and leaves what Java threw where it could not make the array.
 static jbyteArray array_from(JNIEnv *env, bool is_written, const Taken *taken) {
-    if (!is_written) fail(env, MML_STATUS_LIMIT_EXCEEDED, NULL);
+    if (!is_written) fail(env, MML_STATUS_INTERNAL, NULL);
     return taken->array;
 }
 
@@ -480,10 +480,10 @@ JNIEXPORT void JNICALL Java_com_vocaro_mathmotif_Native_treeClose(JNIEnv *env, j
     mml_tree_close((MMLTree *)(intptr_t)tree);
 }
 
-JNIEXPORT jboolean JNICALL Java_com_vocaro_mathmotif_Native_treeIsWhole(JNIEnv *env, jclass type, jlong tree) {
-    (void)env, (void)type;
+JNIEXPORT jstring JNICALL Java_com_vocaro_mathmotif_Native_treeExceeded(JNIEnv *env, jclass type, jlong tree) {
+    (void)type;
     note_stack();
-    return mml_tree_is_whole((const MMLTree *)(intptr_t)tree) ? JNI_TRUE : JNI_FALSE;
+    return string_from(env, mml_tree_exceeded((const MMLTree *)(intptr_t)tree));
 }
 
 // The `src`s of the tree's `mglyph`s, each once, in the markup's order.
@@ -797,7 +797,8 @@ JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmotif_Native_layout(JNIEnv *env
     if (!node || (image_count && (!placed || !names))) {
         free(placed);
         free(names);
-        fail(env, MML_STATUS_LIMIT_EXCEEDED, NULL);
+        if (node) throw_out_of_memory(env, "the images of a formula");
+        else fail(env, MML_STATUS_INTERNAL, NULL);
         return NULL;
     }
     for (jsize index = 0; index < image_count; index++) {
@@ -1093,7 +1094,7 @@ static const JNINativeMethod natives[] = {
     NATIVE(treeSetTokenTextOffset, "(JJ)V"),
     NATIVE(treeWantsChild, "(J)Z"),
     NATIVE(treeClose, "(J)V"),
-    NATIVE(treeIsWhole, "(J)Z"),
+    NATIVE(treeExceeded, "(J)Ljava/lang/String;"),
     NATIVE(treeSources, "(J)[Ljava/lang/String;"),
     NATIVE(fontIndexNamed, "(Ljava/nio/ByteBuffer;Ljava/lang/String;)I"),
     NATIVE(faceNew, "(Ljava/nio/ByteBuffer;I[I[DLjava/lang/Object;)J"),

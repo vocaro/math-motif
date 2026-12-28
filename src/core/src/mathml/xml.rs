@@ -3,7 +3,7 @@
 use roxmltree::{NodeType, ParsingOptions};
 
 use crate::error::Error;
-use crate::limits;
+use crate::limits::{self, Limit};
 
 use super::{GLYPH_MARKER, Node};
 
@@ -53,7 +53,7 @@ pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
 /// As [`parse`]. An encoding that the decoder returns `None` for is not known.
 pub fn parse_with_decoder(bytes: &[u8], decoder: Decoder) -> Result<Node, Error> {
     // The bound is on the bytes of the document, in whatever encoding.
-    if bytes.len() > limits::MARKUP_BYTES { return Err(Error::LimitExceeded); }
+    if bytes.len() > limits::MARKUP_BYTES { return Err(Error::LimitExceeded(Limit::MarkupBytes)); }
     parse_document(&decode(bytes, decoder)?)
 }
 
@@ -104,13 +104,17 @@ fn check_bounds(text: &str) -> Result<(), Error> {
             let Some(quote) = value.chars().next().filter(|quote| ['"', '\''].contains(quote)) else { return Ok(()) };
             let Some(end) = value[1..].find(quote) else { return Ok(()) };
             tag = &value[end + 2..];
-            if own > limits::ELEMENT_ATTRIBUTES { return Err(Error::LimitExceeded); }
+            if own > limits::ELEMENT_ATTRIBUTES { return Err(Error::LimitExceeded(Limit::ElementAttributes)); }
         };
         attributes += own;
         let scope = scopes.last().unwrap() + declared;
         work += scope * (1 + declared + prefixed);
-        if elements > limits::NODES || attributes > limits::ATTRIBUTES || work > limits::NAMESPACE_WORK {
-            return Err(Error::LimitExceeded);
+        for (count, bound, limit) in [
+            (elements, limits::NODES, Limit::Nodes),
+            (attributes, limits::ATTRIBUTES, Limit::Attributes),
+            (work, limits::NAMESPACE_WORK, Limit::NamespaceWork),
+        ] {
+            if count > bound { return Err(Error::LimitExceeded(limit)); }
         }
         if !closed { scopes.push(scope); }
     }
@@ -126,7 +130,7 @@ fn parse_document(text: &str) -> Result<Node, Error> {
     };
     let document = roxmltree::Document::parse_with_options(text, options).map_err(|error| match error {
         roxmltree::Error::DtdDetected => Error::InvalidMarkup("DOCTYPE".into()),
-        roxmltree::Error::NodesLimitReached => Error::LimitExceeded,
+        roxmltree::Error::NodesLimitReached => Error::LimitExceeded(Limit::MarkupNodes),
         other => Error::InvalidMarkup(other.to_string()),
     })?;
     build(&document)
@@ -216,7 +220,7 @@ impl TreeBuilder {
     fn open(&mut self, name: &str, attributes: impl IntoIterator<Item = (String, String)>) -> Result<(), Error> {
         self.elements += 1;
         if self.elements > limits::NODES || self.stack.len() >= limits::DEPTH {
-            return Err(Error::LimitExceeded);
+            return Err(Error::LimitExceeded(if self.elements > limits::NODES { Limit::Nodes } else { Limit::Depth }));
         }
         if self.token_depth > 0 {
             self.token_depth += 1;

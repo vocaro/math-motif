@@ -107,7 +107,7 @@ import Testing
         let padded = open + String(repeating: "p", count: limit - open.utf8.count - close.utf8.count) + close
         #expect(padded.utf8.count == limit)
         #expect(try parse(padded).children == [MathMLNode(name: "mi", text: "x")], "exactly 4 MiB is read")
-        #expect(throws: MathLayoutError.limitExceeded) { try parse(open + "p" + padded.dropFirst(open.count)) }
+        #expect(throws: MathLayoutError.limitExceeded(.markupBytes)) { try parse(open + "p" + padded.dropFirst(open.count)) }
     }
 
     @Test("testDepthLimitIsExactlySixtyFourLevels") @MainActor func testDepthLimitIsExactlySixtyFourLevels() throws {
@@ -116,7 +116,7 @@ import Testing
             "<math>" + String(repeating: "<mrow>", count: levels - 2) + "<mi>x</mi>" + String(repeating: "</mrow>", count: levels - 2) + "</math>"
         }
         #expect(throws: Never.self) { try parse(nested(MathLimits.depth)) }
-        #expect(throws: MathLayoutError.limitExceeded) { try parse(nested(MathLimits.depth + 1)) }
+        #expect(throws: MathLayoutError.limitExceeded(.depth)) { try parse(nested(MathLimits.depth + 1)) }
         // What the parser accepts, layout accepts: the two bounds agree.
         let deepest = try parse(nested(MathLimits.depth))
         #expect(throws: Never.self) { try MathLayout(deepest, style: MathStyle(fontSize: 17, color: black)) }
@@ -125,10 +125,10 @@ import Testing
     @Test("testNodeLimitIsExactlyTwentyThousandElements") @MainActor func testNodeLimitIsExactlyTwentyThousandElements() throws {
         func wide(_ elements: Int) -> String { "<math>" + String(repeating: "<mi>x</mi>", count: elements - 1) + "</math>" }
         #expect(try parse(wide(MathLimits.nodes)).children.count == MathLimits.nodes - 1)
-        #expect(throws: MathLayoutError.limitExceeded) { try parse(wide(MathLimits.nodes + 1)) }
+        #expect(throws: MathLayoutError.limitExceeded(.nodes)) { try parse(wide(MathLimits.nodes + 1)) }
         // Elements inside tokens count too.
         let glyphs = "<math><mi>" + String(repeating: "<mglyph/>", count: MathLimits.nodes) + "</mi></math>"
-        #expect(throws: MathLayoutError.limitExceeded) { try parse(glyphs) }
+        #expect(throws: MathLayoutError.limitExceeded(.nodes)) { try parse(glyphs) }
     }
 
     @Test("testMarksOfALongTokenArePlacedFromOneReadingOfItsText") @MainActor func testMarksOfALongTokenArePlacedFromOneReadingOfItsText() throws {
@@ -139,8 +139,8 @@ import Testing
             let token = try #require(parsed.children.first)
             #expect(token.children.count == marks)
             #expect(token.children.allSatisfy { $0.tokenTextOffset == 2 * characters })
-            let isWhole = RustCore.tree(parsed).isWhole
-            #expect(isWhole)
+            let exceeded = RustCore.tree(parsed).exceeded
+            #expect(exceeded == nil)
         }
         try assertCPUScaling(factor: 12, "marks in a long token", baseline: { try exercise(25_000, 2_000) }, larger: { try exercise(100_000, 8_000) })
     }

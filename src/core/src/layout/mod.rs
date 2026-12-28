@@ -43,7 +43,7 @@ use crate::display::{Color, DisplayList, Frame, Item, Items, PlacedElement, Row}
 use crate::error::Error;
 use crate::font::{Face, FontStack, MathConstants, MathTable};
 use crate::geometry::{Point, Rect};
-use crate::limits::{self, TEXT_LENGTH};
+use crate::limits::{self, Limit, TEXT_LENGTH};
 use crate::mathml::Node;
 use crate::operator::{Flags, Form};
 use crate::semantics::{is_silent, shown_index};
@@ -425,15 +425,15 @@ pub fn layout<'a>(root: &Node, fonts: &'a FontStack, style: &Style<'a>) -> Resul
 fn one_row<'a>(root: &Node, fonts: &'a FontStack, style: &Style<'a>) -> Result<DisplayList, Error> {
     let resolved = defaults::resolve_marking(root);
     if resolved.truncated {
-        return Err(Error::LimitExceeded);
+        return Err(Error::LimitExceeded(Limit::MarkupBytes));
     }
     let root = &*resolved.root;
     let mut engine = Engine::new(fonts, style, root);
     engine.marking = !resolved.marked.is_empty();
     let context = engine.root_context(root, style);
     let root = engine.layout(root, &context, Embellishment::NONE, 0)?.covering_ink();
-    if engine.is_exhausted() {
-        return Err(Error::LimitExceeded);
+    if let Some(limit) = engine.exhausted() {
+        return Err(Error::LimitExceeded(limit));
     }
     let row = finished_row(Point::default(), &root, &resolved.marked);
     let axis_height = engine.axis_height(context.font_size);
@@ -580,6 +580,8 @@ pub(crate) struct Engine<'a> {
     /// Whether a table is trying widths for cells with alignment groups, which the tables in those
     /// cells then do not.
     searching: bool,
+    /// The bound that a wrapper could not be built again within, which made it wider than any line.
+    unbuilt: Option<Limit>,
     /// The pass under way.
     pass: Pass,
 }
@@ -597,6 +599,7 @@ impl<'a> Engine<'a> {
             apart: 0,
             repeated: 0,
             searching: false,
+            unbuilt: None,
             pass: Pass::default(),
         }
     }
@@ -631,13 +634,23 @@ impl<'a> Engine<'a> {
     fn count_nodes(&mut self, count: usize) -> Result<(), Error> {
         self.pass.nodes += count;
         if self.apart > 0 { self.repeated = self.repeated.saturating_add(count); }
-        if self.pass.nodes > limits::NODES || self.repeated > limits::REPEATED_NODES { Err(Error::LimitExceeded) } else { Ok(()) }
+        if self.pass.nodes > limits::NODES {
+            Err(Error::LimitExceeded(Limit::Nodes))
+        } else if self.repeated > limits::REPEATED_NODES {
+            Err(Error::LimitExceeded(Limit::RepeatedNodes))
+        } else {
+            Ok(())
+        }
     }
 
-    /// Whether the formula has taken more work than it may. A layout apart that is refused can be
+    /// The bound on work that the formula has gone past, if any. A layout apart that is refused can be
     /// done without, so what comes of the pass does not say so.
-    pub(crate) fn is_exhausted(&self) -> bool {
-        self.pass.text_work.is_exhausted() || self.repeated > limits::REPEATED_NODES
+    pub(crate) fn exhausted(&self) -> Option<Limit> {
+        if self.pass.text_work.is_exhausted() {
+            Some(Limit::TextWork)
+        } else {
+            (self.repeated > limits::REPEATED_NODES).then_some(Limit::RepeatedNodes)
+        }
     }
 
     /// Whether the formula has taken so much of the work it may that what can be done without
@@ -648,12 +661,12 @@ impl<'a> Engine<'a> {
 
     fn count_text(&mut self, text: &str) -> Result<(), Error> {
         self.pass.text_length += text.encode_utf16().count();
-        if self.pass.text_length > TEXT_LENGTH { Err(Error::LimitExceeded) } else { Ok(()) }
+        if self.pass.text_length > TEXT_LENGTH { Err(Error::LimitExceeded(Limit::TextLength)) } else { Ok(()) }
     }
 
     pub(crate) fn layout(&mut self, node: &Node, outer: &Context, embellishment: Embellishment, depth: usize) -> Result<MathBox, Error> {
         if depth >= limits::DEPTH {
-            return Err(Error::LimitExceeded);
+            return Err(Error::LimitExceeded(Limit::Depth));
         }
         limits::with_stack(|| self.layout_node(node, outer, embellishment, depth))
     }

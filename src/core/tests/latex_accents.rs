@@ -9,7 +9,7 @@ use math_motif::{
     geometry::Point,
     latex::parse,
     layout::{Style, layout},
-    limits,
+    limits::{self, Limit},
     speech::{Catalog, read},
 };
 
@@ -154,14 +154,14 @@ fn arguments_and_errors() {
 fn hostile_input_is_bounded() {
     for command in [r"\hat ", r"\overset x", r"\overset", r"\underbrace ", r"\xrightarrow[", r"\xrightarrow ", r"\underbrace x_"] {
         let deep = format!("{}x", command.repeat(limits::DEPTH * 100));
-        assert!(matches!(parse(deep.as_bytes()), Err(Error::LimitExceeded)), "{command}");
+        assert!(matches!(parse(deep.as_bytes()), Err(Error::LimitExceeded(Limit::Depth))), "{command}");
     }
     let wide = r"\hat x".repeat(limits::NODES);
-    assert_eq!(parse(wide.as_bytes()), Err(Error::LimitExceeded));
+    assert_eq!(parse(wide.as_bytes()), Err(Error::LimitExceeded(Limit::Nodes)));
     // Each accent looks through the spaces for an operator, which counts as work.
     let mut spaces = r"\,".repeat(5000);
     for _ in 0..20 {
         spaces = format!(r"\hat{{{{{spaces}}}\,}}");
     }
-    assert_eq!(parse(spaces.as_bytes()), Err(Error::LimitExceeded));
+    assert_eq!(parse(spaces.as_bytes()), Err(Error::LimitExceeded(Limit::Nodes)));
 }

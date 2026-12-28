@@ -67,7 +67,7 @@ In every binding:
 - **Text offsets.** `tokenTextOffset` places a `malignmark` in the text of its parent. An offset past the end means the end, and one inside a surrogate pair or a UTF-8 sequence means the start of that character.
 - **Threads.** A layout does not change after it is made. Any thread may make one, and several may draw the same one at once, each into its own context, canvas or render target. Do not change a C++ node or style on one thread while another reads it.
 - **Callbacks.** An image provider is called on the thread that lays out, at most once for each distinct `src`, before layout begins. A [vocabulary](#custom-vocabularies) is called before the reading returns, though not always on the thread that reads: [where a vocabulary runs](#where-a-vocabulary-runs) has the thread and the stack for each binding. Both may be called by several threads at once when the host lays out or reads on several.
-- **Errors.** There are six, and [binding parity](binding-parity.md#errors) names each in every language. Three are about the markup. *Unsupported* names an element or a LaTeX command that the core does not know: show the formula's `alttext`. *Limit exceeded* is a formula past the [bounds](#bounds). *Invalid markup* is input that does not parse, or an element with the wrong number of children, and its detail says what is wrong. Three are not about the markup, and the same formula may be laid out once their cause is gone, so log them as faults of the app or of its installation and do not blame the author. *Font unavailable* is a font that cannot be read, or none to lay out with: a font file that is missing from the installation, for example. *Internal error* is a defect in the library, after which the library can still be used. *Parser unavailable* names the input, `MathML` or `LaTeX`, whose parser the build leaves out. A reading reports no errors of its own and leaves out content past the bounds. What comes of an exception from a host's vocabulary is under [where a vocabulary runs](#where-a-vocabulary-runs).
+- **Errors.** There are six, and [binding parity](binding-parity.md#errors) names each in every language. Three are about the markup. *Unsupported* names an element or a LaTeX command that the core does not know: show the formula's `alttext`. *Limit exceeded* is a formula past one of the [bounds](#bounds), which it names. *Invalid markup* is input that does not parse, or an element with the wrong number of children, and its detail says what is wrong. Three are not about the markup, and the same formula may be laid out once their cause is gone, so log them as faults of the app or of its installation and do not blame the author. *Font unavailable* is a font that cannot be read, or none to lay out with: a font file that is missing from the installation, for example. *Internal error* is a defect in the library, after which the library can still be used. *Parser unavailable* names the input, `MathML` or `LaTeX`, whose parser the build leaves out. A reading reports no errors of its own and leaves out content past the bounds. What comes of an exception from a host's vocabulary is under [where a vocabulary runs](#where-a-vocabulary-runs).
 - **Limits.** The [bounds](#bounds) are the same. A style's font size is kept within 1 through 1,000.
 
 ## Apple
@@ -978,22 +978,26 @@ The adapters inherit the base's accent placement and ordinal roots as well. For 
 
 `MathMLNode.parse(xml:)` accepts up to 4 MiB of XML. It accepts predefined XML entities and numeric character references and rejects document type declarations in every encoding. The parser loads no external resources. Your [image provider](#images) decides which `mglyph` sources the document may access.
 
-A formula deeper than 64 levels, larger than 20,000 nodes or longer than 50,000 UTF-16 units of token text throws `MathLayoutError.limitExceeded`. Readings omit content beyond those source limits.
+A formula past a bound is refused with the *limit exceeded* error, `MathLayoutError.limitExceeded` in Swift, which says which bound with a `MathLimit` (`Limit` in C++ and Rust). A formula may be past several, and the error names the first that was found. Use the name for a log or to tell the author what to shorten. Readings omit content beyond the bounds on depth, elements and text.
 
-| Additional limit | Maximum |
-| --- | --- |
-| Nodes of an XML document, with its comments, processing instructions and text | 100,000 per document |
-| Attributes in XML, namespace declarations included | 256 per element and 200,000 per document |
-| Namespace declarations in scope, counted at each element and again for each declaration and prefixed attribute it has | 4,000,000 per document |
-| Width, ascent or descent | 50,000 layout units each |
-| Grid positions and cell comparisons across all tables, including spans | 200,000 per formula |
-| Text and row assembly during line breaking | 2,000,000 UTF-16 units and row parts per layout pass |
-| Elements laid out again for table cells that wrap or stretch and for stretched operators, in all the passes that fit a formula to its width | 1,000,000 per formula |
-| Attribute names and values [passed down from `mstyle` and `math`](#defaults-from-mstyle-and-math), counted at each element that takes them | 4 MiB per formula |
-| Elements of a tree built from nodes, where a node under several parents counts once for each | 80,000 per formula |
-| Text, attribute names and attribute values of a tree built from nodes, without what `none`, `mprescripts` and annotations that are not drawn hold | 4 MiB per formula |
+| Bound | Maximum | `MathLimit` |
+| --- | --- | --- |
+| Levels of elements, one in another | 64 | `depth` |
+| Elements of a formula | 20,000 | `nodes` |
+| Text of the tokens | 50,000 UTF-16 units per formula | `textLength` |
+| Bytes of markup | 4 MiB | `markupBytes` |
+| Nodes of an XML document, with its comments, processing instructions and text | 100,000 per document | `markupNodes` |
+| Attributes in XML, namespace declarations included | 256 per element and 200,000 per document | `elementAttributes`, `attributes` |
+| Namespace declarations in scope, counted at each element and again for each declaration and prefixed attribute it has | 4,000,000 per document | `namespaceWork` |
+| Width, ascent or descent | 50,000 layout units each | `extent` |
+| Grid positions and cell comparisons across all tables, including spans | 200,000 per formula | `tableWork` |
+| Text and row assembly during line breaking | 2,000,000 UTF-16 units and row parts per layout pass | `textWork` |
+| Elements laid out again for table cells that wrap or stretch and for stretched operators, in all the passes that fit a formula to its width | 1,000,000 per formula | `repeatedNodes` |
+| Attribute names and values [passed down from `mstyle` and `math`](#defaults-from-mstyle-and-math), counted at each element that takes them | 4 MiB per formula | `markupBytes` |
+| Elements of a tree built from nodes, where a node under several parents counts once for each | 80,000 per formula | `nodes` |
+| Text, attribute names and attribute values of a tree built from nodes, without what `none`, `mprescripts` and annotations that are not drawn hold | 4 MiB per formula | `markupBytes` |
 
-Exceeding a work budget also raises `limitExceeded`. Cached work counts at its original cost. A narrow paragraph can exhaust the work budget even when the input is short enough to parse. These bounds do not predict elapsed time. A font whose tables overlap may be refused as `fontUnavailable`. Malformed or zero spans count as one, and row spans stop at the last source row.
+Kotlin writes the names in capitals (`TEXT_LENGTH`), C++ in lowercase (`text_length`), and C# and Rust as `TextLength`. The detail of `MML_STATUS_LIMIT_EXCEEDED` in C is the name with hyphens, `text-length`. Cached work counts at its original cost. A narrow paragraph can exhaust the work budget even when the input is short enough to parse. These bounds do not predict elapsed time. A font whose tables overlap may be refused as `fontUnavailable`. Malformed or zero spans count as one, and row spans stop at the last source row.
 
 ### Limitations
 

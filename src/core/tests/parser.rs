@@ -2,7 +2,7 @@
 //! parses too are in `shared-parser.tsv`; here are the bounds and what only this crate has.
 
 use math_motif::Error;
-use math_motif::limits;
+use math_motif::limits::{self, Limit};
 use math_motif::mathml::{Node, parse, parse_with_decoder};
 
 mod common;
@@ -73,7 +73,7 @@ fn shared_documents() {
         let result = match parse(&unescaped(document)) {
             Ok(root) => ("tree", described(&root, "")),
             Err(Error::InvalidMarkup(reason)) => ("invalid", reason),
-            Err(Error::LimitExceeded) => ("limit", "-".to_string()),
+            Err(Error::LimitExceeded(_)) => ("limit", "-".to_string()),
             Err(other) => panic!("{id}: {other:?}"),
         };
         assert_eq!(result, (outcome, expected), "{id}");
@@ -128,7 +128,7 @@ fn a_declared_encoding_is_bounded_by_its_bytes() {
     };
     assert_eq!(parse_with_decoder(&document, &mut decoder).unwrap().children, [Node::new("mi").with_text("x")], "4 MiB that is longer as UTF-8");
     document.insert(open.len(), 0xE9);
-    assert_eq!(parse_with_decoder(&document, &mut decoder), Err(Error::LimitExceeded));
+    assert_eq!(parse_with_decoder(&document, &mut decoder), Err(Error::LimitExceeded(Limit::MarkupBytes)));
     assert_eq!(calls, usize::from(!cfg!(feature = "encodings")), "a document past the bound is not decoded");
 }
 
@@ -138,7 +138,7 @@ fn input_larger_than_four_mebibytes_is_refused() {
     let padded = format!("{open}{}{close}", "p".repeat(limits::MARKUP_BYTES - open.len() - close.len()));
     assert_eq!(padded.len(), limits::MARKUP_BYTES);
     assert_eq!(read(&padded).unwrap().children, [Node::new("mi").with_text("x")], "exactly 4 MiB is read");
-    assert_eq!(read(&format!("{open}p{}", &padded[open.len()..])), Err(Error::LimitExceeded));
+    assert_eq!(read(&format!("{open}p{}", &padded[open.len()..])), Err(Error::LimitExceeded(Limit::MarkupBytes)));
 }
 
 fn nested(levels: usize) -> String {
@@ -149,18 +149,19 @@ fn nested(levels: usize) -> String {
 #[test]
 fn depth_limit_is_exactly_sixty_four_levels() {
     assert!(read(&nested(limits::DEPTH)).is_ok());
-    assert_eq!(read(&nested(limits::DEPTH + 1)), Err(Error::LimitExceeded));
+    assert_eq!(read(&nested(limits::DEPTH + 1)), Err(Error::LimitExceeded(Limit::Depth)));
     // Far deeper markup is refused the same way, without exhausting the stack.
-    assert_eq!(read(&nested(200_000)), Err(Error::LimitExceeded));
+    assert_eq!(read(&nested(limits::NODES)), Err(Error::LimitExceeded(Limit::Depth)));
+    assert_eq!(read(&nested(200_000)), Err(Error::LimitExceeded(Limit::Nodes)));
 }
 
 #[test]
 fn node_limit_is_exactly_twenty_thousand_elements() {
     let wide = |elements: usize| format!("<math>{}</math>", "<mi>x</mi>".repeat(elements - 1));
     assert_eq!(read(&wide(limits::NODES)).unwrap().children.len(), limits::NODES - 1);
-    assert_eq!(read(&wide(limits::NODES + 1)), Err(Error::LimitExceeded));
+    assert_eq!(read(&wide(limits::NODES + 1)), Err(Error::LimitExceeded(Limit::Nodes)));
     // Elements inside tokens count too.
-    assert_eq!(read(&format!("<math><mi>{}</mi></math>", "<mglyph/>".repeat(limits::NODES))), Err(Error::LimitExceeded));
+    assert_eq!(read(&format!("<math><mi>{}</mi></math>", "<mglyph/>".repeat(limits::NODES))), Err(Error::LimitExceeded(Limit::Nodes)));
     // So do elements nested deep inside a token, which do not count toward depth.
     let deep_in_token = format!("<math><mi>{}x{}</mi></math>", "<b>".repeat(100), "</b>".repeat(100));
     assert_eq!(read(&deep_in_token).unwrap().children[0].text, "x");
@@ -179,7 +180,7 @@ fn a_deep_host_built_tree_drops_without_overflow() {
 fn comments_and_text_count_toward_the_nodes_of_a_document() {
     let commented = |comments: usize| format!("<math>{}<mi>x</mi></math>", "<!---->".repeat(comments));
     assert!(read(&commented(limits::MARKUP_NODES / 2)).is_ok());
-    assert_eq!(read(&commented(limits::MARKUP_NODES)), Err(Error::LimitExceeded));
+    assert_eq!(read(&commented(limits::MARKUP_NODES)), Err(Error::LimitExceeded(Limit::MarkupNodes)));
     // A formula of as many elements as it may have, with text and a comment between them all.
     let full = format!("<math>{}</math>", "\n<mi>x</mi><!-- -->".repeat(limits::NODES - 1));
     assert_eq!(read(&full).unwrap().children.len(), limits::NODES - 1);
@@ -191,10 +192,10 @@ fn attributes_are_bounded_for_an_element_and_a_document() {
     let element = |count: usize| format!("<mi{}>x</mi>", attributes(count));
     let formula = read(&element(limits::ELEMENT_ATTRIBUTES)).unwrap();
     assert_eq!((formula.attributes.len(), formula.attributes["a7"].as_str()), (limits::ELEMENT_ATTRIBUTES, ">=<"));
-    assert_eq!(read(&element(limits::ELEMENT_ATTRIBUTES + 1)), Err(Error::LimitExceeded));
+    assert_eq!(read(&element(limits::ELEMENT_ATTRIBUTES + 1)), Err(Error::LimitExceeded(Limit::ElementAttributes)));
     let document = |elements: usize| format!("<math>{}</math>", element(200).repeat(elements));
     assert!(read(&document(limits::ATTRIBUTES / 200)).is_ok());
-    assert_eq!(read(&document(limits::ATTRIBUTES / 200 + 1)), Err(Error::LimitExceeded));
+    assert_eq!(read(&document(limits::ATTRIBUTES / 200 + 1)), Err(Error::LimitExceeded(Limit::Attributes)));
 }
 
 #[test]
@@ -204,7 +205,7 @@ fn namespace_declarations_are_bounded() {
     let usual = format!("<math{}>{}</math>", declared(40), "<mi xmlns=\"http://www.w3.org/1998/Math/MathML\">x</mi>".repeat(limits::NODES - 1));
     assert!(read(&usual).is_ok());
     let nested = format!("<math{0}><mrow{0}>{1}</mrow></math>", declared(250), "<mi xmlns=\"u\">x</mi>".repeat(10_000));
-    assert_eq!(read(&nested), Err(Error::LimitExceeded));
+    assert_eq!(read(&nested), Err(Error::LimitExceeded(Limit::NamespaceWork)));
 }
 
 /// What looks like markup in a comment, a CDATA section, a processing instruction or a value is not

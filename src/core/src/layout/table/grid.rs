@@ -7,12 +7,12 @@ use super::{Cell, Grid, sum};
 use crate::error::Error;
 use crate::layout::AlignmentKind;
 use crate::layout::align::{AlignmentGroup, Columns, Scope, scope};
-use crate::limits;
+use crate::limits::{self, Limit};
 
 impl Grid {
     pub(super) fn new(row_count: usize) -> Result<Grid, Error> {
         if row_count > limits::NODES {
-            return Err(Error::LimitExceeded);
+            return Err(Error::LimitExceeded(Limit::Nodes));
         }
         Ok(Grid { rows: vec![Vec::new(); row_count], occupied: HashSet::new(), columns: 0, work: 0 })
     }
@@ -27,7 +27,7 @@ impl Grid {
         for digit in digits.bytes() {
             result = result * 10 + usize::from(digit - b'0');
             if result > limits::NODES {
-                return Err(Error::LimitExceeded);
+                return Err(Error::LimitExceeded(Limit::TableWork));
             }
         }
         Ok(result.max(1))
@@ -37,19 +37,19 @@ impl Grid {
         let row_span = cell.row_span.min(self.rows.len() - row);
         let column_span = cell.column_span;
         if row_span == 0 || column_span == 0 || column_span > limits::NODES || row_span > (limits::NODES - self.occupied.len()) / column_span {
-            return Err(Error::LimitExceeded);
+            return Err(Error::LimitExceeded(Limit::TableWork));
         }
         let allowance = (limits::TABLE_WORK - self.work).min(budget);
         let mut probes = 0;
         let mut column = self.rows[row].last().map_or(0, |last| last.column + last.column_span);
         'search: loop {
             if column > limits::NODES - column_span {
-                return Err(Error::LimitExceeded);
+                return Err(Error::LimitExceeded(Limit::TableWork));
             }
             for r in row..row + row_span {
                 for c in column..column + column_span {
                     if probes >= allowance {
-                        return Err(Error::LimitExceeded);
+                        return Err(Error::LimitExceeded(Limit::TableWork));
                     }
                     self.work += 1;
                     probes += 1;
@@ -129,7 +129,7 @@ impl Grid {
             let sides = group_sides(entries.iter().map(|(_, _, groups)| groups.as_slice()));
             let (width, GroupSides { left, right }) = (sides.total(), sides);
             if !(width.is_finite() && width <= limits::EXTENT) {
-                return Err(Error::LimitExceeded);
+                return Err(Error::LimitExceeded(Limit::Extent));
             }
             for (row, index, groups) in entries {
                 let mut position = if right_to_left { width } else { 0.0 };

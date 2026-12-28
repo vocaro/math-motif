@@ -284,9 +284,9 @@ import Testing
         #expect(abs(rects[0].minX - rects[2].minX) <= 0.001)
         let marks = Array(repeating: MathMLNode(name: "malignmark"), count: MathLimits.nodes)
         let invisible = MathMLNode(name: "mo", children: marks, text: "\u{2062}")
-        #expect(throws: MathLayoutError.limitExceeded) { try innerBox(invisible) }
+        #expect(throws: MathLayoutError.limitExceeded(.nodes)) { try innerBox(invisible) }
         let number = MathMLNode(name: "mn", children: marks, text: "1")
-        #expect(throws: MathLayoutError.limitExceeded) { try innerBox(number) }
+        #expect(throws: MathLayoutError.limitExceeded(.nodes)) { try innerBox(number) }
     }
 
     @Test("testSelectedActionMarksAddressTheirEnclosingRowNeighbors") @MainActor func testSelectedActionMarksAddressTheirEnclosingRowNeighbors() throws {
@@ -304,8 +304,8 @@ import Testing
         #expect(try innerBox(body).width == 0)
         let huge = "<maligngroup/>" + String(repeating: "<mspace width='50000px'/>", count: 3) + "<malignmark/>"
         let other = "<maligngroup/><malignmark/>" + String(repeating: "<mspace width='50000px'/>", count: 3)
-        #expect(throws: MathLayoutError.limitExceeded) { try innerBox(table(huge, other)) }
+        #expect(throws: MathLayoutError.limitExceeded(.extent)) { try innerBox(table(huge, other)) }
         let tooMany = MathMLNode(name: "mtable", children: [MathMLNode(name: "mtr", children: [MathMLNode(name: "mtd", children: Array(repeating: MathMLNode(name: "maligngroup"), count: MathLimits.nodes))])])
-        #expect(throws: MathLayoutError.limitExceeded) { try innerBox(tooMany) }
+        #expect(throws: MathLayoutError.limitExceeded(.nodes)) { try innerBox(tooMany) }
     }
 }

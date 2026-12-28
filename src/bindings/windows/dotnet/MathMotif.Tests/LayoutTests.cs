@@ -116,11 +116,11 @@ public sealed class LayoutTests
     {
         var deep = new MathMLNode("mn", text: "1");
         for (int level = 0; level < 5_000; level++) deep = new MathMLNode("mrow", children: new[] { deep });
-        Check.Throws<MathLayoutException.LimitExceeded>(() => new MathLayout(deep, Style()));
+        Check.Equal(MathLimit.Depth, Check.Throws<MathLayoutException.LimitExceeded>(() => new MathLayout(deep, Style())).Limit);
         // One list of children under many parents is in memory once, and the core has each element apart.
         var wide = new MathMLNode("mn", text: "1");
         for (int level = 0; level < 20; level++) wide = new MathMLNode("mrow", children: new[] { wide, wide });
-        Check.Throws<MathLayoutException.LimitExceeded>(() => new MathLayout(wide, Style()));
+        Check.Equal(MathLimit.Nodes, Check.Throws<MathLayoutException.LimitExceeded>(() => new MathLayout(wide, Style())).Limit);
     }
 
     [Test]

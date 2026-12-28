@@ -400,7 +400,7 @@ impl Fixture {
 
     #[track_caller]
     fn assert_limit(&self, tree: &Node, style: &Style, label: &str) {
-        assert_eq!(lines(tree, &self.fonts, style, f64::INFINITY, None).err(), Some(Error::LimitExceeded), "{label}");
+        assert!(matches!(lines(tree, &self.fonts, style, f64::INFINITY, None), Err(Error::LimitExceeded(_))), "{label}");
     }
 
     /// Exercises the tree of each seed, and for one seed in four the tree its markup parses as,

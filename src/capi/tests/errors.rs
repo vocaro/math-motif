@@ -3,6 +3,8 @@
 
 use std::ptr::{null, null_mut};
 
+use math_motif::c_interface::LIMITS;
+use math_motif::limits::Limit;
 use math_motif_c::common::{MMLStatus, MMLText, mml_text_free, mml_text_string};
 use math_motif_c::font::*;
 use math_motif_c::layout::{MMLLayout, mml_layout_free, mml_layout_new, mml_style};
@@ -31,6 +33,19 @@ fn fonts() -> *mut MMLFonts {
     unsafe { mml_face_release(face) };
     assert!(!fonts.is_null());
     fonts
+}
+
+/// The input with what the fixture repeats written out: `⟦3*ab⟧` is `ababab`.
+fn expanded(input: &str) -> String {
+    let mut parts = input.split('⟦');
+    let mut result = parts.next().unwrap().to_string();
+    for part in parts {
+        let (repeated, rest) = part.split_once('⟧').unwrap();
+        let (count, text) = repeated.split_once('*').unwrap();
+        result += &text.repeat(count.parse().unwrap());
+        result += rest;
+    }
+    result
 }
 
 /// The status and the detail of a parse, and of the layout of what was parsed, where `laid_out`.
@@ -70,13 +85,16 @@ fn each_shared_error_has_its_status() {
     let cases = std::fs::read_to_string(file).unwrap();
     let fonts = fonts();
     let has = |feature: MMLFeature| mml_features() & feature as u32 != 0;
-    let (mut count, mut statuses) = (0, std::collections::BTreeSet::new());
+    let (mut count, mut statuses, mut limits) = (0, std::collections::BTreeSet::new(), std::collections::BTreeSet::new());
     for line in cases.lines() {
         let fields: Vec<&str> = line.split('\t').collect();
         let [id, source, input, number, class, text] = fields[..] else { panic!("{line}") };
         let number: u32 = number.parse().unwrap();
         count += 1;
         statuses.insert(number);
+        if class == "limit" {
+            limits.insert(text);
+        }
         // A number that a class stands for is that of its status, which a binding's own numbers repeat.
         match status_of(class, number) {
             Some(status) => assert_eq!(status as u32, number, "{id}"),
@@ -98,10 +116,12 @@ fn each_shared_error_has_its_status() {
         } else {
             (MMLStatus::ParserUnavailable, if latex { "LaTeX" } else { "MathML" }.to_string())
         };
-        assert_eq!(outcome(input, latex, laid_out, fonts), expected, "{id}");
+        assert_eq!(outcome(&expanded(input), latex, laid_out, fonts), expected, "{id}");
     }
     unsafe { mml_fonts_free(fonts) };
-    assert_eq!(count, 12);
+    assert_eq!(count, 24);
+    // The bindings know each bound by its name, which a case of each holds them to.
+    assert_eq!(limits, LIMITS.map(Limit::name).into());
     // Every status is a case, and a number past the last.
     assert_eq!(statuses.into_iter().collect::<Vec<_>>(), [0, 1, 2, 3, 4, 5, 6, 7, 99]);
 }

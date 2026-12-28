@@ -1,6 +1,6 @@
 #![cfg(feature = "latex")]
 
-use math_motif::{Error, latex::parse, limits, mathml::Node};
+use math_motif::{Error, latex::parse, limits::{self, Limit}, mathml::Node};
 
 fn formula(input: &str) -> Node {
     parse(input.as_bytes()).unwrap_or_else(|error| panic!("{input}: {error:?}"))
@@ -69,7 +69,7 @@ fn a_period_between_digits_is_a_decimal_point() {
     expect(r"\mathbf1.5", &[("mn", "1"), ("mo", "."), ("mn", "5")]);
     let bold = formula(r"\mathbf{1.5}");
     assert_eq!((bold.children[0].text.as_str(), attribute(&bold.children[0], "mathvariant")), ("1.5", Some("bold")));
-    assert_eq!(parse(format!("1{}", ".1".repeat(limits::NODES)).as_bytes()), Err(Error::LimitExceeded));
+    assert_eq!(parse(format!("1{}", ".1".repeat(limits::NODES)).as_bytes()), Err(Error::LimitExceeded(Limit::Nodes)));
 }
 
 #[test]
@@ -114,7 +114,7 @@ fn row_breaks_take_space() {
     ]);
     assert_unsupported(&[(r"\begin{matrix} a \\[2\jot] b \end{matrix}", r"\jot")]);
     let long = format!(r"\begin{{matrix}} a \\[{}pt] b \end{{matrix}}", "9".repeat(1000));
-    assert_eq!(parse(long.as_bytes()), Err(Error::LimitExceeded));
+    assert_eq!(parse(long.as_bytes()), Err(Error::LimitExceeded(Limit::Extent)));
 }
 
 #[test]
@@ -269,15 +269,15 @@ fn hostile_environments_are_bounded() {
         for (count, input) in [(limits::DEPTH, format!("{}x{}", open.repeat(limits::DEPTH), close.repeat(limits::DEPTH))), (100_000, open.repeat(100_000))] {
             let run = move || parse(input.as_bytes());
             let result = std::thread::Builder::new().stack_size(512 << 10).spawn(run).unwrap().join().unwrap();
-            assert_eq!(result, Err(Error::LimitExceeded), "{count} of {open}");
+            assert_eq!(result, Err(Error::LimitExceeded(Limit::Depth)), "{count} of {open}");
         }
     }
     for body in ["&", r"\\", r"\\[1pt]"] {
         let input = format!(r"\begin{{aligned}}{}\end{{aligned}}", body.repeat(limits::NODES + 1));
-        assert_eq!(parse(input.as_bytes()), Err(Error::LimitExceeded), "{body}");
+        assert_eq!(parse(input.as_bytes()), Err(Error::LimitExceeded(Limit::Nodes)), "{body}");
     }
     let columns = format!(r"\begin{{array}}{{{}}}a\end{{array}}", "c|".repeat(limits::NODES));
-    assert_eq!(parse(columns.as_bytes()), Err(Error::LimitExceeded));
+    assert_eq!(parse(columns.as_bytes()), Err(Error::LimitExceeded(Limit::Nodes)));
 }
 
 /// As deep as the bound allows, on threads with little stack of their own: every level has room.

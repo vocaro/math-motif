@@ -9,6 +9,7 @@ mod common;
 use common::drawn::{EM, Part, Setting, near};
 use math_motif::Error;
 use math_motif::geometry::Rect;
+use math_motif::limits::Limit;
 use math_motif::mathml::Node;
 
 const TOLERANCE: f64 = 0.001;
@@ -218,7 +219,7 @@ fn rtl_many_empty_groups_and_combined_side_widths_stay_bounded() {
     assert_eq!(setting.part_of(&body).width, 0.0);
     let huge = format!("<maligngroup/>{}<malignmark/>", "<mspace width='50000px'/>".repeat(3));
     let other = format!("<maligngroup/><malignmark/>{}", "<mspace width='50000px'/>".repeat(3));
-    assert!(matches!(setting.try_part(&table(&huge, &other)), Err(Error::LimitExceeded)));
+    assert!(matches!(setting.try_part(&table(&huge, &other)), Err(Error::LimitExceeded(Limit::Extent))));
 }
 
 // Right-to-left rows outside a table

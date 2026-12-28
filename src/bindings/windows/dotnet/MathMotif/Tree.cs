@@ -21,8 +21,8 @@ internal sealed unsafe class Tree : IDisposable
     /// <summary>The tree, for the core to lay out or read. It is the core's until this is disposed of.</summary>
     public MMLNode* Root => Native.mml_tree_node(tree);
 
-    /// <summary>Whether all of it that matters is here: false when it is past the bounds on what is handed over.</summary>
-    public bool IsWhole => Native.mml_tree_is_whole(tree) != 0;
+    /// <summary>The bound on what is handed over that kept it from having all that matters, and <c>null</c> when it has it.</summary>
+    public MathLimit? Exceeded => Native.Limit(Native.Read(Native.mml_tree_exceeded(tree)));
 
     /// <summary>The <c>src</c>s of its <c>mglyph</c>s, each once, in the markup's order.</summary>
     public IReadOnlyList<string> Sources

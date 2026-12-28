@@ -6,15 +6,17 @@ use super::{Line, Paragraph, SLOP};
 use crate::display::DisplayList;
 use crate::layout::Engine;
 use crate::layout::lines::IndentAlign;
-use crate::limits;
+use crate::limits::{self, Limit};
+use std::cell::Cell;
 
 impl Engine<'_> {
     /// The rows `paragraph` breaks into, stacked, and the extents of them all.
     fn measured(&mut self, paragraph: &Paragraph, limit: f64, first: f64) -> Result<(Vec<Line>, f64, f64, f64), crate::Error> {
+        self.unbuilt = None;
         let auto = (IndentAlign::Left, if paragraph.display { paragraph.em } else { 0.0 });
         let rows = paragraph.rows(limit, first, auto, Some(self.stack_metrics(paragraph.em)), self);
-        if paragraph.is_exhausted() || self.is_exhausted() {
-            return Err(crate::Error::LimitExceeded);
+        if let Some(limit) = paragraph.is_exhausted().then_some(Limit::TextWork).or(self.exhausted()) {
+            return Err(crate::Error::LimitExceeded(limit));
         }
         let lines = self.stack(rows, paragraph.em);
         let (mut width, mut ascent, mut descent) = (0f64, 0f64, 0f64);
@@ -24,7 +26,7 @@ impl Engine<'_> {
             descent = descent.max(line.content.descent - line.origin.y);
         }
         if ![width, ascent, descent].iter().all(|value| value.is_finite() && *value <= limits::EXTENT) {
-            return Err(crate::Error::LimitExceeded);
+            return Err(crate::Error::LimitExceeded(self.unbuilt.unwrap_or(Limit::Extent)));
         }
         Ok((lines, width, ascent, descent))
     }
@@ -83,7 +85,7 @@ fn broken_lines<'a>(
     let host_first = first_row_maximum_width.map_or(host_limit, |width| if width.is_nan() { host_limit } else { bound(width) });
     let resolved = crate::defaults::resolve_marking(root);
     if resolved.truncated {
-        return Err(crate::Error::LimitExceeded);
+        return Err(crate::Error::LimitExceeded(Limit::MarkupBytes));
     }
     let root = &*resolved.root;
     let mut engine = Engine::new(fonts, style, root);
@@ -100,11 +102,19 @@ fn broken_lines<'a>(
     // height, ink and negative spacing, and indentation and a duplicated operator widen rows. Find
     // the narrowest width that fits by laying the formula out at it.
     if (!engine.pass.wrapped.parts.is_empty() || paragraph.breaks()) && needed > 0.0 {
+        // Which bound the last width tried is past, for when none fits.
+        let exceeded = Cell::new(Limit::Extent);
         let excess = |engine: &mut Engine, passes: &mut usize, width: f64| -> Result<f64, crate::Error> {
             let measured = engine.fitted(root, style, width, width, passes).and_then(|candidate| engine.measured(&candidate, width, width));
             match measured {
-                Ok((_, measured, _, _)) => Ok((measured - width).max(0.0)),
-                Err(crate::Error::LimitExceeded) => Ok(f64::INFINITY),
+                Ok((_, measured, _, _)) => {
+                    exceeded.set(Limit::Extent);
+                    Ok((measured - width).max(0.0))
+                }
+                Err(crate::Error::LimitExceeded(limit)) => {
+                    exceeded.set(limit);
+                    Ok(f64::INFINITY)
+                }
                 Err(error) => Err(error),
             }
         };
@@ -138,7 +148,7 @@ fn broken_lines<'a>(
                 over = excess(&mut engine, &mut passes, high)?;
             }
             if over > SLOP {
-                return Err(crate::Error::LimitExceeded);
+                return Err(crate::Error::LimitExceeded(exceeded.get()));
             }
             for _ in 0..40 {
                 if high - low <= SLOP {

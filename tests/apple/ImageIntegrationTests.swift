@@ -99,6 +99,6 @@ import Testing
         // Existing elementary accounting charges each numeric column and visited source child.
         // The synthetic token resolving a glyph must not charge that source child a second time.
         #expect(throws: Never.self) { try MathLayout(math(stack(9_999)), style: style) }
-        #expect(throws: MathLayoutError.limitExceeded) { try MathLayout(math(stack(10_000)), style: style) }
+        #expect(throws: MathLayoutError.limitExceeded(.nodes)) { try MathLayout(math(stack(10_000)), style: style) }
     }
 }

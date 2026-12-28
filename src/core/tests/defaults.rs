@@ -7,6 +7,7 @@ use math_motif::Error;
 use math_motif::display::Item;
 use math_motif::font::{Face, FontStack};
 use math_motif::layout::{Style, layout, lines};
+use math_motif::limits::Limit;
 use math_motif::mathml::{Node, parse};
 use math_motif::speech::{self, Catalog};
 
@@ -237,7 +238,7 @@ fn many_nested_mstyles_are_as_one() {
     for _ in 0..100_000 {
         node = Node::new("mstyle").with_attribute("linethickness", "4px").with_children(vec![node]);
     }
-    assert!(matches!(layout(&node, &fonts, &Style::new(20.0)), Err(Error::LimitExceeded)));
+    assert!(matches!(layout(&node, &fonts, &Style::new(20.0)), Err(Error::LimitExceeded(Limit::Depth))));
     speech::read(&node, "en", &Catalog::new([]));
 }
 
@@ -248,7 +249,7 @@ fn what_is_passed_down_is_bounded() {
     let long = "a".repeat(100_000);
     let tokens = vec![Node::new("ms").with_text("x"); 1000];
     let root = Node::new("math").with_children(vec![Node::new("mstyle").with_attribute("lquote", long).with_children(tokens)]);
-    assert!(matches!(layout(&root, &fonts, &Style::new(20.0)), Err(Error::LimitExceeded)));
-    assert!(matches!(lines(&root, &fonts, &Style::new(20.0), 100.0, None), Err(Error::LimitExceeded)));
+    assert!(matches!(layout(&root, &fonts, &Style::new(20.0)), Err(Error::LimitExceeded(Limit::MarkupBytes))));
+    assert!(matches!(lines(&root, &fonts, &Style::new(20.0), 100.0, None), Err(Error::LimitExceeded(Limit::MarkupBytes))));
     speech::read(&root, "en", &Catalog::new([]));
 }

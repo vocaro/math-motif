@@ -107,6 +107,47 @@ class MathMLNode @JvmOverloads constructor(
 }
 
 /**
+ * The engine's bounds on untrusted input. doc/user-guide.md#bounds-and-limitations has the number of each.
+ */
+enum class MathLimit {
+    /** Levels of elements, one in another. */
+    DEPTH,
+
+    /** Elements of the formula. */
+    NODES,
+
+    /** Nodes of an XML document, its comments and text included. */
+    MARKUP_NODES,
+
+    /** Attributes of one element of an XML document. */
+    ELEMENT_ATTRIBUTES,
+
+    /** Attributes of all the elements of an XML document. */
+    ATTRIBUTES,
+
+    /** Namespace declarations that the names of an XML document are looked up in. */
+    NAMESPACE_WORK,
+
+    /** Elements laid out again to fit nested tables and stretched operators. */
+    REPEATED_NODES,
+
+    /** Text of the formula's tokens. */
+    TEXT_LENGTH,
+
+    /** Grid positions and cell comparisons of the formula's tables. */
+    TABLE_WORK,
+
+    /** Text and parts of rows tried in breaking text into lines. */
+    TEXT_WORK,
+
+    /** The formula's width, ascent or descent. */
+    EXTENT,
+
+    /** Bytes of markup, or of the text and attributes of a tree that an app builds. */
+    MARKUP_BYTES,
+}
+
+/**
  * Why a formula was not parsed or laid out. [Unsupported], [LimitExceeded] and [InvalidMarkup] are about
  * the markup. The others are not: the same markup may be laid out once the device's fonts, the package
  * or its build is another, so an app reports them as its own faults and not as the author's.
@@ -115,8 +156,8 @@ sealed class MathLayoutException(message: String) : Exception(message) {
     /** An element the engine does not lay out; callers show `alttext` instead. */
     class Unsupported(val element: String) : MathLayoutException("unsupported element: $element")
 
-    /** Deeper, larger or longer than the engine's bounds on untrusted input. */
-    class LimitExceeded : MathLayoutException("limit exceeded")
+    /** Deeper, larger or longer than one of the engine's bounds on untrusted input, which [limit] is. */
+    class LimitExceeded(val limit: MathLimit) : MathLayoutException("limit exceeded: $limit")
 
     /**
      * Markup that is not MathML the engine can read: an element with the wrong number of children, or

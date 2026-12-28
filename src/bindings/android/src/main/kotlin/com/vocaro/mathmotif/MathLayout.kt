@@ -120,7 +120,7 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
         val fonts = style.font?.let(Fonts::with) ?: Fonts.with(null) ?: throw MathLayoutException.FontUnavailable()
         val images = LinkedHashMap<String, MathImage>()
         val bytes = Tree.handed(root) { tree ->
-            if (!Native.treeIsWhole(tree)) throw MathLayoutException.LimitExceeded()
+            Native.limit(Native.treeExceeded(tree))?.let { throw MathLayoutException.LimitExceeded(it) }
             style.imageProvider?.let { provider ->
                 for (source in Native.treeSources(tree).orEmpty()) provider.image(source)?.let { images[source] = it }
             }

@@ -132,7 +132,7 @@ The C++ header declares `draw`, `draw_row` and `render` on Windows alone.
 | --- | --- | --- | --- | --- |
 | Why a formula was not parsed or laid out | `MathLayoutError` | `MathLayoutException` | `LayoutError` | `MathLayoutException` |
 | An element that is not supported, and its name | `MathLayoutError.unsupported` | `MathLayoutException.Unsupported`, `MathLayoutException.Unsupported.element` | `Unsupported`, `Unsupported::element` | `MathLayoutException.Unsupported`, `MathLayoutException.Unsupported.Element` |
-| A formula past the bounds | `MathLayoutError.limitExceeded` | `MathLayoutException.LimitExceeded` | `LimitExceeded` | `MathLayoutException.LimitExceeded` |
+| A formula past a bound, and which bound | `MathLayoutError.limitExceeded`, `MathLimit.*` | `MathLayoutException.LimitExceeded`, `MathLayoutException.LimitExceeded.limit`, `MathLimit.*` | `LimitExceeded`, `LimitExceeded::limit`, `Limit::*` | `MathLayoutException.LimitExceeded`, `MathLayoutException.LimitExceeded.Limit`, `MathLimit.*` |
 | Markup that is not valid, and the reason | `MathLayoutError.invalidMarkup` | `MathLayoutException.InvalidMarkup`, `MathLayoutException.InvalidMarkup.reason` | `InvalidMarkup`, `InvalidMarkup::reason` | `MathLayoutException.InvalidMarkup`, `MathLayoutException.InvalidMarkup.Reason` |
 | A font that cannot be read, or none to lay out with | `MathLayoutError.fontUnavailable` | `MathLayoutException.FontUnavailable` | `FontUnavailable` | `MathLayoutException.FontUnavailable` |
 | A defect in the library | `MathLayoutError.internalError` | `MathLayoutException.Internal` | `InternalError` | `MathLayoutException.Internal` |

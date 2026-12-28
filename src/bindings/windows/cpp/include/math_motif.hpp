@@ -65,10 +65,62 @@ class Unsupported : public LayoutError {
   std::string element_;
 };
 
-/// Deeper, larger or longer than the engine's bounds on untrusted input.
+/// The engine's bounds on untrusted input. doc/user-guide.md#bounds-and-limitations has the number of each.
+enum class Limit {
+  /// Levels of elements, one in another.
+  depth,
+  /// Elements of the formula.
+  nodes,
+  /// Nodes of an XML document, its comments and text included.
+  markup_nodes,
+  /// Attributes of one element of an XML document.
+  element_attributes,
+  /// Attributes of all the elements of an XML document.
+  attributes,
+  /// Namespace declarations that the names of an XML document are looked up in.
+  namespace_work,
+  /// Elements laid out again to fit nested tables and stretched operators.
+  repeated_nodes,
+  /// Text of the formula's tokens.
+  text_length,
+  /// Grid positions and cell comparisons of the formula's tables.
+  table_work,
+  /// Text and parts of rows tried in breaking text into lines.
+  text_work,
+  /// The formula's width, ascent or descent.
+  extent,
+  /// Bytes of markup, or of the text and attributes of a tree that a host builds.
+  markup_bytes,
+};
+
+namespace detail {
+
+/// The core's names of the bounds, in the order of `Limit`.
+inline constexpr std::string_view limit_names[] = {
+    "depth",          "nodes",       "markup-nodes", "element-attributes", "attributes", "namespace-work",
+    "repeated-nodes", "text-length", "table-work",   "text-work",          "extent",     "markup-bytes",
+};
+
+/// The bound that the core names so, and none for no name of one.
+inline std::optional<Limit> limit_named(std::string_view name) noexcept {
+  for (std::size_t index = 0; index < std::size(limit_names); index++)
+    if (limit_names[index] == name) return static_cast<Limit>(index);
+  return std::nullopt;
+}
+
+}  // namespace detail
+
+/// Deeper, larger or longer than one of the engine's bounds on untrusted input.
 class LimitExceeded : public LayoutError {
  public:
-  LimitExceeded() : LayoutError("limit exceeded") {}
+  explicit LimitExceeded(Limit limit)
+      : LayoutError("limit exceeded: " + std::string(detail::limit_names[static_cast<std::size_t>(limit)])), limit_(limit) {}
+
+  /// The bound that the formula is past.
+  Limit limit() const noexcept { return limit_; }
+
+ private:
+  Limit limit_;
 };
 
 /// Markup that is not MathML the engine can read: an element with the wrong number of children, or
@@ -437,7 +489,8 @@ using NodeHandle = std::unique_ptr<MMLNode, NodeDeleter>;
     case MML_STATUS_UNSUPPORTED:
       throw Unsupported(detail);
     case MML_STATUS_LIMIT_EXCEEDED:
-      throw LimitExceeded();
+      if (const std::optional<Limit> limit = limit_named(detail)) throw LimitExceeded(*limit);
+      throw InternalError();
     case MML_STATUS_INVALID_MARKUP:
       throw InvalidMarkup(detail);
     case MML_STATUS_FONT_UNAVAILABLE:
@@ -460,6 +513,9 @@ struct TreeDeleter {
   void operator()(MMLTree *tree) const noexcept { mml_tree_free(tree); }
 };
 using TreeHandle = std::unique_ptr<MMLTree, TreeDeleter>;
+
+/// The bound on what is handed over that kept `tree` from having all that matters: it is not laid out.
+inline std::optional<Limit> exceeded(const TreeHandle &tree) { return limit_named(to_string(mml_tree_exceeded(tree.get()))); }
 
 /// Hands `root` over to the core: an `MMLTree` holds what the core draws and reads of it, within the
 /// core's bounds on what is handed over. The core says of each element whether it has a use for it and
@@ -716,7 +772,7 @@ class Layout {
     // A font that the core cannot read is as one that is not there.
     std::shared_ptr<detail::Fonts> fonts = detail::Fonts::with(style);
     const detail::TreeHandle tree = detail::hand(root);
-    if (!mml_tree_is_whole(tree.get())) throw LimitExceeded();
+    if (const std::optional<Limit> limit = detail::exceeded(tree)) throw LimitExceeded(*limit);
     auto state = std::make_shared<State>();
     state->fonts = std::move(fonts);
     if (style.image_provider) {

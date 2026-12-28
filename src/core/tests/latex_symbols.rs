@@ -4,7 +4,7 @@ use math_motif::{
     Error,
     internals::operator::{Form, entry},
     latex::parse,
-    limits,
+    limits::{self, Limit},
     mathml::Node,
     speech::{Catalog, read},
 };
@@ -291,8 +291,8 @@ fn malformed_unsupported_and_bounded() {
         assert_eq!(parse(name.as_bytes()), unsupported(name));
     }
     for command in [r"\not", r"\pmod"] {
-        assert_eq!(parse(command.repeat(limits::DEPTH + 1).as_bytes()), Err(Error::LimitExceeded), "{command}");
-        assert_eq!(parse(command.repeat(100_000).as_bytes()), Err(Error::LimitExceeded), "{command}");
+        assert_eq!(parse(command.repeat(limits::DEPTH + 1).as_bytes()), Err(Error::LimitExceeded(Limit::Depth)), "{command}");
+        assert_eq!(parse(command.repeat(100_000).as_bytes()), Err(Error::LimitExceeded(Limit::Depth)), "{command}");
     }
 }
 
@@ -381,7 +381,7 @@ fn malformed_and_deep_decorations() {
     }
     for command in [r"\color{red}", r"\textcolor{red}", r"\cancel", r"\boxed", r"\phantom", r"\hphantom", r"\vphantom"] {
         let input = format!("{}x", command.repeat(100_000));
-        assert_eq!(parse(input.as_bytes()), Err(Error::LimitExceeded), "{command}");
+        assert_eq!(parse(input.as_bytes()), Err(Error::LimitExceeded(Limit::Depth)), "{command}");
     }
 }
 

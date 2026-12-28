@@ -188,7 +188,7 @@ impl Parser<'_> {
 
     fn count(&mut self) -> Result<(), Error> {
         self.work += 1;
-        if self.work > limits::NODES { Err(Error::LimitExceeded) } else { Ok(()) }
+        if self.work > limits::NODES { Err(Error::LimitExceeded(limits::Limit::Nodes)) } else { Ok(()) }
     }
 }
 

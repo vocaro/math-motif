@@ -7,6 +7,7 @@ mod common;
 
 use common::drawn::{AXIS_HEIGHT, EM, Middle, Setting, assert_covers_ink, near};
 use math_motif::Error;
+use math_motif::limits::Limit;
 
 /// What the Swift tests allow a bitmap's pixel.
 const PIXEL: f64 = 0.6;
@@ -227,11 +228,11 @@ fn nested_sibling_and_label_spans_share_the_work_budget() {
     let Some(setting) = Setting::stix() else { return };
     let large = "<mtable columnspacing='0'><mtr><mtd columnspan='20000'/></mtr></mtable>";
     for content in [large.repeat(11), format!("<mtable><mtr><mtd>{}</mtd></mtr></mtable>", large.repeat(11))] {
-        assert!(matches!(setting.try_part(&content), Err(Error::LimitExceeded)));
+        assert!(matches!(setting.try_part(&content), Err(Error::LimitExceeded(Limit::TableWork))));
     }
     let label = "<mlabeledtr><mtd rowspan='1000'><mspace/></mtd></mlabeledtr>";
     let labels = format!("<mtable>{}</mtable>", label.repeat(1000));
-    assert!(matches!(setting.try_part(&labels), Err(Error::LimitExceeded)), "independent labels cannot multiply track work without bound");
+    assert!(matches!(setting.try_part(&labels), Err(Error::LimitExceeded(Limit::TableWork))), "independent labels cannot multiply track work without bound");
 }
 
 #[test]
@@ -247,10 +248,10 @@ fn invalid_oversized_and_area_limited_spans() {
     }
     for value in ["20001", "999999999999999999999999999999999999"] {
         let body = format!("<mtable><mtr><mtd columnspan='{value}'><mi>x</mi></mtd></mtr></mtable>");
-        assert!(matches!(setting.try_part(&body), Err(Error::LimitExceeded)), "{value}");
+        assert!(matches!(setting.try_part(&body), Err(Error::LimitExceeded(Limit::TableWork))), "{value}");
     }
     let rows = |count: usize, first: &str| format!("<mtable><mtr>{first}</mtr>{}</mtable>", "<mtr/>".repeat(count - 1));
-    assert!(matches!(setting.try_part(&rows(201, "<mtd rowspan='201' columnspan='100'/>")), Err(Error::LimitExceeded)), "a cell's area is bounded");
+    assert!(matches!(setting.try_part(&rows(201, "<mtd rowspan='201' columnspan='100'/>")), Err(Error::LimitExceeded(Limit::TableWork))), "a cell's area is bounded");
     let clipped = setting.part("<mtable rowspacing='0' columnspacing='0'><mtr><mtd rowspan='20000' columnspan='20000'/></mtr></mtable>");
     assert_eq!(clipped.width, 0.0);
     assert_eq!(clipped.height(), 0.0);

@@ -12,7 +12,7 @@ mod common;
 use common::drawn::{EM, Part, Setting, near};
 use math_motif::layout::{Image, Images};
 use math_motif::mathml::Node;
-use math_motif::{Error, limits};
+use math_motif::{Error, limits::{self, Limit}};
 
 const TOLERANCE: f64 = 0.001;
 
@@ -216,9 +216,9 @@ fn mixed_glyph_marks_keep_shared_node_text_and_provider_bounds() {
     let mut children = vec![Node::new("malignmark"); limits::NODES - 1];
     children.push(Node::new("mglyph").with_attribute("src", "g"));
     let node = Node::new("mn").with_text("\u{FFFC}").with_children(children);
-    assert!(matches!(with_images(&setting).try_marked(&node, false, false), Err(Error::LimitExceeded)));
+    assert!(matches!(with_images(&setting).try_marked(&node, false, false), Err(Error::LimitExceeded(Limit::Nodes))));
     let large_alt = format!("<mn><mglyph src='missing' alt='{}'/><malignmark/>2</mn>", "1".repeat(limits::TEXT_LENGTH));
-    assert!(matches!(setting.try_part(&large_alt), Err(Error::LimitExceeded)));
+    assert!(matches!(setting.try_part(&large_alt), Err(Error::LimitExceeded(Limit::TextLength))));
 }
 
 #[test]

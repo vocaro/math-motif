@@ -2,10 +2,11 @@
 
 use std::collections::HashSet;
 
+use math_motif::limits::Limit;
 use math_motif::mathml::Node;
 use math_motif::semantics::{is_annotation, is_markup_annotation, is_presentation_encoding, is_silent};
 
-use crate::common::{MMLString, free, own};
+use crate::common::{MMLString, free, name, own};
 use crate::guard;
 use crate::limits::{MML_LIMIT_TREE_BYTES, MML_LIMIT_TREE_DEPTH, MML_LIMIT_TREE_NODES};
 use crate::node::MMLNode;
@@ -28,7 +29,7 @@ use crate::units;
 /// - `mml_tree_close`, once for each `mml_tree_open` that returned true.
 ///
 /// `mml_tree_node` then lends the tree, for `mml_layout_new` and `mml_node_read`. Lay it out only if
-/// `mml_tree_is_whole`. Ask the host for the image of each `mml_tree_source`, for `MMLStyle.images`.
+/// `mml_tree_exceeded` is empty. Ask the host for the image of each `mml_tree_source`, for `MMLStyle.images`.
 ///
 /// Of `none`, `mprescripts` and an annotation the tree keeps the name alone, and of a `semantics`
 /// the children up to the one that stands for it and the annotation of Presentation MathML that
@@ -105,8 +106,13 @@ impl Open {
 }
 
 impl MMLTree {
-    fn is_whole(&self) -> bool {
-        self.count <= MML_LIMIT_TREE_NODES && self.bytes <= MML_LIMIT_TREE_BYTES
+    /// The bound that the tree is past, if any: that on elements where it is past both.
+    fn exceeded(&self) -> Option<Limit> {
+        if self.count > MML_LIMIT_TREE_NODES {
+            Some(Limit::Nodes)
+        } else {
+            (self.bytes > MML_LIMIT_TREE_BYTES).then_some(Limit::MarkupBytes)
+        }
     }
 
     /// Whether the tree still looks at what an annotation holds.
@@ -145,7 +151,7 @@ impl MMLTree {
     fn wants_child(&mut self) -> bool {
         self.settle(true);
         let Some(element) = self.open.last() else { return false };
-        if !self.is_whole() || self.open.len() >= MML_LIMIT_TREE_DEPTH || element.keeping != Keeping::Whole {
+        if self.exceeded().is_some() || self.open.len() >= MML_LIMIT_TREE_DEPTH || element.keeping != Keeping::Whole {
             return false;
         }
         // After the child that stands for it, a `semantics` takes the first annotation of Presentation
@@ -336,13 +342,15 @@ pub unsafe extern "C" fn mml_tree_node(tree: *const MMLTree) -> *const MMLNode {
     guard!(std::ptr::null(), unsafe { tree.as_ref() }.and_then(|tree| tree.root.as_ref()).map_or(std::ptr::null(), |root| std::ptr::from_ref(root).cast()))
 }
 
-/// Whether the tree has all of the host's tree that the library draws or reads: false once it has
-/// taken more than `MML_LIMIT_TREE_NODES` elements or `MML_LIMIT_TREE_BYTES` bytes of text and
-/// attributes, after which it takes no more. Report a tree that is not whole as
-/// `MML_STATUS_LIMIT_EXCEEDED` instead of laying it out. A reading of it leaves out what is missing.
+/// The bound that kept the tree from having all of the host's tree that the library draws or reads,
+/// by its name in `MML_STATUS_LIMIT_EXCEEDED`: "nodes" once it has taken more than
+/// `MML_LIMIT_TREE_NODES` elements, and "markup-bytes" once it has taken more than
+/// `MML_LIMIT_TREE_BYTES` bytes of text and attributes, after which it takes no more. Empty for a
+/// tree that has it all, and for NULL. Report any other as `MML_STATUS_LIMIT_EXCEEDED` instead of
+/// laying the tree out. A reading of the tree leaves out what is missing. The name is static.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn mml_tree_is_whole(tree: *const MMLTree) -> bool {
-    guard!(false, unsafe { tree.as_ref() }.is_some_and(MMLTree::is_whole))
+pub unsafe extern "C" fn mml_tree_exceeded(tree: *const MMLTree) -> MMLString {
+    guard!(MMLString::EMPTY, name(unsafe { tree.as_ref() }.and_then(MMLTree::exceeded)))
 }
 
 /// How many different `src` the `mglyph`s of the tree have.

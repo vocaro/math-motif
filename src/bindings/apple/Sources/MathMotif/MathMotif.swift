@@ -216,14 +216,43 @@ public struct MathStyle: Equatable, Sendable {
     }
 }
 
+/// The engine's bounds on untrusted input. doc/user-guide.md#bounds-and-limitations has the number of
+/// each.
+public enum MathLimit: String, Sendable {
+    /// Levels of elements, one in another.
+    case depth
+    /// Elements of the formula.
+    case nodes
+    /// Nodes of an XML document, its comments and text included.
+    case markupNodes = "markup-nodes"
+    /// Attributes of one element of an XML document.
+    case elementAttributes = "element-attributes"
+    /// Attributes of all the elements of an XML document.
+    case attributes
+    /// Namespace declarations that the names of an XML document are looked up in.
+    case namespaceWork = "namespace-work"
+    /// Elements laid out again to fit nested tables and stretched operators.
+    case repeatedNodes = "repeated-nodes"
+    /// Text of the formula's tokens.
+    case textLength = "text-length"
+    /// Grid positions and cell comparisons of the formula's tables.
+    case tableWork = "table-work"
+    /// Text and parts of rows tried in breaking text into lines.
+    case textWork = "text-work"
+    /// The formula's width, ascent or descent.
+    case extent
+    /// Bytes of markup, or of the text and attributes of a tree that an app builds.
+    case markupBytes = "markup-bytes"
+}
+
 /// Why a formula was not parsed or laid out. The first three cases are about the markup. The others are
 /// not: the same markup may be laid out once the installation, the package or its build is another, so
 /// an app reports them as its own faults and not as the author's.
 public enum MathLayoutError: Error, Equatable, Sendable {
     /// An element the engine does not lay out; callers show `alttext` instead.
     case unsupported(String)
-    /// Deeper, larger or longer than the engine's bounds on untrusted input.
-    case limitExceeded
+    /// Deeper, larger or longer than one of the engine's bounds on untrusted input, and which.
+    case limitExceeded(MathLimit)
     /// Markup that is not MathML the engine can read: an element with the wrong number of
     /// children, or XML that does not parse.
     case invalidMarkup(String)

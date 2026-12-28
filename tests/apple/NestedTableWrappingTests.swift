@@ -75,7 +75,7 @@ import Testing
             MathMLNode(name: "mtr", children: [MathMLNode(name: "mtd", children: [
                 MathMLNode(name: "mi", text: "x"), MathMLNode(name: "mi", text: "y")])])])
         let oversized = MathMLNode(name: "math", children: Array(repeating: shared, count: 4_001))
-        #expect(throws: MathLayoutError.limitExceeded) { try MathLayout(oversized, style: MathStyle(fontSize: 20, color: black)) }
+        #expect(throws: MathLayoutError.limitExceeded(.nodes)) { try MathLayout(oversized, style: MathStyle(fontSize: 20, color: black)) }
         let small = MathMLNode(name: "mstyle", attributes: ["mathsize": "10px"], children: [shared])
         let large = MathMLNode(name: "mstyle", attributes: ["mathsize": "30px"], children: [shared])
         // One table in two sizes of one formula is measured in each.

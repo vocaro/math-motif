@@ -11,6 +11,7 @@ use crate::bidi;
 use crate::display::{GlyphRun, Item};
 use crate::error::Error;
 use crate::geometry::{Point, Rect};
+use crate::limits::Limit;
 use crate::mathml::{GLYPH_MARKER, Node};
 use crate::operator::{self, BreakClass, Flags, Form};
 use crate::semantics::{boolean, is_invisible_operator, normalized, unmarked};
@@ -211,7 +212,7 @@ impl Engine<'_> {
             let (left, right) = (quote("lquote"), quote("rquote"));
             // Past the bound on text at up to three bytes a unit, it is refused before it is searched.
             if left.len() + text.len() + right.len() > 3 * TEXT_LENGTH {
-                return Err(Error::LimitExceeded);
+                return Err(Error::LimitExceeded(Limit::TextLength));
             }
             (text, mark) = escaped(&text, [&left, &right], mark);
             mark += left.chars().count();

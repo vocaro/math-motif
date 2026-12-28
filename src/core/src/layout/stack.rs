@@ -317,7 +317,7 @@ impl Engine<'_> {
     /// Counts an element that is walked without `layout` (a group, a row, a rule or a `none`)
     /// against the node and depth limits.
     fn visit(&mut self, depth: usize) -> Result<(), Error> {
-        if depth >= limits::DEPTH { Err(Error::LimitExceeded) } else { self.count_nodes(1) }
+        if depth >= limits::DEPTH { Err(Error::LimitExceeded(limits::Limit::Depth)) } else { self.count_nodes(1) }
     }
 
     /// A MATH constant in points at `size`.
@@ -606,7 +606,7 @@ impl Engine<'_> {
         let first = spanning().map(|line| line.start).min().unwrap_or(0);
         let columns = spanning().map(|line| line.start + line.count - first).max().unwrap_or(0);
         if columns > limits::NODES as i64 {
-            return Err(Error::LimitExceeded);
+            return Err(Error::LimitExceeded(limits::Limit::Nodes));
         }
         let columns = columns as usize;
         self.count_nodes(columns.saturating_sub(lines.iter().map(|line| line.cells.len()).sum()))?;

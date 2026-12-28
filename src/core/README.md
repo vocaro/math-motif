@@ -118,6 +118,7 @@ the C interface answers with the statuses of `Error::Internal` and `Error::Parse
 use math_motif::Error;
 use math_motif::display::Color;
 use math_motif::layout::{Image, Images, Style};
+use math_motif::limits::Limit;
 use math_motif::mathml::Node;
 
 let images = Images::from([("icon.png".to_string(), Image::new(16.0, 12.0).with_italic_correction(1.0))]);
@@ -132,14 +133,14 @@ assert_eq!(formula.children[0].text, "x");
 fn explain(error: &Error) -> &'static str {
     match error {
         Error::Unsupported(_) => "show the alternative text",
-        Error::LimitExceeded => "the formula is too large",
+        Error::LimitExceeded(_) => "the formula is too large",
         Error::InvalidMarkup(_) => "the formula is not valid",
         // The font, the library or its build, and not the markup.
         Error::FontUnavailable | Error::Internal | Error::ParserUnavailable(_) => "a fault of the app",
         _ => "the formula cannot be shown",
     }
 }
-assert_eq!(explain(&Error::LimitExceeded), "the formula is too large");
+assert_eq!(explain(&Error::LimitExceeded(Limit::Depth)), "the formula is too large");
 ```
 
 ## Features

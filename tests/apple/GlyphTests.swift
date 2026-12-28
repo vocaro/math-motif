@@ -561,7 +561,7 @@ import Testing
         }
         #expect(throws: Never.self) { try box(MathMLNode(name: "mrow", children: [long(100), long(100)]), images: nil) }
         let each = MathLimits.textLength / 2 + 1
-        #expect(throws: MathLayoutError.limitExceeded) { try box(MathMLNode(name: "mrow", children: [long(each), long(each)]), images: nil) }
+        #expect(throws: MathLayoutError.limitExceeded(.textLength)) { try box(MathMLNode(name: "mrow", children: [long(each), long(each)]), images: nil) }
     }
 
     // MARK: The provider
@@ -975,13 +975,13 @@ import Testing
                 // synthetic mtext is not a source node and must not be counted twice.
                 let maximum = child.name == "mglyph" ? MathLimits.nodes : (MathLimits.nodes + 1) / 2
                 #expect(throws: Never.self, Comment(rawValue: child.name)) { try lay(row(maximum, of: child), provider) }
-                #expect(throws: MathLayoutError.limitExceeded, Comment(rawValue: child.name)) { try lay(row(maximum + 1, of: child), provider) }
+                #expect(throws: MathLayoutError.limitExceeded(.nodes), Comment(rawValue: child.name)) { try lay(row(maximum + 1, of: child), provider) }
             }
         }
         // Once in a row of its own too: the root, and two nodes for each of these.
         let nested = MathMLNode(name: "mrow", children: [glyph])
         #expect(throws: Never.self) { try lay(row(MathLimits.nodes / 2, of: nested), nil) }
-        #expect(throws: MathLayoutError.limitExceeded) { try lay(row(MathLimits.nodes / 2 + 2, of: nested), nil) }
+        #expect(throws: MathLayoutError.limitExceeded(.nodes)) { try lay(row(MathLimits.nodes / 2 + 2, of: nested), nil) }
     }
 
     @Test("testHostileGlyphSizesAreBounded") @MainActor func testHostileGlyphSizesAreBounded() throws {
@@ -1022,18 +1022,18 @@ import Testing
         result = try glyph(#"src="tall" width="50%" valign="-150em""#)
         #expect([result.width, result.ascent, result.descent] == [0.5, 15_000, 15_000])
         // Together they exceed the formula's bound like anything else.
-        #expect(throws: MathLayoutError.limitExceeded) { try layout(#"<mi><mglyph src="wide" alt="w"/><mglyph src="wide" alt="w"/></mi>"#, images: images) }
+        #expect(throws: MathLayoutError.limitExceeded(.extent)) { try layout(#"<mi><mglyph src="wide" alt="w"/><mglyph src="wide" alt="w"/></mi>"#, images: images) }
 
         // Glyph elements and alt text count against the limits whether or not a parser saw them.
         let glyphs = Array(repeating: MathMLNode(name: "mglyph", attributes: ["src": "g"]), count: 30_000)
         for images in [images, nil] {
-            #expect(throws: MathLayoutError.limitExceeded) { try box(MathMLNode(name: "mtext", children: glyphs), images: images) }
+            #expect(throws: MathLayoutError.limitExceeded(.nodes)) { try box(MathMLNode(name: "mtext", children: glyphs), images: images) }
             let tokens = Array(repeating: MathMLNode(name: "mi", children: Array(glyphs.prefix(4_000))), count: 15)
-            #expect(throws: MathLayoutError.limitExceeded) { try box(MathMLNode(name: "mrow", children: tokens), images: images) }
+            #expect(throws: MathLayoutError.limitExceeded(.nodes)) { try box(MathMLNode(name: "mrow", children: tokens), images: images) }
         }
         let long = MathMLNode(name: "mglyph", attributes: ["alt": String(repeating: "a", count: 60_000)])
-        #expect(throws: MathLayoutError.limitExceeded) { try box(MathMLNode(name: "mtext", children: [long]), images: nil) }
-        #expect(throws: MathLayoutError.limitExceeded) { try box(MathMLNode(name: "math", children: Array(repeating: MathMLNode(name: "mglyph"), count: 30_000)),
+        #expect(throws: MathLayoutError.limitExceeded(.textLength)) { try box(MathMLNode(name: "mtext", children: [long]), images: nil) }
+        #expect(throws: MathLayoutError.limitExceeded(.nodes)) { try box(MathMLNode(name: "math", children: Array(repeating: MathMLNode(name: "mglyph"), count: 30_000)),
                                      images: nil) }
     }
     // MARK: Explicit whole-token operator geometry

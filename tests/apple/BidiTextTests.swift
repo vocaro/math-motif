@@ -303,7 +303,7 @@ import Testing
 
     @Test("testWorkBoundIsEnforcedForAParagraphWithinInputAndExtentBounds") @MainActor func testWorkBoundIsEnforcedForAParagraphWithinInputAndExtentBounds() throws {
         let root = MathMLNode(name: "math", children: [MathMLNode(name: "mtext", text: String(repeating: "אב ", count: 2_000))])
-        #expect(throws: MathLayoutError.limitExceeded) { try MathLayout(root, style: MathStyle(fontSize: 1, color: black, fontName: fontName), maximumWidth: 0.5) }
+        #expect(throws: MathLayoutError.limitExceeded(.textWork)) { try MathLayout(root, style: MathStyle(fontSize: 1, color: black, fontName: fontName), maximumWidth: 0.5) }
     }
 
     @Test("testSimpleLTRFallbackFontsAndInheritedRTLContext") @MainActor func testSimpleLTRFallbackFontsAndInheritedRTLContext() throws {

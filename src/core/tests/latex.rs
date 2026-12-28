@@ -3,7 +3,7 @@
 use math_motif::{
     Error,
     latex::parse,
-    limits,
+    limits::{self, Limit},
     speech::{Catalog, read},
 };
 
@@ -99,7 +99,7 @@ fn math_alphabet_arguments() {
         );
     }
     let deep = format!("{}x", r"\mathbf ".repeat(limits::DEPTH));
-    assert_eq!(parse(deep.as_bytes()), Err(Error::LimitExceeded));
+    assert_eq!(parse(deep.as_bytes()), Err(Error::LimitExceeded(Limit::Depth)));
 }
 
 #[test]
@@ -150,18 +150,18 @@ fn malformed_unsupported_and_bounded() {
     assert!(matches!(parse(br"\def{x}"), Err(Error::Unsupported(_))));
     assert_eq!(
         parse(&vec![b'x'; limits::NODES + 1]),
-        Err(Error::LimitExceeded)
+        Err(Error::LimitExceeded(Limit::Nodes))
     );
     assert_eq!(
         parse(&vec![b' '; limits::MARKUP_BYTES + 1]),
-        Err(Error::LimitExceeded)
+        Err(Error::LimitExceeded(Limit::MarkupBytes))
     );
     let nested = format!(
         "{}x{}",
         "{".repeat(limits::DEPTH),
         "}".repeat(limits::DEPTH)
     );
-    assert_eq!(parse(nested.as_bytes()), Err(Error::LimitExceeded));
+    assert_eq!(parse(nested.as_bytes()), Err(Error::LimitExceeded(Limit::Depth)));
 }
 
 #[test]

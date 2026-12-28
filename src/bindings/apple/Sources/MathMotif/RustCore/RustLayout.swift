@@ -13,7 +13,7 @@ extension RustCore {
             throw MathLayoutError.fontUnavailable
         }
         let tree = tree(root)
-        guard tree.isWhole else { throw MathLayoutError.limitExceeded }
+        if let limit = tree.exceeded { throw MathLayoutError.limitExceeded(limit) }
         var images: [String: MathImage] = [:]
         if let provider = style.imageProvider {
             for source in tree.sources { images[source] = provider.resolvedImage(source) }

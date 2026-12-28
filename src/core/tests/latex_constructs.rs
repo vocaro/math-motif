@@ -7,7 +7,7 @@ use math_motif::{
     font::{Face, FontStack},
     latex::parse,
     layout::{Style, layout},
-    limits,
+    limits::{self, Limit},
     mathml::Node,
 };
 
@@ -210,7 +210,7 @@ fn hostile_input_is_bounded() {
         "~".repeat(many),
         r"\big.".repeat(many),
     ] {
-        assert_eq!(parse(input.as_bytes()), Err(Error::LimitExceeded), "{}", &input[..20]);
+        assert!(matches!(parse(input.as_bytes()), Err(Error::LimitExceeded(Limit::Nodes | Limit::Depth))), "{}", &input[..20]);
     }
     // Pieces of the syntax in every order of four give a tree or an error.
     let pieces = ["'", "^", "_", "x", "{", "}", "[", "]", "&", r"\left(", r"\middle|", r"\right)", r"\limits", r"\sum", r"\textstyle ", r"\big", r"\binom", r"\cfrac", r"\sqrt"];

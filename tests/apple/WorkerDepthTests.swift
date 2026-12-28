@@ -111,7 +111,7 @@ import Testing
             var root = nested(structural, wrap)
             root = nested(64 - structural * step, leaf: root) { MathMLNode(name: "mrow", children: [$0]) }
             let node = root
-            #expect(onWorker { Self.snapshot(node) } == .failure(.limitExceeded), Comment(rawValue: name))
+            #expect(onWorker { Self.snapshot(node) } == .failure(.limitExceeded(.depth)), Comment(rawValue: name))
         }
     }
 
@@ -159,15 +159,15 @@ import Testing
         for extra in [0, 1] {
             let tokens = Array(repeating: MathMLNode(name: "mi", text: "x"), count: MathLimits.nodes - 63 + extra)
             let wide = wrap(MathMLNode(name: "mrow", children: tokens))
-            #expect(onWorker { Self.outcome(wide) } == (extra == 0 ? nil : .limitExceeded))
+            #expect(onWorker { Self.outcome(wide) } == (extra == 0 ? nil : .limitExceeded(.nodes)))
             let annotations = Array(repeating: MathMLNode(name: "annotation"), count: MathLimits.nodes - 64 + extra)
             let selected = wrap(MathMLNode(name: "semantics", children: annotations + [MathMLNode(name: "mi", text: "x")]))
-            #expect(onWorker { Self.outcome(selected) } == (extra == 0 ? nil : .limitExceeded))
+            #expect(onWorker { Self.outcome(selected) } == (extra == 0 ? nil : .limitExceeded(.nodes)))
             #expect(onWorker { selected.accessibilityDescription } == (extra == 0 ? "x" : ""))
             let text = wrap(MathMLNode(name: "mtext", text: String(repeating: "i", count: MathLimits.textLength + extra)))
-            #expect(onWorker { Self.outcome(text) } == (extra == 0 ? nil : .limitExceeded))
+            #expect(onWorker { Self.outcome(text) } == (extra == 0 ? nil : .limitExceeded(.textLength)))
             let extent = wrap(MathMLNode(name: "mspace", attributes: ["height": "\(Int(MathLimits.extent) + extra)px", "mathsize": "1000px"]))
-            #expect(onWorker { Self.outcome(extent) } == (extra == 0 ? nil : .limitExceeded))
+            #expect(onWorker { Self.outcome(extent) } == (extra == 0 ? nil : .limitExceeded(.extent)))
         }
     }
 

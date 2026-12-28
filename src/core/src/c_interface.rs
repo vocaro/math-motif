@@ -3,6 +3,24 @@
 
 use crate::Error;
 use crate::display::Item;
+use crate::limits::Limit;
+
+/// Every [`Limit`], for the test that has the bindings know each by its name. A case added after the last
+/// one does not compile until it is here.
+pub const LIMITS: [Limit; Limit::MarkupBytes as usize + 1] = [
+    Limit::Depth,
+    Limit::Nodes,
+    Limit::MarkupNodes,
+    Limit::ElementAttributes,
+    Limit::Attributes,
+    Limit::NamespaceWork,
+    Limit::RepeatedNodes,
+    Limit::TextLength,
+    Limit::TableWork,
+    Limit::TextWork,
+    Limit::Extent,
+    Limit::MarkupBytes,
+];
 
 /// An [`Error`] whose cases another crate can match without a wildcard, so that the C interface does
 /// not compile until it has a status for each.
@@ -10,7 +28,7 @@ pub enum Fault {
     /// [`Error::Unsupported`].
     Unsupported(String),
     /// [`Error::LimitExceeded`].
-    LimitExceeded,
+    LimitExceeded(Limit),
     /// [`Error::InvalidMarkup`].
     InvalidMarkup(String),
     /// [`Error::FontUnavailable`].
@@ -25,7 +43,7 @@ impl From<Error> for Fault {
     fn from(error: Error) -> Self {
         match error {
             Error::Unsupported(name) => Fault::Unsupported(name),
-            Error::LimitExceeded => Fault::LimitExceeded,
+            Error::LimitExceeded(limit) => Fault::LimitExceeded(limit),
             Error::InvalidMarkup(reason) => Fault::InvalidMarkup(reason),
             Error::FontUnavailable => Fault::FontUnavailable,
             Error::Internal => Fault::Internal,
