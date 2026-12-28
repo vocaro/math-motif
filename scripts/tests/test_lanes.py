@@ -78,6 +78,7 @@ STEP_RUNS = {
     "gate tests": {"Python"}, "documentation": set(), "path case": set(),
     "macOS debug": {"Swift"}, "validation tools": {"Python"}, "macOS optimized": {"Swift"},
     "Rust core tests": {"Rust"}, "iOS simulator": {"Swift", "Rust"}, "bundled corpus": set(),
+    "Swift public API": set(), "Rust public API": set(),
 }
 # The same for the lanes whose commands are not the gate's.
 LANE_RUNS = {

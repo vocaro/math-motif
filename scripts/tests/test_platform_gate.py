@@ -200,7 +200,7 @@ class AndroidRustTests(unittest.TestCase):
     def test_host_tests_that_fail_stop_the_step_before_the_library_is_built(self):
         result, events, printed = self.android((1, 'ByteFormatTests > aLayoutIsReadAsItWasWritten FAILED\n'))
         self.assertIsInstance(result, gate.Failed)
-        self.assertEqual(str(result), 'the Android host tests failed')
+        self.assertEqual(str(result), 'the Android host tests failed, or the public API differs from the recorded one')
         self.assertEqual((len(events), printed), (1, ''))
 
     def test_the_tests_must_pass_and_some_must_run(self):

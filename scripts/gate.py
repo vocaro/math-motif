@@ -372,6 +372,16 @@ def ios_suite():
     return result
 
 
+def public_api(package):
+    """The package's public API against the recorded one."""
+    status, output = run([sys.executable, ROOT / "tools/publicapi/public_api.py", "check", package], timeout=600)
+    if status == 1:
+        raise Failed("the public API differs from the recorded one")
+    if status:
+        raise Unmeasured(f"the public API could not be read; run `{SETUP}`")
+    return output.splitlines()[-1]
+
+
 def tool_tests():
     """The validation tools' tests, which start no browser: browser_reference_test.py, which drives
     one, runs on request."""
@@ -445,10 +455,11 @@ CHECKS = [
 # The suites that run side by side, each the lane gate-NAME of the GROUP, which runs its steps in
 # turn. The validation tools follow the debug suite in its lane, which builds the core that both link.
 SUITES = {
-    "macos-debug": [("macOS debug", lambda: swift_suite("debug")), ("validation tools", tool_tests)],
+    "macos-debug": [("macOS debug", lambda: swift_suite("debug")), ("validation tools", tool_tests),
+                    ("Swift public API", lambda: public_api("swift"))],
     "macos-optimized": [("macOS optimized",
                          lambda: swift_suite("release", "-c", "release", "-Xswiftc", "-enable-testing"))],
-    "rust-core": [("Rust core tests", rust_tests)],
+    "rust-core": [("Rust core tests", rust_tests), ("Rust public API", lambda: public_api("rust"))],
     "ios": [("iOS simulator", ios_suite)],
     "corpus": [("bundled corpus", corpus)],
 }

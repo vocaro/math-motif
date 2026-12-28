@@ -184,6 +184,30 @@ UPDATE_SUPPORTED_ATTRIBUTES=1 cargo test --manifest-path src/Cargo.toml --locked
 
 `scripts/tests/test_pins.py` compares what several files state. Every build script, workflow, action and manifest that names a Rust version names the one in [rust-toolchain.toml](../src/rust-toolchain.toml), which `scripts/platform_gate.py` reads and rustup uses for a `cargo` that runs in `src/` or below. Every file that names an NDK names the one in `scripts/platform_gate.py`, and the workflows name one Gradle. Every `--features` list names features that the Cargo manifests declare, and `scripts/platform_gate.py` checks the features that `scripts/build-windows.sh` selects. To change a version, change it in each file that the failing test lists.
 
+### Public API records
+
+The public API of the Rust crate, the Swift package and the Android package is recorded in a file each, with a line for every declaration and its signature. The gate compares each record with the sources and fails for a difference, so a public declaration that is added, removed or changed, or that is public by oversight, shows in the diff of the commit that makes it.
+
+| Package | Record | Lane | Command that records it |
+| --- | --- | --- | --- |
+| Rust crate | [src/core/public-api.txt](../src/core/public-api.txt) | `gate-rust-core` | `qk admit -- python3 tools/publicapi/public_api.py update rust` |
+| Swift package | [src/bindings/apple/public-api.txt](../src/bindings/apple/public-api.txt) | `gate-macos-debug` | `qk admit -- python3 tools/publicapi/public_api.py update swift` |
+| Android package | [src/bindings/android/api/math-motif.api](../src/bindings/android/api/math-motif.api) | `gate-platform` | `qk admit --here -- gradle -p src/bindings/android updateKotlinAbi` |
+
+To change the API deliberately:
+
+1. Record it with the package's command, and commit the record with the change.
+2. If a line of the record went away or changed, code that compiles against the last release may not compile against this one. Say so in the notes of the next version in [CHANGELOG.md](../CHANGELOG.md), which then has to be a new major version. Lines that are only added need no new major version, except a case of an enumeration that callers match in full, and a requirement that a protocol, trait or interface gains without a default.
+3. Change the tables of [Binding parity](#binding-parity) for a public name that is new, renamed or gone.
+
+`check` in place of `update` compares, and for the Android package the task is `checkKotlinAbi`. None of the checks needs the network or a built core.
+
+- The Rust record is the output of the [public-api](https://crates.io/crates/public-api) crate for the default features, which are all but the test-only `internals`. It reads the JSON that rustdoc writes. rustdoc writes it only in a nightly build or with `RUSTC_BOOTSTRAP`, which the script sets for this one crate. Items that are `#[doc(hidden)]` are not in it. The format of the JSON changes with Rust: for another Rust version, take the version of the crate that reads its format in [tools/publicapi/Cargo.toml](../tools/publicapi/Cargo.toml).
+- The Swift record is made from the symbol graph that the compiler writes of the package's sources for macOS. No public declaration of the package depends on the platform. An Xcode that writes a declaration in another way changes the record without a change to the API.
+- The Android record is written by the library of Kotlin's [binary compatibility validator](https://github.com/Kotlin/binary-compatibility-validator), and lists the class files' public members as Java and Kotlin callers link them. Kotlin's `internal` members and synthetic ones are not in it, and neither is whether a reference may be null: a type that becomes or stops being nullable changes no line. Every member of `Native` is `@JvmSynthetic`, because Kotlin's `internal` is public to Java.
+
+The public names of the C++ and C# bindings are held by [Binding parity](#binding-parity), and the C interface by its [checked-in header](#regenerating-the-c-header).
+
 ### Release gate
 
 Run `qk docs check` for documentation changes. A landing of Markdown alone skips the code gate, except for the documents that `queue.unread.exclude` in [queuekeeper.json](../queuekeeper.json) names, which a test or a build reads. When you add a test that reads a document, add the document there. `scripts/tests/test_gate.py` fails for one that is missing, if the source names it in one string.
@@ -1194,6 +1218,12 @@ gh api repos/vocaro/math-motif/security-advisories -f state=draft -X GET --jq '.
 ```
 
 For each one, check that its fix is on `main`, or decide that it waits for a later release. A draft says what else depends on it, such as work to hold back or a line that the release notes need once it is published.
+
+Then see what the packages' [public API records](#public-api-records) say has changed since the last release, whose tag is `vLAST` here. If a line went away or changed, the version to release is a new major version, and its notes list the change:
+
+```sh
+git diff vLAST -- src/core/public-api.txt src/bindings/apple/public-api.txt src/bindings/android/api
+```
 
 Then, from a clean checkout of `main` on a Mac with GitHub CLI authenticated and Queuekeeper configured, run the release command with the intended version number:
 

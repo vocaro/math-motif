@@ -492,7 +492,8 @@ class SideBySideTests(unittest.TestCase):
         self.assertEqual(lanes["gate-checks"], {"command": ["python3", "scripts/gate.py", "--checks"],
                                                 "resource": "light", "timeout": 60, "inputs": ["**"]})
         # The validation tools build in the debug suite's path, so they follow it in its lane.
-        self.assertEqual([step for step, _ in gate.SUITES["macos-debug"]], ["macOS debug", "validation tools"])
+        self.assertEqual([step for step, _ in gate.SUITES["macos-debug"]],
+                         ["macOS debug", "validation tools", "Swift public API"])
 
     def test_the_group_runs_inside_the_gates_admission_and_serial_runs_one_lane_at_a_time(self):
         with tempfile.TemporaryFile() as lock:
@@ -528,8 +529,8 @@ class SideBySideTests(unittest.TestCase):
                 for name in gate.SUITES}
         results, _, output = self.group(status=1, written=written, logs=logs)
         self.assertEqual([(step, outcome) for step, outcome, _ in results],
-                         [("macOS debug", "passed"), ("validation tools", "passed"), ("macOS optimized", "passed"),
-                          ("Rust core tests", "passed"),
+                         [("macOS debug", "passed"), ("validation tools", "passed"), ("Swift public API", "passed"),
+                          ("macOS optimized", "passed"), ("Rust core tests", "passed"), ("Rust public API", "passed"),
                           ("iOS simulator", "failed"), ("bundled corpus", "passed")])
         for name in gate.SUITES:
             self.assertEqual(output.count(f"from {name}\n"), 1, name)
@@ -541,10 +542,10 @@ class SideBySideTests(unittest.TestCase):
         del written["ios"], written["macos-debug"]
         results, _, _ = self.group(status=3, written=written)
         self.assertEqual([(step, outcome) for step, outcome, _ in results],
-                         [("macOS debug", "unmeasured"), ("validation tools", "unmeasured"),
-                          ("macOS optimized", "passed"), ("Rust core tests", "passed"),
+                         [("macOS debug", "unmeasured"), ("validation tools", "unmeasured"), ("Swift public API", "unmeasured"),
+                          ("macOS optimized", "passed"), ("Rust core tests", "passed"), ("Rust public API", "passed"),
                           ("iOS simulator", "unmeasured"), ("bundled corpus", "passed")])
-        self.assertIn("gate-ios, wrote no result", results[4][2])
+        self.assertIn("gate-ios, wrote no result", results[6][2])
 
     def test_a_group_outcome_its_lanes_results_do_not_show_is_kept(self):
         results, _, _ = self.group(status=1, written=self.passed())
@@ -560,7 +561,7 @@ class SideBySideTests(unittest.TestCase):
         with mock.patch.object(gate, "run", side_effect=hung), contextlib.redirect_stdout(io.StringIO()):
             results = gate.suites()
         self.assertEqual({outcome for _, outcome, _ in results}, {"unmeasured"})
-        self.assertEqual(len(results), 6)
+        self.assertEqual(len(results), 8)
         self.assertIn("within 14400 s", results[0][2])
 
     def test_a_suite_lane_runs_its_steps_in_turn_and_writes_their_results(self):

@@ -232,8 +232,8 @@ def android_tests():
         # The package's host tests first: they read the bytes that cross from the core without a library or a device.
         host = ANDROID / 'build/test-results/testDebugUnitTest'
         shutil.rmtree(host, ignore_errors=True)
-        required([gradle, '--offline', '--no-daemon', '-p', ANDROID, 'testDebugUnitTest'], env,
-                 failure='the Android host tests failed')
+        required([gradle, '--offline', '--no-daemon', '-p', ANDROID, 'checkKotlinAbi', 'testDebugUnitTest'], env,
+                 failure='the Android host tests failed, or the public API differs from the recorded one')
         host_count = android_count(host)
         required([ROOT / 'scripts/build-android.sh', 'arm64-v8a'], env)
         # Before the emulator starts: tests that do not build for Android need none. An item that only
