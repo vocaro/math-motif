@@ -139,11 +139,11 @@ Queuekeeper users can run them on an emulator of the project's pool instead, whi
 scripts/fetch-test-fonts.sh src/target/test-fonts
 MATHML_FONT_DIRECTORY="$PWD/src/target/test-fonts" \
 MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf NotoSansArabic-Regular.ttf NotoSansHebrew-Regular.ttf latinmodern-math.otf" \
-    qk admit --here -- qk android cargo --image "system-images;android-35;default;arm64-v8a" \
+    qk android cargo --image "system-images;android-35;default;arm64-v8a" \
     test --manifest-path src/Cargo.toml --locked -p math-motif
 ```
 
-`qk android cargo` builds with the NDK that `android.cargo` in [queuekeeper.json](../queuekeeper.json) names, takes an emulator when the first test program is ready to run, copies `tests/fixtures` and the font folder to it, and releases it at the end. Without `MATHML_FONT_DIRECTORY` the tests that need its fonts return early and still count as passed; `MATHML_REQUIRE_FONTS` makes them fail instead. `qk admit --here` keeps the run on this Mac: Queuekeeper can otherwise send it to another one, which gets neither variable. `--image` names an installed system image. Without it, Queuekeeper uses its own default, an API 36 image, which must be in the SDK that `ANDROID_HOME` names. The tests are built for API level 24, as `scripts/android-cargo.sh` builds them; put `--api 31` before `test` to build for the level that the packaged library is built for. This is a local check: the hosted workflow and the platform gate use `scripts/android-cargo.sh`.
+`qk android cargo` builds with the NDK that `android.cargo` in [queuekeeper.json](../queuekeeper.json) names, takes an emulator when the first test program is ready to run, copies `tests/fixtures` and the font folder to it, and releases it at the end. Without `MATHML_FONT_DIRECTORY` the tests that need its fonts return early and still count as passed; `MATHML_REQUIRE_FONTS` makes them fail instead. Queuekeeper admits the command itself, and keeps the run on this Mac while the shell sets a variable that matches `MATHML_*` (listed under `android.cargo.pass` in `queuekeeper.json`), since a shell's variables do not go to another Mac. `--image` names an installed system image. Without it, Queuekeeper uses its own default, an API 36 image, which must be in the SDK that `ANDROID_HOME` names. The tests are built for API level 24, as `scripts/android-cargo.sh` builds them; put `--api 31` before `test` to build for the level that the packaged library is built for. This is a local check: the hosted workflow and the platform gate use `scripts/android-cargo.sh`.
 
 For the binding tests, see [Android builds](#android-builds) and [Windows builds](#windows-builds).
 
