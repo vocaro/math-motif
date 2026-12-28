@@ -162,7 +162,7 @@ internal static unsafe class Native
     private const string Library = "math_motif_windows";
 
     /// <summary>The version of the C interface that these declarations are written for: the header's MML_ABI_VERSION.</summary>
-    private const uint InterfaceVersion = 7;
+    private const uint InterfaceVersion = 8;
 
     /// <summary>
     /// Runs once, before the first of these functions is called. With a library of another interface that
@@ -269,7 +269,7 @@ internal static unsafe class Native
     public static extern MMLNode* mml_tree_node(MMLTree* tree);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    public static extern byte mml_tree_is_whole(MMLTree* tree);
+    public static extern MMLString mml_tree_exceeded(MMLTree* tree);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern nuint mml_tree_source_count(MMLTree* tree);
@@ -365,15 +365,33 @@ internal static unsafe class Native
         MMLLayout* layout, MMLWFonts* fonts, uint width, uint height, float x, float y, float scale, MMLColor background,
         MMLWPicture* pictures, nuint pictureCount, byte* pixels);
 
+    /// <summary>The bound that the core names so, and <c>null</c> for no name of one.</summary>
+    public static MathLimit? Limit(string? name) => name switch
+    {
+        "depth" => MathLimit.Depth,
+        "nodes" => MathLimit.Nodes,
+        "markup-nodes" => MathLimit.MarkupNodes,
+        "element-attributes" => MathLimit.ElementAttributes,
+        "attributes" => MathLimit.Attributes,
+        "namespace-work" => MathLimit.NamespaceWork,
+        "repeated-nodes" => MathLimit.RepeatedNodes,
+        "text-length" => MathLimit.TextLength,
+        "table-work" => MathLimit.TableWork,
+        "text-work" => MathLimit.TextWork,
+        "extent" => MathLimit.Extent,
+        "markup-bytes" => MathLimit.MarkupBytes,
+        _ => null,
+    };
+
     /// <summary>The exception for a status, with the detail the core gave.</summary>
     public static MathLayoutException Failure(MMLStatus status, string? detail) => status switch
     {
         MMLStatus.Unsupported => new MathLayoutException.Unsupported(detail ?? ""),
-        MMLStatus.LimitExceeded => new MathLayoutException.LimitExceeded(),
+        MMLStatus.LimitExceeded when Limit(detail) is MathLimit limit => new MathLayoutException.LimitExceeded(limit),
         MMLStatus.InvalidMarkup => new MathLayoutException.InvalidMarkup(detail ?? ""),
         MMLStatus.FontUnavailable => new MathLayoutException.FontUnavailable(),
         MMLStatus.ParserUnavailable => new MathLayoutException.ParserUnavailable(detail ?? ""),
-        // A status that the core does not answer this library with, such as that of a missing argument.
+        // A status that the core does not answer this library with, such as that of a missing argument, or a bound it does not name.
         _ => new MathLayoutException.Internal(),
     };
 

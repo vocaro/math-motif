@@ -191,7 +191,7 @@ pub mod math_motif::error
 pub math_motif::error::Error::FontUnavailable
 pub math_motif::error::Error::Internal
 pub math_motif::error::Error::InvalidMarkup(alloc::string::String)
-pub math_motif::error::Error::LimitExceeded
+pub math_motif::error::Error::LimitExceeded(math_motif::limits::Limit)
 pub math_motif::error::Error::ParserUnavailable(alloc::string::String)
 pub math_motif::error::Error::Unsupported(alloc::string::String)
 impl core::clone::Clone for math_motif::error::Error
@@ -549,6 +549,39 @@ pub fn math_motif::layout::layout<'a>(&math_motif::mathml::Node, &'a math_motif:
 pub fn math_motif::layout::lines<'a>(&math_motif::mathml::Node, &'a math_motif::font::FontStack, &math_motif::layout::Style<'a>, f64, core::option::Option<f64>) -> core::result::Result<math_motif::display::DisplayList, math_motif::error::Error>
 pub type math_motif::layout::Images = std::collections::hash::map::HashMap<alloc::string::String, math_motif::layout::Image>
 pub mod math_motif::limits
+#[non_exhaustive] pub enum math_motif::limits::Limit
+pub math_motif::limits::Limit::Attributes
+pub math_motif::limits::Limit::Depth
+pub math_motif::limits::Limit::ElementAttributes
+pub math_motif::limits::Limit::Extent
+pub math_motif::limits::Limit::MarkupBytes
+pub math_motif::limits::Limit::MarkupNodes
+pub math_motif::limits::Limit::NamespaceWork
+pub math_motif::limits::Limit::Nodes
+pub math_motif::limits::Limit::RepeatedNodes
+pub math_motif::limits::Limit::TableWork
+pub math_motif::limits::Limit::TextLength
+pub math_motif::limits::Limit::TextWork
+impl math_motif::limits::Limit
+pub fn math_motif::limits::Limit::name(self) -> &'static str
+impl core::clone::Clone for math_motif::limits::Limit
+pub fn math_motif::limits::Limit::clone(&self) -> math_motif::limits::Limit
+impl core::cmp::Eq for math_motif::limits::Limit
+impl core::cmp::PartialEq for math_motif::limits::Limit
+pub fn math_motif::limits::Limit::eq(&self, &math_motif::limits::Limit) -> bool
+impl core::fmt::Debug for math_motif::limits::Limit
+pub fn math_motif::limits::Limit::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for math_motif::limits::Limit
+pub fn math_motif::limits::Limit::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for math_motif::limits::Limit
+impl core::marker::StructuralPartialEq for math_motif::limits::Limit
+impl core::marker::Freeze for math_motif::limits::Limit
+impl core::marker::Send for math_motif::limits::Limit
+impl core::marker::Sync for math_motif::limits::Limit
+impl core::marker::Unpin for math_motif::limits::Limit
+impl core::marker::UnsafeUnpin for math_motif::limits::Limit
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::limits::Limit
+impl core::panic::unwind_safe::UnwindSafe for math_motif::limits::Limit
 pub const math_motif::limits::ATTRIBUTES: usize
 pub const math_motif::limits::DEPTH: usize
 pub const math_motif::limits::ELEMENT_ATTRIBUTES: usize
@@ -1668,7 +1701,7 @@ pub type math_motif::speech::Spoken = alloc::borrow::Cow<'static, str>
 pub math_motif::Error::FontUnavailable
 pub math_motif::Error::Internal
 pub math_motif::Error::InvalidMarkup(alloc::string::String)
-pub math_motif::Error::LimitExceeded
+pub math_motif::Error::LimitExceeded(math_motif::limits::Limit)
 pub math_motif::Error::ParserUnavailable(alloc::string::String)
 pub math_motif::Error::Unsupported(alloc::string::String)
 impl core::clone::Clone for math_motif::error::Error

@@ -105,7 +105,7 @@ fn keep_default_variants(nodes: &mut [Node]) {
 impl Parser<'_> {
     fn count_work(&mut self) -> Result<(), Error> {
         self.work += 1;
-        if self.work > limits::NODES { Err(Error::LimitExceeded) } else { Ok(()) }
+        if self.work > limits::NODES { Err(Error::LimitExceeded(limits::Limit::Nodes)) } else { Ok(()) }
     }
 
     /// The next character as written, white space included.
@@ -172,7 +172,7 @@ impl Parser<'_> {
     fn text_item(&mut self, c: char, style: Style, depth: usize, content: &mut Content) -> Result<(), Error> {
         self.count_work()?;
         if depth >= limits::DEPTH {
-            return Err(Error::LimitExceeded);
+            return Err(Error::LimitExceeded(limits::Limit::Depth));
         }
         match c {
             '{' => loop {

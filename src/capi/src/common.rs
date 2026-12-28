@@ -6,6 +6,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use math_motif::Error;
 use math_motif::c_interface::Fault;
+use math_motif::limits::Limit;
 
 /// Text that belongs to someone else.
 #[repr(C)]
@@ -29,6 +30,11 @@ impl MMLString {
     pub(crate) unsafe fn text<'a>(self) -> Cow<'a, str> {
         String::from_utf8_lossy(unsafe { slice(self.data.cast(), self.length) })
     }
+}
+
+/// The name of a bound, and nothing for none.
+pub(crate) fn name(limit: Option<Limit>) -> MMLString {
+    limit.map_or(MMLString::EMPTY, |limit| MMLString::lend(limit.name()))
 }
 
 /// `count` values, none for NULL.
@@ -164,7 +170,13 @@ pub enum MMLStatus {
     Ok,
     /// An element that is not laid out, which the detail names. Show the formula's `alttext`.
     Unsupported,
-    /// Deeper, larger or longer than the bounds on untrusted input.
+    /// Deeper, larger or longer than one of the bounds on untrusted input, whose name is the detail:
+    /// "depth" (`MML_LIMIT_DEPTH`), "nodes" (`MML_LIMIT_NODES`), "text-length" (`MML_LIMIT_TEXT_LENGTH`),
+    /// "table-work" (`MML_LIMIT_TABLE_WORK`), "text-work" (`MML_LIMIT_TEXT_WORK`), "extent"
+    /// (`MML_LIMIT_EXTENT`) or "markup-bytes" (`MML_LIMIT_MARKUP_BYTES`); "markup-nodes",
+    /// "element-attributes", "attributes" or "namespace-work", for the nodes, the attributes of one
+    /// element, those of all and the namespace declarations of an XML document; or "repeated-nodes",
+    /// for the elements laid out again to fit tables and stretched operators.
     LimitExceeded,
     /// Not MathML that can be read: an element with the wrong number of children, or XML that does
     /// not parse. The detail says what is wrong.
@@ -197,7 +209,7 @@ pub(crate) unsafe fn finish<T>(result: *mut *mut T, detail: *mut *mut MMLText, w
             return MMLStatus::Ok;
         }
         Err(Fault::Unsupported(name)) => (MMLStatus::Unsupported, name),
-        Err(Fault::LimitExceeded) => return MMLStatus::LimitExceeded,
+        Err(Fault::LimitExceeded(limit)) => (MMLStatus::LimitExceeded, limit.name().to_string()),
         Err(Fault::InvalidMarkup(reason)) => (MMLStatus::InvalidMarkup, reason),
         Err(Fault::FontUnavailable) => return MMLStatus::FontUnavailable,
         Err(Fault::Internal) => return MMLStatus::Internal,
@@ -283,7 +295,7 @@ mod tests {
     #[test]
     fn each_error_of_the_core_has_its_status() {
         assert_eq!(answered(Error::Unsupported("video".into())), (MMLStatus::Unsupported, Some("video".into())));
-        assert_eq!(answered(Error::LimitExceeded), (MMLStatus::LimitExceeded, None));
+        assert_eq!(answered(Error::LimitExceeded(Limit::TextLength)), (MMLStatus::LimitExceeded, Some("text-length".into())));
         assert_eq!(answered(Error::InvalidMarkup("mfrac".into())), (MMLStatus::InvalidMarkup, Some("mfrac".into())));
         assert_eq!(answered(Error::FontUnavailable), (MMLStatus::FontUnavailable, None));
         assert_eq!(answered(Error::Internal), (MMLStatus::Internal, None));

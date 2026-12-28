@@ -282,12 +282,12 @@ import Testing
 
     @Test("testUntrustedInputIsBounded") @MainActor func testUntrustedInputIsBounded() throws {
         let deep = String(repeating: "<mrow>", count: 100) + "<mi>x</mi>" + String(repeating: "</mrow>", count: 100)
-        #expect(throws: MathLayoutError.limitExceeded) { try layout(deep) }
+        #expect(throws: MathLayoutError.limitExceeded(.depth)) { try layout(deep) }
         let deepNode = (0..<10_000).reduce(MathMLNode(name: "mi", text: "x")) { inner, _ in MathMLNode(name: "mrow", children: [inner]) }
-        #expect(throws: MathLayoutError.limitExceeded) { try MathLayout(deepNode, style: MathStyle(fontSize: 17, color: black)) }
+        #expect(throws: MathLayoutError.limitExceeded(.depth)) { try MathLayout(deepNode, style: MathStyle(fontSize: 17, color: black)) }
         let wide = MathMLNode(name: "math", children: Array(repeating: MathMLNode(name: "mi", text: "x"), count: 30_000))
-        #expect(throws: MathLayoutError.limitExceeded) { try MathLayout(wide, style: MathStyle(fontSize: 17, color: black)) }
-        #expect(throws: MathLayoutError.limitExceeded) { try layout("<mspace width=\"1e9em\"/><mspace width=\"999em\"/><mspace width=\"999em\"/><mspace width=\"999em\"/>") }
+        #expect(throws: MathLayoutError.limitExceeded(.nodes)) { try MathLayout(wide, style: MathStyle(fontSize: 17, color: black)) }
+        #expect(throws: MathLayoutError.limitExceeded(.extent)) { try layout("<mspace width=\"1e9em\"/><mspace width=\"999em\"/><mspace width=\"999em\"/><mspace width=\"999em\"/>") }
         let long = try layout("<mtext>\(String(repeating: "a", count: 40_000))</mtext>", size: 1)
         #expect(long.width <= MathLimits.extent)
         #expect(throws: (any Error).self) { try layout("<mtext>\(String(repeating: "a", count: 60_000))</mtext>", size: 1) }

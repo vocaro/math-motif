@@ -147,20 +147,20 @@ fn copied(node: *const MMLNode) -> Node {
     }
 }
 
-/// What a tree has of `root`, whether that is all the library has a use for, and its image sources.
-fn taken(root: &Host, units: Units) -> (Node, bool, Vec<String>) {
+/// What a tree has of `root`, the bound that kept it from all the library has a use for, and its image sources.
+fn taken(root: &Host, units: Units) -> (Node, String, Vec<String>) {
     let tree = handed(root, units);
     unsafe {
         let sources = (0..mml_tree_source_count(tree)).map(|index| text(mml_tree_source(tree, index))).collect();
-        let result = (copied(mml_tree_node(tree)), mml_tree_is_whole(tree), sources);
+        let result = (copied(mml_tree_node(tree)), text(mml_tree_exceeded(tree)), sources);
         mml_tree_free(tree);
         result
     }
 }
 
 fn kept_of(root: &Host) -> Node {
-    let (node, is_whole, _) = taken(root, Units::Utf8);
-    assert!(is_whole);
+    let (node, exceeded, _) = taken(root, Units::Utf8);
+    assert_eq!(exceeded, "");
     node
 }
 
@@ -320,8 +320,8 @@ fn add_sources(node: &Node, sources: &mut Vec<String>) {
 fn a_tree_keeps_what_the_library_has_a_use_for() {
     let (mut left_out, mut with_images) = (0, 0);
     for formula in formulas() {
-        let (kept, is_whole, sources) = taken(&Host::of(&formula), Units::Utf8);
-        assert!(is_whole);
+        let (kept, exceeded, sources) = taken(&Host::of(&formula), Units::Utf8);
+        assert_eq!(exceeded, "");
         assert_eq!(kept, used(&formula));
         let mut expected = Vec::new();
         add_sources(&kept, &mut expected);
@@ -412,8 +412,8 @@ fn image_sources_are_listed_once_and_in_order() {
             glyph("a"),
         ],
     );
-    let (kept, is_whole, sources) = taken(&root, Units::Utf8);
-    assert!(is_whole);
+    let (kept, exceeded, sources) = taken(&root, Units::Utf8);
+    assert_eq!(exceeded, "");
     assert_eq!(sources, ["b", "a", "c", "shown"]);
     assert_eq!(size(&kept), 14);
 }
@@ -510,20 +510,20 @@ fn a_tree_takes_no_more_than_its_bounds() {
     let mn = Host::token("mn", "1");
     // The root and each child count.
     let wide = |count: usize| Host::new("mrow", vec![mn.clone(); count]);
-    let (kept, is_whole, _) = taken(&wide(MML_LIMIT_TREE_NODES - 1), Units::Utf8);
-    assert!(is_whole && size(&kept) == MML_LIMIT_TREE_NODES);
-    let (kept, is_whole, _) = taken(&wide(MML_LIMIT_TREE_NODES), Units::Utf8);
-    assert!(!is_whole && size(&kept) == MML_LIMIT_TREE_NODES + 1);
-    let (kept, is_whole, _) = taken(&wide(3 * MML_LIMIT_TREE_NODES), Units::Utf8);
-    assert!(!is_whole && size(&kept) == MML_LIMIT_TREE_NODES + 1);
+    let (kept, exceeded, _) = taken(&wide(MML_LIMIT_TREE_NODES - 1), Units::Utf8);
+    assert!(exceeded.is_empty() && size(&kept) == MML_LIMIT_TREE_NODES);
+    let (kept, exceeded, _) = taken(&wide(MML_LIMIT_TREE_NODES), Units::Utf8);
+    assert!(exceeded == "nodes" && size(&kept) == MML_LIMIT_TREE_NODES + 1);
+    let (kept, exceeded, _) = taken(&wide(3 * MML_LIMIT_TREE_NODES), Units::Utf8);
+    assert!(exceeded == "nodes" && size(&kept) == MML_LIMIT_TREE_NODES + 1);
 
     // One list of children under many parents: over a million elements, of which the host has 21.
     let mut shared = mn.clone();
     for _ in 0..20 {
         shared = Host::new("mrow", vec![shared.clone(), shared]);
     }
-    let (kept, is_whole, _) = taken(&shared, Units::Utf8);
-    assert!(!is_whole && size(&kept) == MML_LIMIT_TREE_NODES + 1);
+    let (kept, exceeded, _) = taken(&shared, Units::Utf8);
+    assert!(exceeded == "nodes" && size(&kept) == MML_LIMIT_TREE_NODES + 1);
 
     // The names and the values of the attributes and the text count, in bytes.
     let heavy = |length: usize| {
@@ -531,23 +531,23 @@ fn a_tree_takes_no_more_than_its_bounds() {
         Host::new("math", vec![attributes, Host::token("mn", "12"), Host::token("mn", ""), Host::token("mn", "3")])
     };
     let rest = "class".len() + "id".len() + "12".len();
-    let (kept, is_whole, _) = taken(&heavy(MML_LIMIT_TREE_BYTES - rest - 1), Units::Utf8);
-    assert!(is_whole && size(&kept) == 5);
+    let (kept, exceeded, _) = taken(&heavy(MML_LIMIT_TREE_BYTES - rest - 1), Units::Utf8);
+    assert!(exceeded.is_empty() && size(&kept) == 5);
     // The element with the byte that is one too many is kept, and nothing after it.
-    let (kept, is_whole, _) = taken(&heavy(MML_LIMIT_TREE_BYTES - rest), Units::Utf8);
-    assert!(!is_whole && size(&kept) == 5 && kept.children[3].text == "3");
-    let (kept, is_whole, _) = taken(&heavy(MML_LIMIT_TREE_BYTES - rest + 1), Units::Utf8);
-    assert!(!is_whole && size(&kept) == 3 && kept.children[1].text == "12");
+    let (kept, exceeded, _) = taken(&heavy(MML_LIMIT_TREE_BYTES - rest), Units::Utf8);
+    assert!(exceeded == "markup-bytes" && size(&kept) == 5 && kept.children[3].text == "3");
+    let (kept, exceeded, _) = taken(&heavy(MML_LIMIT_TREE_BYTES - rest + 1), Units::Utf8);
+    assert!(exceeded == "markup-bytes" && size(&kept) == 3 && kept.children[1].text == "12");
     // What the tree does not keep of an element does not count.
     let silent = Host::with("none", &[("class", &"a".repeat(MML_LIMIT_TREE_BYTES))], vec![]);
-    let (kept, is_whole, _) = taken(&Host::new("math", vec![silent.clone(), silent, mn.clone()]), Units::Utf8);
-    assert!(is_whole && size(&kept) == 4);
+    let (kept, exceeded, _) = taken(&Host::new("math", vec![silent.clone(), silent, mn.clone()]), Units::Utf8);
+    assert!(exceeded.is_empty() && size(&kept) == 4);
 
     // A tree is as deep as the bound, and no deeper.
     let deep = |levels: usize| (1..levels).fold(mn.clone(), |child, _| Host::new("mrow", vec![child.clone(), Host::new("none", vec![])]));
     for (levels, expected) in [(MML_LIMIT_TREE_DEPTH - 1, MML_LIMIT_TREE_DEPTH - 1), (MML_LIMIT_TREE_DEPTH, MML_LIMIT_TREE_DEPTH), (MML_LIMIT_TREE_DEPTH + 1, MML_LIMIT_TREE_DEPTH), (5000, MML_LIMIT_TREE_DEPTH)] {
-        let (kept, is_whole, _) = taken(&deep(levels), Units::Utf8);
-        assert!(is_whole);
+        let (kept, exceeded, _) = taken(&deep(levels), Units::Utf8);
+        assert_eq!(exceeded, "");
         assert_eq!((depth(&kept), size(&kept)), (expected, 2 * expected - 1), "{levels}");
     }
 }
@@ -565,13 +565,13 @@ fn the_search_for_an_annotation_is_bounded() {
         children.push(presentation("found"));
         Host::new("semantics", children)
     };
-    let (kept, is_whole, _) = taken(&passing(MML_LIMIT_TREE_NODES), Units::Utf8);
-    assert!(is_whole && found(&kept).as_deref() == Some("found"));
-    let (kept, is_whole, _) = taken(&passing(MML_LIMIT_TREE_NODES + 1), Units::Utf8);
-    assert!(is_whole && found(&kept).is_none());
+    let (kept, exceeded, _) = taken(&passing(MML_LIMIT_TREE_NODES), Units::Utf8);
+    assert!(exceeded.is_empty() && found(&kept).as_deref() == Some("found"));
+    let (kept, exceeded, _) = taken(&passing(MML_LIMIT_TREE_NODES + 1), Units::Utf8);
+    assert!(exceeded.is_empty() && found(&kept).is_none());
     let half = passing(MML_LIMIT_TREE_NODES / 2 - 1);
-    let (kept, is_whole, _) = taken(&Host::new("math", vec![half.clone(), half.clone(), half]), Units::Utf8);
-    assert!(is_whole);
+    let (kept, exceeded, _) = taken(&Host::new("math", vec![half.clone(), half.clone(), half]), Units::Utf8);
+    assert_eq!(exceeded, "");
     assert_eq!(kept.children.iter().map(found).collect::<Vec<_>>(), [Some("found".to_string()), Some("found".to_string()), None]);
     // An annotation elsewhere is looked at all the same.
     let (kept, ..) = taken(&Host::new("math", vec![passing(MML_LIMIT_TREE_NODES + 1), presentation("elsewhere")]), Units::Utf8);
@@ -585,10 +585,10 @@ fn the_search_for_an_annotation_is_bounded() {
         children.push(presentation("found"));
         Host::new("semantics", children)
     };
-    let (kept, is_whole, _) = taken(&weighing(3), Units::Utf8);
-    assert!(is_whole && found(&kept).as_deref() == Some("found"));
-    let (kept, is_whole, _) = taken(&Host::new("math", vec![weighing(4), presentation("elsewhere"), mi("y")]), Units::Utf8);
-    assert!(is_whole && found(&kept.children[0]).is_none());
+    let (kept, exceeded, _) = taken(&weighing(3), Units::Utf8);
+    assert!(exceeded.is_empty() && found(&kept).as_deref() == Some("found"));
+    let (kept, exceeded, _) = taken(&Host::new("math", vec![weighing(4), presentation("elsewhere"), mi("y")]), Units::Utf8);
+    assert!(exceeded.is_empty() && found(&kept.children[0]).is_none());
     assert_eq!((kept.children[1].clone(), kept.children[2].text.as_str()), (Node::new("annotation-xml"), "y"));
 }
 
@@ -612,7 +612,7 @@ fn a_tree_is_handed_over_in_order() {
     unsafe {
         // Nothing is open before the root, and a tree has one root.
         let tree = mml_tree_new();
-        assert!(mml_tree_node(tree).is_null() && mml_tree_is_whole(tree) && !mml_tree_wants_child(tree));
+        assert!(mml_tree_node(tree).is_null() && mml_tree_exceeded(tree).length == 0 && !mml_tree_wants_child(tree));
         mml_tree_set_attribute(tree, string("id"), string("a"));
         mml_tree_set_text(tree, string("a"));
         mml_tree_set_token_text_offset(tree, 1);
@@ -646,7 +646,7 @@ fn a_tree_is_handed_over_in_order() {
         mml_tree_set_token_text_offset(null_mut(), 1);
         mml_tree_set_token_text_offset_utf16(null_mut(), 1);
         mml_tree_close(null_mut());
-        assert!(mml_tree_node(null()).is_null() && !mml_tree_is_whole(null()));
+        assert!(mml_tree_node(null()).is_null() && mml_tree_exceeded(null()).length == 0);
         assert!(mml_tree_source_count(null()) == 0 && mml_tree_source(null(), 0).length == 0);
         mml_tree_free(null_mut());
 
@@ -721,7 +721,7 @@ fn shared_trees_have_their_outcome() {
             let node = unsafe { mml_tree_node(tree) };
             for fonts in [ahem, math] {
                 // A binding refuses a tree that is not whole without laying it out.
-                let lays_out = unsafe { mml_tree_is_whole(tree) } && {
+                let lays_out = unsafe { mml_tree_exceeded(tree) }.length == 0 && {
                     let mut layout = null_mut();
                     let status = unsafe { mml_layout_new(node, fonts, &style, f64::INFINITY, f64::NAN, &mut layout, null_mut()) };
                     unsafe { mml_layout_free(layout) };

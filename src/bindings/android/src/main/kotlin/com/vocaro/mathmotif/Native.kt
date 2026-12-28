@@ -12,7 +12,7 @@ import java.nio.ByteBuffer
 internal object Native {
     /** The version of the core's C interface that this package is written for: the header's `MML_ABI_VERSION`. */
     @JvmSynthetic
-    const val INTERFACE_VERSION = 7
+    const val INTERFACE_VERSION = 8
 
     init {
         System.loadLibrary("math_motif")
@@ -82,8 +82,15 @@ internal object Native {
     @JvmSynthetic @JvmStatic external fun treeWantsChild(tree: Long): Boolean
     @JvmSynthetic @JvmStatic external fun treeClose(tree: Long)
 
-    /** False for a tree that is past the bounds on what is handed over, which is not laid out. */
-    @JvmSynthetic @JvmStatic external fun treeIsWhole(tree: Long): Boolean
+    /**
+     * The name of the bound on what is handed over that kept the tree from having all that matters, for
+     * [limit]: such a tree is not laid out. Empty for a tree that has it all.
+     */
+    @JvmSynthetic @JvmStatic external fun treeExceeded(tree: Long): String?
+
+    /** The bound that the core names so: "text-length" is [MathLimit.TEXT_LENGTH]. Null for no name of one. */
+    @JvmSynthetic
+    fun limit(name: String?): MathLimit? = MathLimit.entries.find { it.name.lowercase().replace('_', '-') == name }
 
     /** The `src`s of the tree's `mglyph`s, each once, in the markup's order. */
     @JvmSynthetic @JvmStatic external fun treeSources(tree: Long): Array<String>?
@@ -128,13 +135,15 @@ internal object Native {
      * this package with, such as that of a missing argument, is a defect.
      */
     @JvmSynthetic @JvmStatic
-    fun failure(status: Int, detail: String?): Throwable = when (status) {
-        1 -> MathLayoutException.Unsupported(detail ?: "")
-        2 -> MathLayoutException.LimitExceeded()
-        3 -> MathLayoutException.InvalidMarkup(detail ?: "")
-        6 -> MathLayoutException.FontUnavailable()
-        7 -> MathLayoutException.ParserUnavailable(detail ?: "")
-        else -> MathLayoutException.Internal()
+    fun failure(status: Int, detail: String?): Throwable {
+        return when (status) {
+            1 -> MathLayoutException.Unsupported(detail ?: "")
+            2 -> MathLayoutException.LimitExceeded(limit(detail) ?: return MathLayoutException.Internal())
+            3 -> MathLayoutException.InvalidMarkup(detail ?: "")
+            6 -> MathLayoutException.FontUnavailable()
+            7 -> MathLayoutException.ParserUnavailable(detail ?: "")
+            else -> MathLayoutException.Internal()
+        }
     }
 
     /** The document `data` as UTF-8, from the legacy encoding that its XML declaration names, or null. */

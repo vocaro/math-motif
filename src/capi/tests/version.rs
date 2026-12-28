@@ -141,7 +141,7 @@ fn a_host_decodes_what_the_library_has_no_tables_for() {
     }
     // What is not a legacy encoding needs no decoder.
     assert_eq!(first_text("<math><mi>é</mi></math>".as_bytes(), None), Ok("é".to_string()));
-    assert_eq!(first_text(&vec![b' '; MML_LIMIT_MARKUP_BYTES + 1], None).unwrap_err().0, MMLStatus::LimitExceeded);
+    assert_eq!(first_text(&vec![b' '; MML_LIMIT_MARKUP_BYTES + 1], None), Err((MMLStatus::LimitExceeded, "markup-bytes".to_string())));
 }
 
 #[test]

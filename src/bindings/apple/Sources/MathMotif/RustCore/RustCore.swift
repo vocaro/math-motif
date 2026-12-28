@@ -6,7 +6,7 @@ import Foundation
 enum RustCore {
     /// The version of the C interface that these sources are written for. It is a number of their own,
     /// and not the header's `MML_ABI_VERSION`: the header comes with the library.
-    static let interfaceVersion: UInt32 = 7
+    static let interfaceVersion: UInt32 = 8
 
     /// Why these sources cannot use a library with `version` of the interface, or nil when they can.
     static func mismatch(_ version: UInt32) -> String? {
@@ -61,7 +61,7 @@ enum RustCore {
     static func error(_ status: MMLStatus, _ detail: String) -> MathLayoutError {
         switch status {
         case MML_STATUS_UNSUPPORTED: return .unsupported(detail)
-        case MML_STATUS_LIMIT_EXCEEDED: return .limitExceeded
+        case MML_STATUS_LIMIT_EXCEEDED: return MathLimit(rawValue: detail).map(MathLayoutError.limitExceeded) ?? .internalError
         case MML_STATUS_INVALID_MARKUP: return .invalidMarkup(detail)
         case MML_STATUS_FONT_UNAVAILABLE: return .fontUnavailable
         case MML_STATUS_PARSER_UNAVAILABLE: return .parserUnavailable(detail)
@@ -118,8 +118,8 @@ enum RustCore {
         /// The `src`s of its `mglyph`s, each once, in the markup's order.
         var sources: [String] { (0..<mml_tree_source_count(tree)).map { RustCore.string(mml_tree_source(tree, $0)) } }
 
-        /// Whether all of it that matters is here: false when it is past the bounds on what is handed over.
-        var isWhole: Bool { mml_tree_is_whole(tree) }
+        /// The bound on what is handed over that kept it from having all that matters, and nil when it has it.
+        var exceeded: MathLimit? { MathLimit(rawValue: RustCore.string(mml_tree_exceeded(tree))) }
 
         deinit { mml_tree_free(tree) }
     }

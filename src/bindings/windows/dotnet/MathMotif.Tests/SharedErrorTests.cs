@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.RegularExpressions;
 using MathMotif;
 using static MathMotif.Tests.Support;
 
@@ -20,7 +21,7 @@ public sealed class SharedErrorTests
     private static string Named(MathLayoutException failure) => failure switch
     {
         MathLayoutException.Unsupported unsupported => $"unsupported {unsupported.Element}",
-        MathLayoutException.LimitExceeded => "limit -",
+        MathLayoutException.LimitExceeded exceeded => $"limit {Regex.Replace(exceeded.Limit.ToString(), "(?<!^)[A-Z]", "-$0").ToLowerInvariant()}",
         MathLayoutException.InvalidMarkup invalid => $"invalid {invalid.Reason}",
         MathLayoutException.FontUnavailable => "font -",
         MathLayoutException.Internal => "internal -",
@@ -28,17 +29,21 @@ public sealed class SharedErrorTests
         _ => "other -",
     };
 
+    /// <summary>The input with what the fixture repeats written out: <c>⟦3*ab⟧</c> is <c>ababab</c>.</summary>
+    private static string Expanded(string input) =>
+        Regex.Replace(input, "⟦([0-9]+)\\*([^⟧]*)⟧", match => string.Concat(Enumerable.Repeat(match.Groups[2].Value, int.Parse(match.Groups[1].Value))));
+
     [Test]
     public void SharedErrors()
     {
         string[] lines = File.ReadAllLines(Fixture("tests/fixtures/formulas/shared-errors.tsv"));
-        Check.Equal(12, lines.Length);
+        Check.Equal(24, lines.Length);
         var classes = new HashSet<string>();
         foreach (string line in lines)
         {
             string[] fields = line.Split('\t');
             Check.Equal(6, fields.Length);
-            string id = fields[0], source = fields[1], input = fields[2];
+            string id = fields[0], source = fields[1], input = Expanded(fields[2]);
             string outcome = "none -";
             if (source == "status")
             {
@@ -70,6 +75,9 @@ public sealed class SharedErrorTests
     [Test]
     public void WhatIsNotTheMarkupsFaultSaysSo()
     {
+        // A name that this library has no case for comes from a native library of other sources.
+        Check.Equal("internal -", Named(Failure(2, "patience")));
+        Check.Equal("internal -", Named(Failure(2, null)));
         Check.Equal("font unavailable", new MathLayoutException.FontUnavailable().Message);
         Check.Equal("internal error", new MathLayoutException.Internal().Message);
         var missing = new MathLayoutException.ParserUnavailable("LaTeX");

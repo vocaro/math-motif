@@ -29,7 +29,7 @@ use math_motif::display::{Color, DisplayList, DrawCommand, Item, Row, flatten};
 use math_motif::font::{Face, FontStack};
 use math_motif::geometry::{Affine, Point, Rect};
 use math_motif::layout::{Images, Style, layout, lines};
-use math_motif::limits::EXTENT;
+use math_motif::limits::{EXTENT, Limit};
 use math_motif::mathml::{Node, parse};
 use math_motif::speech::{Catalog, read};
 use unicode_segmentation::UnicodeSegmentation;
@@ -1371,7 +1371,7 @@ fn deep_formulas_are_refused_where_the_stack_is_short() {
     // The thread releases its layout too.
     let lay_out = |root: &Node, stack: usize, width: f64| on_thread(stack, || lines(root, &fonts, &style, width, None).map(|_| ()));
     let catalog = Catalog::standard();
-    let is_layout_or_refusal = |result: Result<(), Error>| matches!(result, Ok(()) | Err(Error::LimitExceeded));
+    let is_layout_or_refusal = |result: Result<(), Error>| matches!(result, Ok(()) | Err(Error::LimitExceeded(_)));
     for name in ["mrow", "msqrt", "mfrac", "munderover", "menclose", "mtable", "mlongdiv"] {
         // As deep as the bound allows: a table is three levels, a long division two.
         let deep = nest(name, if name == "mtable" { 20 } else if name == "mlongdiv" { 30 } else { 62 });
@@ -1396,7 +1396,7 @@ fn deep_formulas_are_refused_where_the_stack_is_short() {
     let text = (0..200).fold(named("mtext").with_text("a"), |inner, _| named("mrow").with_children(vec![inner]));
     let ahead = (0..60).fold(named("mi").with_text("x"), |inner, _| named("mrow").with_children(vec![inner, named("mo").with_text("+"), text.clone()]));
     for kilobytes in (16..=2048).step_by(112) {
-        assert_eq!(lay_out(&ahead, kilobytes << 10, f64::INFINITY), Err(Error::LimitExceeded), "{kilobytes}");
+        assert_eq!(lay_out(&ahead, kilobytes << 10, f64::INFINITY), Err(Error::LimitExceeded(Limit::Depth)), "{kilobytes}");
     }
 }
 
@@ -1648,6 +1648,6 @@ fn what_nested_tables_lay_out_again_is_bounded() {
     let style = style(20.0, false);
     assert!(lines(&chains(4, 4), &fonts, &style, 100.0, None).is_ok());
     for result in [layout(&chains(100, 11), &fonts, &style), lines(&chains(100, 11), &fonts, &style, 100.0, None)] {
-        assert_eq!(result.map(|_| ()), Err(Error::LimitExceeded));
+        assert_eq!(result.map(|_| ()), Err(Error::LimitExceeded(Limit::RepeatedNodes)));
     }
 }

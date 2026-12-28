@@ -8,6 +8,7 @@ mod common;
 use common::drawn::{Formula, Middle, Setting, assert_covers_ink, near};
 use math_motif::Error;
 use math_motif::layout::{Image, Images, StretchDirection};
+use math_motif::limits::Limit;
 
 /// What the Swift tests allow a bitmap's pixel.
 const PIXEL: f64 = 0.6;
@@ -232,9 +233,9 @@ fn equal_tracks_with_combined_spans_frames_and_rules_keep_exact_width() {
 fn authored_sizing_retains_occupancy_and_stretch_work_limits() {
     let Some(setting) = Setting::stix() else { return };
     let huge = format!("<mtable equalcolumns='true' width='100%'><mtr>{}</mtr></mtable>", cell(1.0, "red", "columnspan='20001'"));
-    assert!(matches!(setting.try_formula(&huge, 100.0), Err(Error::LimitExceeded)));
+    assert!(matches!(setting.try_formula(&huge, 100.0), Err(Error::LimitExceeded(Limit::TableWork))));
     let many = format!("<mtable columnwidth='fit'><mtr>{}</mtr></mtable>", "<mtd><mo>(</mo></mtd>".repeat(500));
-    assert!(matches!(setting.try_formula(&many, 100.0), Err(Error::LimitExceeded)));
+    assert!(matches!(setting.try_formula(&many, 100.0), Err(Error::LimitExceeded(Limit::TableWork))));
 }
 
 // `TableImageMinimumTests.swift`

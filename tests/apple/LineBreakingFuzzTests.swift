@@ -947,11 +947,11 @@ import Testing
             let deep = Self.nest(name, depth: name == "mtable" ? 20 : name == "mlongdiv" ? 30 : 62)
             #expect(Self.onThread(stack: 16 << 20) { _ = try MathLayout(deep, style: style, maximumWidth: 200) } == nil, Comment(rawValue: name))
             let quarter = Self.onThread(stack: 256 << 10) { _ = try MathLayout(deep, style: style, maximumWidth: 200) }
-            #expect(quarter == nil || quarter as? MathLayoutError == .limitExceeded, Comment(rawValue: name))
+            #expect(quarter == nil || quarter as? MathLayoutError == .limitExceeded(.depth), Comment(rawValue: name))
             // Whatever the stack, down to the least a thread may have: a layout or a refusal.
             for kilobytes in [16, 96, 144, 192, 384, 512, 1024] {
                 let error = Self.onThread(stack: kilobytes << 10) { _ = try MathLayout(deep, style: style) }
-                #expect(error == nil || error as? MathLayoutError == .limitExceeded, "\(name) \(kilobytes)")
+                #expect(error == nil || error as? MathLayoutError == .limitExceeded(.depth), "\(name) \(kilobytes)")
             }
             // What formulas are, a few levels deep, lays out on the thread a host is likely to use.
             let shallow = Self.nest(name, depth: 6)
@@ -971,7 +971,7 @@ import Testing
             MathMLNode(name: "mrow", children: [inner, MathMLNode(name: "mo", text: "+"), text])
         }
         for kilobytes in stride(from: 16, through: 2048, by: 112) {
-            #expect(Self.onThread(stack: kilobytes << 10) { _ = try MathLayout(ahead, style: style) } as? MathLayoutError == .limitExceeded)
+            #expect(Self.onThread(stack: kilobytes << 10) { _ = try MathLayout(ahead, style: style) } as? MathLayoutError == .limitExceeded(.depth))
         }
     }
 

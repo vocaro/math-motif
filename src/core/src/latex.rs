@@ -6,7 +6,8 @@
 //! as the MathML parser is.
 
 use crate::{
-    Error, limits,
+    Error,
+    limits::{self, Limit},
     mathml::Node,
     operator::{self, Flags, Form},
 };
@@ -41,7 +42,7 @@ mod text;
 ///   than [`limits::DEPTH`] and for more than [`limits::NODES`] elements.
 pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
     if bytes.len() > limits::MARKUP_BYTES {
-        return Err(Error::LimitExceeded);
+        return Err(Error::LimitExceeded(Limit::MarkupBytes));
     }
     let text = std::str::from_utf8(bytes).map_err(|_| invalid("encoding"))?;
     limits::with_stack(|| {
@@ -71,7 +72,7 @@ pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
         while let Some((node, depth)) = pending.pop() {
             count += 1;
             if depth > limits::DEPTH || count > limits::NODES {
-                return Err(Error::LimitExceeded);
+                return Err(Error::LimitExceeded(if depth > limits::DEPTH { Limit::Depth } else { Limit::Nodes }));
             }
             pending.extend(node.children.iter().map(|child| (child, depth + 1)));
         }
@@ -201,7 +202,7 @@ impl<'a> Parser<'a> {
 
     fn row(&mut self, depth: usize, stop_at_bracket: bool) -> Result<Vec<Node>, Error> {
         if depth >= limits::DEPTH {
-            return Err(Error::LimitExceeded);
+            return Err(Error::LimitExceeded(Limit::Depth));
         }
         let outer_index = std::mem::replace(&mut self.in_index, stop_at_bracket);
         if !std::mem::take(&mut self.continues) {
@@ -294,7 +295,7 @@ impl<'a> Parser<'a> {
             }
             self.work += 1;
             if self.work > limits::NODES {
-                return Err(Error::LimitExceeded);
+                return Err(Error::LimitExceeded(Limit::Nodes));
             }
             digits.extend(self.take());
         }
@@ -311,7 +312,7 @@ impl<'a> Parser<'a> {
     fn atom(&mut self, depth: usize) -> Result<Node, Error> {
         self.work += 1;
         if depth >= limits::DEPTH || self.work > limits::NODES {
-            return Err(Error::LimitExceeded);
+            return Err(Error::LimitExceeded(if depth >= limits::DEPTH { Limit::Depth } else { Limit::Nodes }));
         }
         self.argument = !std::mem::take(&mut self.item);
         let continues = std::mem::take(&mut self.continues) || !self.argument;

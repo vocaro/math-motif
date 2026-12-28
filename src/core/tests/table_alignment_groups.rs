@@ -8,7 +8,7 @@ mod common;
 
 use common::drawn::{Drawn, EM, Part, Setting, near};
 use math_motif::mathml::Node;
-use math_motif::{Error, limits};
+use math_motif::{Error, limits::{self, Limit}};
 
 const TOLERANCE: f64 = 0.001;
 
@@ -344,9 +344,9 @@ fn invisible_operator_marks_override_automatic_alignment_and_are_counted() {
     near(rects[0].x, rects[2].x, TOLERANCE, "after the marks");
     let marks = vec![Node::new("malignmark"); limits::NODES];
     let invisible = Node::new("mo").with_text("\u{2062}").with_children(marks.clone());
-    assert!(matches!(setting.try_part_of(&invisible), Err(Error::LimitExceeded)));
+    assert!(matches!(setting.try_part_of(&invisible), Err(Error::LimitExceeded(Limit::Nodes))));
     let number = Node::new("mn").with_text("1").with_children(marks);
-    assert!(matches!(setting.try_part_of(&number), Err(Error::LimitExceeded)));
+    assert!(matches!(setting.try_part_of(&number), Err(Error::LimitExceeded(Limit::Nodes))));
 }
 
 #[test]
@@ -370,6 +370,6 @@ fn outside_scope_is_inert_and_hostile_groups_stay_bounded() {
     assert_eq!(setting.part_of(&cell_of(10_000)).width, 0.0);
     let huge = format!("<maligngroup/>{}<malignmark/>", "<mspace width='50000px'/>".repeat(3));
     let other = format!("<maligngroup/><malignmark/>{}", "<mspace width='50000px'/>".repeat(3));
-    assert!(matches!(setting.try_part(&table(&huge, &other)), Err(Error::LimitExceeded)));
-    assert!(matches!(setting.try_part_of(&cell_of(limits::NODES)), Err(Error::LimitExceeded)));
+    assert!(matches!(setting.try_part(&table(&huge, &other)), Err(Error::LimitExceeded(Limit::Extent))));
+    assert!(matches!(setting.try_part_of(&cell_of(limits::NODES)), Err(Error::LimitExceeded(Limit::Nodes))));
 }

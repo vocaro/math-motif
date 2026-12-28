@@ -276,7 +276,7 @@ TEST(a_tree_of_a_hosts_is_bounded) {
     parent.children.push_back(std::move(deep));
     deep = std::move(parent);
   }
-  REFUSED(LimitExceeded, Layout(deep, style()));
+  CHECK(REFUSED(LimitExceeded, Layout(deep, style())).value().limit() == Limit::depth);
   // Deeper than anything the stack has room for.
   for (int level = 0; level < 195000; level++) {
     Node parent("mrow");
@@ -292,7 +292,7 @@ TEST(a_tree_of_a_hosts_is_bounded) {
     parent.children.push_back(std::move(wide));
     wide = std::move(parent);
   }
-  REFUSED(LimitExceeded, Layout(wide, style()));
+  CHECK(REFUSED(LimitExceeded, Layout(wide, style())).value().limit() == Limit::nodes);
 }
 
 TEST(a_tree_of_a_hosts_is_laid_out_as_a_parsed_one) {

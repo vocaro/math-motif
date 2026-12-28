@@ -113,11 +113,11 @@ class LayoutTests {
     fun aTreeOfAHostsIsBounded() {
         var deep = MathMLNode("mn", text = "1")
         repeat(5_000) { deep = MathMLNode("mrow", children = listOf(deep)) }
-        refused<MathLayoutException.LimitExceeded> { MathLayout(deep, style()) }
+        assertEquals(MathLimit.DEPTH, refused<MathLayoutException.LimitExceeded> { MathLayout(deep, style()) }.limit)
         // One list of children under many parents is in memory once, and the core has each element apart.
         var wide = MathMLNode("mn", text = "1")
         repeat(20) { wide = MathMLNode("mrow", children = listOf(wide, wide)) }
-        refused<MathLayoutException.LimitExceeded> { MathLayout(wide, style()) }
+        assertEquals(MathLimit.NODES, refused<MathLayoutException.LimitExceeded> { MathLayout(wide, style()) }.limit)
     }
 
     @Test

@@ -20,7 +20,7 @@ use crate::display::{Color, Frame, GlyphRun, Item};
 use crate::error::Error;
 use crate::font::Face;
 use crate::geometry::{Affine, Point, Rect};
-use crate::limits::EXTENT;
+use crate::limits::{EXTENT, Limit};
 use crate::mathml::{GLYPH_MARKER, Node};
 use crate::operator::{self, Flags};
 use crate::semantics::{boolean, glyph_alt, keep_markers, normalized, unmarked};
@@ -186,7 +186,7 @@ impl Engine<'_> {
                     // A host's tree may give every glyph the same long `alt`: bounded as they are added.
                     alt_length += alt.encode_utf16().count();
                     if alt_length > TEXT_LENGTH {
-                        return Err(Error::LimitExceeded);
+                        return Err(Error::LimitExceeded(Limit::TextLength));
                     }
                     let shown = if alt.is_empty() { MISSING_GLYPH } else { &alt };
                     // "transparent" is the default, and no more a background than none.

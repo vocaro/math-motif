@@ -384,7 +384,7 @@ import Testing
         }
         let style = MathStyle(fontSize: em, color: black)
         #expect(throws: Never.self) { try MathLayout(nested(MathLimits.depth - 5), style: style) }
-        #expect(throws: MathLayoutError.limitExceeded) { try MathLayout(nested(MathLimits.depth - 4), style: style) }
+        #expect(throws: MathLayoutError.limitExceeded(.depth)) { try MathLayout(nested(MathLimits.depth - 4), style: style) }
     }
 
     @Test("testNumberImageChildrenAndFallbackTextUseLayoutBudgets") @MainActor func testNumberImageChildrenAndFallbackTextUseLayoutBudgets() throws {
@@ -394,11 +394,11 @@ import Testing
         for child in [number, token] {
             let tree = MathMLNode(name: "mstack", children: Array(repeating: child, count: MathLimits.nodes / 2))
             for images in [nil, imageProvider(width: 1, height: 1)] {
-                #expect(throws: MathLayoutError.limitExceeded) { try stackBox(tree, images: images) }
+                #expect(throws: MathLayoutError.limitExceeded(.nodes)) { try stackBox(tree, images: images) }
             }
         }
         let long = MathMLNode(name: "mglyph", attributes: ["alt": String(repeating: "1", count: MathLimits.textLength + 1)])
-        #expect(throws: MathLayoutError.limitExceeded) { try stackBox(MathMLNode(name: "mstack", children: [MathMLNode(name: "mn", children: [long])])) }
+        #expect(throws: MathLayoutError.limitExceeded(.textLength)) { try stackBox(MathMLNode(name: "mstack", children: [MathMLNode(name: "mn", children: [long])])) }
     }
 
     // MARK: Columns
@@ -1286,7 +1286,7 @@ import Testing
         }
         let wide = try layout(long(1_500)).width
         #expect(wide > 2 * 1_500 * digit); #expect(wide < MathLimits.extent)
-        #expect(throws: MathLayoutError.limitExceeded) { try layout(long(3_000)) }
+        #expect(throws: MathLayoutError.limitExceeded(.extent)) { try layout(long(3_000)) }
     }
 
     /// The one-line styles. What is on the dividend's line is a row high and has the work under it, however
@@ -1623,8 +1623,8 @@ import Testing
     }
 
     @Test("testHostileStacksAreBounded") @MainActor func testHostileStacksAreBounded() throws {
-        func assertLimit(_ body: String, size: CGFloat = 20, sourceLocation: SourceLocation = #_sourceLocation) {
-            #expect(throws: MathLayoutError.limitExceeded, Comment(rawValue: String(body.prefix(80))), sourceLocation: sourceLocation) { try layout(body, size: size) }
+        func assertLimit(_ body: String, _ limit: MathLimit = .nodes, size: CGFloat = 20, sourceLocation: SourceLocation = #_sourceLocation) {
+            #expect(throws: MathLayoutError.limitExceeded(limit), Comment(rawValue: String(body.prefix(80))), sourceLocation: sourceLocation) { try layout(body, size: size) }
         }
         // Columns that cost nothing to ask for: a position, a shift or a length may not make the grid huge.
         for huge in ["999999999", "-999999999", "9223372036854775807", "-9223372036854775808", "30000"] {
@@ -1646,24 +1646,24 @@ import Testing
               try stackBox("<mstack>\(rows)</mstack>").width)
         #expect(try stackBox("<mstack><mn>1</mn><msrow position='1000'><mn>2</mn></msrow></mstack>").width < MathLimits.extent)
         // Lengths are clamped like any other, and too wide a result is refused.
-        assertLimit("<mstack charspacing='999em'><mn>1234567890</mn></mstack>", size: 100)
-        assertLimit("<mstack><mn>1</mn><msline leftoverhang='999em' rightoverhang='999em'/></mstack>", size: 100)
+        assertLimit("<mstack charspacing='999em'><mn>1234567890</mn></mstack>", .extent, size: 100)
+        assertLimit("<mstack><mn>1</mn><msline leftoverhang='999em' rightoverhang='999em'/></mstack>", .extent, size: 100)
         #expect(try stackBox("<mstack><mn>1</mn><msline mslinethickness='999em'/></mstack>").height <= 3 * em)
         // Depth: groups, styles, carries and stacks nest no deeper than anything else.
         func nested(_ open: String, _ close: String, _ count: Int = 100) -> String {
             String(repeating: open, count: count) + "<mn>1</mn>" + String(repeating: close, count: count)
         }
-        assertLimit("<mstack>\(nested("<msgroup>", "</msgroup>"))</mstack>")
-        assertLimit("<mstack><msrow>\(nested("<mstyle>", "</mstyle>"))</msrow></mstack>")
-        assertLimit(nested("<mstack><msrow>", "</msrow></mstack>"))
-        assertLimit(nested("<mstack><mscarries><mscarry>", "</mscarry></mscarries></mstack>"))
-        assertLimit(nested("<mlongdiv><mn>1</mn><mn>2</mn>", "</mlongdiv>"))
-        assertLimit(nested("<mscarry>", "</mscarry>"))
+        assertLimit("<mstack>\(nested("<msgroup>", "</msgroup>"))</mstack>", .depth)
+        assertLimit("<mstack><msrow>\(nested("<mstyle>", "</mstyle>"))</msrow></mstack>", .depth)
+        assertLimit(nested("<mstack><msrow>", "</msrow></mstack>"), .depth)
+        assertLimit(nested("<mstack><mscarries><mscarry>", "</mscarry></mscarries></mstack>"), .depth)
+        assertLimit(nested("<mlongdiv><mn>1</mn><mn>2</mn>", "</mlongdiv>"), .depth)
+        assertLimit(nested("<mscarry>", "</mscarry>"), .depth)
         #expect(throws: Never.self) { try layout("<mstack>\(nested("<msgroup>", "</msgroup>", 40))</mstack>") }
         // Size: every digit, group, row, carry and line counts as a node, and digits as text.
         assertLimit("<mstack><mn>\(String(repeating: "7", count: 25_000))</mn></mstack>", size: 1)
         assertLimit("<mstack><mn>\(String(repeating: "7", count: 60_000))</mn></mstack>", size: 1)
-        assertLimit("<mstack>\(String(repeating: "<mn>7</mn>", count: 5_000))</mstack>")
+        assertLimit("<mstack>\(String(repeating: "<mn>7</mn>", count: 5_000))</mstack>", .extent)
         let style = MathStyle(fontSize: 1, color: black)
         func tree(_ outer: String, _ inner: String, _ count: Int) -> MathMLNode {
             let child = MathMLNode(name: outer, children: Array(repeating: MathMLNode(name: inner), count: count))
@@ -1672,7 +1672,7 @@ import Testing
         for (outer, inner) in [("mstack", "msline"), ("mstack", "msrow"), ("mstack", "msgroup"), ("mstack", "mscarries"),
                                ("msrow", "none"), ("msrow", "mstyle"), ("mscarries", "none"), ("mscarries", "mscarry"),
                                ("msgroup", "msline")] {
-            #expect(throws: MathLayoutError.limitExceeded, "\(outer) of \(inner)") { try MathLayout(tree(outer, inner, 30_000), style: style) }
+            #expect(throws: MathLayoutError.limitExceeded(.nodes), "\(outer) of \(inner)") { try MathLayout(tree(outer, inner, 30_000), style: style) }
             #expect(throws: Never.self, "\(outer) of \(inner)") { try MathLayout(tree(outer, inner, 3_000), style: style) }
         }
         // Within the limits, large stacks lay out, and stay inside the bounds.

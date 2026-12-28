@@ -1237,11 +1237,11 @@ import Testing
         let content = "<mstyle lineleading=\"50000pt\">" + ["a", "b", "c", "d"].map(mi).joined(separator: forced) + "</mstyle>"
         for wrapper in ["mpadded", "mphantom", "merror", "mrow mathbackground=\"blue\""] {
             let closing = wrapper.hasPrefix("mrow") ? "mrow" : wrapper
-            #expect(throws: MathLayoutError.limitExceeded) { try broken("<\(wrapper)>\(content)</\(closing)>") }
+            #expect(throws: MathLayoutError.limitExceeded(.extent)) { try broken("<\(wrapper)>\(content)</\(closing)>") }
         }
         var deep = "<mi>a</mi>"
         for _ in 0..<MathLimits.depth { deep = "<mphantom><mpadded>\(deep)</mpadded></mphantom>" }
-        #expect(throws: MathLayoutError.limitExceeded) { try broken(deep, width: 40) }
+        #expect(throws: MathLayoutError.limitExceeded(.depth)) { try broken(deep, width: 40) }
     }
 
     @Test("testExplicitPaddingResolvesMetricsOnEachFragment") @MainActor func testExplicitPaddingResolvesMetricsOnEachFragment() throws {
@@ -1399,16 +1399,16 @@ import Testing
         let style = MathStyle(fontSize: 17, color: black)
         // The limits on depth, nodes and text hold with a width as without.
         let deep = String(repeating: "<mrow>", count: 100) + "<mi>x</mi>" + String(repeating: "</mrow>", count: 100)
-        #expect(throws: MathLayoutError.limitExceeded) { try broken(deep, width: 100) }
+        #expect(throws: MathLayoutError.limitExceeded(.depth)) { try broken(deep, width: 100) }
         let many = MathMLNode(name: "math", children: Array(repeating: MathMLNode(name: "mi", text: "x"), count: 30_000))
-        #expect(throws: MathLayoutError.limitExceeded) { try MathLayout(many, style: style, maximumWidth: 100) }
-        #expect(throws: MathLayoutError.limitExceeded) { try broken("<mtext>\(String(repeating: "a ", count: 30_000))</mtext>", width: 100) }
+        #expect(throws: MathLayoutError.limitExceeded(.nodes)) { try MathLayout(many, style: style, maximumWidth: 100) }
+        #expect(throws: MathLayoutError.limitExceeded(.textLength)) { try broken("<mtext>\(String(repeating: "a ", count: 30_000))</mtext>", width: 100) }
         // A formula whose rows stack past the size limit is refused; unbroken it is too wide, and refused too.
         let tall = MathMLNode(name: "math", children: (0..<6_000).flatMap { _ in
             [MathMLNode(name: "mi", text: "x"), MathMLNode(name: "mo", attributes: ["linebreak": "newline"], text: "+")]
         } + [MathMLNode(name: "mi", text: "x")])
-        #expect(throws: MathLayoutError.limitExceeded) { try MathLayout(tall, style: style) }
-        #expect(throws: MathLayoutError.limitExceeded) { try broken("<mspace width=\"999em\"/><mspace width=\"999em\"/><mspace width=\"999em\"/>", width: 100) }
+        #expect(throws: MathLayoutError.limitExceeded(.extent)) { try MathLayout(tall, style: style) }
+        #expect(throws: MathLayoutError.limitExceeded(.extent)) { try broken("<mspace width=\"999em\"/><mspace width=\"999em\"/><mspace width=\"999em\"/>", width: 100) }
         // The largest formula allowed breaks in time near linear in its size, however wide the line:
         // the search looks a bounded way back from each row's end.
         let terms = (0..<9_900).flatMap { _ in [MathMLNode(name: "mi", text: "x"), MathMLNode(name: "mo", text: "+")] }

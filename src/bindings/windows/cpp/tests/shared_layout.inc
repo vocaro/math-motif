@@ -293,6 +293,21 @@ TEST(shared_encoding_declarations) {
   CHECK_EQ(cases, 27u);
 }
 
+// The input with what the fixture repeats written out: `⟦3*ab⟧` is `ababab`.
+static std::string expanded(const std::string &input) {
+  const std::string open = "\xE2\x9F\xA6", close = "\xE2\x9F\xA7";
+  std::string result;
+  std::size_t from = 0;
+  for (std::size_t at; (at = input.find(open, from)) != std::string::npos;) {
+    const std::size_t star = input.find('*', at), end = input.find(close, at);
+    result += input.substr(from, at - from);
+    const std::string text = input.substr(star + 1, end - star - 1);
+    for (std::size_t count = std::stoul(input.substr(at + open.size(), star - at - open.size())); count > 0; count--) result += text;
+    from = end + close.size();
+  }
+  return result + input.substr(from);
+}
+
 // Each case of `shared-errors.tsv` is the exception of its class, so that a program can tell bad markup
 // from a font that cannot be used, a defect in the library and a build without a parser.
 TEST(shared_errors) {
@@ -307,7 +322,7 @@ TEST(shared_errors) {
     CHECK_EQ(fields.size(), 6u);
     if (fields.size() != 6u) continue;
     cases++;
-    const std::string &source = fields[1], &input = fields[2];
+    const std::string &source = fields[1], input = expanded(fields[2]);
     std::string outcome = "none -";
     try {
       if (source == "status") {
@@ -321,8 +336,8 @@ TEST(shared_errors) {
       }
     } catch (const Unsupported &refusal) {
       outcome = "unsupported " + refusal.element();
-    } catch (const LimitExceeded &) {
-      outcome = "limit -";
+    } catch (const LimitExceeded &refusal) {
+      outcome = "limit " + std::string(detail::limit_names[static_cast<std::size_t>(refusal.limit())]);
     } catch (const InvalidMarkup &refusal) {
       outcome = "invalid " + refusal.reason();
     } catch (const FontUnavailable &) {
@@ -337,7 +352,7 @@ TEST(shared_errors) {
     CHECK_EQ(outcome, expected);
     classes.insert(fields[4]);
   }
-  CHECK_EQ(cases, 12u);
+  CHECK_EQ(cases, 24u);
   CHECK_EQ(classes.size(), 6u);
 }
 
@@ -345,6 +360,9 @@ TEST(what_is_not_the_markups_fault_is_a_layout_error_of_its_own) {
   const auto caught = [](const LayoutError &failure) { return std::string(failure.what()); };
   CHECK_EQ(caught(FontUnavailable()), "font unavailable");
   CHECK_EQ(caught(InternalError()), "internal error");
+  CHECK_EQ(caught(LimitExceeded(Limit::text_length)), "limit exceeded: text-length");
+  // A name that this header has no case for comes from a library of other sources.
+  REFUSED(InternalError, detail::fail(MML_STATUS_LIMIT_EXCEEDED, std::string("patience")));
   CHECK_EQ(caught(ParserUnavailable("LaTeX")), "the library was built without the LaTeX parser");
   CHECK_EQ(ParserUnavailable("LaTeX").format(), "LaTeX");
 }

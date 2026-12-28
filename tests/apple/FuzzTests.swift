@@ -284,8 +284,9 @@ struct MathFuzzer {
             }
             layout.draw(in: canvas, baselineOrigin: CGPoint(x: 4, y: 24))
         } catch let error as MathLayoutError {
-            if case .unsupported = error {} else if case .invalidMarkup = error {} else {
-                #expect(error == .limitExceeded, Comment(rawValue: label), sourceLocation: sourceLocation)
+            switch error {
+            case .unsupported, .invalidMarkup, .limitExceeded: break
+            default: Issue.record("\(label): \(error)", sourceLocation: sourceLocation)
             }
         } catch {
             Issue.record("\(label): \(error)", sourceLocation: sourceLocation)

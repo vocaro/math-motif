@@ -192,10 +192,10 @@ import Testing
         let large = "<mtable columnspacing=\"0\"><mtr><mtd columnspan=\"20000\"/></mtr></mtable>"
         for content in [String(repeating: large, count: 11),
                         "<mtable><mtr><mtd>" + String(repeating: large, count: 11) + "</mtd></mtr></mtable>"] {
-            #expect(throws: MathLayoutError.limitExceeded) { try innerBox(content) }
+            #expect(throws: MathLayoutError.limitExceeded(.tableWork)) { try innerBox(content) }
         }
         let label = "<mlabeledtr><mtd rowspan=\"1000\"><mspace/></mtd></mlabeledtr>"
-        #expect(throws: MathLayoutError.limitExceeded, "independent labels cannot multiply track work without bound") { try innerBox("<mtable>" + String(repeating: label, count: 1000) + "</mtable>") }
+        #expect(throws: MathLayoutError.limitExceeded(.tableWork), "independent labels cannot multiply track work without bound") { try innerBox("<mtable>" + String(repeating: label, count: 1000) + "</mtable>") }
     }
 
     @Test("testInvalidOversizedAndAreaLimitedSpans") @MainActor func testInvalidOversizedAndAreaLimitedSpans() throws {
@@ -207,10 +207,10 @@ import Testing
             #expect(try spanned("columnspan='\(value)'") == spanned(""), Comment(rawValue: value))
         }
         for value in ["20001", "999999999999999999999999999999999999"] {
-            #expect(throws: MathLayoutError.limitExceeded) { try innerBox("<mtable><mtr><mtd columnspan=\"\(value)\"><mi>x</mi></mtd></mtr></mtable>") }
+            #expect(throws: MathLayoutError.limitExceeded(.tableWork)) { try innerBox("<mtable><mtr><mtd columnspan=\"\(value)\"><mi>x</mi></mtd></mtr></mtable>") }
         }
         let rows = { (count: Int, first: String) in "<mtable><mtr>\(first)</mtr>" + String(repeating: "<mtr/>", count: count - 1) + "</mtable>" }
-        #expect(throws: MathLayoutError.limitExceeded, "a cell's area is bounded") { try innerBox(rows(201, "<mtd rowspan='201' columnspan='100'/>")) }
+        #expect(throws: MathLayoutError.limitExceeded(.tableWork), "a cell's area is bounded") { try innerBox(rows(201, "<mtd rowspan='201' columnspan='100'/>")) }
         let clipped = try innerBox("<mtable rowspacing=\"0\" columnspacing=\"0\"><mtr><mtd rowspan=\"20000\" columnspan=\"20000\"/></mtr></mtable>")
         #expect(clipped.width == 0)
         #expect(clipped.height == 0)

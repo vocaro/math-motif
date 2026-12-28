@@ -10,7 +10,7 @@ import Testing
     private func name(_ error: MathLayoutError) -> (class: String, text: String) {
         switch error {
         case .unsupported(let element): ("unsupported", element)
-        case .limitExceeded: ("limit", "-")
+        case .limitExceeded(let limit): ("limit", limit.rawValue)
         case .invalidMarkup(let reason): ("invalid", reason)
         case .fontUnavailable: ("font", "-")
         case .internalError: ("internal", "-")
@@ -18,16 +18,31 @@ import Testing
         }
     }
 
+    /// The input with what the fixture repeats written out: `⟦3*ab⟧` is `ababab`.
+    private func expanded(_ input: String) throws -> String {
+        let parts = input.components(separatedBy: "⟦")
+        return try parts[0] + parts.dropFirst().map { part in
+            let split = part.components(separatedBy: "⟧"), star = try #require(split[0].firstIndex(of: "*"))
+            return String(repeating: String(split[0][split[0].index(after: star)...]), count: try #require(Int(split[0][..<star]))) + split[1]
+        }.joined()
+    }
+
+    /// A name that this package has no case for comes from a library of other sources: a defect.
+    @Test @MainActor func aLimitThatIsNotKnownIsADefect() {
+        #expect(RustCore.error(MML_STATUS_LIMIT_EXCEEDED, "patience") == .internalError)
+        #expect(RustCore.error(MML_STATUS_LIMIT_EXCEEDED, "") == .internalError)
+    }
+
     @Test @MainActor func sharedErrors() throws {
         let fixture = try #require(Bundle.module.url(forResource: "shared-errors", withExtension: "tsv", subdirectory: "fixtures/formulas"))
         let lines = try String(contentsOf: fixture, encoding: .utf8).split(separator: "\n")
-        #expect(lines.count == 12)
+        #expect(lines.count == 24)
         var classes: Set<String> = []
         for line in lines {
             let fields = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
             try #require(fields.count == 6)
             let label = Comment(rawValue: fields[0])
-            let input = fields[2]
+            let input = try expanded(fields[2])
             let error: MathLayoutError
             switch fields[1] {
             case "status":

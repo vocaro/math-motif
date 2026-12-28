@@ -77,7 +77,8 @@ not a number. The tests of the core and of each binding run the cases, and each 
 
 `shared-errors.tsv` has a case of each class of error, so that a host can tell bad markup from what
 is not the markup's fault. Each tab-separated row has a case ID, the source, the input, the number of
-the C interface's `MMLStatus`, the class of the error and its text (`-` means none). A `mathml` or
+the C interface's `MMLStatus`, the class of the error and its text (`-` means none). In the input,
+`⟦3*ab⟧` stands for `ababab`: each test writes it out before it uses the input. A `mathml` or
 `latex` source is parsed, and a `layout` source is MathML that is parsed and laid out; either must fail
 with the error of the class and with the text. A `status` source is a status that the core answers
 only for a defect, for a missing font or from a build without a parser, none of which a test can
@@ -85,7 +86,7 @@ bring about through a binding's public API. For such a case the input is the det
 the status, and the test hands both to the function that makes the binding's error of a status. The
 classes are `unsupported`, `limit` and `invalid` for the markup, and `font`, `internal` and `parser`
 for a font that cannot be used, a defect in the library and a build without the parser, whose name is
-the text. `src/capi/tests/errors.rs` runs the cases through the C interface and holds each number to
+the text. The text of a `limit` is the name of the bound, and each bound has a case. `src/capi/tests/errors.rs` runs the cases through the C interface and holds each number to
 its status. The number of cases is there and in the test of each binding.
 
 `src/core/tests/shared_fixtures.rs` runs `shared-layout.tsv` and `shared-adversarial.tsv` in the

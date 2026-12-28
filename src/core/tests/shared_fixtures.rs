@@ -223,7 +223,7 @@ fn outcome(id: &str, node: Result<Node, Error>, fonts: &FontStack) -> &'static s
             "layout"
         }
         Err(Error::InvalidMarkup(_)) => "invalid",
-        Err(Error::LimitExceeded) => "limit",
+        Err(Error::LimitExceeded(_)) => "limit",
         Err(Error::Unsupported(_)) => "unsupported",
         Err(error) => panic!("{id}: {error}"),
     }

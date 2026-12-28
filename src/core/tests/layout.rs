@@ -10,6 +10,7 @@ use math_motif::display::{Color, DisplayList, Item, Row, flatten};
 use math_motif::font::{Face, Fallback, FontStack};
 use math_motif::geometry::{PathElement, Point, Rect};
 use math_motif::layout::{Image, Images, StretchDirection, Style, layout, lines};
+use math_motif::limits::Limit;
 use math_motif::mathml::parse;
 use serde_json::{Value, json};
 
@@ -257,7 +258,7 @@ fn unsupported_elements_and_limits() {
     }
     assert_eq!(lay_out(&fonts, "<math><video/></math>").err(), Some(Error::Unsupported("video".into())));
     let text = format!("<math><mtext>{}</mtext></math>", "a".repeat(50_001));
-    assert_eq!(lay_out(&fonts, &text).err(), Some(Error::LimitExceeded));
+    assert_eq!(lay_out(&fonts, &text).err(), Some(Error::LimitExceeded(Limit::TextLength)));
     assert!(lay_out(&fonts, &format!("<math><mtext>{}</mtext></math>", "a".repeat(50_000))).is_ok());
 }
 
@@ -1086,7 +1087,7 @@ fn table_lines_frames_and_limits() {
     let spanned = "<mtr><mtd rowspan='2'><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr><mtr><mtd><mi>d</mi></mtd></mtr>";
     assert_eq!(lines(&format!("<math><mtable rowlines='solid'>{spanned}</mtable></math>")), (1, 0));
     // Spans beyond the bounds are refused; a row span past the table is clipped to it.
-    assert_eq!(lay_out(&fonts, "<math><mtable><mtr><mtd columnspan='20001'><mi>a</mi></mtd></mtr></mtable></math>").err(), Some(Error::LimitExceeded));
+    assert_eq!(lay_out(&fonts, "<math><mtable><mtr><mtd columnspan='20001'><mi>a</mi></mtd></mtr></mtable></math>").err(), Some(Error::LimitExceeded(Limit::TableWork)));
     assert!(lay_out(&fonts, "<math><mtable><mtr><mtd rowspan='20000'><mi>a</mi></mtd></mtr></mtable></math>").is_ok());
 }
 
@@ -1156,7 +1157,7 @@ fn alignment_of_hostile_tables_is_bounded() {
     let space = "<mspace width='50000px'/>".repeat(3);
     let wide = format!("<math><mtable><mtr><mtd><maligngroup/>{space}<malignmark/></mtd></mtr><mtr><mtd><maligngroup/><malignmark/>{space}</mtd></mtr></mtable></math>");
     let refused = lay_out(&fonts, &wide);
-    assert!(matches!(refused, Err(Error::LimitExceeded)));
+    assert!(matches!(refused, Err(Error::LimitExceeded(Limit::Extent))));
     let spent = cpu_time() - started;
     assert!(spent.as_secs() < 20, "{spent:?}");
 }
@@ -1167,13 +1168,14 @@ fn alignment_of_hostile_tables_is_bounded() {
 fn stacks_are_bounded() {
     let Some(fonts) = stix() else { return };
     let started = cpu_time();
-    let refused = |body: &str| assert_eq!(lay_out(&fonts, &format!("<math>{body}</math>")).err(), Some(Error::LimitExceeded), "{}", &body[..body.len().min(80)]);
+    let past = |limit: Limit, body: &str| assert_eq!(lay_out(&fonts, &format!("<math>{body}</math>")).err(), Some(Error::LimitExceeded(limit)), "{}", &body[..body.len().min(80)]);
+    let refused = |body: &str| past(Limit::Nodes, body);
     refused("<mstack><mn>1</mn><msrow position='99999999'><mn>1</mn></msrow></mstack>");
     refused("<mstack><mn>1</mn><msline length='9223372036854775807'/></mstack>");
     refused(&format!("<mstack>{}<mn>1</mn><mn>2</mn>{}</mstack>", "<msgroup position='-2147483648' shift='-2147483648'>".repeat(40), "</msgroup>".repeat(40)));
     refused(&"<mstack><mn>1</mn><msline length='15000'/></mstack>".repeat(2));
     refused(&format!("<mstack><mn>{}</mn></mstack>", "1".repeat(20_001)));
-    refused(&format!("{}<mn>1</mn>{}", "<mstack>".repeat(40), "</mstack>".repeat(40)));
+    past(Limit::Depth, &format!("{}<mn>1</mn>{}", "<mstack>".repeat(40), "</mstack>".repeat(40)));
     let fits = |body: &str| assert!(lay_out(&fonts, &format!("<math>{body}</math>")).is_ok(), "{}", &body[..body.len().min(80)]);
     // A number too large to read counts as none.
     fits("<mstack><mn>1</mn><msrow position='99999999999999999999'><mn>1</mn></msrow></mstack>");
@@ -1246,7 +1248,7 @@ fn images_are_sized_bounded_and_named() {
     for background in ["", " mathbackground='red'"] {
         let long = format!("<mi><mglyph alt='{}'{background}/></mi>", "a".repeat(30_000));
         assert!(lay_out(&long).is_ok());
-        assert_eq!(lay_out(&long.repeat(2)).err(), Some(Error::LimitExceeded));
+        assert_eq!(lay_out(&long.repeat(2)).err(), Some(Error::LimitExceeded(Limit::TextLength)));
     }
 
     // fontfamily asks for a font by its exact name, never for another in its place.
@@ -1394,5 +1396,5 @@ fn breaking_right_to_left_text_is_bounded() {
         lines(&parse(markup.as_bytes()).unwrap(), &fonts, &Style::new(1.0), width, None)
     };
     assert!(broken(200, 10.0).is_ok());
-    assert_eq!(broken(2_000, 0.5).err(), Some(Error::LimitExceeded));
+    assert_eq!(broken(2_000, 0.5).err(), Some(Error::LimitExceeded(Limit::TextWork)));
 }

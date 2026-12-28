@@ -150,7 +150,7 @@ fn length(text: &str) -> Result<f64, Error> {
     };
     let value = number * points / EX;
     if value > limits::EXTENT {
-        return Err(Error::LimitExceeded);
+        return Err(Error::LimitExceeded(limits::Limit::Extent));
     }
     Ok(sign * value)
 }
@@ -195,7 +195,7 @@ impl Parser<'_> {
             loop {
                 self.work += 1;
                 if self.work > limits::NODES {
-                    return Err(Error::LimitExceeded);
+                    return Err(Error::LimitExceeded(limits::Limit::Nodes));
                 }
                 if cells.len() == most {
                     return Err(invalid("too many columns"));
@@ -248,7 +248,7 @@ impl Parser<'_> {
         loop {
             self.work += 1;
             if self.work > limits::NODES {
-                return Err(Error::LimitExceeded);
+                return Err(Error::LimitExceeded(limits::Limit::Nodes));
             }
             let align = match self.take().ok_or_else(|| invalid("missing delimiter"))? {
                 'l' => "left",

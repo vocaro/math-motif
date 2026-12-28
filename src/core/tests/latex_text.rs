@@ -6,7 +6,7 @@ use math_motif::{
     latex::parse,
     display::Row,
     layout::{Style, layout},
-    limits,
+    limits::{self, Limit},
     mathml::Node,
     speech::{Catalog, read},
 };
@@ -197,7 +197,7 @@ fn malformed_unsupported_and_bounded_text() {
         r"\text{$".repeat(count),
         r"\text{$\mathbf{".repeat(count),
     ] {
-        assert_eq!(parse(input.as_bytes()), Err(Error::LimitExceeded), "{}", &input[..20]);
+        assert!(matches!(parse(input.as_bytes()), Err(Error::LimitExceeded(Limit::Nodes | Limit::Depth))), "{}", &input[..20]);
     }
     let blank = format!(r"\text{{a{}b}}", " ".repeat(1 << 20));
     assert_eq!(text(&blank), "a b");

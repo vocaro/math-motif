@@ -178,8 +178,8 @@ impl Engine<'_> {
         self.wrap.wrap_width = wrap;
         let context = self.root_context(root, style);
         let content = self.layout(root, &context, Embellishment::NONE, 0)?;
-        if self.is_exhausted() {
-            return Err(Error::LimitExceeded);
+        if let Some(limit) = self.exhausted() {
+            return Err(Error::LimitExceeded(limit));
         }
         Ok(Paragraph::new(content, context.font_size))
     }

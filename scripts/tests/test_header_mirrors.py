@@ -598,16 +598,17 @@ def kotlin_constants(file, text):
 def kotlin_statuses(file, text):
     """The numbers of `Native.failure`, named by the exceptions they give."""
     reader, members = Reader(file, text), []
-    reader.past("fun failure ( status : Int , detail : String ? ) : Throwable = when ( status ) {")
+    reader.past("fun failure ( status : Int , detail : String ? ) : Throwable { return when ( status ) {")
     while not reader.accept("else"):
         line, value = reader.line, reader.number()
         reader.take("-> MathLayoutException .")
         members.append(Member(screaming(reader.name()), value, line))
         reader.take("(")
-        while not reader.accept(")"):
-            if reader.done or reader.token.text in ("(", "{", "->"):
+        depth = 1
+        while depth:
+            if reader.done or reader.token.text in ("{", "->"):
                 reader.fail("`)`")
-            reader.next()
+            depth += {"(": 1, ")": -1}.get(reader.next(), 0)
     return members
 
 
@@ -1111,7 +1112,7 @@ internal object Native {
         pointer: Long, source: Any?,
     )
     @JvmStatic
-    fun failure(status: Int, detail: String?): Throwable = when (status) {
+    fun failure(status: Int, detail: String?): Throwable { return when (status) {
         1 -> MathLayoutException.LimitExceeded(detail ?: "")
         else -> MathLayoutException.InvalidMarkup("internal error")
     }

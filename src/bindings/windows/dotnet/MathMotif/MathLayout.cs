@@ -170,7 +170,7 @@ public sealed unsafe class MathLayout : IDisposable
         // A font that the core cannot read is as one that is not there.
         fonts = Fonts.With(style) ?? throw new MathLayoutException.FontUnavailable();
         using Tree tree = Tree.From(root);
-        if (!tree.IsWhole) throw new MathLayoutException.LimitExceeded();
+        if (tree.Exceeded is MathLimit limit) throw new MathLayoutException.LimitExceeded(limit);
 
         var resolved = new List<KeyValuePair<string, MathImage>>();
         if (style.ImageProvider is MathImageProvider provider)

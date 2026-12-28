@@ -599,7 +599,7 @@ The first two refuse a table that differs from its pin. To move to another revis
 - breaks at operators, relations sooner than sums and sums sooner than products, an outer level sooner than an inner, with no break beside a sign, a fence, a script or a function application
 - `linebreak` (`newline`, `nobreak`, `goodbreak`, `badbreak`) on `mo`, `mspace` and `mstyle`, `linebreakstyle` and `infixlinebreakstyle` (`before`, `after`, `duplicate`), `linebreakmultchar` and `lineleading`
 - `indentalign`, `indentshift` and their `first` and `last` forms, and `indenttarget` with `indentalign="id"`; a display formula indents rows after its first by an em
-- `mtext` breaking between words, only at U+0020 spaces. The words of left-to-right text are cut from the whole of it shaped. Text with anything that runs right to left (`layout/logical.rs`) breaks in logical order, and each row is shaped from its part of the text with the levels the whole paragraph gives it, in its own visual order. Trying rows shapes text over and over, so one layout pass can exhaust `limits::TEXT_WORK`. An `mtext` of 2,000 short Hebrew words that must break is refused as `LimitExceeded`
+- `mtext` breaking between words, only at U+0020 spaces. The words of left-to-right text are cut from the whole of it shaped. Text with anything that runs right to left (`layout/logical.rs`) breaks in logical order, and each row is shaped from its part of the text with the levels the whole paragraph gives it, in its own visual order. Trying rows shapes text over and over, so one layout pass can exhaust `limits::TEXT_WORK`. An `mtext` of 2,000 short Hebrew words that must break is refused with `Limit::TextWork`
 - a row base of a script, which breaks with its scripts held to it
 - a row with a background, `mpadded` and `merror` content, and the row base of an under- or overscript, each rebuilt around the part of its content on each row, a stretchy annotation stretched to that part
 - a bracket pair that ends up on one row, sized to that row
@@ -703,7 +703,7 @@ while (!is_empty()) {
 }
 ```
 
-The loop keeps its own stack, because a host's tree may be deeper than the thread has stack for. Lay out `mml_tree_node` only if `mml_tree_is_whole`, and report `MML_STATUS_LIMIT_EXCEEDED` otherwise. A reading takes the tree as it is. `mml_tree_source` lists the `src` of each `mglyph` that the tree kept, for the host's images.
+The loop keeps its own stack, because a host's tree may be deeper than the thread has stack for. Lay out `mml_tree_node` only if `mml_tree_exceeded` is empty, and otherwise report `MML_STATUS_LIMIT_EXCEEDED` with the bound that it names. A reading takes the tree as it is. `mml_tree_source` lists the `src` of each `mglyph` that the tree kept, for the host's images.
 
 ### Building the C library
 
@@ -718,7 +718,7 @@ cc -I capi/include capi/examples/describe.c target/release/libmath_motif_c.a \
 
 On other systems, `cargo rustc --release --package math-motif-c --lib --crate-type staticlib -- --print native-static-libs` lists what to link with the static library. The standalone core and C interface are also built in Linux, Android, Windows, and WebAssembly CI. `--no-default-features --features latex,mathml` leaves out the search of the system's fonts and legacy encoding tables, for a host that has its own. Without the default feature `outline-ink`, the library reads no outlines, and every `MMLFontData` must have an ink callback: that is for a host whose font service measures glyphs. See [native backends](#native-backends).
 
-Build with `panic = "unwind"`, which the workspace's release profile states: the interface catches a panic and returns `MML_STATUS_INTERNAL`, NULL or zero, where `abort` would end the host's process. A status says whose fault a failure is: `MML_STATUS_UNSUPPORTED`, `MML_STATUS_LIMIT_EXCEEDED` and `MML_STATUS_INVALID_MARKUP` are about the markup, `MML_STATUS_INVALID_ARGUMENT` is about the call, and `MML_STATUS_INTERNAL`, `MML_STATUS_FONT_UNAVAILABLE` (from `mml_layout_new` without fonts) and `MML_STATUS_PARSER_UNAVAILABLE` are about the library, its fonts and its build. [`shared-errors.tsv`](../tests/fixtures/formulas/README.md) has a case of each, which the tests of the C interface and of every binding run.
+Build with `panic = "unwind"`, which the workspace's release profile states: the interface catches a panic and returns `MML_STATUS_INTERNAL`, NULL or zero, where `abort` would end the host's process. A status says whose fault a failure is: `MML_STATUS_UNSUPPORTED`, `MML_STATUS_LIMIT_EXCEEDED` and `MML_STATUS_INVALID_MARKUP` are about the markup, `MML_STATUS_INVALID_ARGUMENT` is about the call, and `MML_STATUS_INTERNAL`, `MML_STATUS_FONT_UNAVAILABLE` (from `mml_layout_new` without fonts) and `MML_STATUS_PARSER_UNAVAILABLE` are about the library, its fonts and its build. The detail of `MML_STATUS_LIMIT_EXCEEDED` is the name of the bound, as `Limit::name` in the core has it. [`shared-errors.tsv`](../tests/fixtures/formulas/README.md) has a case of each status and of each bound, which the tests of the C interface and of every binding run.
 
 ### Adding to the C interface
 

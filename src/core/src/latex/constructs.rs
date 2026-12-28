@@ -59,7 +59,7 @@ impl Parser<'_> {
     fn step(&mut self) -> Result<(), Error> {
         self.work += 1;
         if self.work > limits::NODES {
-            return Err(Error::LimitExceeded);
+            return Err(Error::LimitExceeded(limits::Limit::Nodes));
         }
         Ok(())
     }

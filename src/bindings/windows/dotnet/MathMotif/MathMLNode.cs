@@ -195,6 +195,48 @@ public sealed class MathMLNode : IEquatable<MathMLNode>
 }
 
 /// <summary>
+/// The engine's bounds on untrusted input. doc/user-guide.md#bounds-and-limitations has the number of each.
+/// </summary>
+public enum MathLimit
+{
+    /// <summary>Levels of elements, one in another.</summary>
+    Depth,
+
+    /// <summary>Elements of the formula.</summary>
+    Nodes,
+
+    /// <summary>Nodes of an XML document, its comments and text included.</summary>
+    MarkupNodes,
+
+    /// <summary>Attributes of one element of an XML document.</summary>
+    ElementAttributes,
+
+    /// <summary>Attributes of all the elements of an XML document.</summary>
+    Attributes,
+
+    /// <summary>Namespace declarations that the names of an XML document are looked up in.</summary>
+    NamespaceWork,
+
+    /// <summary>Elements laid out again to fit nested tables and stretched operators.</summary>
+    RepeatedNodes,
+
+    /// <summary>Text of the formula's tokens.</summary>
+    TextLength,
+
+    /// <summary>Grid positions and cell comparisons of the formula's tables.</summary>
+    TableWork,
+
+    /// <summary>Text and parts of rows tried in breaking text into lines.</summary>
+    TextWork,
+
+    /// <summary>The formula's width, ascent or descent.</summary>
+    Extent,
+
+    /// <summary>Bytes of markup, or of the text and attributes of a tree that an app builds.</summary>
+    MarkupBytes,
+}
+
+/// <summary>
 /// Why a formula was not parsed or laid out. <see cref="Unsupported"/>, <see cref="LimitExceeded"/> and
 /// <see cref="InvalidMarkup"/> are about the markup. The others are not: the same markup may be laid out
 /// once the installation, the library or its build is another, so an app reports them as its own faults
@@ -214,12 +256,13 @@ public abstract class MathLayoutException : Exception
         public string Element { get; }
     }
 
-    /// <summary>Deeper, larger or longer than the engine's bounds on untrusted input.</summary>
+    /// <summary>Deeper, larger or longer than one of the engine's bounds on untrusted input.</summary>
     public sealed class LimitExceeded : MathLayoutException
     {
-        public LimitExceeded() : base("limit exceeded")
-        {
-        }
+        public LimitExceeded(MathLimit limit) : base($"limit exceeded: {limit}") => Limit = limit;
+
+        /// <summary>The bound that the formula is past.</summary>
+        public MathLimit Limit { get; }
     }
 
     /// <summary>

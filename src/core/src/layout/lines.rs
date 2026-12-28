@@ -712,7 +712,10 @@ impl Engine<'_> {
                     let stretch = Embellishment { form: Some(Form::Postfix), stretch: Some(Stretch::Over { width: content.width }), scripted: false };
                     match self.apart(None, |engine| engine.layout(node, &parts.contexts[index], stretch, 1)) {
                         Ok(annotation) => boxes[index] = Some(annotation),
-                        Err(_) => failed = true,
+                        Err(error) => {
+                            failed = true;
+                            if let crate::Error::LimitExceeded(limit) = error { self.unbuilt = Some(limit); }
+                        }
                     }
                 }
                 if failed {

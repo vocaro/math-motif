@@ -218,7 +218,7 @@ import Testing
         #expect(try innerBox(body).width == 0)
         let huge = "<maligngroup/>" + String(repeating: "<mspace width='50000px'/>", count: 3) + "<malignmark/>"
         let other = "<maligngroup/><malignmark/>" + String(repeating: "<mspace width='50000px'/>", count: 3)
-        #expect(throws: MathLayoutError.limitExceeded) { try innerBox(table(huge, other)) }
+        #expect(throws: MathLayoutError.limitExceeded(.extent)) { try innerBox(table(huge, other)) }
     }
 
 }

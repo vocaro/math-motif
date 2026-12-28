@@ -183,9 +183,9 @@ import Testing
     @Test("testMixedGlyphMarksKeepSharedNodeTextAndProviderBounds") @MainActor func testMixedGlyphMarksKeepSharedNodeTextAndProviderBounds() throws {
         let marks = Array(repeating: MathMLNode(name: "malignmark"), count: MathLimits.nodes - 1)
         let node = MathMLNode(name: "mn", children: marks + [MathMLNode(name: "mglyph", attributes: ["src": "g"])], text: "\u{FFFC}")
-        #expect(throws: MathLayoutError.limitExceeded) { try markedBox(node, images: images()) }
+        #expect(throws: MathLayoutError.limitExceeded(.nodes)) { try markedBox(node, images: images()) }
         let largeAlt = "<mn><mglyph src='missing' alt='\(String(repeating: "1", count: MathLimits.textLength))'/><malignmark/>2</mn>"
-        #expect(throws: MathLayoutError.limitExceeded) { try innerBox(largeAlt) }
+        #expect(throws: MathLayoutError.limitExceeded(.textLength)) { try innerBox(largeAlt) }
         let calls = OSAllocatedUnfairLock(initialState: 0)
         let image = image()
         let provider = MathImageProvider { _ in calls.withLock { $0 += 1 }; return image }

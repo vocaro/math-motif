@@ -211,17 +211,17 @@ import Testing
         let style = MathStyle(fontSize: 1, color: black)
         // Three containers plus these glyphs: exactly 20,000 source nodes, then one more.
         #expect(throws: Never.self) { try MathLayout(root(9_998, 9_999), style: style) }
-        #expect(throws: MathLayoutError.limitExceeded) { try MathLayout(root(9_999, 9_999), style: style) }
+        #expect(throws: MathLayoutError.limitExceeded(.nodes)) { try MathLayout(root(9_999, 9_999), style: style) }
         // Each token is below its local glyph bound; the formula's combined count still applies.
-        #expect(throws: MathLayoutError.limitExceeded) { try MathLayout(root(10_001, 10_001), style: style) }
+        #expect(throws: MathLayoutError.limitExceeded(.nodes)) { try MathLayout(root(10_001, 10_001), style: style) }
     }
 
     @Test("testTraversalAndTextBudgets") @MainActor func testTraversalAndTextBudgets() throws {
         let font = try selected(), glyph = try id(in: font)
         let leaf = MathMLNode(name: "mglyph", attributes: ["fontfamily": fontName, "index": String(glyph)])
-        #expect(throws: MathLayoutError.limitExceeded) { try MathLayout(MathMLNode(name: "math", children: Array(repeating: leaf, count: MathLimits.nodes)),
+        #expect(throws: MathLayoutError.limitExceeded(.nodes)) { try MathLayout(MathMLNode(name: "math", children: Array(repeating: leaf, count: MathLimits.nodes)),
                                                   style: MathStyle(fontSize: 1, color: black)) }
         let body = "<mtext>\(String(repeating: "a", count: MathLimits.textLength))\(markup(glyph))</mtext>"
-        #expect(throws: MathLayoutError.limitExceeded) { try box(body) }
+        #expect(throws: MathLayoutError.limitExceeded(.textLength)) { try box(body) }
     }
 }

@@ -86,7 +86,8 @@ public final class com/vocaro/mathmotif/MathLayoutException$InvalidMarkup : com/
 }
 
 public final class com/vocaro/mathmotif/MathLayoutException$LimitExceeded : com/vocaro/mathmotif/MathLayoutException {
-	public fun <init> ()V
+	public fun <init> (Lcom/vocaro/mathmotif/MathLimit;)V
+	public final fun getLimit ()Lcom/vocaro/mathmotif/MathLimit;
 }
 
 public final class com/vocaro/mathmotif/MathLayoutException$ParserUnavailable : com/vocaro/mathmotif/MathLayoutException {
@@ -97,6 +98,24 @@ public final class com/vocaro/mathmotif/MathLayoutException$ParserUnavailable : 
 public final class com/vocaro/mathmotif/MathLayoutException$Unsupported : com/vocaro/mathmotif/MathLayoutException {
 	public fun <init> (Ljava/lang/String;)V
 	public final fun getElement ()Ljava/lang/String;
+}
+
+public final class com/vocaro/mathmotif/MathLimit : java/lang/Enum {
+	public static final field ATTRIBUTES Lcom/vocaro/mathmotif/MathLimit;
+	public static final field DEPTH Lcom/vocaro/mathmotif/MathLimit;
+	public static final field ELEMENT_ATTRIBUTES Lcom/vocaro/mathmotif/MathLimit;
+	public static final field EXTENT Lcom/vocaro/mathmotif/MathLimit;
+	public static final field MARKUP_BYTES Lcom/vocaro/mathmotif/MathLimit;
+	public static final field MARKUP_NODES Lcom/vocaro/mathmotif/MathLimit;
+	public static final field NAMESPACE_WORK Lcom/vocaro/mathmotif/MathLimit;
+	public static final field NODES Lcom/vocaro/mathmotif/MathLimit;
+	public static final field REPEATED_NODES Lcom/vocaro/mathmotif/MathLimit;
+	public static final field TABLE_WORK Lcom/vocaro/mathmotif/MathLimit;
+	public static final field TEXT_LENGTH Lcom/vocaro/mathmotif/MathLimit;
+	public static final field TEXT_WORK Lcom/vocaro/mathmotif/MathLimit;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/vocaro/mathmotif/MathLimit;
+	public static fun values ()[Lcom/vocaro/mathmotif/MathLimit;
 }
 
 public final class com/vocaro/mathmotif/MathMLNode {

@@ -230,7 +230,7 @@ fn layouts_are_the_cores() {
                     assert!(layout.is_null());
                     let (expected, reason) = match Fault::from(error) {
                         Fault::Unsupported(reason) => (MMLStatus::Unsupported, Some(reason)),
-                        Fault::LimitExceeded => (MMLStatus::LimitExceeded, None),
+                        Fault::LimitExceeded(limit) => (MMLStatus::LimitExceeded, Some(limit.name().to_string())),
                         Fault::InvalidMarkup(reason) => (MMLStatus::InvalidMarkup, Some(reason)),
                         Fault::FontUnavailable => (MMLStatus::FontUnavailable, None),
                         Fault::Internal => (MMLStatus::Internal, None),
@@ -684,7 +684,8 @@ fn errors_say_what_is_wrong() {
         mml_node_free(nested(100_000));
         let deep = nested(1_000);
         assert_eq!(mml_layout_new(deep, fonts, &mml_style(20.0), f64::INFINITY, f64::NAN, &mut layout, &mut detail), MMLStatus::LimitExceeded);
-        assert!(layout.is_null() && detail.is_null());
+        assert!(layout.is_null());
+        assert_eq!(taken(detail), "depth");
         mml_text_free(mml_node_read(deep, string("en"), null(), null_mut()));
         mml_node_free(deep);
         mml_fonts_free(fonts);

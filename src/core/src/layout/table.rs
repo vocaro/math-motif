@@ -129,7 +129,7 @@ struct Source<'n> {
 impl Engine<'_> {
     fn count_table_work(&mut self, count: usize) -> Result<(), Error> {
         self.pass.table_work += count;
-        if self.pass.table_work > limits::TABLE_WORK { Err(Error::LimitExceeded) } else { Ok(()) }
+        if self.pass.table_work > limits::TABLE_WORK { Err(Error::LimitExceeded(limits::Limit::TableWork)) } else { Ok(()) }
     }
 
     fn axis(&self, context: &Context) -> f64 {
@@ -156,7 +156,7 @@ impl Engine<'_> {
     /// An `mtr` or `mlabeledtr` outside a table is one with that row and no attributes.
     pub(crate) fn table(&mut self, node: &Node, context: &Context, depth: usize) -> Result<MathBox, Error> {
         if depth + 2 >= limits::DEPTH {
-            return Err(Error::LimitExceeded);
+            return Err(Error::LimitExceeded(limits::Limit::Depth));
         }
         let none = BTreeMap::new();
         let (attributes, row_nodes) = if node.name == "mtable" { (&node.attributes, &node.children[..]) } else { (&none, std::slice::from_ref(node)) };

@@ -7,6 +7,7 @@ mod common;
 
 use common::drawn::{Formula, Setting, assert_covers_ink, near};
 use math_motif::Error;
+use math_motif::limits::Limit;
 use math_motif::mathml::Node;
 
 const TEXT: &str = "<mtext>alpha beta gamma delta epsilon zeta eta theta</mtext>";
@@ -154,7 +155,7 @@ fn shared_table_children_retain_input_and_context_checks() {
     let cell = Node::new("mtd").with_children(vec![Node::new("mi").with_text("x"), Node::new("mi").with_text("y")]);
     let shared = Node::new("mtable").with_children(vec![Node::new("mtr").with_children(vec![cell])]);
     let oversized = Node::new("math").with_children(vec![shared.clone(); 4_001]);
-    assert!(matches!(setting.lay_out(&oversized, f64::INFINITY), Err(Error::LimitExceeded)));
+    assert!(matches!(setting.lay_out(&oversized, f64::INFINITY), Err(Error::LimitExceeded(Limit::Nodes))));
     let small = Node::new("mstyle").with_attribute("mathsize", "10px").with_children(vec![shared.clone()]);
     let large = Node::new("mstyle").with_attribute("mathsize", "30px").with_children(vec![shared]);
     // One table in two sizes of one formula is measured in each.
