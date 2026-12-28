@@ -312,7 +312,14 @@
             "gradle"
           ],
           "verify": {
-            "path": "~/.gradle/caches/modules-2/files-2.1/com.android.tools.build/gradle/9.5.3"
+            "command": [
+              "/bin/test",
+              "-d",
+              ".gradle/caches/modules-2/files-2.1/com.android.library/com.android.library.gradle.plugin/9.5.3",
+              "-a",
+              "-d",
+              ".gradle/caches/modules-2/files-2.1/com.android.tools.utp/gradle-work-action/32.5.3"
+            ]
           }
         }
       }
@@ -526,7 +533,7 @@
       ],
       "resource": "heavy",
       "timeout": 3000,
-      "here": "Needs the platform-gate-tools toolchain, which only the primary Mac has. The lane can move once another Mac passes `qk remote setup --check --toolchain platform-gate-tools` and then this lane, and the lane names the toolchain in its labels.",
+      "here": "Needs the platform-gate-tools toolchain, whose paths a lane gets only when its labels name the toolchain. Without them another Mac does not find Gradle. The lane can move once its labels name the toolchain and another Mac that passes `qk remote setup --check --toolchain platform-gate-tools` takes that label.",
       "minimumTests": 1,
       "inputs": [
         ".gitignore",

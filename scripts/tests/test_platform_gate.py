@@ -52,7 +52,13 @@ class PlatformGateTests(unittest.TestCase):
                 # In Homebrew's SDK folder or in Android Studio's, as the gate finds it.
                 folder = '/' + package.replace(';', '/')
                 self.assertEqual(sum(word.endswith(folder) for word in tools[name]['verify']['command']), 2)
-        self.assertTrue(tools['android-gradle-plugin']['verify']['path'].endswith(f'/{plugin}'))
+        # Gradle runs offline, so its cache needs the package that the build names the plugin by, and the test
+        # runner that only a run on a device fetches. Android numbers the runner 23 major versions ahead.
+        major, rest = plugin.split('.', 1)
+        cached = tools['android-gradle-plugin']['verify']['command']
+        for package in (f'com.android.library.gradle.plugin/{plugin}', f'gradle-work-action/{int(major) + 23}.{rest}'):
+            with self.subTest(package):
+                self.assertEqual(sum(word.endswith(f'/{package}') for word in cached), 1)
 
     def test_portable_counts_must_report_success_and_nonzero_tests(self):
         self.assertEqual(gate.cpp_count('38 of 38 tests passed, 100 checks\n'), 38)
