@@ -155,6 +155,9 @@ pub(crate) struct MathBox {
     pub top_accent_attachment: Option<f64>,
     /// Set when the box is an embellished operator: what an enclosing row spaces it by.
     pub(crate) op: Option<OperatorProperties>,
+    /// Set when the operator is an invisible times that `linebreakmultchar` shows where a line breaks: the
+    /// box with that sign in the operator's place. What is built around the box is built around this too.
+    pub(crate) shown: Option<Arc<MathBox>>,
     /// Takes space but draws nothing (`mphantom`).
     pub phantom: bool,
     /// What the box draws, each item from the box's origin.
@@ -603,13 +606,17 @@ impl<'a> Engine<'a> {
         let context = self.inherit(node, outer);
         // The wrapping parts this node lays out, which a stretched fence lays out again.
         let wrap_start = self.pass.wrapped.parts.len();
-        let mut result = match node.name.as_str() {
+        let result = match node.name.as_str() {
             "math" | "mrow" | "mstyle" | "mtd" | "mfenced" => self.row(&node.children, &context, embellishment, depth)?,
             "mphantom" => {
                 let mut row = self.row(&node.children, &context, embellishment, depth)?;
                 row.phantom = true;
                 // Nothing in it is drawn.
                 row.frames.clear();
+                if let Some(shown) = row.shown.as_mut().map(Arc::make_mut) {
+                    shown.phantom = true;
+                    shown.frames.clear();
+                }
                 row
             }
             "semantics" | "maction" => {
@@ -642,7 +649,11 @@ impl<'a> Engine<'a> {
                 self.mark(&mut result, node);
                 return Ok(result);
             }
-            "mo" => self.operator(node, &context, embellishment)?,
+            "mo" => {
+                let mut result = self.operator(node, &context, embellishment)?;
+                result.shown = self.shown_sign(node, &result, &context)?;
+                result
+            }
             "mspace" => MathBox::new(
                 self.length(node.attributes.get("width"), &context, None).unwrap_or(0.0),
                 self.length(node.attributes.get("height"), &context, None).unwrap_or(0.0),
@@ -652,6 +663,15 @@ impl<'a> Engine<'a> {
             name if is_silent(name) => MathBox::default(),
             name => return Err(Error::Unsupported(name.to_string())),
         };
+        let shown = result.shown.clone();
+        let mut result = self.finished(result, node, outer, &context, embellishment, wrap_start);
+        result.shown = shown.map(|shown| Arc::new(self.finished(Arc::unwrap_or_clone(shown), node, outer, &context, embellishment, wrap_start)));
+        Ok(result)
+    }
+
+    /// The box of `node` from that of its content: with its background, and with what the elements around
+    /// it need to know of it. The wrapping parts laid out for it start with `wrap_start`.
+    fn finished(&mut self, mut result: MathBox, node: &Node, outer: &Context, context: &Context, embellishment: Embellishment, wrap_start: usize) -> MathBox {
         // A row of the other direction is one unit of the row around it, its own breaks, forced
         // or for the line, resolved first.
         if node.name != "math" && context.right_to_left != outer.right_to_left && result.row.is_some() {
@@ -660,7 +680,7 @@ impl<'a> Engine<'a> {
             }
             result.row = None;
         }
-        self.finish_alignment(&mut result, node, outer, &context);
+        self.finish_alignment(&mut result, node, outer, context);
         if let (Some(op), Some(Stretch::Vertical { .. })) = (&result.op, embellishment.stretch) {
             if op.flags.contains(Flags::FENCE) && self.is_stretchy(node, embellishment.form, false) {
                 result.fence_layout = Some(Arc::new(FenceLayout {
@@ -697,7 +717,7 @@ impl<'a> Engine<'a> {
                 }
                 lines::background(&mut result, color);
                 // The background follows its content onto each row.
-                self.retain_fragments(&mut result, &content, 0.0, &context, FragmentKind::Background(color));
+                self.retain_fragments(&mut result, &content, 0.0, context, FragmentKind::Background(color));
             }
         }
         // The parts of these do not share the indentation of the paragraph around them.
@@ -712,7 +732,7 @@ impl<'a> Engine<'a> {
         if !matches!(node.name.as_str(), "mtr" | "mlabeledtr") {
             self.mark(&mut result, node);
         }
-        Ok(result)
+        result
     }
 
     /// The marked element `node` is, by its number in document order.

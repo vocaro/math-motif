@@ -73,6 +73,10 @@ struct Stop {
     /// ending `tail_advance` after it and overhanging that by `tail_right`. The other edge of each
     /// one's ink, from its own origin, is `head_ink` and `tail_ink`.
     insert: Option<usize>,
+    /// Whether the head is in place of the first unit of the row after the stop, and the tail in place of
+    /// the last unit of the row before it: the same element with a sign for its invisible times.
+    replaces_first: bool,
+    replaces_last: bool,
     /// The unit a head repeats, or shows in another form.
     head_unit: Option<usize>,
     head_advance: f64,
@@ -92,6 +96,8 @@ impl Stop {
             forced: false,
             point,
             insert: None,
+            replaces_first: false,
+            replaces_last: false,
             head_unit: None,
             head_advance: 0.0,
             head_left: 0.0,

@@ -56,6 +56,7 @@ impl Engine<'_> {
         }
         let content = self.row(&node.children, context, embellishment.within(), depth)?;
         let mut result = self.padded_fragment(&content, node, context);
+        result.shown = content.shown.as_ref().map(|shown| std::sync::Arc::new(self.padded_fragment(shown, node, context)));
         // `lspace`, relative or not, is from where the content would be without it.
         let dimensions = Content { width: content.width, height: content.ascent, depth: content.descent };
         let leading = node
