@@ -38,13 +38,13 @@ import Testing
         let a = "<maligngroup/>" + space(1, "red") + forced + space(2, "blue")
         let b = "<maligngroup/>" + space(3, "lime")
         for direction in ["ltr", "rtl"] {
-            for (mode, x) in [("left", 0.0), ("right", 1.0), ("center", 0.5)] {
+            for (mode, x) in [("left", [0.0, 0.0]), ("right", [2.0, 1.0]), ("center", [1.0, 0.5])] {
                 let box = try innerBox(table(a, b, direction: direction, attributes: "groupalign='{\(mode)}'"))
                 let drawn = rectangles(box)
                 #expect(drawn.count == 3)
                 #expect(abs(box.width - (3 * em)) <= 0.001)
-                #expect(abs(drawn[0].minX - (x * em)) <= 0.001)
-                #expect(abs(drawn[1].minX - (x * em)) <= 0.001)
+                #expect(abs(drawn[0].minX - (x[0] * em)) <= 0.001)
+                #expect(abs(drawn[1].minX - (x[1] * em)) <= 0.001)
                 #expect(abs(drawn[2].minX - 0) <= 0.001)
                 #expect(drawn[0].minY > drawn[1].maxY)
             }
@@ -64,7 +64,7 @@ import Testing
             #expect(abs(narrow.widestUnbreakableWidth - (3 * em)) <= 0.001)
             #expect(narrow.ascent + narrow.descent > natural.ascent + natural.descent)
             let drawn = rectangles(try #require(narrow.rows.first).box)
-            #expect(drawn.map(\.minX) == [em, em, 0, 0])
+            #expect(drawn.map(\.minX) == [em, em, 0, 2 * em])
             let exact = try MathLayout(root, style: style, maximumWidth: narrow.widestUnbreakableWidth)
             #expect(exact.width <= narrow.widestUnbreakableWidth + 0.001)
         }
