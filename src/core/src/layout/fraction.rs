@@ -192,12 +192,13 @@ impl Engine<'_> {
                 Item::Glyphs(run) => {
                     let face = &self.fonts.faces[run.font];
                     let scale = run.size / face.units_per_em();
-                    let plain = run.reflection_width.is_none() && run.glyph_transform.is_none();
+                    let plain = run.reflection_width.is_none();
+                    let sized = Affine::scale(scale, scale).then(&run.glyph_transform.unwrap_or(Affine::IDENTITY));
                     let outlines = plain.then(|| run.glyphs.iter().map(|&glyph| face.outline(glyph)).collect::<Option<Vec<_>>>()).flatten();
                     match outlines {
                         Some(outlines) => {
                             for (outline, place) in outlines.iter().zip(&run.positions) {
-                                let placed = Affine { a: scale, b: 0.0, c: 0.0, d: scale, tx: place.x, ty: place.y };
+                                let placed = sized.then(&Affine::translation(place.x, place.y));
                                 path_corners(&outline.transformed(&placed), 0.0, at);
                             }
                         }

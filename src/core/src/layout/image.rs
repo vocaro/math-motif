@@ -13,6 +13,7 @@ use std::sync::Arc;
 use super::align::AlignmentKind;
 use super::clearance::background_items;
 use super::lines::Linebreak;
+use super::slant::slanting;
 use super::token::operator_text;
 use super::{Context, Embellishment, Engine, MathBox, OperatorProperties, Stretch, TEXT_LENGTH, background};
 use crate::display::{Color, Frame, GlyphRun, Item};
@@ -436,7 +437,7 @@ impl Engine<'_> {
 
     pub(crate) fn shaped(&self, text: &str, inlines: &[Inline], context: &Context) -> ShapedLine {
         let level = if self.fonts.script_forms { context.script_level.clamp(0, 255) as u8 } else { 0 };
-        text::shape_around(text, inlines, self.fonts.stack, context.font_size, context.direction, level)
+        self.slanted(text::shape_around(text, inlines, self.fonts.stack, context.font_size, context.direction, level), text, context)
     }
 
     /// The paragraph [`shaped`](Engine::shaped) shapes whole, to shape parts of.
@@ -490,13 +491,11 @@ impl Engine<'_> {
                 }
                 cover(ascent, descent);
             }
-            let scale = run.size / run.face.units_per_em();
             let mut ink: Option<Rect> = None;
             let mut positions = Vec::with_capacity(glyphs.len());
             for index in glyphs.clone() {
                 let position = Point::new(run.positions[index].x - x, run.positions[index].y);
-                if let Some(bounds) = run.face.ink(run.glyphs[index]).filter(|bounds| bounds.width > 0.0 || bounds.height > 0.0) {
-                    let glyph_ink = Rect::new(position.x + bounds.x * scale, position.y + bounds.y * scale, bounds.width * scale, bounds.height * scale);
+                if let Some(glyph_ink) = run.glyph_ink(index).map(|ink| ink.offset(position.x, position.y)) {
                     ink = Some(ink.map_or(glyph_ink, |known| known.union(&glyph_ink)));
                 }
                 positions.push(position);
@@ -512,7 +511,7 @@ impl Engine<'_> {
                 color: context.color,
                 ink: ink.unwrap_or_default(),
                 reflection_width: None,
-                glyph_transform: None,
+                glyph_transform: slanting(run.slant),
             }));
         }
         (result.ascent, result.descent) = extents.unwrap_or((0.0, 0.0));

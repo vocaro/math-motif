@@ -17,6 +17,7 @@ use super::lines::{Word, Words};
 use super::{Context, Engine, MathBox};
 use crate::limits;
 use crate::text::{self, BaseDirection, Inline};
+use crate::variant::Variant;
 
 /// What one layout pass has spent of [`limits::TEXT_WORK`]: lines are shaped for every row that is
 /// tried, so the length of the text alone does not bound them.
@@ -69,6 +70,7 @@ struct TextKey {
     script_level: i32,
     color: [u64; 4],
     track_alignment: bool,
+    variant: Option<Variant>,
 }
 
 /// The texts a formula breaks into lines and the parts of them already shaped. Each pass over the formula
@@ -117,6 +119,7 @@ impl Engine<'_> {
             script_level: context.script_level,
             color: [context.color.red, context.color.green, context.color.blue, context.color.alpha].map(f64::to_bits),
             track_alignment: context.track_alignment,
+            variant: context.variant,
         };
         let text: Arc<str> = key.text.clone();
         let known = if inlines.is_empty() { self.text_cache.texts.get(&key).cloned() } else { None };
@@ -194,7 +197,7 @@ impl Engine<'_> {
         if let Some(known) = self.text_cache.parts.get(&key) {
             return known.clone();
         }
-        let line = source.paragraph.line(range.clone());
+        let line = self.slanted(source.paragraph.line(range.clone()), &source.text, &source.context);
         let mut result = self.cut(&line, &source.inlines, &source.attachments, range.clone(), 0.0, line.width, &source.context);
         if source.context.track_alignment {
             let ink = result.spacing_ink().unwrap_or_default();
