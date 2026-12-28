@@ -8,7 +8,7 @@ use std::sync::Arc;
 use math_motif::Error;
 use math_motif::display::{Color, DisplayList, Item, Row, flatten};
 use math_motif::font::{Face, Fallback, FontStack};
-use math_motif::geometry::{PathElement, Point};
+use math_motif::geometry::{PathElement, Point, Rect};
 use math_motif::layout::{Image, Images, StretchDirection, Style, layout, lines};
 use math_motif::mathml::parse;
 use serde_json::{Value, json};
@@ -299,6 +299,62 @@ fn operators_in_scripts_lose_their_spacing_and_phantoms_draw_nothing() {
     assert!((spaced - unspaced - 2.0 * 5.0 / 18.0 * 20.0).abs() < 1e-9);
     let phantom = lay_out(&fonts, "<math><mphantom><mi>x</mi></mphantom></math>").unwrap();
     assert!(phantom.rows[0].width > 0.0 && phantom.rows[0].items.is_empty());
+}
+
+/// The sign that shows where a line breaks at an invisible times is drawn as an `mo` of that sign with the
+/// same style is, wherever the break puts it.
+#[test]
+fn a_sign_shown_at_a_line_break_has_the_style_of_its_operator() {
+    let Some(fonts) = stix() else { return };
+    let drawn = |markup: &str| -> Vec<(Item, Point)> {
+        let formula = lay_out_lines(&fonts, markup, f64::INFINITY).unwrap();
+        assert_eq!(formula.rows.len(), 2, "{markup}");
+        let mut commands = Vec::new();
+        for row in &formula.rows {
+            flatten(&row.items, row.origin, &mut commands);
+        }
+        // Where a row is assembled in another order, its last bits are others.
+        let rounded = |value: f64| (value * 1e6).round() / 1e6;
+        let place = |at: Point| Point::new(rounded(at.x), rounded(at.y));
+        let item = |item: &Item| match item {
+            Item::Rect(rect, color) => {
+                let (from, size) = (place(Point::new(rect.x, rect.y)), place(Point::new(rect.width, rect.height)));
+                Item::Rect(Rect::new(from.x, from.y, size.x, size.y), *color)
+            }
+            item => item.clone(),
+        };
+        // The background of the operator itself, which is not seen, has no width.
+        let empty = |item: &Item| matches!(item, Item::Rect(rect, _) if rect.width == 0.0);
+        commands.into_iter().filter(|command| !empty(command.item)).map(|command| (item(command.item), place(command.origin))).collect()
+    };
+    let styles = [
+        "", "mathcolor='red'", "color='red'", "mathbackground='yellow'", "background='yellow'", "mathsize='150%'", "fontsize='30pt'", "mathvariant='bold'",
+        "fontweight='bold'", "scriptlevel='1'", "dir='rtl'", "id='sign' mathcolor='red' mathbackground='yellow' mathsize='2em' mathvariant='bold'",
+    ];
+    let around = [
+        "<math>@</math>",
+        "<math dir='rtl'>@</math>",
+        "<math><mstyle mathcolor='blue' mathsize='120%'><mrow>@</mrow></mstyle></math>",
+        "<math><mrow mathbackground='silver'>@</mrow></math>",
+    ];
+    for style in styles {
+        for around in around {
+            for place in ["before", "after", "duplicate"] {
+                for sign in ["\u{D7}", "\u{22C5}", "x"] {
+                    let formula = |operator: String| around.replace('@', &format!("<mi>a</mi>{operator}<mi>b</mi>"));
+                    let breaks = format!("{style} linebreak='newline' linebreakstyle='{place}'");
+                    let shown = formula(format!("<mo {breaks} linebreakmultchar='{sign}'>&#x2062;</mo>"));
+                    assert_eq!(drawn(&shown), drawn(&formula(format!("<mo {breaks}>{sign}</mo>"))), "{shown}");
+                    // An `mstyle` around the operator alone does the same.
+                    let within = |text: &str| formula(format!("<mstyle mathcolor='green'><mo {breaks} linebreakmultchar='{sign}'>{text}</mo></mstyle>"));
+                    assert_eq!(drawn(&within("&#x2062;")), drawn(&within(sign)), "{shown}");
+                }
+            }
+        }
+    }
+    // The space of an operator that is not seen is not the sign's.
+    let spaced = |space: &str| drawn(&format!("<math><mi>a</mi><mo {space} linebreak='newline' linebreakstyle='duplicate' linebreakmultchar='&#xD7;'>&#x2062;</mo><mi>b</mi></math>"));
+    assert_eq!(spaced("lspace='0' rspace='0'"), spaced(""));
 }
 
 /// Large operators use the uncorrected glyph advance, and their lower scripts tuck
