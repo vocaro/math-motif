@@ -87,7 +87,9 @@ impl Engine<'_> {
                 ..WrapState::default()
             };
         }
+        self.apart += 1;
         let result = body(self);
+        self.apart -= 1;
         self.pass = pass;
         self.wrap = wrap;
         result
@@ -171,7 +173,7 @@ impl Engine<'_> {
         self.wrap.wrap_width = wrap;
         let context = self.root_context(root, style);
         let content = self.layout(root, &context, Embellishment::NONE, 0)?;
-        if self.pass.text_work.is_exhausted() {
+        if self.is_exhausted() {
             return Err(Error::LimitExceeded);
         }
         Ok(Paragraph::new(content, context.font_size))

@@ -120,7 +120,7 @@ impl Face {
             let avar = font.table_data(Tag::new(b"avar").for_tables());
             normalized_coordinates(fvar.as_bytes(), avar.as_ref().map(|a| a.as_bytes()), &variations)
         });
-        let shaping = match without_tracking(&font) {
+        let shaping = match without_tracking(&font, (*data).as_ref().len())? {
             Some(untracked) => harfrust::Font::new(harfrust::font::Blob::from(Arc::new(untracked) as FontBytes), 0),
             None => harfrust::Font::new(harfrust::font::Blob::from(data.clone()), index),
         };
@@ -357,28 +357,41 @@ impl Face {
 /// The font to shape with, for one whose text harfrust would space by its `trak` table, as it does with
 /// every font that has a `STAT` too, and has no switch for. CoreText leaves such text as it is. This is a
 /// copy without that table, and without the outlines in `hvgl`, 50 MB of them in PingFang, which
-/// harfrust does not read.
-fn without_tracking(font: &FontRef) -> Option<Vec<u8>> {
-    font.table_data(Tag::new(b"trak").for_tables()).and(font.table_data(Tag::new(b"STAT").for_tables()))?;
+/// harfrust does not read. Tables that are the same bytes of the file, `length` bytes long, stay so in
+/// the copy. One whose tables would still take more than the file has overlapping tables, and is
+/// [`Error::FontUnavailable`].
+fn without_tracking(font: &FontRef, length: usize) -> Result<Option<Vec<u8>>, Error> {
+    if [b"trak", b"STAT"].iter().any(|tag| font.table_data(Tag::new(tag).for_tables()).is_none()) { return Ok(None); }
     let tags = font.table_directory().table_records().iter().map(|record| record.tag());
     let tables: Vec<_> = tags.filter(|tag| ![b"trak", b"hvgl"].contains(&&tag.to_be_bytes())).filter_map(|tag| Some((tag, font.table_data(tag)?))).collect();
     let mut file = Vec::new();
     file.extend(font.table_directory().sfnt_version().to_be_bytes());
     file.extend((tables.len() as u16).to_be_bytes());
     file.extend([0; 6]);
-    let mut offset = 12 + 16 * tables.len();
+    let mut end = 12 + 16 * tables.len();
+    let mut offsets = HashMap::new();
+    let mut distinct = Vec::new();
+    let mut total = 0;
     for (tag, data) in &tables {
+        let bytes = data.as_bytes();
+        let offset = *offsets.entry((bytes.as_ptr(), bytes.len())).or_insert_with(|| {
+            distinct.push(bytes);
+            total += bytes.len();
+            let offset = end;
+            end += bytes.len().next_multiple_of(4);
+            offset
+        });
+        if total > length { return Err(Error::FontUnavailable); }
         file.extend(tag.to_be_bytes());
         file.extend([0; 4]);
         file.extend((offset as u32).to_be_bytes());
         file.extend((data.len() as u32).to_be_bytes());
-        offset += data.len().next_multiple_of(4);
     }
-    for (_, data) in &tables {
-        file.extend(data.as_bytes());
+    for bytes in distinct {
+        file.extend(bytes);
         file.resize(file.len().next_multiple_of(4), 0);
     }
-    Some(file)
+    Ok(Some(file))
 }
 
 /// Collects the exact extent of an outline: on-curve points and the extrema of each curve.

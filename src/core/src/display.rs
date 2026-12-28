@@ -280,6 +280,19 @@ pub struct Row {
     pub elements: Vec<PlacedElement>,
 }
 
+impl Drop for Row {
+    /// Releases the groups without a call for each level.
+    fn drop(&mut self) {
+        let mut pending = vec![std::mem::take(&mut self.items)];
+        while let Some(items) = pending.pop() {
+            // Items that something else still has are not released.
+            for item in Arc::into_inner(items).into_iter().flatten() {
+                if let Item::Group { items, .. } = item { pending.push(items); }
+            }
+        }
+    }
+}
+
 /// A laid-out formula, ready to draw. Its origin is the left end of its first row's baseline.
 #[derive(Clone, Default)]
 #[non_exhaustive]

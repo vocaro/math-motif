@@ -12,7 +12,16 @@ The latest release receives security fixes.
 
 ## Scope
 
-Math Motif parses and lays out MathML, which an app often receives from sources it does not control. That input is the main attack surface. The library bounds depth, node count, text length, dimensions, table and line-breaking work, and refuses document type declarations to prevent external entity loading. The bounds and what they do not cover are in [Bounds and limitations](doc/user-guide.md#bounds-and-limitations).
+Math Motif parses and lays out MathML and LaTeX, which an app often receives from sources it does not control. That input is the main attack surface. Fonts are a second one, for an app that loads font files it did not choose.
+
+| Input | Protection |
+| --- | --- |
+| Markup, before a tree is built | Bounds on bytes, elements, nodes, attributes and namespace declarations. Document type declarations are refused, so no external entity is loaded. |
+| Formulas, parsed or built by the app | Bounds on depth, node count, text length, dimensions, table work, line-breaking work, and the elements laid out again to fit nested tables and stretched operators. |
+| Stack | Parsing LaTeX, layout and speech move to a stack of their own when the thread's is short, and a layout is released without recursion. |
+| Fonts | Bounds on the variation settings and the tables read. A font whose overlapping tables would take more memory than its file, when it has to be copied, is refused. |
+
+Input past a bound is refused with an error or, in a spoken reading, left out. The bounds limit work and memory, not elapsed time: an app that lays out untrusted input should do so off its main thread. The numbers, and what they do not cover, are in [Bounds and limitations](doc/user-guide.md#bounds-and-limitations).
 
 In scope: the Swift package, the Android package, the Windows library with its C++ header and .NET package, the Rust core and its C interface, in a release or on `main`. Crafted markup or font data that crashes, hangs, uses unbounded memory or stack, loads an external resource, or reads or draws outside what the library was given is a vulnerability.
 

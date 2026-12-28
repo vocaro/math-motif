@@ -105,6 +105,19 @@ mod own_stack {
 }
 /// Elements in one formula, those inside tokens included.
 pub const NODES: usize = 20_000;
+/// Nodes of an XML document that are read, comments, processing instructions and text included. A
+/// document of [`NODES`] elements with text between them all has about 60,000.
+pub const MARKUP_NODES: usize = 100_000;
+/// Attributes of one element of markup, namespace declarations included.
+pub const ELEMENT_ATTRIBUTES: usize = 256;
+/// Attributes of all the elements of a document.
+pub const ATTRIBUTES: usize = 200_000;
+/// Namespace declarations in scope that the names of a document's elements and attributes are
+/// looked up in, counted at each lookup.
+pub const NAMESPACE_WORK: usize = 4_000_000;
+/// Elements that one formula may lay out again, apart from the elements it has: cells and stretched
+/// operators, in all the passes that fitting it to a line takes.
+pub const REPEATED_NODES: usize = 1_000_000;
 /// UTF-16 units of token text in one formula.
 pub const TEXT_LENGTH: usize = 50_000;
 /// Grid positions and cell comparisons a formula's tables may take, spans included.

@@ -28,7 +28,7 @@ use math_motif::Error;
 use math_motif::display::{Color, DisplayList, DrawCommand, Item, Row, flatten};
 use math_motif::font::{Face, FontStack};
 use math_motif::geometry::{Affine, Point, Rect};
-use math_motif::layout::{Images, Style, lines};
+use math_motif::layout::{Images, Style, layout, lines};
 use math_motif::limits::EXTENT;
 use math_motif::mathml::{Node, parse};
 use math_motif::speech::{Catalog, read};
@@ -1368,8 +1368,8 @@ fn nest(name: &str, depth: usize) -> Node {
 fn deep_formulas_are_refused_where_the_stack_is_short() {
     let Some(fonts) = common::fuzz::fonts() else { return };
     let style = style(17.0, true);
-    // The thread hands its layout back, as a worker hands one to the thread that draws it.
-    let lay_out = |root: &Node, stack: usize, width: f64| on_thread(stack, || lines(root, &fonts, &style, width, None)).map(|_| ());
+    // The thread releases its layout too.
+    let lay_out = |root: &Node, stack: usize, width: f64| on_thread(stack, || lines(root, &fonts, &style, width, None).map(|_| ()));
     let catalog = Catalog::standard();
     let is_layout_or_refusal = |result: Result<(), Error>| matches!(result, Ok(()) | Err(Error::LimitExceeded));
     for name in ["mrow", "msqrt", "mfrac", "munderover", "menclose", "mtable", "mlongdiv"] {
@@ -1380,6 +1380,7 @@ fn deep_formulas_are_refused_where_the_stack_is_short() {
         // Whatever the stack, down to the least a thread may have: a layout or a refusal.
         for kilobytes in [16, 96, 144, 192, 384, 512, 1024] {
             assert!(is_layout_or_refusal(lay_out(&deep, kilobytes << 10, f64::INFINITY)), "{name} {kilobytes}");
+            assert!(is_layout_or_refusal(on_thread(kilobytes << 10, || layout(&deep, &fonts, &style).map(|_| ()))), "{name} {kilobytes}, one row");
         }
         // What formulas are, a few levels deep, lays out on the thread a host is likely to use.
         assert_eq!(lay_out(&nest(name, 6), 512 << 10, 200.0), Ok(()), "{name}");
@@ -1631,5 +1632,22 @@ fn a_formula_fits_the_width_it_says_it_needs() {
             assert!(fitted.widest_unbreakable_width <= natural * share + 0.01, "{share} {body}");
             assert!(fitted.rows.iter().map(|row| row.width).fold(f64::MIN, f64::max) > natural * share * 0.55, "{share} {body}");
         }
+    }
+}
+
+/// Tables in the scripts of operators that are cells: every level lays the ones in it out again.
+#[test]
+fn what_nested_tables_lay_out_again_is_bounded() {
+    let Some(fonts) = common::fuzz::fonts() else { return };
+    let nested = |levels: usize| {
+        let open = "<mtable><mtr><mtd><munder><mo>&#x2192;</mo><mrow><mi>a</mi><mo>+</mo>";
+        let close = "</mrow></munder></mtd></mtr><mtr><mtd><mi>w</mi><mo>+</mo><mi>w</mi></mtd></mtr></mtable>";
+        format!("{}<mi>b</mi>{}", open.repeat(levels), close.repeat(levels))
+    };
+    let chains = |count: usize, levels: usize| parse(format!("<math>{}</math>", nested(levels).repeat(count)).as_bytes()).unwrap();
+    let style = style(20.0, false);
+    assert!(lines(&chains(4, 4), &fonts, &style, 100.0, None).is_ok());
+    for result in [layout(&chains(100, 11), &fonts, &style), lines(&chains(100, 11), &fonts, &style, 100.0, None)] {
+        assert_eq!(result.map(|_| ()), Err(Error::LimitExceeded));
     }
 }
