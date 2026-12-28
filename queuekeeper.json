@@ -340,11 +340,8 @@
     },
     "rust": {
       "command": [
-        "cargo",
-        "test",
-        "--manifest-path",
-        "src/Cargo.toml",
-        "--locked"
+        "scripts/build-rust-core.sh",
+        "--test"
       ],
       "resource": "light",
       "timeout": 30
