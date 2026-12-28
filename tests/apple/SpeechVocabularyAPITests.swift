@@ -250,7 +250,7 @@ private enum RegionalBritishEnglish: MathRegionalVocabulary { typealias Base = E
                               children: try (element["children"] as? [Any] ?? []).map(tree), text: element["text"] as? String ?? "")
         }
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .appendingPathComponent("../fixtures/swift-engine/swift-speech.jsonl").standardized
+            .appendingPathComponent("../fixtures/golden/speech.jsonl").standardized
         var count = 0
         for line in try String(contentsOf: file, encoding: .utf8).split(separator: "\n") {
             let formula = try #require(try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])

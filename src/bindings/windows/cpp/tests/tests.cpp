@@ -635,13 +635,13 @@ Node tree_of(const Json &value) {
   return node;
 }
 
-/// Every formula of the core's speech fixture, in every vocabulary: what the Swift engine read.
+/// Every formula of the core's speech fixture, in every vocabulary, as the file says.
 TEST(the_fixtures_formulas_read_as_the_core_reads_them) {
   // The built-in adapters must forward every table and composition without changing a reading.
   std::vector<std::shared_ptr<const Vocabulary>> built_ins;
   for (const auto &locale : supported_locales()) built_ins.push_back(std::make_shared<BuiltInVocabulary>(locale));
   const VocabularyCatalog inherited(built_ins);
-  std::ifstream file(root + "/tests/fixtures/swift-engine/swift-speech.jsonl", std::ios::binary);
+  std::ifstream file(root + "/tests/fixtures/golden/speech.jsonl", std::ios::binary);
   CHECK(static_cast<bool>(file));
   std::string line;
   int count = 0;

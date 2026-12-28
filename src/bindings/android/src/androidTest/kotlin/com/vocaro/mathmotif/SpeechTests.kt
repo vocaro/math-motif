@@ -53,7 +53,7 @@ class SpeechTests {
             .accessibilityDescription(Locale.forLanguageTag("en-AU"), catalog).text)
     }
 
-    /** Every formula of the core's speech fixture, in every vocabulary: what the Swift engine read. */
+    /** Every formula of the core's speech fixture, in every vocabulary, as the file says. */
     @Test
     fun theFixturesFormulasReadAsTheCoreReadsThem() {
         fun tree(value: JSONObject): MathMLNode {
@@ -62,7 +62,7 @@ class SpeechTests {
             return MathMLNode(value.getString("name"), attributes, children, value.optString("text"))
         }
         var count = 0
-        for (line in String(Support.asset("swift-speech.jsonl")).lineSequence().filter(String::isNotBlank)) {
+        for (line in String(Support.asset("speech.jsonl")).lineSequence().filter(String::isNotBlank)) {
             val case = JSONObject(line)
             val node = tree(case.getJSONObject("tree"))
             val readings = case.getJSONObject("readings")
