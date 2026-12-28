@@ -1,0 +1,1691 @@
+pub mod math_motif
+pub mod math_motif::display
+#[non_exhaustive] pub enum math_motif::display::Item
+pub math_motif::display::Item::Dashes
+pub math_motif::display::Item::Dashes::color: math_motif::display::Color
+pub math_motif::display::Item::Dashes::lengths: alloc::vec::Vec<f64>
+pub math_motif::display::Item::Dashes::line_width: f64
+pub math_motif::display::Item::Dashes::path: math_motif::geometry::Path
+pub math_motif::display::Item::Glyphs(math_motif::display::GlyphRun)
+pub math_motif::display::Item::Group
+pub math_motif::display::Item::Group::at: math_motif::geometry::Point
+pub math_motif::display::Item::Group::frames: alloc::vec::Vec<math_motif::display::Frame>
+pub math_motif::display::Item::Group::items: alloc::sync::Arc<alloc::vec::Vec<math_motif::display::Item>>
+pub math_motif::display::Item::Image
+pub math_motif::display::Item::Image::color: math_motif::display::Color
+pub math_motif::display::Item::Image::rect: math_motif::geometry::Rect
+pub math_motif::display::Item::Image::source: alloc::string::String
+pub math_motif::display::Item::Path
+pub math_motif::display::Item::Path::color: math_motif::display::Color
+pub math_motif::display::Item::Path::fill: bool
+pub math_motif::display::Item::Path::line_width: f64
+pub math_motif::display::Item::Path::path: math_motif::geometry::Path
+pub math_motif::display::Item::Rect(math_motif::geometry::Rect, math_motif::display::Color)
+impl core::clone::Clone for math_motif::display::Item
+pub fn math_motif::display::Item::clone(&self) -> math_motif::display::Item
+impl core::cmp::PartialEq for math_motif::display::Item
+pub fn math_motif::display::Item::eq(&self, &math_motif::display::Item) -> bool
+impl core::fmt::Debug for math_motif::display::Item
+pub fn math_motif::display::Item::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for math_motif::display::Item
+impl core::marker::Freeze for math_motif::display::Item
+impl core::marker::Send for math_motif::display::Item
+impl core::marker::Sync for math_motif::display::Item
+impl core::marker::Unpin for math_motif::display::Item
+impl core::marker::UnsafeUnpin for math_motif::display::Item
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::display::Item
+impl core::panic::unwind_safe::UnwindSafe for math_motif::display::Item
+#[repr(C)] pub struct math_motif::display::Color
+pub math_motif::display::Color::alpha: f64
+pub math_motif::display::Color::blue: f64
+pub math_motif::display::Color::green: f64
+pub math_motif::display::Color::red: f64
+impl math_motif::display::Color
+pub const math_motif::display::Color::BLACK: math_motif::display::Color
+pub fn math_motif::display::Color::parse(&str) -> core::option::Option<math_motif::display::Color>
+impl core::clone::Clone for math_motif::display::Color
+pub fn math_motif::display::Color::clone(&self) -> math_motif::display::Color
+impl core::cmp::PartialEq for math_motif::display::Color
+pub fn math_motif::display::Color::eq(&self, &math_motif::display::Color) -> bool
+impl core::fmt::Debug for math_motif::display::Color
+pub fn math_motif::display::Color::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_motif::display::Color
+impl core::marker::StructuralPartialEq for math_motif::display::Color
+impl core::marker::Freeze for math_motif::display::Color
+impl core::marker::Send for math_motif::display::Color
+impl core::marker::Sync for math_motif::display::Color
+impl core::marker::Unpin for math_motif::display::Color
+impl core::marker::UnsafeUnpin for math_motif::display::Color
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::display::Color
+impl core::panic::unwind_safe::UnwindSafe for math_motif::display::Color
+#[non_exhaustive] pub struct math_motif::display::DisplayList
+pub math_motif::display::DisplayList::ascent: f64
+pub math_motif::display::DisplayList::axis_height: f64
+pub math_motif::display::DisplayList::descent: f64
+pub math_motif::display::DisplayList::fonts: alloc::vec::Vec<alloc::sync::Arc<math_motif::font::Face>>
+pub math_motif::display::DisplayList::rows: alloc::vec::Vec<math_motif::display::Row>
+pub math_motif::display::DisplayList::widest_unbreakable_width: f64
+pub math_motif::display::DisplayList::width: f64
+impl math_motif::display::DisplayList
+pub fn math_motif::display::DisplayList::draw_commands(&self, math_motif::geometry::Point) -> alloc::vec::Vec<math_motif::display::DrawCommand<'_>>
+impl core::clone::Clone for math_motif::display::DisplayList
+pub fn math_motif::display::DisplayList::clone(&self) -> math_motif::display::DisplayList
+impl core::default::Default for math_motif::display::DisplayList
+pub fn math_motif::display::DisplayList::default() -> math_motif::display::DisplayList
+impl core::marker::Freeze for math_motif::display::DisplayList
+impl core::marker::Send for math_motif::display::DisplayList
+impl core::marker::Sync for math_motif::display::DisplayList
+impl core::marker::Unpin for math_motif::display::DisplayList
+impl core::marker::UnsafeUnpin for math_motif::display::DisplayList
+impl !core::panic::unwind_safe::RefUnwindSafe for math_motif::display::DisplayList
+impl !core::panic::unwind_safe::UnwindSafe for math_motif::display::DisplayList
+#[non_exhaustive] pub struct math_motif::display::DrawCommand<'a>
+pub math_motif::display::DrawCommand::item: &'a math_motif::display::Item
+pub math_motif::display::DrawCommand::origin: math_motif::geometry::Point
+impl<'a> core::clone::Clone for math_motif::display::DrawCommand<'a>
+pub fn math_motif::display::DrawCommand<'a>::clone(&self) -> math_motif::display::DrawCommand<'a>
+impl<'a> core::fmt::Debug for math_motif::display::DrawCommand<'a>
+pub fn math_motif::display::DrawCommand<'a>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'a> core::marker::Copy for math_motif::display::DrawCommand<'a>
+impl<'a> core::marker::Freeze for math_motif::display::DrawCommand<'a>
+impl<'a> core::marker::Send for math_motif::display::DrawCommand<'a>
+impl<'a> core::marker::Sync for math_motif::display::DrawCommand<'a>
+impl<'a> core::marker::Unpin for math_motif::display::DrawCommand<'a>
+impl<'a> core::marker::UnsafeUnpin for math_motif::display::DrawCommand<'a>
+impl<'a> core::panic::unwind_safe::RefUnwindSafe for math_motif::display::DrawCommand<'a>
+impl<'a> core::panic::unwind_safe::UnwindSafe for math_motif::display::DrawCommand<'a>
+pub struct math_motif::display::Frame
+pub math_motif::display::Frame::element: usize
+pub math_motif::display::Frame::rect: math_motif::geometry::Rect
+impl core::clone::Clone for math_motif::display::Frame
+pub fn math_motif::display::Frame::clone(&self) -> math_motif::display::Frame
+impl core::cmp::PartialEq for math_motif::display::Frame
+pub fn math_motif::display::Frame::eq(&self, &math_motif::display::Frame) -> bool
+impl core::fmt::Debug for math_motif::display::Frame
+pub fn math_motif::display::Frame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_motif::display::Frame
+impl core::marker::StructuralPartialEq for math_motif::display::Frame
+impl core::marker::Freeze for math_motif::display::Frame
+impl core::marker::Send for math_motif::display::Frame
+impl core::marker::Sync for math_motif::display::Frame
+impl core::marker::Unpin for math_motif::display::Frame
+impl core::marker::UnsafeUnpin for math_motif::display::Frame
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::display::Frame
+impl core::panic::unwind_safe::UnwindSafe for math_motif::display::Frame
+#[non_exhaustive] pub struct math_motif::display::GlyphRun
+pub math_motif::display::GlyphRun::color: math_motif::display::Color
+pub math_motif::display::GlyphRun::font: usize
+pub math_motif::display::GlyphRun::glyph_transform: core::option::Option<math_motif::geometry::Affine>
+pub math_motif::display::GlyphRun::glyphs: alloc::vec::Vec<u16>
+pub math_motif::display::GlyphRun::ink: math_motif::geometry::Rect
+pub math_motif::display::GlyphRun::positions: alloc::vec::Vec<math_motif::geometry::Point>
+pub math_motif::display::GlyphRun::reflection_width: core::option::Option<f64>
+pub math_motif::display::GlyphRun::size: f64
+impl math_motif::display::GlyphRun
+pub fn math_motif::display::GlyphRun::new(usize, f64, alloc::vec::Vec<u16>, alloc::vec::Vec<math_motif::geometry::Point>, math_motif::display::Color, math_motif::geometry::Rect) -> Self
+pub fn math_motif::display::GlyphRun::with_glyph_transform(self, math_motif::geometry::Affine) -> Self
+pub fn math_motif::display::GlyphRun::with_reflection_width(self, f64) -> Self
+impl core::clone::Clone for math_motif::display::GlyphRun
+pub fn math_motif::display::GlyphRun::clone(&self) -> math_motif::display::GlyphRun
+impl core::cmp::PartialEq for math_motif::display::GlyphRun
+pub fn math_motif::display::GlyphRun::eq(&self, &math_motif::display::GlyphRun) -> bool
+impl core::fmt::Debug for math_motif::display::GlyphRun
+pub fn math_motif::display::GlyphRun::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for math_motif::display::GlyphRun
+impl core::marker::Freeze for math_motif::display::GlyphRun
+impl core::marker::Send for math_motif::display::GlyphRun
+impl core::marker::Sync for math_motif::display::GlyphRun
+impl core::marker::Unpin for math_motif::display::GlyphRun
+impl core::marker::UnsafeUnpin for math_motif::display::GlyphRun
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::display::GlyphRun
+impl core::panic::unwind_safe::UnwindSafe for math_motif::display::GlyphRun
+#[non_exhaustive] pub struct math_motif::display::PlacedElement
+pub math_motif::display::PlacedElement::frame: math_motif::geometry::Rect
+pub math_motif::display::PlacedElement::href: core::option::Option<alloc::string::String>
+pub math_motif::display::PlacedElement::id: core::option::Option<alloc::string::String>
+impl core::clone::Clone for math_motif::display::PlacedElement
+pub fn math_motif::display::PlacedElement::clone(&self) -> math_motif::display::PlacedElement
+impl core::cmp::PartialEq for math_motif::display::PlacedElement
+pub fn math_motif::display::PlacedElement::eq(&self, &math_motif::display::PlacedElement) -> bool
+impl core::fmt::Debug for math_motif::display::PlacedElement
+pub fn math_motif::display::PlacedElement::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for math_motif::display::PlacedElement
+impl core::marker::Freeze for math_motif::display::PlacedElement
+impl core::marker::Send for math_motif::display::PlacedElement
+impl core::marker::Sync for math_motif::display::PlacedElement
+impl core::marker::Unpin for math_motif::display::PlacedElement
+impl core::marker::UnsafeUnpin for math_motif::display::PlacedElement
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::display::PlacedElement
+impl core::panic::unwind_safe::UnwindSafe for math_motif::display::PlacedElement
+#[non_exhaustive] pub struct math_motif::display::Row
+pub math_motif::display::Row::ascent: f64
+pub math_motif::display::Row::descent: f64
+pub math_motif::display::Row::elements: alloc::vec::Vec<math_motif::display::PlacedElement>
+pub math_motif::display::Row::items: alloc::sync::Arc<alloc::vec::Vec<math_motif::display::Item>>
+pub math_motif::display::Row::origin: math_motif::geometry::Point
+pub math_motif::display::Row::width: f64
+impl math_motif::display::Row
+pub fn math_motif::display::Row::draw_commands(&self, math_motif::geometry::Point) -> alloc::vec::Vec<math_motif::display::DrawCommand<'_>>
+pub fn math_motif::display::Row::height(&self) -> f64
+impl core::clone::Clone for math_motif::display::Row
+pub fn math_motif::display::Row::clone(&self) -> math_motif::display::Row
+impl core::cmp::PartialEq for math_motif::display::Row
+pub fn math_motif::display::Row::eq(&self, &math_motif::display::Row) -> bool
+impl core::default::Default for math_motif::display::Row
+pub fn math_motif::display::Row::default() -> math_motif::display::Row
+impl core::fmt::Debug for math_motif::display::Row
+pub fn math_motif::display::Row::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for math_motif::display::Row
+impl core::ops::drop::Drop for math_motif::display::Row
+pub fn math_motif::display::Row::drop(&mut self)
+impl core::marker::Freeze for math_motif::display::Row
+impl core::marker::Send for math_motif::display::Row
+impl core::marker::Sync for math_motif::display::Row
+impl core::marker::Unpin for math_motif::display::Row
+impl core::marker::UnsafeUnpin for math_motif::display::Row
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::display::Row
+impl core::panic::unwind_safe::UnwindSafe for math_motif::display::Row
+pub fn math_motif::display::flatten<'a>(&'a [math_motif::display::Item], math_motif::geometry::Point, &mut alloc::vec::Vec<math_motif::display::DrawCommand<'a>>)
+pub mod math_motif::error
+#[non_exhaustive] pub enum math_motif::error::Error
+pub math_motif::error::Error::FontUnavailable
+pub math_motif::error::Error::Internal
+pub math_motif::error::Error::InvalidMarkup(alloc::string::String)
+pub math_motif::error::Error::LimitExceeded
+pub math_motif::error::Error::ParserUnavailable(alloc::string::String)
+pub math_motif::error::Error::Unsupported(alloc::string::String)
+impl core::clone::Clone for math_motif::error::Error
+pub fn math_motif::error::Error::clone(&self) -> math_motif::error::Error
+impl core::cmp::Eq for math_motif::error::Error
+impl core::cmp::PartialEq for math_motif::error::Error
+pub fn math_motif::error::Error::eq(&self, &math_motif::error::Error) -> bool
+impl core::error::Error for math_motif::error::Error
+impl core::fmt::Debug for math_motif::error::Error
+pub fn math_motif::error::Error::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for math_motif::error::Error
+pub fn math_motif::error::Error::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for math_motif::error::Error
+impl core::marker::Freeze for math_motif::error::Error
+impl core::marker::Send for math_motif::error::Error
+impl core::marker::Sync for math_motif::error::Error
+impl core::marker::Unpin for math_motif::error::Error
+impl core::marker::UnsafeUnpin for math_motif::error::Error
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::error::Error
+impl core::panic::unwind_safe::UnwindSafe for math_motif::error::Error
+pub mod math_motif::font
+pub struct math_motif::font::Bounds
+pub math_motif::font::Bounds::height: f64
+pub math_motif::font::Bounds::width: f64
+pub math_motif::font::Bounds::x: f64
+pub math_motif::font::Bounds::y: f64
+impl core::clone::Clone for math_motif::font::Bounds
+pub fn math_motif::font::Bounds::clone(&self) -> math_motif::font::Bounds
+impl core::cmp::PartialEq for math_motif::font::Bounds
+pub fn math_motif::font::Bounds::eq(&self, &math_motif::font::Bounds) -> bool
+impl core::default::Default for math_motif::font::Bounds
+pub fn math_motif::font::Bounds::default() -> math_motif::font::Bounds
+impl core::fmt::Debug for math_motif::font::Bounds
+pub fn math_motif::font::Bounds::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_motif::font::Bounds
+impl core::marker::StructuralPartialEq for math_motif::font::Bounds
+impl core::marker::Freeze for math_motif::font::Bounds
+impl core::marker::Send for math_motif::font::Bounds
+impl core::marker::Sync for math_motif::font::Bounds
+impl core::marker::Unpin for math_motif::font::Bounds
+impl core::marker::UnsafeUnpin for math_motif::font::Bounds
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::font::Bounds
+impl core::panic::unwind_safe::UnwindSafe for math_motif::font::Bounds
+pub struct math_motif::font::Face
+impl math_motif::font::Face
+pub fn math_motif::font::Face::advance(&self, u16) -> core::option::Option<f64>
+pub fn math_motif::font::Face::data(&self) -> &[u8]
+pub fn math_motif::font::Face::from_bytes(math_motif::font::FontBytes, u32, &[(math_motif::font::Tag, f64)]) -> core::result::Result<Self, math_motif::error::Error>
+pub fn math_motif::font::Face::from_bytes_with_ink(math_motif::font::FontBytes, u32, &[(math_motif::font::Tag, f64)], core::option::Option<math_motif::font::MeasureInk>) -> core::result::Result<Self, math_motif::error::Error>
+pub fn math_motif::font::Face::glyph(&self, char) -> core::option::Option<u16>
+pub fn math_motif::font::Face::glyph_count(&self) -> u32
+pub fn math_motif::font::Face::index(&self) -> u32
+pub fn math_motif::font::Face::index_named(&[u8], &str) -> core::option::Option<u32>
+pub fn math_motif::font::Face::ink(&self, u16) -> core::option::Option<math_motif::font::Bounds>
+pub fn math_motif::font::Face::is_named(&self, &str) -> bool
+pub fn math_motif::font::Face::new(alloc::sync::Arc<[u8]>, u32, &[(math_motif::font::Tag, f64)]) -> core::result::Result<Self, math_motif::error::Error>
+pub fn math_motif::font::Face::outline(&self, u16) -> core::option::Option<alloc::sync::Arc<math_motif::geometry::Path>>
+pub fn math_motif::font::Face::postscript_name(&self) -> core::option::Option<alloc::string::String>
+pub fn math_motif::font::Face::units_per_em(&self) -> f64
+pub fn math_motif::font::Face::variations(&self) -> &[(math_motif::font::Tag, f64)]
+pub fn math_motif::font::Face::vertical_metrics(&self) -> (f64, f64)
+pub fn math_motif::font::Face::with_ink(self, math_motif::font::MeasureInk) -> Self
+pub fn math_motif::font::Face::with_outline(self, math_motif::font::ReadOutline) -> Self
+pub fn math_motif::font::Face::x_height(&self) -> f64
+impl !core::marker::Freeze for math_motif::font::Face
+impl core::marker::Send for math_motif::font::Face
+impl core::marker::Sync for math_motif::font::Face
+impl core::marker::Unpin for math_motif::font::Face
+impl core::marker::UnsafeUnpin for math_motif::font::Face
+impl !core::panic::unwind_safe::RefUnwindSafe for math_motif::font::Face
+impl !core::panic::unwind_safe::UnwindSafe for math_motif::font::Face
+pub struct math_motif::font::FontStack
+impl math_motif::font::FontStack
+pub fn math_motif::font::FontStack::face_for(&self, char) -> alloc::sync::Arc<math_motif::font::Face>
+pub fn math_motif::font::FontStack::face_named(&self, &str, bool, bool) -> core::option::Option<alloc::sync::Arc<math_motif::font::Face>>
+pub fn math_motif::font::FontStack::faces(&self) -> &[alloc::sync::Arc<math_motif::font::Face>]
+pub fn math_motif::font::FontStack::new(alloc::sync::Arc<math_motif::font::Face>) -> Self
+pub fn math_motif::font::FontStack::primary(&self) -> &alloc::sync::Arc<math_motif::font::Face>
+pub fn math_motif::font::FontStack::with_face(self, alloc::sync::Arc<math_motif::font::Face>) -> Self
+pub fn math_motif::font::FontStack::with_fallback(self, alloc::sync::Arc<dyn math_motif::font::Fallback>) -> Self
+impl core::clone::Clone for math_motif::font::FontStack
+pub fn math_motif::font::FontStack::clone(&self) -> math_motif::font::FontStack
+impl core::marker::Freeze for math_motif::font::FontStack
+impl core::marker::Send for math_motif::font::FontStack
+impl core::marker::Sync for math_motif::font::FontStack
+impl core::marker::Unpin for math_motif::font::FontStack
+impl core::marker::UnsafeUnpin for math_motif::font::FontStack
+impl !core::panic::unwind_safe::RefUnwindSafe for math_motif::font::FontStack
+impl !core::panic::unwind_safe::UnwindSafe for math_motif::font::FontStack
+pub struct math_motif::font::SystemFonts
+impl math_motif::font::SystemFonts
+pub fn math_motif::font::SystemFonts::new() -> Self
+impl core::default::Default for math_motif::font::SystemFonts
+pub fn math_motif::font::SystemFonts::default() -> Self
+impl math_motif::font::Fallback for math_motif::font::SystemFonts
+pub fn math_motif::font::SystemFonts::face_for(&self, char) -> core::option::Option<alloc::sync::Arc<math_motif::font::Face>>
+pub fn math_motif::font::SystemFonts::face_named(&self, &str, bool, bool) -> core::option::Option<alloc::sync::Arc<math_motif::font::Face>>
+impl !core::marker::Freeze for math_motif::font::SystemFonts
+impl core::marker::Send for math_motif::font::SystemFonts
+impl core::marker::Sync for math_motif::font::SystemFonts
+impl core::marker::Unpin for math_motif::font::SystemFonts
+impl core::marker::UnsafeUnpin for math_motif::font::SystemFonts
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::font::SystemFonts
+impl core::panic::unwind_safe::UnwindSafe for math_motif::font::SystemFonts
+pub struct math_motif::font::Tag(_)
+impl math_motif::font::Tag
+pub const fn math_motif::font::Tag::from_u32(u32) -> Self
+pub const fn math_motif::font::Tag::new(&[u8; 4]) -> Self
+pub const fn math_motif::font::Tag::to_u32(self) -> u32
+impl core::clone::Clone for math_motif::font::Tag
+pub fn math_motif::font::Tag::clone(&self) -> math_motif::font::Tag
+impl core::cmp::Eq for math_motif::font::Tag
+impl core::cmp::Ord for math_motif::font::Tag
+pub fn math_motif::font::Tag::cmp(&self, &math_motif::font::Tag) -> core::cmp::Ordering
+impl core::cmp::PartialEq for math_motif::font::Tag
+pub fn math_motif::font::Tag::eq(&self, &math_motif::font::Tag) -> bool
+impl core::cmp::PartialOrd for math_motif::font::Tag
+pub fn math_motif::font::Tag::partial_cmp(&self, &math_motif::font::Tag) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for math_motif::font::Tag
+pub fn math_motif::font::Tag::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for math_motif::font::Tag
+pub fn math_motif::font::Tag::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for math_motif::font::Tag
+pub fn math_motif::font::Tag::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for math_motif::font::Tag
+impl core::marker::StructuralPartialEq for math_motif::font::Tag
+impl core::marker::Freeze for math_motif::font::Tag
+impl core::marker::Send for math_motif::font::Tag
+impl core::marker::Sync for math_motif::font::Tag
+impl core::marker::Unpin for math_motif::font::Tag
+impl core::marker::UnsafeUnpin for math_motif::font::Tag
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::font::Tag
+impl core::panic::unwind_safe::UnwindSafe for math_motif::font::Tag
+pub trait math_motif::font::Fallback: core::marker::Send + core::marker::Sync
+pub fn math_motif::font::Fallback::face_for(&self, char) -> core::option::Option<alloc::sync::Arc<math_motif::font::Face>>
+pub fn math_motif::font::Fallback::face_named(&self, &str, bool, bool) -> core::option::Option<alloc::sync::Arc<math_motif::font::Face>>
+impl math_motif::font::Fallback for math_motif::font::SystemFonts
+pub fn math_motif::font::SystemFonts::face_for(&self, char) -> core::option::Option<alloc::sync::Arc<math_motif::font::Face>>
+pub fn math_motif::font::SystemFonts::face_named(&self, &str, bool, bool) -> core::option::Option<alloc::sync::Arc<math_motif::font::Face>>
+pub type math_motif::font::FontBytes = alloc::sync::Arc<(dyn core::convert::AsRef<[u8]> + core::marker::Send + core::marker::Sync)>
+pub type math_motif::font::MeasureInk = alloc::boxed::Box<(dyn core::ops::function::Fn(u16) -> core::option::Option<math_motif::font::Bounds> + core::marker::Send + core::marker::Sync)>
+pub type math_motif::font::ReadOutline = alloc::boxed::Box<(dyn core::ops::function::Fn(u16) -> core::option::Option<math_motif::geometry::Path> + core::marker::Send + core::marker::Sync)>
+pub mod math_motif::geometry
+pub enum math_motif::geometry::PathElement
+pub math_motif::geometry::PathElement::Close
+pub math_motif::geometry::PathElement::CurveTo(math_motif::geometry::Point, math_motif::geometry::Point, math_motif::geometry::Point)
+pub math_motif::geometry::PathElement::LineTo(math_motif::geometry::Point)
+pub math_motif::geometry::PathElement::MoveTo(math_motif::geometry::Point)
+pub math_motif::geometry::PathElement::QuadTo(math_motif::geometry::Point, math_motif::geometry::Point)
+impl core::clone::Clone for math_motif::geometry::PathElement
+pub fn math_motif::geometry::PathElement::clone(&self) -> math_motif::geometry::PathElement
+impl core::cmp::PartialEq for math_motif::geometry::PathElement
+pub fn math_motif::geometry::PathElement::eq(&self, &math_motif::geometry::PathElement) -> bool
+impl core::fmt::Debug for math_motif::geometry::PathElement
+pub fn math_motif::geometry::PathElement::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_motif::geometry::PathElement
+impl core::marker::StructuralPartialEq for math_motif::geometry::PathElement
+impl core::marker::Freeze for math_motif::geometry::PathElement
+impl core::marker::Send for math_motif::geometry::PathElement
+impl core::marker::Sync for math_motif::geometry::PathElement
+impl core::marker::Unpin for math_motif::geometry::PathElement
+impl core::marker::UnsafeUnpin for math_motif::geometry::PathElement
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::geometry::PathElement
+impl core::panic::unwind_safe::UnwindSafe for math_motif::geometry::PathElement
+#[repr(C)] pub struct math_motif::geometry::Affine
+pub math_motif::geometry::Affine::a: f64
+pub math_motif::geometry::Affine::b: f64
+pub math_motif::geometry::Affine::c: f64
+pub math_motif::geometry::Affine::d: f64
+pub math_motif::geometry::Affine::tx: f64
+pub math_motif::geometry::Affine::ty: f64
+impl math_motif::geometry::Affine
+pub const math_motif::geometry::Affine::IDENTITY: math_motif::geometry::Affine
+pub fn math_motif::geometry::Affine::apply(&self, math_motif::geometry::Point) -> math_motif::geometry::Point
+pub const fn math_motif::geometry::Affine::scale(f64, f64) -> Self
+pub fn math_motif::geometry::Affine::then(&self, &math_motif::geometry::Affine) -> math_motif::geometry::Affine
+pub const fn math_motif::geometry::Affine::translation(f64, f64) -> Self
+impl core::clone::Clone for math_motif::geometry::Affine
+pub fn math_motif::geometry::Affine::clone(&self) -> math_motif::geometry::Affine
+impl core::cmp::PartialEq for math_motif::geometry::Affine
+pub fn math_motif::geometry::Affine::eq(&self, &math_motif::geometry::Affine) -> bool
+impl core::fmt::Debug for math_motif::geometry::Affine
+pub fn math_motif::geometry::Affine::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_motif::geometry::Affine
+impl core::marker::StructuralPartialEq for math_motif::geometry::Affine
+impl core::marker::Freeze for math_motif::geometry::Affine
+impl core::marker::Send for math_motif::geometry::Affine
+impl core::marker::Sync for math_motif::geometry::Affine
+impl core::marker::Unpin for math_motif::geometry::Affine
+impl core::marker::UnsafeUnpin for math_motif::geometry::Affine
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::geometry::Affine
+impl core::panic::unwind_safe::UnwindSafe for math_motif::geometry::Affine
+pub struct math_motif::geometry::Path
+pub math_motif::geometry::Path::elements: alloc::vec::Vec<math_motif::geometry::PathElement>
+impl math_motif::geometry::Path
+pub fn math_motif::geometry::Path::add_ellipse(&mut self, math_motif::geometry::Rect)
+pub fn math_motif::geometry::Path::add_rect(&mut self, math_motif::geometry::Rect)
+pub fn math_motif::geometry::Path::add_relative_arc(&mut self, math_motif::geometry::Point, f64, f64, f64)
+pub fn math_motif::geometry::Path::add_rounded_rect(&mut self, math_motif::geometry::Rect, f64)
+pub fn math_motif::geometry::Path::bounds(&self) -> core::option::Option<math_motif::geometry::Rect>
+pub fn math_motif::geometry::Path::close(&mut self)
+pub fn math_motif::geometry::Path::curve_to(&mut self, math_motif::geometry::Point, math_motif::geometry::Point, math_motif::geometry::Point)
+pub fn math_motif::geometry::Path::is_empty(&self) -> bool
+pub fn math_motif::geometry::Path::line_to(&mut self, math_motif::geometry::Point)
+pub fn math_motif::geometry::Path::move_to(&mut self, math_motif::geometry::Point)
+pub fn math_motif::geometry::Path::new() -> Self
+pub fn math_motif::geometry::Path::quad_to(&mut self, math_motif::geometry::Point, math_motif::geometry::Point)
+pub fn math_motif::geometry::Path::transformed(&self, &math_motif::geometry::Affine) -> math_motif::geometry::Path
+impl core::clone::Clone for math_motif::geometry::Path
+pub fn math_motif::geometry::Path::clone(&self) -> math_motif::geometry::Path
+impl core::cmp::PartialEq for math_motif::geometry::Path
+pub fn math_motif::geometry::Path::eq(&self, &math_motif::geometry::Path) -> bool
+impl core::default::Default for math_motif::geometry::Path
+pub fn math_motif::geometry::Path::default() -> math_motif::geometry::Path
+impl core::fmt::Debug for math_motif::geometry::Path
+pub fn math_motif::geometry::Path::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for math_motif::geometry::Path
+impl core::marker::Freeze for math_motif::geometry::Path
+impl core::marker::Send for math_motif::geometry::Path
+impl core::marker::Sync for math_motif::geometry::Path
+impl core::marker::Unpin for math_motif::geometry::Path
+impl core::marker::UnsafeUnpin for math_motif::geometry::Path
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::geometry::Path
+impl core::panic::unwind_safe::UnwindSafe for math_motif::geometry::Path
+#[repr(C)] pub struct math_motif::geometry::Point
+pub math_motif::geometry::Point::x: f64
+pub math_motif::geometry::Point::y: f64
+impl math_motif::geometry::Point
+pub const fn math_motif::geometry::Point::new(f64, f64) -> Self
+impl core::clone::Clone for math_motif::geometry::Point
+pub fn math_motif::geometry::Point::clone(&self) -> math_motif::geometry::Point
+impl core::cmp::PartialEq for math_motif::geometry::Point
+pub fn math_motif::geometry::Point::eq(&self, &math_motif::geometry::Point) -> bool
+impl core::default::Default for math_motif::geometry::Point
+pub fn math_motif::geometry::Point::default() -> math_motif::geometry::Point
+impl core::fmt::Debug for math_motif::geometry::Point
+pub fn math_motif::geometry::Point::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_motif::geometry::Point
+impl core::marker::StructuralPartialEq for math_motif::geometry::Point
+impl core::marker::Freeze for math_motif::geometry::Point
+impl core::marker::Send for math_motif::geometry::Point
+impl core::marker::Sync for math_motif::geometry::Point
+impl core::marker::Unpin for math_motif::geometry::Point
+impl core::marker::UnsafeUnpin for math_motif::geometry::Point
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::geometry::Point
+impl core::panic::unwind_safe::UnwindSafe for math_motif::geometry::Point
+#[repr(C)] pub struct math_motif::geometry::Rect
+pub math_motif::geometry::Rect::height: f64
+pub math_motif::geometry::Rect::width: f64
+pub math_motif::geometry::Rect::x: f64
+pub math_motif::geometry::Rect::y: f64
+impl math_motif::geometry::Rect
+pub fn math_motif::geometry::Rect::max_x(&self) -> f64
+pub fn math_motif::geometry::Rect::max_y(&self) -> f64
+pub const fn math_motif::geometry::Rect::new(f64, f64, f64, f64) -> Self
+pub fn math_motif::geometry::Rect::offset(&self, f64, f64) -> Self
+pub fn math_motif::geometry::Rect::union(&self, &math_motif::geometry::Rect) -> math_motif::geometry::Rect
+impl core::clone::Clone for math_motif::geometry::Rect
+pub fn math_motif::geometry::Rect::clone(&self) -> math_motif::geometry::Rect
+impl core::cmp::PartialEq for math_motif::geometry::Rect
+pub fn math_motif::geometry::Rect::eq(&self, &math_motif::geometry::Rect) -> bool
+impl core::default::Default for math_motif::geometry::Rect
+pub fn math_motif::geometry::Rect::default() -> math_motif::geometry::Rect
+impl core::fmt::Debug for math_motif::geometry::Rect
+pub fn math_motif::geometry::Rect::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_motif::geometry::Rect
+impl core::marker::StructuralPartialEq for math_motif::geometry::Rect
+impl core::marker::Freeze for math_motif::geometry::Rect
+impl core::marker::Send for math_motif::geometry::Rect
+impl core::marker::Sync for math_motif::geometry::Rect
+impl core::marker::Unpin for math_motif::geometry::Rect
+impl core::marker::UnsafeUnpin for math_motif::geometry::Rect
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::geometry::Rect
+impl core::panic::unwind_safe::UnwindSafe for math_motif::geometry::Rect
+pub mod math_motif::latex
+pub fn math_motif::latex::parse(&[u8]) -> core::result::Result<math_motif::mathml::Node, math_motif::error::Error>
+pub mod math_motif::layout
+pub enum math_motif::layout::StretchDirection
+pub math_motif::layout::StretchDirection::Horizontal
+pub math_motif::layout::StretchDirection::Vertical
+impl core::clone::Clone for math_motif::layout::StretchDirection
+pub fn math_motif::layout::StretchDirection::clone(&self) -> math_motif::layout::StretchDirection
+impl core::cmp::Eq for math_motif::layout::StretchDirection
+impl core::cmp::PartialEq for math_motif::layout::StretchDirection
+pub fn math_motif::layout::StretchDirection::eq(&self, &math_motif::layout::StretchDirection) -> bool
+impl core::fmt::Debug for math_motif::layout::StretchDirection
+pub fn math_motif::layout::StretchDirection::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_motif::layout::StretchDirection
+impl core::marker::StructuralPartialEq for math_motif::layout::StretchDirection
+impl core::marker::Freeze for math_motif::layout::StretchDirection
+impl core::marker::Send for math_motif::layout::StretchDirection
+impl core::marker::Sync for math_motif::layout::StretchDirection
+impl core::marker::Unpin for math_motif::layout::StretchDirection
+impl core::marker::UnsafeUnpin for math_motif::layout::StretchDirection
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::layout::StretchDirection
+impl core::panic::unwind_safe::UnwindSafe for math_motif::layout::StretchDirection
+#[non_exhaustive] pub struct math_motif::layout::Image
+pub math_motif::layout::Image::height: f64
+pub math_motif::layout::Image::italic_correction: core::option::Option<f64>
+pub math_motif::layout::Image::stretch_direction: core::option::Option<math_motif::layout::StretchDirection>
+pub math_motif::layout::Image::top_accent_attachment: core::option::Option<f64>
+pub math_motif::layout::Image::width: f64
+impl math_motif::layout::Image
+pub fn math_motif::layout::Image::new(f64, f64) -> Self
+pub fn math_motif::layout::Image::with_italic_correction(self, f64) -> Self
+pub fn math_motif::layout::Image::with_stretch_direction(self, math_motif::layout::StretchDirection) -> Self
+pub fn math_motif::layout::Image::with_top_accent_attachment(self, f64) -> Self
+impl core::clone::Clone for math_motif::layout::Image
+pub fn math_motif::layout::Image::clone(&self) -> math_motif::layout::Image
+impl core::cmp::PartialEq for math_motif::layout::Image
+pub fn math_motif::layout::Image::eq(&self, &math_motif::layout::Image) -> bool
+impl core::default::Default for math_motif::layout::Image
+pub fn math_motif::layout::Image::default() -> math_motif::layout::Image
+impl core::fmt::Debug for math_motif::layout::Image
+pub fn math_motif::layout::Image::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_motif::layout::Image
+impl core::marker::StructuralPartialEq for math_motif::layout::Image
+impl core::marker::Freeze for math_motif::layout::Image
+impl core::marker::Send for math_motif::layout::Image
+impl core::marker::Sync for math_motif::layout::Image
+impl core::marker::Unpin for math_motif::layout::Image
+impl core::marker::UnsafeUnpin for math_motif::layout::Image
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::layout::Image
+impl core::panic::unwind_safe::UnwindSafe for math_motif::layout::Image
+#[non_exhaustive] pub struct math_motif::layout::Style<'a>
+pub math_motif::layout::Style::color: math_motif::display::Color
+pub math_motif::layout::Style::device_scale: core::option::Option<f64>
+pub math_motif::layout::Style::display: bool
+pub math_motif::layout::Style::font_size: f64
+pub math_motif::layout::Style::images: core::option::Option<&'a math_motif::layout::Images>
+pub math_motif::layout::Style::script_forms: bool
+impl<'a> math_motif::layout::Style<'a>
+pub fn math_motif::layout::Style<'a>::new(f64) -> Self
+pub fn math_motif::layout::Style<'a>::with_color(self, math_motif::display::Color) -> Self
+pub fn math_motif::layout::Style<'a>::with_device_scale(self, f64) -> Self
+pub fn math_motif::layout::Style<'a>::with_display(self, bool) -> Self
+pub fn math_motif::layout::Style<'a>::with_images(self, &'a math_motif::layout::Images) -> Self
+pub fn math_motif::layout::Style<'a>::with_script_forms(self, bool) -> Self
+impl<'a> core::clone::Clone for math_motif::layout::Style<'a>
+pub fn math_motif::layout::Style<'a>::clone(&self) -> math_motif::layout::Style<'a>
+impl<'a> core::cmp::PartialEq for math_motif::layout::Style<'a>
+pub fn math_motif::layout::Style<'a>::eq(&self, &math_motif::layout::Style<'a>) -> bool
+impl<'a> core::fmt::Debug for math_motif::layout::Style<'a>
+pub fn math_motif::layout::Style<'a>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'a> core::marker::Copy for math_motif::layout::Style<'a>
+impl<'a> core::marker::StructuralPartialEq for math_motif::layout::Style<'a>
+impl<'a> core::marker::Freeze for math_motif::layout::Style<'a>
+impl<'a> core::marker::Send for math_motif::layout::Style<'a>
+impl<'a> core::marker::Sync for math_motif::layout::Style<'a>
+impl<'a> core::marker::Unpin for math_motif::layout::Style<'a>
+impl<'a> core::marker::UnsafeUnpin for math_motif::layout::Style<'a>
+impl<'a> core::panic::unwind_safe::RefUnwindSafe for math_motif::layout::Style<'a>
+impl<'a> core::panic::unwind_safe::UnwindSafe for math_motif::layout::Style<'a>
+pub fn math_motif::layout::layout<'a>(&math_motif::mathml::Node, &'a math_motif::font::FontStack, &math_motif::layout::Style<'a>) -> core::result::Result<math_motif::display::DisplayList, math_motif::error::Error>
+pub fn math_motif::layout::lines<'a>(&math_motif::mathml::Node, &'a math_motif::font::FontStack, &math_motif::layout::Style<'a>, f64, core::option::Option<f64>) -> core::result::Result<math_motif::display::DisplayList, math_motif::error::Error>
+pub type math_motif::layout::Images = std::collections::hash::map::HashMap<alloc::string::String, math_motif::layout::Image>
+pub mod math_motif::limits
+pub const math_motif::limits::ATTRIBUTES: usize
+pub const math_motif::limits::DEPTH: usize
+pub const math_motif::limits::ELEMENT_ATTRIBUTES: usize
+pub const math_motif::limits::EXTENT: f64
+pub const math_motif::limits::MARKUP_BYTES: usize
+pub const math_motif::limits::MARKUP_NODES: usize
+pub const math_motif::limits::NAMESPACE_WORK: usize
+pub const math_motif::limits::NODES: usize
+pub const math_motif::limits::REPEATED_NODES: usize
+pub const math_motif::limits::TABLE_WORK: usize
+pub const math_motif::limits::TEXT_LENGTH: usize
+pub const math_motif::limits::TEXT_WORK: usize
+pub const math_motif::limits::VARIATIONS: usize
+pub mod math_motif::mathml
+#[non_exhaustive] pub struct math_motif::mathml::Node
+pub math_motif::mathml::Node::attributes: alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>
+pub math_motif::mathml::Node::children: alloc::vec::Vec<math_motif::mathml::Node>
+pub math_motif::mathml::Node::name: alloc::string::String
+pub math_motif::mathml::Node::text: alloc::string::String
+pub math_motif::mathml::Node::token_text_offset: core::option::Option<usize>
+impl math_motif::mathml::Node
+pub fn math_motif::mathml::Node::is_token(&self) -> bool
+pub fn math_motif::mathml::Node::new(impl core::convert::Into<alloc::string::String>) -> Self
+pub fn math_motif::mathml::Node::with_attribute(self, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>) -> Self
+pub fn math_motif::mathml::Node::with_children(self, alloc::vec::Vec<math_motif::mathml::Node>) -> Self
+pub fn math_motif::mathml::Node::with_text(self, impl core::convert::Into<alloc::string::String>) -> Self
+pub fn math_motif::mathml::Node::with_token_text_offset(self, usize) -> Self
+impl core::clone::Clone for math_motif::mathml::Node
+pub fn math_motif::mathml::Node::clone(&self) -> math_motif::mathml::Node
+impl core::cmp::Eq for math_motif::mathml::Node
+impl core::cmp::PartialEq for math_motif::mathml::Node
+pub fn math_motif::mathml::Node::eq(&self, &math_motif::mathml::Node) -> bool
+impl core::fmt::Debug for math_motif::mathml::Node
+pub fn math_motif::mathml::Node::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for math_motif::mathml::Node
+impl core::ops::drop::Drop for math_motif::mathml::Node
+pub fn math_motif::mathml::Node::drop(&mut self)
+impl core::marker::Freeze for math_motif::mathml::Node
+impl core::marker::Send for math_motif::mathml::Node
+impl core::marker::Sync for math_motif::mathml::Node
+impl core::marker::Unpin for math_motif::mathml::Node
+impl core::marker::UnsafeUnpin for math_motif::mathml::Node
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::mathml::Node
+impl core::panic::unwind_safe::UnwindSafe for math_motif::mathml::Node
+pub const math_motif::mathml::GLYPH_MARKER: char
+pub fn math_motif::mathml::parse(&[u8]) -> core::result::Result<math_motif::mathml::Node, math_motif::error::Error>
+pub fn math_motif::mathml::parse_with_decoder(&[u8], math_motif::mathml::Decoder<'_>) -> core::result::Result<math_motif::mathml::Node, math_motif::error::Error>
+pub type math_motif::mathml::Decoder<'a> = &'a mut dyn core::ops::function::FnMut(&str, &[u8]) -> core::option::Option<alloc::string::String>
+pub mod math_motif::semantics
+pub enum math_motif::semantics::CarryLocation
+pub math_motif::semantics::CarryLocation::E
+pub math_motif::semantics::CarryLocation::N
+pub math_motif::semantics::CarryLocation::NE
+pub math_motif::semantics::CarryLocation::NW
+pub math_motif::semantics::CarryLocation::S
+pub math_motif::semantics::CarryLocation::SE
+pub math_motif::semantics::CarryLocation::SW
+pub math_motif::semantics::CarryLocation::W
+impl core::clone::Clone for math_motif::semantics::CarryLocation
+pub fn math_motif::semantics::CarryLocation::clone(&self) -> math_motif::semantics::CarryLocation
+impl core::cmp::Eq for math_motif::semantics::CarryLocation
+impl core::cmp::PartialEq for math_motif::semantics::CarryLocation
+pub fn math_motif::semantics::CarryLocation::eq(&self, &math_motif::semantics::CarryLocation) -> bool
+impl core::fmt::Debug for math_motif::semantics::CarryLocation
+pub fn math_motif::semantics::CarryLocation::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_motif::semantics::CarryLocation
+impl core::marker::StructuralPartialEq for math_motif::semantics::CarryLocation
+impl core::marker::Freeze for math_motif::semantics::CarryLocation
+impl core::marker::Send for math_motif::semantics::CarryLocation
+impl core::marker::Sync for math_motif::semantics::CarryLocation
+impl core::marker::Unpin for math_motif::semantics::CarryLocation
+impl core::marker::UnsafeUnpin for math_motif::semantics::CarryLocation
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::semantics::CarryLocation
+impl core::panic::unwind_safe::UnwindSafe for math_motif::semantics::CarryLocation
+pub enum math_motif::semantics::LongDivision
+pub math_motif::semantics::LongDivision::ColonRightEqualsRight
+pub math_motif::semantics::LongDivision::LeftParenRight
+pub math_motif::semantics::LongDivision::LeftSlashRight
+pub math_motif::semantics::LongDivision::LeftTop
+pub math_motif::semantics::LongDivision::MediumStackedRightRight
+pub math_motif::semantics::LongDivision::RightTop
+pub math_motif::semantics::LongDivision::ShortStackedRightRight
+pub math_motif::semantics::LongDivision::StackedLeftLeft
+pub math_motif::semantics::LongDivision::StackedLeftLineTop
+pub math_motif::semantics::LongDivision::StackedRightRight
+impl core::clone::Clone for math_motif::semantics::LongDivision
+pub fn math_motif::semantics::LongDivision::clone(&self) -> math_motif::semantics::LongDivision
+impl core::cmp::Eq for math_motif::semantics::LongDivision
+impl core::cmp::PartialEq for math_motif::semantics::LongDivision
+pub fn math_motif::semantics::LongDivision::eq(&self, &math_motif::semantics::LongDivision) -> bool
+impl core::fmt::Debug for math_motif::semantics::LongDivision
+pub fn math_motif::semantics::LongDivision::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_motif::semantics::LongDivision
+impl core::marker::StructuralPartialEq for math_motif::semantics::LongDivision
+impl core::marker::Freeze for math_motif::semantics::LongDivision
+impl core::marker::Send for math_motif::semantics::LongDivision
+impl core::marker::Sync for math_motif::semantics::LongDivision
+impl core::marker::Unpin for math_motif::semantics::LongDivision
+impl core::marker::UnsafeUnpin for math_motif::semantics::LongDivision
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::semantics::LongDivision
+impl core::panic::unwind_safe::UnwindSafe for math_motif::semantics::LongDivision
+pub enum math_motif::semantics::StackAlignment
+pub math_motif::semantics::StackAlignment::Center
+pub math_motif::semantics::StackAlignment::DecimalPoint
+pub math_motif::semantics::StackAlignment::Left
+pub math_motif::semantics::StackAlignment::Right
+impl core::clone::Clone for math_motif::semantics::StackAlignment
+pub fn math_motif::semantics::StackAlignment::clone(&self) -> math_motif::semantics::StackAlignment
+impl core::cmp::Eq for math_motif::semantics::StackAlignment
+impl core::cmp::PartialEq for math_motif::semantics::StackAlignment
+pub fn math_motif::semantics::StackAlignment::eq(&self, &math_motif::semantics::StackAlignment) -> bool
+impl core::fmt::Debug for math_motif::semantics::StackAlignment
+pub fn math_motif::semantics::StackAlignment::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_motif::semantics::StackAlignment
+impl core::marker::StructuralPartialEq for math_motif::semantics::StackAlignment
+impl core::marker::Freeze for math_motif::semantics::StackAlignment
+impl core::marker::Send for math_motif::semantics::StackAlignment
+impl core::marker::Sync for math_motif::semantics::StackAlignment
+impl core::marker::Unpin for math_motif::semantics::StackAlignment
+impl core::marker::UnsafeUnpin for math_motif::semantics::StackAlignment
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::semantics::StackAlignment
+impl core::panic::unwind_safe::UnwindSafe for math_motif::semantics::StackAlignment
+pub fn math_motif::semantics::is_annotation(&str) -> bool
+pub fn math_motif::semantics::is_markup_annotation(&str) -> bool
+pub fn math_motif::semantics::is_presentation_encoding(&str) -> bool
+pub fn math_motif::semantics::is_silent(&str) -> bool
+pub mod math_motif::speech
+pub enum math_motif::speech::Accent
+pub math_motif::speech::Accent::After(math_motif::speech::Spoken)
+pub math_motif::speech::Accent::Before(math_motif::speech::Spoken)
+impl math_motif::speech::Accent
+pub fn math_motif::speech::Accent::reading(&self, &str) -> alloc::string::String
+impl core::clone::Clone for math_motif::speech::Accent
+pub fn math_motif::speech::Accent::clone(&self) -> math_motif::speech::Accent
+impl core::cmp::Eq for math_motif::speech::Accent
+impl core::cmp::PartialEq for math_motif::speech::Accent
+pub fn math_motif::speech::Accent::eq(&self, &math_motif::speech::Accent) -> bool
+impl core::fmt::Debug for math_motif::speech::Accent
+pub fn math_motif::speech::Accent::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for math_motif::speech::Accent
+impl core::marker::Freeze for math_motif::speech::Accent
+impl core::marker::Send for math_motif::speech::Accent
+impl core::marker::Sync for math_motif::speech::Accent
+impl core::marker::Unpin for math_motif::speech::Accent
+impl core::marker::UnsafeUnpin for math_motif::speech::Accent
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::speech::Accent
+impl core::panic::unwind_safe::UnwindSafe for math_motif::speech::Accent
+pub enum math_motif::speech::English
+pub math_motif::speech::English::General
+pub math_motif::speech::English::UnitedKingdom
+impl core::clone::Clone for math_motif::speech::English
+pub fn math_motif::speech::English::clone(&self) -> math_motif::speech::English
+impl core::cmp::Eq for math_motif::speech::English
+impl core::cmp::PartialEq for math_motif::speech::English
+pub fn math_motif::speech::English::eq(&self, &math_motif::speech::English) -> bool
+impl core::fmt::Debug for math_motif::speech::English
+pub fn math_motif::speech::English::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_motif::speech::English
+impl core::marker::StructuralPartialEq for math_motif::speech::English
+impl math_motif::speech::Vocabulary for math_motif::speech::English
+pub fn math_motif::speech::English::accent(&self, &math_motif::speech::Accent, &str) -> alloc::string::String
+pub fn math_motif::speech::English::accents(&self) -> &math_motif::speech::Accents
+pub fn math_motif::speech::English::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
+pub fn math_motif::speech::English::blank(&self) -> &str
+pub fn math_motif::speech::English::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::English::column(&self, i64) -> alloc::string::String
+pub fn math_motif::speech::English::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::English::crossed_out(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::English::cube_root(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::English::cubed(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::English::dividend(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::English::divisor(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::English::end_long_division(&self) -> &str
+pub fn math_motif::speech::English::end_stack(&self) -> &str
+pub fn math_motif::speech::English::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::English::is_before(&self, math_motif::speech::Word) -> bool
+pub fn math_motif::speech::English::language(&self) -> &str
+pub fn math_motif::speech::English::limits(&self, &str, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::English::line(&self) -> &str
+pub fn math_motif::speech::English::long_division(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::English::ordinal(&self, &str) -> core::option::Option<&str>
+pub fn math_motif::speech::English::ordinal_root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::English::ordinals(&self) -> alloc::vec::Vec<(&str, &str)>
+pub fn math_motif::speech::English::over(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::English::phrase(&self, &[&str]) -> alloc::string::String
+pub fn math_motif::speech::English::power(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::English::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::English::result(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::English::root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::English::row(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::English::script(&self, &str, math_motif::speech::ScriptPosition, bool) -> alloc::string::String
+pub fn math_motif::speech::English::spatial(&self) -> &math_motif::speech::SpatialWords
+pub fn math_motif::speech::English::square_root(&self, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::English::squared(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::English::stack(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::English::subscripted(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::English::symbols(&self) -> &math_motif::speech::Symbols
+pub fn math_motif::speech::English::table(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::English::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::English::word(&self, math_motif::speech::Word) -> &str
+impl core::marker::Freeze for math_motif::speech::English
+impl core::marker::Send for math_motif::speech::English
+impl core::marker::Sync for math_motif::speech::English
+impl core::marker::Unpin for math_motif::speech::English
+impl core::marker::UnsafeUnpin for math_motif::speech::English
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::speech::English
+impl core::panic::unwind_safe::UnwindSafe for math_motif::speech::English
+pub enum math_motif::speech::Phrase
+pub math_motif::speech::Phrase::Accent
+pub math_motif::speech::Phrase::Alignment
+pub math_motif::speech::Phrase::Carries
+pub math_motif::speech::Phrase::Column
+pub math_motif::speech::Phrase::CrossedOut
+pub math_motif::speech::Phrase::CubeRoot
+pub math_motif::speech::Phrase::Cubed
+pub math_motif::speech::Phrase::Dividend
+pub math_motif::speech::Phrase::Divisor
+pub math_motif::speech::Phrase::Fraction
+pub math_motif::speech::Phrase::Join
+pub math_motif::speech::Phrase::Limits
+pub math_motif::speech::Phrase::LongDivision
+pub math_motif::speech::Phrase::OrdinalRoot
+pub math_motif::speech::Phrase::Over
+pub math_motif::speech::Phrase::Power
+pub math_motif::speech::Phrase::Primed
+pub math_motif::speech::Phrase::Result
+pub math_motif::speech::Phrase::Root
+pub math_motif::speech::Phrase::Row
+pub math_motif::speech::Phrase::Script
+pub math_motif::speech::Phrase::SquareRoot
+pub math_motif::speech::Phrase::Squared
+pub math_motif::speech::Phrase::Stack
+pub math_motif::speech::Phrase::Subscripted
+pub math_motif::speech::Phrase::Table
+pub math_motif::speech::Phrase::Under
+impl math_motif::speech::Phrase
+pub const math_motif::speech::Phrase::ALL: &[math_motif::speech::Phrase]
+impl core::clone::Clone for math_motif::speech::Phrase
+pub fn math_motif::speech::Phrase::clone(&self) -> math_motif::speech::Phrase
+impl core::cmp::Eq for math_motif::speech::Phrase
+impl core::cmp::PartialEq for math_motif::speech::Phrase
+pub fn math_motif::speech::Phrase::eq(&self, &math_motif::speech::Phrase) -> bool
+impl core::fmt::Debug for math_motif::speech::Phrase
+pub fn math_motif::speech::Phrase::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for math_motif::speech::Phrase
+pub fn math_motif::speech::Phrase::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for math_motif::speech::Phrase
+impl core::marker::StructuralPartialEq for math_motif::speech::Phrase
+impl core::marker::Freeze for math_motif::speech::Phrase
+impl core::marker::Send for math_motif::speech::Phrase
+impl core::marker::Sync for math_motif::speech::Phrase
+impl core::marker::Unpin for math_motif::speech::Phrase
+impl core::marker::UnsafeUnpin for math_motif::speech::Phrase
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::speech::Phrase
+impl core::panic::unwind_safe::UnwindSafe for math_motif::speech::Phrase
+pub enum math_motif::speech::ScriptPosition
+pub math_motif::speech::ScriptPosition::LeftSubscript
+pub math_motif::speech::ScriptPosition::LeftSuperscript
+pub math_motif::speech::ScriptPosition::RightSubscript
+pub math_motif::speech::ScriptPosition::RightSuperscript
+impl core::clone::Clone for math_motif::speech::ScriptPosition
+pub fn math_motif::speech::ScriptPosition::clone(&self) -> math_motif::speech::ScriptPosition
+impl core::cmp::Eq for math_motif::speech::ScriptPosition
+impl core::cmp::PartialEq for math_motif::speech::ScriptPosition
+pub fn math_motif::speech::ScriptPosition::eq(&self, &math_motif::speech::ScriptPosition) -> bool
+impl core::fmt::Debug for math_motif::speech::ScriptPosition
+pub fn math_motif::speech::ScriptPosition::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_motif::speech::ScriptPosition
+impl core::marker::StructuralPartialEq for math_motif::speech::ScriptPosition
+impl core::marker::Freeze for math_motif::speech::ScriptPosition
+impl core::marker::Send for math_motif::speech::ScriptPosition
+impl core::marker::Sync for math_motif::speech::ScriptPosition
+impl core::marker::Unpin for math_motif::speech::ScriptPosition
+impl core::marker::UnsafeUnpin for math_motif::speech::ScriptPosition
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::speech::ScriptPosition
+impl core::panic::unwind_safe::UnwindSafe for math_motif::speech::ScriptPosition
+pub enum math_motif::speech::Word
+pub math_motif::speech::Word::AccentBar
+pub math_motif::speech::Word::AccentBreve
+pub math_motif::speech::Word::AccentCheck
+pub math_motif::speech::Word::AccentDot
+pub math_motif::speech::Word::AccentDoubleDot
+pub math_motif::speech::Word::AccentHat
+pub math_motif::speech::Word::AccentOverbrace
+pub math_motif::speech::Word::AccentTilde
+pub math_motif::speech::Word::AccentUnderbar
+pub math_motif::speech::Word::AccentUnderbrace
+pub math_motif::speech::Word::AccentVector
+pub math_motif::speech::Word::Alignment
+pub math_motif::speech::Word::AlignmentCenter
+pub math_motif::speech::Word::AlignmentDecimalPoint
+pub math_motif::speech::Word::AlignmentLeft
+pub math_motif::speech::Word::AlignmentRight
+pub math_motif::speech::Word::And
+pub math_motif::speech::Word::Approximately
+pub math_motif::speech::Word::Blank
+pub math_motif::speech::Word::CarriesOrBorrows
+pub math_motif::speech::Word::CloseAngle
+pub math_motif::speech::Word::CloseBrace
+pub math_motif::speech::Word::CloseBracket
+pub math_motif::speech::Word::CloseParen
+pub math_motif::speech::Word::Colon
+pub math_motif::speech::Word::Column
+pub math_motif::speech::Word::Comma
+pub math_motif::speech::Word::ContourIntegral
+pub math_motif::speech::Word::Degrees
+pub math_motif::speech::Word::Digit0
+pub math_motif::speech::Word::Digit1
+pub math_motif::speech::Word::Digit2
+pub math_motif::speech::Word::Digit3
+pub math_motif::speech::Word::Digit4
+pub math_motif::speech::Word::Digit5
+pub math_motif::speech::Word::Digit6
+pub math_motif::speech::Word::Digit7
+pub math_motif::speech::Word::Digit8
+pub math_motif::speech::Word::Digit9
+pub math_motif::speech::Word::DividedBy
+pub math_motif::speech::Word::DoublePrime
+pub math_motif::speech::Word::DoubleVerticalBar
+pub math_motif::speech::Word::Element
+pub math_motif::speech::Word::Ellipsis
+pub math_motif::speech::Word::EndLongDivision
+pub math_motif::speech::Word::EndStack
+pub math_motif::speech::Word::Equals
+pub math_motif::speech::Word::Equivalent
+pub math_motif::speech::Word::Exists
+pub math_motif::speech::Word::Factorial
+pub math_motif::speech::Word::ForAll
+pub math_motif::speech::Word::FrameColonRightEqualsRight
+pub math_motif::speech::Word::FrameLeftParenRight
+pub math_motif::speech::Word::FrameLeftSlashRight
+pub math_motif::speech::Word::FrameLeftTop
+pub math_motif::speech::Word::FrameMediumStackedRightRight
+pub math_motif::speech::Word::FrameRightTop
+pub math_motif::speech::Word::FrameShortStackedRightRight
+pub math_motif::speech::Word::FrameStackedLeftLeft
+pub math_motif::speech::Word::FrameStackedLeftLineTop
+pub math_motif::speech::Word::FrameStackedRightRight
+pub math_motif::speech::Word::FullWidth
+pub math_motif::speech::Word::Greater
+pub math_motif::speech::Word::GreaterOrEqual
+pub math_motif::speech::Word::IfAndOnlyIf
+pub math_motif::speech::Word::Implies
+pub math_motif::speech::Word::Infinity
+pub math_motif::speech::Word::Integral
+pub math_motif::speech::Word::Intersection
+pub math_motif::speech::Word::LeftArrow
+pub math_motif::speech::Word::Less
+pub math_motif::speech::Word::LessOrEqual
+pub math_motif::speech::Word::Line
+pub math_motif::speech::Word::LocationEast
+pub math_motif::speech::Word::LocationNorth
+pub math_motif::speech::Word::LocationNorthEast
+pub math_motif::speech::Word::LocationNorthWest
+pub math_motif::speech::Word::LocationSouth
+pub math_motif::speech::Word::LocationSouthEast
+pub math_motif::speech::Word::LocationSouthWest
+pub math_motif::speech::Word::LocationWest
+pub math_motif::speech::Word::Minus
+pub math_motif::speech::Word::MinusOrPlus
+pub math_motif::speech::Word::Nabla
+pub math_motif::speech::Word::Not
+pub math_motif::speech::Word::NotElement
+pub math_motif::speech::Word::NotEqual
+pub math_motif::speech::Word::OpenAngle
+pub math_motif::speech::Word::OpenBrace
+pub math_motif::speech::Word::OpenBracket
+pub math_motif::speech::Word::OpenParen
+pub math_motif::speech::Word::Or
+pub math_motif::speech::Word::Partial
+pub math_motif::speech::Word::Percent
+pub math_motif::speech::Word::Plus
+pub math_motif::speech::Word::PlusOrMinus
+pub math_motif::speech::Word::Point
+pub math_motif::speech::Word::Prime
+pub math_motif::speech::Word::Product
+pub math_motif::speech::Word::Proportional
+pub math_motif::speech::Word::RightArrow
+pub math_motif::speech::Word::Semicolon
+pub math_motif::speech::Word::Similar
+pub math_motif::speech::Word::Slash
+pub math_motif::speech::Word::Space
+pub math_motif::speech::Word::SquareRoot
+pub math_motif::speech::Word::StrikeDownwardDiagonal
+pub math_motif::speech::Word::StrikeHorizontal
+pub math_motif::speech::Word::StrikeUpwardDiagonal
+pub math_motif::speech::Word::StrikeVertical
+pub math_motif::speech::Word::Subset
+pub math_motif::speech::Word::SubsetOrEqual
+pub math_motif::speech::Word::Sum
+pub math_motif::speech::Word::Times
+pub math_motif::speech::Word::Union
+pub math_motif::speech::Word::VerticalBar
+impl math_motif::speech::Word
+pub const math_motif::speech::Word::ALL: &[math_motif::speech::Word]
+impl core::clone::Clone for math_motif::speech::Word
+pub fn math_motif::speech::Word::clone(&self) -> math_motif::speech::Word
+impl core::cmp::Eq for math_motif::speech::Word
+impl core::cmp::PartialEq for math_motif::speech::Word
+pub fn math_motif::speech::Word::eq(&self, &math_motif::speech::Word) -> bool
+impl core::fmt::Debug for math_motif::speech::Word
+pub fn math_motif::speech::Word::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for math_motif::speech::Word
+pub fn math_motif::speech::Word::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for math_motif::speech::Word
+impl core::marker::StructuralPartialEq for math_motif::speech::Word
+impl core::marker::Freeze for math_motif::speech::Word
+impl core::marker::Send for math_motif::speech::Word
+impl core::marker::Sync for math_motif::speech::Word
+impl core::marker::Unpin for math_motif::speech::Word
+impl core::marker::UnsafeUnpin for math_motif::speech::Word
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::speech::Word
+impl core::panic::unwind_safe::UnwindSafe for math_motif::speech::Word
+pub struct math_motif::speech::Accents
+pub math_motif::speech::Accents::bar: math_motif::speech::Accent
+pub math_motif::speech::Accents::breve: math_motif::speech::Accent
+pub math_motif::speech::Accents::check: math_motif::speech::Accent
+pub math_motif::speech::Accents::dot: math_motif::speech::Accent
+pub math_motif::speech::Accents::double_dot: math_motif::speech::Accent
+pub math_motif::speech::Accents::hat: math_motif::speech::Accent
+pub math_motif::speech::Accents::overbrace: math_motif::speech::Accent
+pub math_motif::speech::Accents::tilde: math_motif::speech::Accent
+pub math_motif::speech::Accents::underbar: math_motif::speech::Accent
+pub math_motif::speech::Accents::underbrace: math_motif::speech::Accent
+pub math_motif::speech::Accents::vector: math_motif::speech::Accent
+impl math_motif::speech::Accents
+pub const math_motif::speech::Accents::NAMES: &'static [&'static str]
+pub fn math_motif::speech::Accents::all(&self) -> impl core::iter::traits::iterator::Iterator<Item = &math_motif::speech::Accent>
+pub fn math_motif::speech::Accents::from_names(impl core::ops::function::FnMut(&'static str) -> math_motif::speech::Accent) -> Self
+pub fn math_motif::speech::Accents::get(&self, &str) -> core::option::Option<&math_motif::speech::Accent>
+impl core::clone::Clone for math_motif::speech::Accents
+pub fn math_motif::speech::Accents::clone(&self) -> math_motif::speech::Accents
+impl core::fmt::Debug for math_motif::speech::Accents
+pub fn math_motif::speech::Accents::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for math_motif::speech::Accents
+impl core::marker::Send for math_motif::speech::Accents
+impl core::marker::Sync for math_motif::speech::Accents
+impl core::marker::Unpin for math_motif::speech::Accents
+impl core::marker::UnsafeUnpin for math_motif::speech::Accents
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::speech::Accents
+impl core::panic::unwind_safe::UnwindSafe for math_motif::speech::Accents
+pub struct math_motif::speech::Catalog
+impl math_motif::speech::Catalog
+pub fn math_motif::speech::Catalog::exact(&self, &str) -> core::option::Option<&dyn math_motif::speech::Vocabulary>
+pub fn math_motif::speech::Catalog::languages(&self) -> impl core::iter::traits::iterator::Iterator<Item = &str>
+pub fn math_motif::speech::Catalog::new(impl core::iter::traits::collect::IntoIterator<Item = alloc::sync::Arc<dyn math_motif::speech::Vocabulary>>) -> Self
+pub fn math_motif::speech::Catalog::standard() -> &'static math_motif::speech::Catalog
+impl core::clone::Clone for math_motif::speech::Catalog
+pub fn math_motif::speech::Catalog::clone(&self) -> math_motif::speech::Catalog
+impl core::marker::Freeze for math_motif::speech::Catalog
+impl core::marker::Send for math_motif::speech::Catalog
+impl core::marker::Sync for math_motif::speech::Catalog
+impl core::marker::Unpin for math_motif::speech::Catalog
+impl core::marker::UnsafeUnpin for math_motif::speech::Catalog
+impl !core::panic::unwind_safe::RefUnwindSafe for math_motif::speech::Catalog
+impl !core::panic::unwind_safe::UnwindSafe for math_motif::speech::Catalog
+pub struct math_motif::speech::FlatVocabulary
+impl math_motif::speech::FlatVocabulary
+pub fn math_motif::speech::FlatVocabulary::new(impl core::convert::Into<alloc::string::String>, impl core::ops::function::FnMut(math_motif::speech::Word) -> math_motif::speech::Spoken, impl core::ops::function::Fn(math_motif::speech::Word) -> bool, alloc::vec::Vec<(alloc::string::String, alloc::string::String)>, impl core::ops::function::Fn(math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String + core::marker::Send + core::marker::Sync + 'static) -> Self
+impl math_motif::speech::Vocabulary for math_motif::speech::FlatVocabulary
+pub fn math_motif::speech::FlatVocabulary::accent(&self, &math_motif::speech::Accent, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::accents(&self) -> &math_motif::speech::Accents
+pub fn math_motif::speech::FlatVocabulary::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::blank(&self) -> &str
+pub fn math_motif::speech::FlatVocabulary::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::column(&self, i64) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::crossed_out(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::cube_root(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::cubed(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::dividend(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::divisor(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::end_long_division(&self) -> &str
+pub fn math_motif::speech::FlatVocabulary::end_stack(&self) -> &str
+pub fn math_motif::speech::FlatVocabulary::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::is_before(&self, math_motif::speech::Word) -> bool
+pub fn math_motif::speech::FlatVocabulary::language(&self) -> &str
+pub fn math_motif::speech::FlatVocabulary::limits(&self, &str, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::line(&self) -> &str
+pub fn math_motif::speech::FlatVocabulary::long_division(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::ordinal(&self, &str) -> core::option::Option<&str>
+pub fn math_motif::speech::FlatVocabulary::ordinal_root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::ordinals(&self) -> alloc::vec::Vec<(&str, &str)>
+pub fn math_motif::speech::FlatVocabulary::over(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::phrase(&self, &[&str]) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::power(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::result(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::row(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::script(&self, &str, math_motif::speech::ScriptPosition, bool) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::spatial(&self) -> &math_motif::speech::SpatialWords
+pub fn math_motif::speech::FlatVocabulary::square_root(&self, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::squared(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::stack(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::subscripted(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::symbols(&self) -> &math_motif::speech::Symbols
+pub fn math_motif::speech::FlatVocabulary::table(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::word(&self, math_motif::speech::Word) -> &str
+impl core::marker::Freeze for math_motif::speech::FlatVocabulary
+impl core::marker::Send for math_motif::speech::FlatVocabulary
+impl core::marker::Sync for math_motif::speech::FlatVocabulary
+impl core::marker::Unpin for math_motif::speech::FlatVocabulary
+impl core::marker::UnsafeUnpin for math_motif::speech::FlatVocabulary
+impl !core::panic::unwind_safe::RefUnwindSafe for math_motif::speech::FlatVocabulary
+impl !core::panic::unwind_safe::UnwindSafe for math_motif::speech::FlatVocabulary
+pub struct math_motif::speech::French
+impl math_motif::speech::Vocabulary for math_motif::speech::French
+pub fn math_motif::speech::French::accent(&self, &math_motif::speech::Accent, &str) -> alloc::string::String
+pub fn math_motif::speech::French::accents(&self) -> &math_motif::speech::Accents
+pub fn math_motif::speech::French::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
+pub fn math_motif::speech::French::blank(&self) -> &str
+pub fn math_motif::speech::French::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::French::column(&self, i64) -> alloc::string::String
+pub fn math_motif::speech::French::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::French::crossed_out(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::French::cube_root(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::French::cubed(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::French::dividend(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::French::divisor(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::French::end_long_division(&self) -> &str
+pub fn math_motif::speech::French::end_stack(&self) -> &str
+pub fn math_motif::speech::French::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::French::is_before(&self, math_motif::speech::Word) -> bool
+pub fn math_motif::speech::French::language(&self) -> &str
+pub fn math_motif::speech::French::limits(&self, &str, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::French::line(&self) -> &str
+pub fn math_motif::speech::French::long_division(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::French::ordinal(&self, &str) -> core::option::Option<&str>
+pub fn math_motif::speech::French::ordinal_root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::French::ordinals(&self) -> alloc::vec::Vec<(&str, &str)>
+pub fn math_motif::speech::French::over(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::French::phrase(&self, &[&str]) -> alloc::string::String
+pub fn math_motif::speech::French::power(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::French::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::French::result(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::French::root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::French::row(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::French::script(&self, &str, math_motif::speech::ScriptPosition, bool) -> alloc::string::String
+pub fn math_motif::speech::French::spatial(&self) -> &math_motif::speech::SpatialWords
+pub fn math_motif::speech::French::square_root(&self, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::French::squared(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::French::stack(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::French::subscripted(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::French::symbols(&self) -> &math_motif::speech::Symbols
+pub fn math_motif::speech::French::table(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::French::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::French::word(&self, math_motif::speech::Word) -> &str
+impl core::marker::Freeze for math_motif::speech::French
+impl core::marker::Send for math_motif::speech::French
+impl core::marker::Sync for math_motif::speech::French
+impl core::marker::Unpin for math_motif::speech::French
+impl core::marker::UnsafeUnpin for math_motif::speech::French
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::speech::French
+impl core::panic::unwind_safe::UnwindSafe for math_motif::speech::French
+pub struct math_motif::speech::German
+impl math_motif::speech::Vocabulary for math_motif::speech::German
+pub fn math_motif::speech::German::accent(&self, &math_motif::speech::Accent, &str) -> alloc::string::String
+pub fn math_motif::speech::German::accents(&self) -> &math_motif::speech::Accents
+pub fn math_motif::speech::German::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
+pub fn math_motif::speech::German::blank(&self) -> &str
+pub fn math_motif::speech::German::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::German::column(&self, i64) -> alloc::string::String
+pub fn math_motif::speech::German::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::German::crossed_out(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::German::cube_root(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::German::cubed(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::German::dividend(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::German::divisor(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::German::end_long_division(&self) -> &str
+pub fn math_motif::speech::German::end_stack(&self) -> &str
+pub fn math_motif::speech::German::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::German::is_before(&self, math_motif::speech::Word) -> bool
+pub fn math_motif::speech::German::language(&self) -> &str
+pub fn math_motif::speech::German::limits(&self, &str, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::German::line(&self) -> &str
+pub fn math_motif::speech::German::long_division(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::German::ordinal(&self, &str) -> core::option::Option<&str>
+pub fn math_motif::speech::German::ordinal_root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::German::ordinals(&self) -> alloc::vec::Vec<(&str, &str)>
+pub fn math_motif::speech::German::over(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::German::phrase(&self, &[&str]) -> alloc::string::String
+pub fn math_motif::speech::German::power(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::German::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::German::result(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::German::root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::German::row(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::German::script(&self, &str, math_motif::speech::ScriptPosition, bool) -> alloc::string::String
+pub fn math_motif::speech::German::spatial(&self) -> &math_motif::speech::SpatialWords
+pub fn math_motif::speech::German::square_root(&self, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::German::squared(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::German::stack(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::German::subscripted(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::German::symbols(&self) -> &math_motif::speech::Symbols
+pub fn math_motif::speech::German::table(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::German::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::German::word(&self, math_motif::speech::Word) -> &str
+impl core::marker::Freeze for math_motif::speech::German
+impl core::marker::Send for math_motif::speech::German
+impl core::marker::Sync for math_motif::speech::German
+impl core::marker::Unpin for math_motif::speech::German
+impl core::marker::UnsafeUnpin for math_motif::speech::German
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::speech::German
+impl core::panic::unwind_safe::UnwindSafe for math_motif::speech::German
+pub struct math_motif::speech::Italian
+impl math_motif::speech::Vocabulary for math_motif::speech::Italian
+pub fn math_motif::speech::Italian::accent(&self, &math_motif::speech::Accent, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::accents(&self) -> &math_motif::speech::Accents
+pub fn math_motif::speech::Italian::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
+pub fn math_motif::speech::Italian::blank(&self) -> &str
+pub fn math_motif::speech::Italian::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::column(&self, i64) -> alloc::string::String
+pub fn math_motif::speech::Italian::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::Italian::crossed_out(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::cube_root(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::cubed(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::dividend(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::divisor(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::end_long_division(&self) -> &str
+pub fn math_motif::speech::Italian::end_stack(&self) -> &str
+pub fn math_motif::speech::Italian::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::Italian::is_before(&self, math_motif::speech::Word) -> bool
+pub fn math_motif::speech::Italian::language(&self) -> &str
+pub fn math_motif::speech::Italian::limits(&self, &str, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::line(&self) -> &str
+pub fn math_motif::speech::Italian::long_division(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Italian::ordinal(&self, &str) -> core::option::Option<&str>
+pub fn math_motif::speech::Italian::ordinal_root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::ordinals(&self) -> alloc::vec::Vec<(&str, &str)>
+pub fn math_motif::speech::Italian::over(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::phrase(&self, &[&str]) -> alloc::string::String
+pub fn math_motif::speech::Italian::power(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::Italian::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::Italian::result(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::row(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Italian::script(&self, &str, math_motif::speech::ScriptPosition, bool) -> alloc::string::String
+pub fn math_motif::speech::Italian::spatial(&self) -> &math_motif::speech::SpatialWords
+pub fn math_motif::speech::Italian::square_root(&self, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::Italian::squared(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::stack(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Italian::subscripted(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::symbols(&self) -> &math_motif::speech::Symbols
+pub fn math_motif::speech::Italian::table(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Italian::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::word(&self, math_motif::speech::Word) -> &str
+impl core::marker::Freeze for math_motif::speech::Italian
+impl core::marker::Send for math_motif::speech::Italian
+impl core::marker::Sync for math_motif::speech::Italian
+impl core::marker::Unpin for math_motif::speech::Italian
+impl core::marker::UnsafeUnpin for math_motif::speech::Italian
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::speech::Italian
+impl core::panic::unwind_safe::UnwindSafe for math_motif::speech::Italian
+#[non_exhaustive] pub struct math_motif::speech::Reading
+pub math_motif::speech::Reading::language: alloc::string::String
+pub math_motif::speech::Reading::text: alloc::string::String
+impl math_motif::speech::Reading
+pub fn math_motif::speech::Reading::new(impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>) -> Self
+impl core::clone::Clone for math_motif::speech::Reading
+pub fn math_motif::speech::Reading::clone(&self) -> math_motif::speech::Reading
+impl core::cmp::Eq for math_motif::speech::Reading
+impl core::cmp::PartialEq for math_motif::speech::Reading
+pub fn math_motif::speech::Reading::eq(&self, &math_motif::speech::Reading) -> bool
+impl core::fmt::Debug for math_motif::speech::Reading
+pub fn math_motif::speech::Reading::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for math_motif::speech::Reading
+impl core::marker::Freeze for math_motif::speech::Reading
+impl core::marker::Send for math_motif::speech::Reading
+impl core::marker::Sync for math_motif::speech::Reading
+impl core::marker::Unpin for math_motif::speech::Reading
+impl core::marker::UnsafeUnpin for math_motif::speech::Reading
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::speech::Reading
+impl core::panic::unwind_safe::UnwindSafe for math_motif::speech::Reading
+pub struct math_motif::speech::Spanish
+impl math_motif::speech::Vocabulary for math_motif::speech::Spanish
+pub fn math_motif::speech::Spanish::accent(&self, &math_motif::speech::Accent, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::accents(&self) -> &math_motif::speech::Accents
+pub fn math_motif::speech::Spanish::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
+pub fn math_motif::speech::Spanish::blank(&self) -> &str
+pub fn math_motif::speech::Spanish::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::column(&self, i64) -> alloc::string::String
+pub fn math_motif::speech::Spanish::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::Spanish::crossed_out(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::cube_root(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::cubed(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::dividend(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::divisor(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::end_long_division(&self) -> &str
+pub fn math_motif::speech::Spanish::end_stack(&self) -> &str
+pub fn math_motif::speech::Spanish::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::Spanish::is_before(&self, math_motif::speech::Word) -> bool
+pub fn math_motif::speech::Spanish::language(&self) -> &str
+pub fn math_motif::speech::Spanish::limits(&self, &str, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::line(&self) -> &str
+pub fn math_motif::speech::Spanish::long_division(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Spanish::ordinal(&self, &str) -> core::option::Option<&str>
+pub fn math_motif::speech::Spanish::ordinal_root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::ordinals(&self) -> alloc::vec::Vec<(&str, &str)>
+pub fn math_motif::speech::Spanish::over(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::phrase(&self, &[&str]) -> alloc::string::String
+pub fn math_motif::speech::Spanish::power(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::Spanish::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::Spanish::result(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::row(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Spanish::script(&self, &str, math_motif::speech::ScriptPosition, bool) -> alloc::string::String
+pub fn math_motif::speech::Spanish::spatial(&self) -> &math_motif::speech::SpatialWords
+pub fn math_motif::speech::Spanish::square_root(&self, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::Spanish::squared(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::stack(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Spanish::subscripted(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::symbols(&self) -> &math_motif::speech::Symbols
+pub fn math_motif::speech::Spanish::table(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Spanish::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::word(&self, math_motif::speech::Word) -> &str
+impl core::marker::Freeze for math_motif::speech::Spanish
+impl core::marker::Send for math_motif::speech::Spanish
+impl core::marker::Sync for math_motif::speech::Spanish
+impl core::marker::Unpin for math_motif::speech::Spanish
+impl core::marker::UnsafeUnpin for math_motif::speech::Spanish
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::speech::Spanish
+impl core::panic::unwind_safe::UnwindSafe for math_motif::speech::Spanish
+pub struct math_motif::speech::SpatialWords
+pub math_motif::speech::SpatialWords::alignment: math_motif::speech::Spoken
+pub math_motif::speech::SpatialWords::alignments: [math_motif::speech::Spoken; 4]
+pub math_motif::speech::SpatialWords::carries_or_borrows: math_motif::speech::Spoken
+pub math_motif::speech::SpatialWords::colon: math_motif::speech::Spoken
+pub math_motif::speech::SpatialWords::column: math_motif::speech::Spoken
+pub math_motif::speech::SpatialWords::comma: math_motif::speech::Spoken
+pub math_motif::speech::SpatialWords::digits: [math_motif::speech::Spoken; 10]
+pub math_motif::speech::SpatialWords::frames: [math_motif::speech::Spoken; 10]
+pub math_motif::speech::SpatialWords::full_width: math_motif::speech::Spoken
+pub math_motif::speech::SpatialWords::locations: [math_motif::speech::Spoken; 8]
+pub math_motif::speech::SpatialWords::point: math_motif::speech::Spoken
+pub math_motif::speech::SpatialWords::semicolon: math_motif::speech::Spoken
+pub math_motif::speech::SpatialWords::space: math_motif::speech::Spoken
+pub math_motif::speech::SpatialWords::strikes: [math_motif::speech::Spoken; 4]
+impl math_motif::speech::SpatialWords
+pub fn math_motif::speech::SpatialWords::character<'a>(&'a self, &'a str) -> &'a str
+pub fn math_motif::speech::SpatialWords::frame(&self, math_motif::semantics::LongDivision) -> &str
+pub fn math_motif::speech::SpatialWords::location(&self, math_motif::semantics::CarryLocation) -> &str
+impl core::clone::Clone for math_motif::speech::SpatialWords
+pub fn math_motif::speech::SpatialWords::clone(&self) -> math_motif::speech::SpatialWords
+impl core::fmt::Debug for math_motif::speech::SpatialWords
+pub fn math_motif::speech::SpatialWords::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for math_motif::speech::SpatialWords
+impl core::marker::Send for math_motif::speech::SpatialWords
+impl core::marker::Sync for math_motif::speech::SpatialWords
+impl core::marker::Unpin for math_motif::speech::SpatialWords
+impl core::marker::UnsafeUnpin for math_motif::speech::SpatialWords
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::speech::SpatialWords
+impl core::panic::unwind_safe::UnwindSafe for math_motif::speech::SpatialWords
+pub struct math_motif::speech::Symbols
+pub math_motif::speech::Symbols::and: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::approximately: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::close_angle: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::close_brace: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::close_bracket: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::close_paren: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::contour_integral: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::degrees: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::divided_by: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::double_prime: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::double_vertical_bar: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::element: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::ellipsis: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::equals: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::equivalent: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::exists: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::factorial: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::for_all: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::greater: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::greater_or_equal: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::if_and_only_if: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::implies: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::infinity: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::integral: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::intersection: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::left_arrow: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::less: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::less_or_equal: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::minus: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::minus_or_plus: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::nabla: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::not: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::not_element: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::not_equal: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::open_angle: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::open_brace: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::open_bracket: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::open_paren: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::or: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::partial: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::percent: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::plus: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::plus_or_minus: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::prime: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::product: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::proportional: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::right_arrow: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::similar: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::slash: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::square_root: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::subset: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::subset_or_equal: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::sum: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::times: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::union: math_motif::speech::Spoken
+pub math_motif::speech::Symbols::vertical_bar: math_motif::speech::Spoken
+impl math_motif::speech::Symbols
+pub const math_motif::speech::Symbols::NAMES: &'static [&'static str]
+pub fn math_motif::speech::Symbols::all(&self) -> impl core::iter::traits::iterator::Iterator<Item = &math_motif::speech::Spoken>
+pub fn math_motif::speech::Symbols::from_names(impl core::ops::function::FnMut(&'static str) -> math_motif::speech::Spoken) -> Self
+pub fn math_motif::speech::Symbols::get(&self, &str) -> core::option::Option<&math_motif::speech::Spoken>
+impl core::clone::Clone for math_motif::speech::Symbols
+pub fn math_motif::speech::Symbols::clone(&self) -> math_motif::speech::Symbols
+impl core::fmt::Debug for math_motif::speech::Symbols
+pub fn math_motif::speech::Symbols::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Freeze for math_motif::speech::Symbols
+impl core::marker::Send for math_motif::speech::Symbols
+impl core::marker::Sync for math_motif::speech::Symbols
+impl core::marker::Unpin for math_motif::speech::Symbols
+impl core::marker::UnsafeUnpin for math_motif::speech::Symbols
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::speech::Symbols
+impl core::panic::unwind_safe::UnwindSafe for math_motif::speech::Symbols
+pub trait math_motif::speech::Vocabulary: core::marker::Send + core::marker::Sync
+pub fn math_motif::speech::Vocabulary::accent(&self, &math_motif::speech::Accent, &str) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::accents(&self) -> &math_motif::speech::Accents
+pub fn math_motif::speech::Vocabulary::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::blank(&self) -> &str
+pub fn math_motif::speech::Vocabulary::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::column(&self, i64) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::crossed_out(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::cube_root(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::cubed(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::dividend(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::divisor(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::end_long_division(&self) -> &str
+pub fn math_motif::speech::Vocabulary::end_stack(&self) -> &str
+pub fn math_motif::speech::Vocabulary::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::is_before(&self, math_motif::speech::Word) -> bool
+pub fn math_motif::speech::Vocabulary::language(&self) -> &str
+pub fn math_motif::speech::Vocabulary::limits(&self, &str, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::line(&self) -> &str
+pub fn math_motif::speech::Vocabulary::long_division(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::ordinal(&self, &str) -> core::option::Option<&str>
+pub fn math_motif::speech::Vocabulary::ordinal_root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::ordinals(&self) -> alloc::vec::Vec<(&str, &str)>
+pub fn math_motif::speech::Vocabulary::over(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::phrase(&self, &[&str]) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::power(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::result(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::row(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::script(&self, &str, math_motif::speech::ScriptPosition, bool) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::spatial(&self) -> &math_motif::speech::SpatialWords
+pub fn math_motif::speech::Vocabulary::square_root(&self, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::squared(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::stack(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::subscripted(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::symbols(&self) -> &math_motif::speech::Symbols
+pub fn math_motif::speech::Vocabulary::table(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::word(&self, math_motif::speech::Word) -> &str
+impl math_motif::speech::Vocabulary for math_motif::speech::English
+pub fn math_motif::speech::English::accent(&self, &math_motif::speech::Accent, &str) -> alloc::string::String
+pub fn math_motif::speech::English::accents(&self) -> &math_motif::speech::Accents
+pub fn math_motif::speech::English::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
+pub fn math_motif::speech::English::blank(&self) -> &str
+pub fn math_motif::speech::English::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::English::column(&self, i64) -> alloc::string::String
+pub fn math_motif::speech::English::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::English::crossed_out(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::English::cube_root(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::English::cubed(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::English::dividend(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::English::divisor(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::English::end_long_division(&self) -> &str
+pub fn math_motif::speech::English::end_stack(&self) -> &str
+pub fn math_motif::speech::English::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::English::is_before(&self, math_motif::speech::Word) -> bool
+pub fn math_motif::speech::English::language(&self) -> &str
+pub fn math_motif::speech::English::limits(&self, &str, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::English::line(&self) -> &str
+pub fn math_motif::speech::English::long_division(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::English::ordinal(&self, &str) -> core::option::Option<&str>
+pub fn math_motif::speech::English::ordinal_root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::English::ordinals(&self) -> alloc::vec::Vec<(&str, &str)>
+pub fn math_motif::speech::English::over(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::English::phrase(&self, &[&str]) -> alloc::string::String
+pub fn math_motif::speech::English::power(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::English::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::English::result(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::English::root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::English::row(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::English::script(&self, &str, math_motif::speech::ScriptPosition, bool) -> alloc::string::String
+pub fn math_motif::speech::English::spatial(&self) -> &math_motif::speech::SpatialWords
+pub fn math_motif::speech::English::square_root(&self, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::English::squared(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::English::stack(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::English::subscripted(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::English::symbols(&self) -> &math_motif::speech::Symbols
+pub fn math_motif::speech::English::table(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::English::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::English::word(&self, math_motif::speech::Word) -> &str
+impl math_motif::speech::Vocabulary for math_motif::speech::FlatVocabulary
+pub fn math_motif::speech::FlatVocabulary::accent(&self, &math_motif::speech::Accent, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::accents(&self) -> &math_motif::speech::Accents
+pub fn math_motif::speech::FlatVocabulary::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::blank(&self) -> &str
+pub fn math_motif::speech::FlatVocabulary::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::column(&self, i64) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::crossed_out(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::cube_root(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::cubed(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::dividend(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::divisor(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::end_long_division(&self) -> &str
+pub fn math_motif::speech::FlatVocabulary::end_stack(&self) -> &str
+pub fn math_motif::speech::FlatVocabulary::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::is_before(&self, math_motif::speech::Word) -> bool
+pub fn math_motif::speech::FlatVocabulary::language(&self) -> &str
+pub fn math_motif::speech::FlatVocabulary::limits(&self, &str, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::line(&self) -> &str
+pub fn math_motif::speech::FlatVocabulary::long_division(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::ordinal(&self, &str) -> core::option::Option<&str>
+pub fn math_motif::speech::FlatVocabulary::ordinal_root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::ordinals(&self) -> alloc::vec::Vec<(&str, &str)>
+pub fn math_motif::speech::FlatVocabulary::over(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::phrase(&self, &[&str]) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::power(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::result(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::row(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::script(&self, &str, math_motif::speech::ScriptPosition, bool) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::spatial(&self) -> &math_motif::speech::SpatialWords
+pub fn math_motif::speech::FlatVocabulary::square_root(&self, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::squared(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::stack(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::subscripted(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::symbols(&self) -> &math_motif::speech::Symbols
+pub fn math_motif::speech::FlatVocabulary::table(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::word(&self, math_motif::speech::Word) -> &str
+impl math_motif::speech::Vocabulary for math_motif::speech::French
+pub fn math_motif::speech::French::accent(&self, &math_motif::speech::Accent, &str) -> alloc::string::String
+pub fn math_motif::speech::French::accents(&self) -> &math_motif::speech::Accents
+pub fn math_motif::speech::French::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
+pub fn math_motif::speech::French::blank(&self) -> &str
+pub fn math_motif::speech::French::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::French::column(&self, i64) -> alloc::string::String
+pub fn math_motif::speech::French::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::French::crossed_out(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::French::cube_root(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::French::cubed(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::French::dividend(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::French::divisor(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::French::end_long_division(&self) -> &str
+pub fn math_motif::speech::French::end_stack(&self) -> &str
+pub fn math_motif::speech::French::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::French::is_before(&self, math_motif::speech::Word) -> bool
+pub fn math_motif::speech::French::language(&self) -> &str
+pub fn math_motif::speech::French::limits(&self, &str, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::French::line(&self) -> &str
+pub fn math_motif::speech::French::long_division(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::French::ordinal(&self, &str) -> core::option::Option<&str>
+pub fn math_motif::speech::French::ordinal_root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::French::ordinals(&self) -> alloc::vec::Vec<(&str, &str)>
+pub fn math_motif::speech::French::over(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::French::phrase(&self, &[&str]) -> alloc::string::String
+pub fn math_motif::speech::French::power(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::French::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::French::result(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::French::root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::French::row(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::French::script(&self, &str, math_motif::speech::ScriptPosition, bool) -> alloc::string::String
+pub fn math_motif::speech::French::spatial(&self) -> &math_motif::speech::SpatialWords
+pub fn math_motif::speech::French::square_root(&self, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::French::squared(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::French::stack(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::French::subscripted(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::French::symbols(&self) -> &math_motif::speech::Symbols
+pub fn math_motif::speech::French::table(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::French::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::French::word(&self, math_motif::speech::Word) -> &str
+impl math_motif::speech::Vocabulary for math_motif::speech::German
+pub fn math_motif::speech::German::accent(&self, &math_motif::speech::Accent, &str) -> alloc::string::String
+pub fn math_motif::speech::German::accents(&self) -> &math_motif::speech::Accents
+pub fn math_motif::speech::German::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
+pub fn math_motif::speech::German::blank(&self) -> &str
+pub fn math_motif::speech::German::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::German::column(&self, i64) -> alloc::string::String
+pub fn math_motif::speech::German::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::German::crossed_out(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::German::cube_root(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::German::cubed(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::German::dividend(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::German::divisor(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::German::end_long_division(&self) -> &str
+pub fn math_motif::speech::German::end_stack(&self) -> &str
+pub fn math_motif::speech::German::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::German::is_before(&self, math_motif::speech::Word) -> bool
+pub fn math_motif::speech::German::language(&self) -> &str
+pub fn math_motif::speech::German::limits(&self, &str, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::German::line(&self) -> &str
+pub fn math_motif::speech::German::long_division(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::German::ordinal(&self, &str) -> core::option::Option<&str>
+pub fn math_motif::speech::German::ordinal_root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::German::ordinals(&self) -> alloc::vec::Vec<(&str, &str)>
+pub fn math_motif::speech::German::over(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::German::phrase(&self, &[&str]) -> alloc::string::String
+pub fn math_motif::speech::German::power(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::German::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::German::result(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::German::root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::German::row(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::German::script(&self, &str, math_motif::speech::ScriptPosition, bool) -> alloc::string::String
+pub fn math_motif::speech::German::spatial(&self) -> &math_motif::speech::SpatialWords
+pub fn math_motif::speech::German::square_root(&self, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::German::squared(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::German::stack(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::German::subscripted(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::German::symbols(&self) -> &math_motif::speech::Symbols
+pub fn math_motif::speech::German::table(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::German::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::German::word(&self, math_motif::speech::Word) -> &str
+impl math_motif::speech::Vocabulary for math_motif::speech::Italian
+pub fn math_motif::speech::Italian::accent(&self, &math_motif::speech::Accent, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::accents(&self) -> &math_motif::speech::Accents
+pub fn math_motif::speech::Italian::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
+pub fn math_motif::speech::Italian::blank(&self) -> &str
+pub fn math_motif::speech::Italian::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::column(&self, i64) -> alloc::string::String
+pub fn math_motif::speech::Italian::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::Italian::crossed_out(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::cube_root(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::cubed(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::dividend(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::divisor(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::end_long_division(&self) -> &str
+pub fn math_motif::speech::Italian::end_stack(&self) -> &str
+pub fn math_motif::speech::Italian::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::Italian::is_before(&self, math_motif::speech::Word) -> bool
+pub fn math_motif::speech::Italian::language(&self) -> &str
+pub fn math_motif::speech::Italian::limits(&self, &str, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::line(&self) -> &str
+pub fn math_motif::speech::Italian::long_division(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Italian::ordinal(&self, &str) -> core::option::Option<&str>
+pub fn math_motif::speech::Italian::ordinal_root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::ordinals(&self) -> alloc::vec::Vec<(&str, &str)>
+pub fn math_motif::speech::Italian::over(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::phrase(&self, &[&str]) -> alloc::string::String
+pub fn math_motif::speech::Italian::power(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::Italian::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::Italian::result(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::row(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Italian::script(&self, &str, math_motif::speech::ScriptPosition, bool) -> alloc::string::String
+pub fn math_motif::speech::Italian::spatial(&self) -> &math_motif::speech::SpatialWords
+pub fn math_motif::speech::Italian::square_root(&self, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::Italian::squared(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::stack(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Italian::subscripted(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::symbols(&self) -> &math_motif::speech::Symbols
+pub fn math_motif::speech::Italian::table(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Italian::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::word(&self, math_motif::speech::Word) -> &str
+impl math_motif::speech::Vocabulary for math_motif::speech::Spanish
+pub fn math_motif::speech::Spanish::accent(&self, &math_motif::speech::Accent, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::accents(&self) -> &math_motif::speech::Accents
+pub fn math_motif::speech::Spanish::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
+pub fn math_motif::speech::Spanish::blank(&self) -> &str
+pub fn math_motif::speech::Spanish::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::column(&self, i64) -> alloc::string::String
+pub fn math_motif::speech::Spanish::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::Spanish::crossed_out(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::cube_root(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::cubed(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::dividend(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::divisor(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::end_long_division(&self) -> &str
+pub fn math_motif::speech::Spanish::end_stack(&self) -> &str
+pub fn math_motif::speech::Spanish::fraction(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::Spanish::is_before(&self, math_motif::speech::Word) -> bool
+pub fn math_motif::speech::Spanish::language(&self) -> &str
+pub fn math_motif::speech::Spanish::limits(&self, &str, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::line(&self) -> &str
+pub fn math_motif::speech::Spanish::long_division(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Spanish::ordinal(&self, &str) -> core::option::Option<&str>
+pub fn math_motif::speech::Spanish::ordinal_root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::ordinals(&self) -> alloc::vec::Vec<(&str, &str)>
+pub fn math_motif::speech::Spanish::over(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::phrase(&self, &[&str]) -> alloc::string::String
+pub fn math_motif::speech::Spanish::power(&self, &str, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::Spanish::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::Spanish::result(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::root(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::row(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Spanish::script(&self, &str, math_motif::speech::ScriptPosition, bool) -> alloc::string::String
+pub fn math_motif::speech::Spanish::spatial(&self) -> &math_motif::speech::SpatialWords
+pub fn math_motif::speech::Spanish::square_root(&self, &str, bool) -> alloc::string::String
+pub fn math_motif::speech::Spanish::squared(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::stack(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Spanish::subscripted(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::symbols(&self) -> &math_motif::speech::Symbols
+pub fn math_motif::speech::Spanish::table(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Spanish::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::word(&self, math_motif::speech::Word) -> &str
+pub fn math_motif::speech::read(&math_motif::mathml::Node, &str, &math_motif::speech::Catalog) -> math_motif::speech::Reading
+pub type math_motif::speech::Spoken = alloc::borrow::Cow<'static, str>
+#[non_exhaustive] pub enum math_motif::Error
+pub math_motif::Error::FontUnavailable
+pub math_motif::Error::Internal
+pub math_motif::Error::InvalidMarkup(alloc::string::String)
+pub math_motif::Error::LimitExceeded
+pub math_motif::Error::ParserUnavailable(alloc::string::String)
+pub math_motif::Error::Unsupported(alloc::string::String)
+impl core::clone::Clone for math_motif::error::Error
+pub fn math_motif::error::Error::clone(&self) -> math_motif::error::Error
+impl core::cmp::Eq for math_motif::error::Error
+impl core::cmp::PartialEq for math_motif::error::Error
+pub fn math_motif::error::Error::eq(&self, &math_motif::error::Error) -> bool
+impl core::error::Error for math_motif::error::Error
+impl core::fmt::Debug for math_motif::error::Error
+pub fn math_motif::error::Error::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for math_motif::error::Error
+pub fn math_motif::error::Error::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for math_motif::error::Error
+impl core::marker::Freeze for math_motif::error::Error
+impl core::marker::Send for math_motif::error::Error
+impl core::marker::Sync for math_motif::error::Error
+impl core::marker::Unpin for math_motif::error::Error
+impl core::marker::UnsafeUnpin for math_motif::error::Error
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::error::Error
+impl core::panic::unwind_safe::UnwindSafe for math_motif::error::Error

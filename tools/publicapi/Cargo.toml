@@ -1,0 +1,13 @@
+# Prints the public API of a crate from what rustdoc writes about it as JSON. public_api.py runs it.
+[package]
+name = "math-motif-public-api"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+# The format of rustdoc's JSON changes with Rust, and each version of this crate reads one: 0.52.1 reads
+# that of the pinned Rust. After a change of the Rust version, take the version that reads the new one.
+public-api = "=0.52.1"
+
+[workspace]

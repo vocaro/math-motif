@@ -1,0 +1,534 @@
+CarryLocation.e: public case e
+CarryLocation.init(rawValue:): public init?(rawValue: String)
+CarryLocation.n: public case n
+CarryLocation.ne: public case ne
+CarryLocation.nw: public case nw
+CarryLocation.s: public case s
+CarryLocation.se: public case se
+CarryLocation.sw: public case sw
+CarryLocation.w: public case w
+CarryLocation: conformsTo Swift.CaseIterable
+CarryLocation: conformsTo Swift.Equatable
+CarryLocation: conformsTo Swift.Hashable
+CarryLocation: conformsTo Swift.RawRepresentable
+CarryLocation: conformsTo Swift.Sendable
+CarryLocation: conformsTo Swift.SendableMetatype
+CarryLocation: public enum CarryLocation
+EnglishUnitedKingdomVocabulary.language: public static let language: String
+EnglishUnitedKingdomVocabulary: conformsTo MathBuiltInVocabulary
+EnglishUnitedKingdomVocabulary: conformsTo MathVocabulary
+EnglishUnitedKingdomVocabulary: conformsTo Swift.Sendable
+EnglishUnitedKingdomVocabulary: conformsTo Swift.SendableMetatype
+EnglishUnitedKingdomVocabulary: public enum EnglishUnitedKingdomVocabulary
+EnglishVocabulary.language: public static let language: String
+EnglishVocabulary: conformsTo MathBuiltInVocabulary
+EnglishVocabulary: conformsTo MathVocabulary
+EnglishVocabulary: conformsTo Swift.Sendable
+EnglishVocabulary: conformsTo Swift.SendableMetatype
+EnglishVocabulary: public enum EnglishVocabulary
+FrenchVocabulary.language: public static let language: String
+FrenchVocabulary: conformsTo MathBuiltInVocabulary
+FrenchVocabulary: conformsTo MathVocabulary
+FrenchVocabulary: conformsTo Swift.Sendable
+FrenchVocabulary: conformsTo Swift.SendableMetatype
+FrenchVocabulary: public enum FrenchVocabulary
+GermanVocabulary.language: public static let language: String
+GermanVocabulary: conformsTo MathBuiltInVocabulary
+GermanVocabulary: conformsTo MathVocabulary
+GermanVocabulary: conformsTo Swift.Sendable
+GermanVocabulary: conformsTo Swift.SendableMetatype
+GermanVocabulary: public enum GermanVocabulary
+ItalianVocabulary.language: public static let language: String
+ItalianVocabulary: conformsTo MathBuiltInVocabulary
+ItalianVocabulary: conformsTo MathVocabulary
+ItalianVocabulary: conformsTo Swift.Sendable
+ItalianVocabulary: conformsTo Swift.SendableMetatype
+ItalianVocabulary: public enum ItalianVocabulary
+LongDivision.colonRightEqualsRight: public case colonRightEqualsRight
+LongDivision.init(rawValue:): public init?(rawValue: String)
+LongDivision.leftParenRight: public case leftParenRight
+LongDivision.leftSlashRight: public case leftSlashRight
+LongDivision.leftTop: public case leftTop
+LongDivision.mediumStackedRightRight: public case mediumStackedRightRight
+LongDivision.rightTop: public case rightTop
+LongDivision.shortStackedRightRight: public case shortStackedRightRight
+LongDivision.stackedLeftLeft: public case stackedLeftLeft
+LongDivision.stackedLeftLineTop: public case stackedLeftLineTop
+LongDivision.stackedRightRight: public case stackedRightRight
+LongDivision: conformsTo Swift.CaseIterable
+LongDivision: conformsTo Swift.Equatable
+LongDivision: conformsTo Swift.Hashable
+LongDivision: conformsTo Swift.RawRepresentable
+LongDivision: conformsTo Swift.Sendable
+LongDivision: conformsTo Swift.SendableMetatype
+LongDivision: public enum LongDivision
+MathAccent.after(_:): public case after(String)
+MathAccent.before(_:): public case before(String)
+MathAccent.reading(on:): public func reading(on base: String) -> String
+MathAccent: conformsTo Swift.Sendable
+MathAccent: conformsTo Swift.SendableMetatype
+MathAccent: public enum MathAccent
+MathAccents.bar: public var bar: MathAccent
+MathAccents.breve: public var breve: MathAccent
+MathAccents.check: public var check: MathAccent
+MathAccents.dot: public var dot: MathAccent
+MathAccents.doubleDot: public var doubleDot: MathAccent
+MathAccents.hat: public var hat: MathAccent
+MathAccents.init(hat:tilde:bar:underbar:dot:doubleDot:vector:check:breve:overbrace:underbrace:): public init(hat: MathAccent, tilde: MathAccent, bar: MathAccent, underbar: MathAccent, dot: MathAccent, doubleDot: MathAccent, vector: MathAccent, check: MathAccent, breve: MathAccent, overbrace: MathAccent, underbrace: MathAccent)
+MathAccents.overbrace: public var overbrace: MathAccent
+MathAccents.tilde: public var tilde: MathAccent
+MathAccents.underbar: public var underbar: MathAccent
+MathAccents.underbrace: public var underbrace: MathAccent
+MathAccents.vector: public var vector: MathAccent
+MathAccents: conformsTo Swift.Sendable
+MathAccents: conformsTo Swift.SendableMetatype
+MathAccents: public struct MathAccents
+MathBuiltInVocabulary.accent(_:on:): defaultImplementationOf MathVocabulary.accent(_:on:)
+MathBuiltInVocabulary.accent(_:on:): public static func accent(_ accent: MathAccent, on base: String) -> String
+MathBuiltInVocabulary.accents: defaultImplementationOf MathVocabulary.accents
+MathBuiltInVocabulary.accents: public static var accents: MathAccents { get }
+MathBuiltInVocabulary.alignment(_:): defaultImplementationOf MathVocabulary.alignment(_:)
+MathBuiltInVocabulary.alignment(_:): public static func alignment(_ alignment: MathStackAlignment) -> String
+MathBuiltInVocabulary.blank: defaultImplementationOf MathVocabulary.blank
+MathBuiltInVocabulary.blank: public static var blank: String { get }
+MathBuiltInVocabulary.carries(_:): defaultImplementationOf MathVocabulary.carries(_:)
+MathBuiltInVocabulary.carries(_:): public static func carries(_ carries: String) -> String
+MathBuiltInVocabulary.column(_:): defaultImplementationOf MathVocabulary.column(_:)
+MathBuiltInVocabulary.column(_:): public static func column(_ number: Int) -> String
+MathBuiltInVocabulary.crossedOut(_:): defaultImplementationOf MathVocabulary.crossedOut(_:)
+MathBuiltInVocabulary.crossedOut(_:): public static func crossedOut(_ carry: String) -> String
+MathBuiltInVocabulary.cubeRoot(_:): defaultImplementationOf MathVocabulary.cubeRoot(_:)
+MathBuiltInVocabulary.cubeRoot(_:): public static func cubeRoot(_ radicand: String) -> String
+MathBuiltInVocabulary.cubed(_:): defaultImplementationOf MathVocabulary.cubed(_:)
+MathBuiltInVocabulary.cubed(_:): public static func cubed(_ base: String) -> String
+MathBuiltInVocabulary.dividend(_:): defaultImplementationOf MathVocabulary.dividend(_:)
+MathBuiltInVocabulary.dividend(_:): public static func dividend(_ dividend: String) -> String
+MathBuiltInVocabulary.divisor(_:): defaultImplementationOf MathVocabulary.divisor(_:)
+MathBuiltInVocabulary.divisor(_:): public static func divisor(_ divisor: String) -> String
+MathBuiltInVocabulary.endLongDivision: defaultImplementationOf MathVocabulary.endLongDivision
+MathBuiltInVocabulary.endLongDivision: public static var endLongDivision: String { get }
+MathBuiltInVocabulary.endStack: defaultImplementationOf MathVocabulary.endStack
+MathBuiltInVocabulary.endStack: public static var endStack: String { get }
+MathBuiltInVocabulary.fraction(_:_:simple:): defaultImplementationOf MathVocabulary.fraction(_:_:simple:)
+MathBuiltInVocabulary.fraction(_:_:simple:): public static func fraction(_ numerator: String, _ denominator: String, simple: Bool) -> String
+MathBuiltInVocabulary.limits(_:from:to:): defaultImplementationOf MathVocabulary.limits(_:from:to:)
+MathBuiltInVocabulary.limits(_:from:to:): public static func limits(_ base: String, from lower: String, to upper: String) -> String
+MathBuiltInVocabulary.line: defaultImplementationOf MathVocabulary.line
+MathBuiltInVocabulary.line: public static var line: String { get }
+MathBuiltInVocabulary.longDivision(rows:): defaultImplementationOf MathVocabulary.longDivision(rows:)
+MathBuiltInVocabulary.longDivision(rows:): public static func longDivision(rows: Int) -> String
+MathBuiltInVocabulary.ordinalRoot(_:ordinal:): defaultImplementationOf MathVocabulary.ordinalRoot(_:ordinal:)
+MathBuiltInVocabulary.ordinalRoot(_:ordinal:): public static func ordinalRoot(_ radicand: String, ordinal: String) -> String
+MathBuiltInVocabulary.ordinalRoots: defaultImplementationOf MathVocabulary.ordinalRoots
+MathBuiltInVocabulary.ordinalRoots: public static var ordinalRoots: [String : String] { get }
+MathBuiltInVocabulary.over(_:_:): defaultImplementationOf MathVocabulary.over(_:_:)
+MathBuiltInVocabulary.over(_:_:): public static func over(_ base: String, _ script: String) -> String
+MathBuiltInVocabulary.phrase(_:): defaultImplementationOf MathVocabulary.phrase(_:)
+MathBuiltInVocabulary.phrase(_:): public static func phrase(_ parts: [String]) -> String
+MathBuiltInVocabulary.power(_:_:simple:): defaultImplementationOf MathVocabulary.power(_:_:simple:)
+MathBuiltInVocabulary.power(_:_:simple:): public static func power(_ base: String, _ exponent: String, simple: Bool) -> String
+MathBuiltInVocabulary.primed(_:count:): defaultImplementationOf MathVocabulary.primed(_:count:)
+MathBuiltInVocabulary.primed(_:count:): public static func primed(_ base: String, count: Int) -> String
+MathBuiltInVocabulary.result(_:): defaultImplementationOf MathVocabulary.result(_:)
+MathBuiltInVocabulary.result(_:): public static func result(_ result: String) -> String
+MathBuiltInVocabulary.root(_:index:): defaultImplementationOf MathVocabulary.root(_:index:)
+MathBuiltInVocabulary.root(_:index:): public static func root(_ radicand: String, index: String) -> String
+MathBuiltInVocabulary.row(_:): defaultImplementationOf MathVocabulary.row(_:)
+MathBuiltInVocabulary.row(_:): public static func row(_ number: Int) -> String
+MathBuiltInVocabulary.script(_:position:simple:): defaultImplementationOf MathVocabulary.script(_:position:simple:)
+MathBuiltInVocabulary.script(_:position:simple:): public static func script(_ script: String, position: MathScriptPosition, simple: Bool) -> String
+MathBuiltInVocabulary.spatial: defaultImplementationOf MathVocabulary.spatial
+MathBuiltInVocabulary.spatial: public static var spatial: MathSpatialWords { get }
+MathBuiltInVocabulary.squareRoot(_:closed:): defaultImplementationOf MathVocabulary.squareRoot(_:closed:)
+MathBuiltInVocabulary.squareRoot(_:closed:): public static func squareRoot(_ radicand: String, closed: Bool) -> String
+MathBuiltInVocabulary.squared(_:): defaultImplementationOf MathVocabulary.squared(_:)
+MathBuiltInVocabulary.squared(_:): public static func squared(_ base: String) -> String
+MathBuiltInVocabulary.stack(rows:): defaultImplementationOf MathVocabulary.stack(rows:)
+MathBuiltInVocabulary.stack(rows:): public static func stack(rows: Int) -> String
+MathBuiltInVocabulary.subscripted(_:_:): defaultImplementationOf MathVocabulary.subscripted(_:_:)
+MathBuiltInVocabulary.subscripted(_:_:): public static func subscripted(_ base: String, _ script: String) -> String
+MathBuiltInVocabulary.symbols: defaultImplementationOf MathVocabulary.symbols
+MathBuiltInVocabulary.symbols: public static var symbols: MathSymbols { get }
+MathBuiltInVocabulary.table(rows:): defaultImplementationOf MathVocabulary.table(rows:)
+MathBuiltInVocabulary.table(rows:): public static func table(rows: Int) -> String
+MathBuiltInVocabulary.under(_:_:): defaultImplementationOf MathVocabulary.under(_:_:)
+MathBuiltInVocabulary.under(_:_:): public static func under(_ base: String, _ script: String) -> String
+MathBuiltInVocabulary: conformsTo MathVocabulary
+MathBuiltInVocabulary: conformsTo Swift.Sendable
+MathBuiltInVocabulary: conformsTo Swift.SendableMetatype
+MathBuiltInVocabulary: public protocol MathBuiltInVocabulary : MathVocabulary
+MathImage.image: public let image: CGImage
+MathImage.init(_:logicalSize:stretchDirection:italicCorrection:topAccentAttachment:): public init(_ image: CGImage, logicalSize: CGSize, stretchDirection: MathImageStretchDirection? = nil, italicCorrection: CGFloat? = nil, topAccentAttachment: CGFloat? = nil)
+MathImage.init(_:scale:stretchDirection:italicCorrection:topAccentAttachment:): public init(_ image: CGImage, scale: CGFloat = 1, stretchDirection: MathImageStretchDirection? = nil, italicCorrection: CGFloat? = nil, topAccentAttachment: CGFloat? = nil)
+MathImage.italicCorrection: public let italicCorrection: CGFloat?
+MathImage.logicalSize: public let logicalSize: CGSize
+MathImage.stretchDirection: public let stretchDirection: MathImageStretchDirection?
+MathImage.topAccentAttachment: public let topAccentAttachment: CGFloat?
+MathImage: conformsTo Swift.Sendable
+MathImage: conformsTo Swift.SendableMetatype
+MathImage: public struct MathImage
+MathImageProvider.==(_:_:): public static func == (lhs: MathImageProvider, rhs: MathImageProvider) -> Bool
+MathImageProvider.init(_:): public init(_ image: @escaping @Sendable (_ source: String) -> CGImage?)
+MathImageProvider.resolving(_:): public static func resolving(_ image: @escaping @Sendable (_ source: String) -> MathImage?) -> MathImageProvider
+MathImageProvider: conformsTo Swift.Equatable
+MathImageProvider: conformsTo Swift.Sendable
+MathImageProvider: conformsTo Swift.SendableMetatype
+MathImageProvider: public struct MathImageProvider
+MathImageStretchDirection.horizontal: public case horizontal
+MathImageStretchDirection.init(rawValue:): public init?(rawValue: String)
+MathImageStretchDirection.vertical: public case vertical
+MathImageStretchDirection: conformsTo Swift.Equatable
+MathImageStretchDirection: conformsTo Swift.Hashable
+MathImageStretchDirection: conformsTo Swift.RawRepresentable
+MathImageStretchDirection: conformsTo Swift.Sendable
+MathImageStretchDirection: conformsTo Swift.SendableMetatype
+MathImageStretchDirection: public enum MathImageStretchDirection
+MathLayout.Element.frame: public let frame: CGRect
+MathLayout.Element.href: public let href: String?
+MathLayout.Element.id: public let id: String?
+MathLayout.Element: conformsTo Swift.Equatable
+MathLayout.Element: conformsTo Swift.Sendable
+MathLayout.Element: conformsTo Swift.SendableMetatype
+MathLayout.Element: public struct Element
+MathLayout.Row.ascent: public let ascent: CGFloat
+MathLayout.Row.descent: public let descent: CGFloat
+MathLayout.Row.draw(in:baselineOrigin:): public func draw(in context: CGContext, baselineOrigin: CGPoint)
+MathLayout.Row.elements: public let elements: [Element]
+MathLayout.Row.origin: public let origin: CGPoint
+MathLayout.Row.width: public let width: CGFloat
+MathLayout.Row: conformsTo Swift.Sendable
+MathLayout.Row: conformsTo Swift.SendableMetatype
+MathLayout.Row: public struct Row
+MathLayout.ascent: public let ascent: CGFloat
+MathLayout.axisHeight: public let axisHeight: CGFloat
+MathLayout.descent: public let descent: CGFloat
+MathLayout.draw(in:baselineOrigin:): public func draw(in context: CGContext, baselineOrigin: CGPoint)
+MathLayout.init(_:style:maximumWidth:firstRowMaximumWidth:): public init(_ root: MathMLNode, style: MathStyle, maximumWidth: CGFloat = .infinity, firstRowMaximumWidth: CGFloat? = nil) throws
+MathLayout.rows: public let rows: [Row]
+MathLayout.widestUnbreakableWidth: public let widestUnbreakableWidth: CGFloat
+MathLayout.width: public let width: CGFloat
+MathLayout: conformsTo Swift.Sendable
+MathLayout: conformsTo Swift.SendableMetatype
+MathLayout: public final class MathLayout
+MathLayoutError.fontUnavailable: public case fontUnavailable
+MathLayoutError.internalError: public case internalError
+MathLayoutError.invalidMarkup(_:): public case invalidMarkup(String)
+MathLayoutError.limitExceeded: public case limitExceeded
+MathLayoutError.parserUnavailable(_:): public case parserUnavailable(String)
+MathLayoutError.unsupported(_:): public case unsupported(String)
+MathLayoutError: conformsTo Swift.Equatable
+MathLayoutError: conformsTo Swift.Error
+MathLayoutError: conformsTo Swift.Sendable
+MathLayoutError: conformsTo Swift.SendableMetatype
+MathLayoutError: public enum MathLayoutError
+MathMLNode.==(_:_:): public static func == (lhs: MathMLNode, rhs: MathMLNode) -> Bool
+MathMLNode.accessibilityDescription(locale:): public func accessibilityDescription(locale: Locale) -> MathReading
+MathMLNode.accessibilityDescription(locale:vocabularies:): public func accessibilityDescription(locale: Locale, vocabularies: MathVocabularyCatalog) -> MathReading
+MathMLNode.accessibilityDescription: public var accessibilityDescription: String { get }
+MathMLNode.attributes: public var attributes: [String : String]
+MathMLNode.children: public var children: [MathMLNode] { get set }
+MathMLNode.customMirror: public var customMirror: Mirror { get }
+MathMLNode.init(name:attributes:children:text:tokenTextOffset:): public init(name: String, attributes: [String : String] = [:], children: [MathMLNode] = [], text: String = "", tokenTextOffset: Int? = nil)
+MathMLNode.name: public var name: String
+MathMLNode.parse(latex:): public static func parse(latex: String) throws -> MathMLNode
+MathMLNode.parse(xml:): public static func parse(xml data: Data) throws -> MathMLNode
+MathMLNode.text: public var text: String
+MathMLNode.tokenTextOffset: public var tokenTextOffset: Int?
+MathMLNode: conformsTo Swift.Copyable
+MathMLNode: conformsTo Swift.CustomReflectable
+MathMLNode: conformsTo Swift.Equatable
+MathMLNode: conformsTo Swift.Escapable
+MathMLNode: conformsTo Swift.Sendable
+MathMLNode: conformsTo Swift.SendableMetatype
+MathMLNode: public struct MathMLNode
+MathReading.init(text:language:): public init(text: String, language: String)
+MathReading.language: public var language: String
+MathReading.languages: public static let languages: [String]
+MathReading.supportedLocales: public static var supportedLocales: [String] { get }
+MathReading.text: public var text: String
+MathReading: conformsTo Swift.Equatable
+MathReading: conformsTo Swift.Sendable
+MathReading: conformsTo Swift.SendableMetatype
+MathReading: public struct MathReading
+MathRegionalVocabulary.Base: public associatedtype Base : MathVocabulary
+MathRegionalVocabulary.Base: requirementOf MathRegionalVocabulary
+MathRegionalVocabulary.accent(_:on:): defaultImplementationOf MathVocabulary.accent(_:on:)
+MathRegionalVocabulary.accent(_:on:): public static func accent(_ accent: MathAccent, on base: String) -> String
+MathRegionalVocabulary.accents: defaultImplementationOf MathVocabulary.accents
+MathRegionalVocabulary.accents: public static var accents: MathAccents { get }
+MathRegionalVocabulary.alignment(_:): defaultImplementationOf MathVocabulary.alignment(_:)
+MathRegionalVocabulary.alignment(_:): public static func alignment(_ alignment: MathStackAlignment) -> String
+MathRegionalVocabulary.blank: defaultImplementationOf MathVocabulary.blank
+MathRegionalVocabulary.blank: public static var blank: String { get }
+MathRegionalVocabulary.carries(_:): defaultImplementationOf MathVocabulary.carries(_:)
+MathRegionalVocabulary.carries(_:): public static func carries(_ carries: String) -> String
+MathRegionalVocabulary.column(_:): defaultImplementationOf MathVocabulary.column(_:)
+MathRegionalVocabulary.column(_:): public static func column(_ number: Int) -> String
+MathRegionalVocabulary.crossedOut(_:): defaultImplementationOf MathVocabulary.crossedOut(_:)
+MathRegionalVocabulary.crossedOut(_:): public static func crossedOut(_ carry: String) -> String
+MathRegionalVocabulary.cubeRoot(_:): defaultImplementationOf MathVocabulary.cubeRoot(_:)
+MathRegionalVocabulary.cubeRoot(_:): public static func cubeRoot(_ radicand: String) -> String
+MathRegionalVocabulary.cubed(_:): defaultImplementationOf MathVocabulary.cubed(_:)
+MathRegionalVocabulary.cubed(_:): public static func cubed(_ base: String) -> String
+MathRegionalVocabulary.dividend(_:): defaultImplementationOf MathVocabulary.dividend(_:)
+MathRegionalVocabulary.dividend(_:): public static func dividend(_ dividend: String) -> String
+MathRegionalVocabulary.divisor(_:): defaultImplementationOf MathVocabulary.divisor(_:)
+MathRegionalVocabulary.divisor(_:): public static func divisor(_ divisor: String) -> String
+MathRegionalVocabulary.endLongDivision: defaultImplementationOf MathVocabulary.endLongDivision
+MathRegionalVocabulary.endLongDivision: public static var endLongDivision: String { get }
+MathRegionalVocabulary.endStack: defaultImplementationOf MathVocabulary.endStack
+MathRegionalVocabulary.endStack: public static var endStack: String { get }
+MathRegionalVocabulary.fraction(_:_:simple:): defaultImplementationOf MathVocabulary.fraction(_:_:simple:)
+MathRegionalVocabulary.fraction(_:_:simple:): public static func fraction(_ numerator: String, _ denominator: String, simple: Bool) -> String
+MathRegionalVocabulary.limits(_:from:to:): defaultImplementationOf MathVocabulary.limits(_:from:to:)
+MathRegionalVocabulary.limits(_:from:to:): public static func limits(_ base: String, from lower: String, to upper: String) -> String
+MathRegionalVocabulary.line: defaultImplementationOf MathVocabulary.line
+MathRegionalVocabulary.line: public static var line: String { get }
+MathRegionalVocabulary.longDivision(rows:): defaultImplementationOf MathVocabulary.longDivision(rows:)
+MathRegionalVocabulary.longDivision(rows:): public static func longDivision(rows: Int) -> String
+MathRegionalVocabulary.ordinalRoot(_:ordinal:): defaultImplementationOf MathVocabulary.ordinalRoot(_:ordinal:)
+MathRegionalVocabulary.ordinalRoot(_:ordinal:): public static func ordinalRoot(_ radicand: String, ordinal: String) -> String
+MathRegionalVocabulary.ordinalRoots: defaultImplementationOf MathVocabulary.ordinalRoots
+MathRegionalVocabulary.ordinalRoots: public static var ordinalRoots: [String : String] { get }
+MathRegionalVocabulary.over(_:_:): defaultImplementationOf MathVocabulary.over(_:_:)
+MathRegionalVocabulary.over(_:_:): public static func over(_ base: String, _ script: String) -> String
+MathRegionalVocabulary.phrase(_:): defaultImplementationOf MathVocabulary.phrase(_:)
+MathRegionalVocabulary.phrase(_:): public static func phrase(_ parts: [String]) -> String
+MathRegionalVocabulary.power(_:_:simple:): defaultImplementationOf MathVocabulary.power(_:_:simple:)
+MathRegionalVocabulary.power(_:_:simple:): public static func power(_ base: String, _ exponent: String, simple: Bool) -> String
+MathRegionalVocabulary.primed(_:count:): defaultImplementationOf MathVocabulary.primed(_:count:)
+MathRegionalVocabulary.primed(_:count:): public static func primed(_ base: String, count: Int) -> String
+MathRegionalVocabulary.result(_:): defaultImplementationOf MathVocabulary.result(_:)
+MathRegionalVocabulary.result(_:): public static func result(_ result: String) -> String
+MathRegionalVocabulary.root(_:index:): defaultImplementationOf MathVocabulary.root(_:index:)
+MathRegionalVocabulary.root(_:index:): public static func root(_ radicand: String, index: String) -> String
+MathRegionalVocabulary.row(_:): defaultImplementationOf MathVocabulary.row(_:)
+MathRegionalVocabulary.row(_:): public static func row(_ number: Int) -> String
+MathRegionalVocabulary.script(_:position:simple:): defaultImplementationOf MathVocabulary.script(_:position:simple:)
+MathRegionalVocabulary.script(_:position:simple:): public static func script(_ script: String, position: MathScriptPosition, simple: Bool) -> String
+MathRegionalVocabulary.spatial: defaultImplementationOf MathVocabulary.spatial
+MathRegionalVocabulary.spatial: public static var spatial: MathSpatialWords { get }
+MathRegionalVocabulary.squareRoot(_:closed:): defaultImplementationOf MathVocabulary.squareRoot(_:closed:)
+MathRegionalVocabulary.squareRoot(_:closed:): public static func squareRoot(_ radicand: String, closed: Bool) -> String
+MathRegionalVocabulary.squared(_:): defaultImplementationOf MathVocabulary.squared(_:)
+MathRegionalVocabulary.squared(_:): public static func squared(_ base: String) -> String
+MathRegionalVocabulary.stack(rows:): defaultImplementationOf MathVocabulary.stack(rows:)
+MathRegionalVocabulary.stack(rows:): public static func stack(rows: Int) -> String
+MathRegionalVocabulary.subscripted(_:_:): defaultImplementationOf MathVocabulary.subscripted(_:_:)
+MathRegionalVocabulary.subscripted(_:_:): public static func subscripted(_ base: String, _ script: String) -> String
+MathRegionalVocabulary.symbols: defaultImplementationOf MathVocabulary.symbols
+MathRegionalVocabulary.symbols: public static var symbols: MathSymbols { get }
+MathRegionalVocabulary.table(rows:): defaultImplementationOf MathVocabulary.table(rows:)
+MathRegionalVocabulary.table(rows:): public static func table(rows: Int) -> String
+MathRegionalVocabulary.under(_:_:): defaultImplementationOf MathVocabulary.under(_:_:)
+MathRegionalVocabulary.under(_:_:): public static func under(_ base: String, _ script: String) -> String
+MathRegionalVocabulary: conformsTo MathVocabulary
+MathRegionalVocabulary: conformsTo Swift.Sendable
+MathRegionalVocabulary: conformsTo Swift.SendableMetatype
+MathRegionalVocabulary: public protocol MathRegionalVocabulary : MathVocabulary
+MathScriptPosition.leftSubscript: public case leftSubscript
+MathScriptPosition.leftSuperscript: public case leftSuperscript
+MathScriptPosition.rightSubscript: public case rightSubscript
+MathScriptPosition.rightSuperscript: public case rightSuperscript
+MathScriptPosition: conformsTo Swift.CaseIterable
+MathScriptPosition: conformsTo Swift.Equatable
+MathScriptPosition: conformsTo Swift.Hashable
+MathScriptPosition: conformsTo Swift.Sendable
+MathScriptPosition: conformsTo Swift.SendableMetatype
+MathScriptPosition: public enum MathScriptPosition
+MathSpatialWords.alignment: public let alignment: String
+MathSpatialWords.alignments: public let alignments: [MathStackAlignment : String]
+MathSpatialWords.carriesOrBorrows: public let carriesOrBorrows: String
+MathSpatialWords.colon: public let colon: String
+MathSpatialWords.column: public let column: String
+MathSpatialWords.comma: public let comma: String
+MathSpatialWords.digits: public let digits: [String]
+MathSpatialWords.frames: public let frames: [LongDivision : String]
+MathSpatialWords.fullWidth: public let fullWidth: String
+MathSpatialWords.init(digits:point:comma:space:colon:semicolon:column:alignment:fullWidth:carriesOrBorrows:alignments:locations:strikes:frames:): public init(digits: [String], point: String, comma: String, space: String, colon: String, semicolon: String, column: String, alignment: String, fullWidth: String, carriesOrBorrows: String, alignments: [MathStackAlignment : String], locations: [CarryLocation : String], strikes: [String : String], frames: [LongDivision : String])
+MathSpatialWords.locations: public let locations: [CarryLocation : String]
+MathSpatialWords.point: public let point: String
+MathSpatialWords.semicolon: public let semicolon: String
+MathSpatialWords.space: public let space: String
+MathSpatialWords.strikes: public let strikes: [String : String]
+MathSpatialWords: conformsTo Swift.Sendable
+MathSpatialWords: conformsTo Swift.SendableMetatype
+MathSpatialWords: public struct MathSpatialWords
+MathStackAlignment.center: public case center
+MathStackAlignment.decimalPoint: public case decimalPoint
+MathStackAlignment.init(rawValue:): public init?(rawValue: String)
+MathStackAlignment.left: public case left
+MathStackAlignment.right: public case right
+MathStackAlignment: conformsTo Swift.CaseIterable
+MathStackAlignment: conformsTo Swift.Equatable
+MathStackAlignment: conformsTo Swift.Hashable
+MathStackAlignment: conformsTo Swift.RawRepresentable
+MathStackAlignment: conformsTo Swift.Sendable
+MathStackAlignment: conformsTo Swift.SendableMetatype
+MathStackAlignment: public enum MathStackAlignment
+MathStyle.color: public var color: CGColor
+MathStyle.fontName: public var fontName: String?
+MathStyle.fontSize: public var fontSize: CGFloat
+MathStyle.fontVariations: public var fontVariations: [UInt32 : CGFloat]
+MathStyle.imageProvider: public var imageProvider: MathImageProvider?
+MathStyle.init(fontSize:color:isDisplay:fontName:imageProvider:fontVariations:mathDeviceScale:): public init(fontSize: CGFloat, color: CGColor, isDisplay: Bool = false, fontName: String? = nil, imageProvider: MathImageProvider? = nil, fontVariations: [UInt32 : CGFloat] = [:], mathDeviceScale: CGFloat? = nil)
+MathStyle.isDisplay: public var isDisplay: Bool
+MathStyle.mathDeviceScale: public var mathDeviceScale: CGFloat?
+MathStyle: conformsTo Swift.Equatable
+MathStyle: conformsTo Swift.Sendable
+MathStyle: conformsTo Swift.SendableMetatype
+MathStyle: public struct MathStyle
+MathSymbols.and: public var and: String
+MathSymbols.approximately: public var approximately: String
+MathSymbols.closeAngle: public var closeAngle: String
+MathSymbols.closeBrace: public var closeBrace: String
+MathSymbols.closeBracket: public var closeBracket: String
+MathSymbols.closeParen: public var closeParen: String
+MathSymbols.contourIntegral: public var contourIntegral: String
+MathSymbols.degrees: public var degrees: String
+MathSymbols.dividedBy: public var dividedBy: String
+MathSymbols.doublePrime: public var doublePrime: String
+MathSymbols.doubleVerticalBar: public var doubleVerticalBar: String
+MathSymbols.element: public var element: String
+MathSymbols.ellipsis: public var ellipsis: String
+MathSymbols.equals: public var equals: String
+MathSymbols.equivalent: public var equivalent: String
+MathSymbols.exists: public var exists: String
+MathSymbols.factorial: public var factorial: String
+MathSymbols.forAll: public var forAll: String
+MathSymbols.greater: public var greater: String
+MathSymbols.greaterOrEqual: public var greaterOrEqual: String
+MathSymbols.ifAndOnlyIf: public var ifAndOnlyIf: String
+MathSymbols.implies: public var implies: String
+MathSymbols.infinity: public var infinity: String
+MathSymbols.init(plus:minus:plusOrMinus:minusOrPlus:times:dividedBy:slash:equals:notEqual:less:greater:lessOrEqual:greaterOrEqual:approximately:equivalent:similar:proportional:rightArrow:leftArrow:implies:ifAndOnlyIf:element:notElement:subset:subsetOrEqual:union:intersection:sum:product:integral:contourIntegral:partial:nabla:squareRoot:prime:doublePrime:factorial:percent:degrees:infinity:openParen:closeParen:openBracket:closeBracket:openBrace:closeBrace:verticalBar:doubleVerticalBar:openAngle:closeAngle:ellipsis:forAll:exists:not:and:or:): public init(plus: String, minus: String, plusOrMinus: String, minusOrPlus: String, times: String, dividedBy: String, slash: String, equals: String, notEqual: String, less: String, greater: String, lessOrEqual: String, greaterOrEqual: String, approximately: String, equivalent: String, similar: String, proportional: String, rightArrow: String, leftArrow: String, implies: String, ifAndOnlyIf: String, element: String, notElement: String, subset: String, subsetOrEqual: String, union: String, intersection: String, sum: String, product: String, integral: String, contourIntegral: String, partial: String, nabla: String, squareRoot: String, prime: String, doublePrime: String, factorial: String, percent: String, degrees: String, infinity: String, openParen: String, closeParen: String, openBracket: String, closeBracket: String, openBrace: String, closeBrace: String, verticalBar: String, doubleVerticalBar: String, openAngle: String, closeAngle: String, ellipsis: String, forAll: String, exists: String, not: String, and: String, or: String)
+MathSymbols.integral: public var integral: String
+MathSymbols.intersection: public var intersection: String
+MathSymbols.leftArrow: public var leftArrow: String
+MathSymbols.less: public var less: String
+MathSymbols.lessOrEqual: public var lessOrEqual: String
+MathSymbols.minus: public var minus: String
+MathSymbols.minusOrPlus: public var minusOrPlus: String
+MathSymbols.nabla: public var nabla: String
+MathSymbols.not: public var not: String
+MathSymbols.notElement: public var notElement: String
+MathSymbols.notEqual: public var notEqual: String
+MathSymbols.openAngle: public var openAngle: String
+MathSymbols.openBrace: public var openBrace: String
+MathSymbols.openBracket: public var openBracket: String
+MathSymbols.openParen: public var openParen: String
+MathSymbols.or: public var or: String
+MathSymbols.partial: public var partial: String
+MathSymbols.percent: public var percent: String
+MathSymbols.plus: public var plus: String
+MathSymbols.plusOrMinus: public var plusOrMinus: String
+MathSymbols.prime: public var prime: String
+MathSymbols.product: public var product: String
+MathSymbols.proportional: public var proportional: String
+MathSymbols.rightArrow: public var rightArrow: String
+MathSymbols.similar: public var similar: String
+MathSymbols.slash: public var slash: String
+MathSymbols.squareRoot: public var squareRoot: String
+MathSymbols.subset: public var subset: String
+MathSymbols.subsetOrEqual: public var subsetOrEqual: String
+MathSymbols.sum: public var sum: String
+MathSymbols.times: public var times: String
+MathSymbols.union: public var union: String
+MathSymbols.verticalBar: public var verticalBar: String
+MathSymbols: conformsTo Swift.Sendable
+MathSymbols: conformsTo Swift.SendableMetatype
+MathSymbols: public struct MathSymbols
+MathVocabulary.accent(_:on:): defaultImplementationOf MathVocabulary.accent(_:on:)
+MathVocabulary.accent(_:on:): public static func accent(_ accent: MathAccent, on base: String) -> String
+MathVocabulary.accent(_:on:): requirementOf MathVocabulary
+MathVocabulary.accents: public static var accents: MathAccents { get }
+MathVocabulary.accents: requirementOf MathVocabulary
+MathVocabulary.alignment(_:): defaultImplementationOf MathVocabulary.alignment(_:)
+MathVocabulary.alignment(_:): public static func alignment(_ align: MathStackAlignment) -> String
+MathVocabulary.alignment(_:): public static func alignment(_ alignment: MathStackAlignment) -> String
+MathVocabulary.alignment(_:): requirementOf MathVocabulary
+MathVocabulary.blank: public static var blank: String { get }
+MathVocabulary.blank: requirementOf MathVocabulary
+MathVocabulary.carries(_:): public static func carries(_ carries: String) -> String
+MathVocabulary.carries(_:): requirementOf MathVocabulary
+MathVocabulary.column(_:): defaultImplementationOf MathVocabulary.column(_:)
+MathVocabulary.column(_:): public static func column(_ number: Int) -> String
+MathVocabulary.column(_:): requirementOf MathVocabulary
+MathVocabulary.crossedOut(_:): public static func crossedOut(_ carry: String) -> String
+MathVocabulary.crossedOut(_:): requirementOf MathVocabulary
+MathVocabulary.cubeRoot(_:): public static func cubeRoot(_ radicand: String) -> String
+MathVocabulary.cubeRoot(_:): requirementOf MathVocabulary
+MathVocabulary.cubed(_:): public static func cubed(_ base: String) -> String
+MathVocabulary.cubed(_:): requirementOf MathVocabulary
+MathVocabulary.dividend(_:): public static func dividend(_ dividend: String) -> String
+MathVocabulary.dividend(_:): requirementOf MathVocabulary
+MathVocabulary.divisor(_:): public static func divisor(_ divisor: String) -> String
+MathVocabulary.divisor(_:): requirementOf MathVocabulary
+MathVocabulary.endLongDivision: public static var endLongDivision: String { get }
+MathVocabulary.endLongDivision: requirementOf MathVocabulary
+MathVocabulary.endStack: public static var endStack: String { get }
+MathVocabulary.endStack: requirementOf MathVocabulary
+MathVocabulary.fraction(_:_:simple:): public static func fraction(_ numerator: String, _ denominator: String, simple: Bool) -> String
+MathVocabulary.fraction(_:_:simple:): requirementOf MathVocabulary
+MathVocabulary.language: public static var language: String { get }
+MathVocabulary.language: requirementOf MathVocabulary
+MathVocabulary.limits(_:from:to:): public static func limits(_ base: String, from lower: String, to upper: String) -> String
+MathVocabulary.limits(_:from:to:): requirementOf MathVocabulary
+MathVocabulary.line: public static var line: String { get }
+MathVocabulary.line: requirementOf MathVocabulary
+MathVocabulary.longDivision(rows:): public static func longDivision(rows: Int) -> String
+MathVocabulary.longDivision(rows:): requirementOf MathVocabulary
+MathVocabulary.ordinalRoot(_:ordinal:): public static func ordinalRoot(_ radicand: String, ordinal: String) -> String
+MathVocabulary.ordinalRoot(_:ordinal:): requirementOf MathVocabulary
+MathVocabulary.ordinalRoots: public static var ordinalRoots: [String : String] { get }
+MathVocabulary.ordinalRoots: requirementOf MathVocabulary
+MathVocabulary.over(_:_:): public static func over(_ base: String, _ script: String) -> String
+MathVocabulary.over(_:_:): requirementOf MathVocabulary
+MathVocabulary.phrase(_:): defaultImplementationOf MathVocabulary.phrase(_:)
+MathVocabulary.phrase(_:): public static func phrase(_ parts: String...) -> String
+MathVocabulary.phrase(_:): public static func phrase(_ parts: [String]) -> String
+MathVocabulary.phrase(_:): requirementOf MathVocabulary
+MathVocabulary.power(_:_:simple:): public static func power(_ base: String, _ exponent: String, simple: Bool) -> String
+MathVocabulary.power(_:_:simple:): requirementOf MathVocabulary
+MathVocabulary.primed(_:): public static func primed(_ base: String) -> String
+MathVocabulary.primed(_:count:): public static func primed(_ base: String, count: Int) -> String
+MathVocabulary.primed(_:count:): requirementOf MathVocabulary
+MathVocabulary.result(_:): public static func result(_ result: String) -> String
+MathVocabulary.result(_:): requirementOf MathVocabulary
+MathVocabulary.root(_:index:): public static func root(_ radicand: String, index: String) -> String
+MathVocabulary.root(_:index:): requirementOf MathVocabulary
+MathVocabulary.row(_:): public static func row(_ number: Int) -> String
+MathVocabulary.row(_:): requirementOf MathVocabulary
+MathVocabulary.script(_:position:simple:): public static func script(_ script: String, position: MathScriptPosition, simple: Bool) -> String
+MathVocabulary.script(_:position:simple:): requirementOf MathVocabulary
+MathVocabulary.spatial: public static var spatial: MathSpatialWords { get }
+MathVocabulary.spatial: requirementOf MathVocabulary
+MathVocabulary.squareRoot(_:closed:): public static func squareRoot(_ radicand: String, closed: Bool) -> String
+MathVocabulary.squareRoot(_:closed:): requirementOf MathVocabulary
+MathVocabulary.squared(_:): public static func squared(_ base: String) -> String
+MathVocabulary.squared(_:): requirementOf MathVocabulary
+MathVocabulary.stack(rows:): public static func stack(rows: Int) -> String
+MathVocabulary.stack(rows:): requirementOf MathVocabulary
+MathVocabulary.subscripted(_:_:): public static func subscripted(_ base: String, _ script: String) -> String
+MathVocabulary.subscripted(_:_:): requirementOf MathVocabulary
+MathVocabulary.symbols: public static var symbols: MathSymbols { get }
+MathVocabulary.symbols: requirementOf MathVocabulary
+MathVocabulary.table(rows:): public static func table(rows: Int) -> String
+MathVocabulary.table(rows:): requirementOf MathVocabulary
+MathVocabulary.under(_:_:): public static func under(_ base: String, _ script: String) -> String
+MathVocabulary.under(_:_:): requirementOf MathVocabulary
+MathVocabulary: conformsTo Swift.Sendable
+MathVocabulary: conformsTo Swift.SendableMetatype
+MathVocabulary: public protocol MathVocabulary : Sendable
+MathVocabularyCatalog.init(vocabularies:): public init(vocabularies: [any MathVocabulary.Type])
+MathVocabularyCatalog.languages: public let languages: [String]
+MathVocabularyCatalog.standard: public static let standard: MathVocabularyCatalog
+MathVocabularyCatalog: conformsTo Swift.Sendable
+MathVocabularyCatalog: conformsTo Swift.SendableMetatype
+MathVocabularyCatalog: public struct MathVocabularyCatalog
+SpanishVocabulary.language: public static let language: String
+SpanishVocabulary: conformsTo MathBuiltInVocabulary
+SpanishVocabulary: conformsTo MathVocabulary
+SpanishVocabulary: conformsTo Swift.Sendable
+SpanishVocabulary: conformsTo Swift.SendableMetatype
+SpanishVocabulary: public enum SpanishVocabulary
