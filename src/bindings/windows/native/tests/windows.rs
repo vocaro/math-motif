@@ -2,13 +2,22 @@
 //! pages, and drawing by Direct2D into pixels. The fonts are those of the Swift package's tests.
 #![cfg(windows)]
 
+use std::io::Write;
 use std::path::PathBuf;
 
+use windows::Win32::Graphics::Direct2D::Common::{D2D1_ALPHA_MODE_IGNORE, D2D1_COLOR_F, D2D1_PIXEL_FORMAT};
+use windows::Win32::Graphics::Direct2D::*;
+use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM;
+use windows::Win32::Graphics::Imaging::{CLSID_WICImagingFactory, GUID_WICPixelFormat32bppBGR, IWICImagingFactory, WICBitmapCacheOnLoad};
+use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize};
+use windows::core::Interface;
+use windows_numerics::Matrix3x2;
+
 use math_motif_windows::common::{MMLStatus, MMLString, MMLText, mml_text_free, mml_text_string};
-use math_motif_windows::draw::{MMLWPicture, mmlw_layout_render};
+use math_motif_windows::draw::{MMLWPicture, mmlw_layout_draw_row, mmlw_layout_render};
 use math_motif_windows::font::MMLVariation;
 use math_motif_windows::fonts::{MMLWFonts, mmlw_fonts_core, mmlw_fonts_free, mmlw_fonts_new, mmlw_fonts_new_from_file};
-use math_motif_windows::layout::{MMLColor, MMLImage, MMLLayout, MMLMetrics, mml_image, mml_layout_free, mml_layout_metrics, mml_layout_new, mml_style};
+use math_motif_windows::layout::{MMLColor, MMLImage, MMLLayout, MMLMetrics, mml_image, mml_layout_free, mml_layout_metrics, mml_layout_new, mml_layout_row, mml_layout_row_count, mml_style};
 use math_motif_windows::node::{MMLNode, mml_node_child, mml_node_free, mml_node_text};
 use math_motif_windows::parse::mmlw_node_parse;
 
@@ -82,7 +91,7 @@ fn the_system_has_a_font_for_math() {
         assert!(size.width > 20.0 && size.ascent > 10.0 && size.descent > 0.0, "{name}: {size:?}");
         let pixels = render(formula, fonts, 160, 80, 10.0, 45.0, 1.0, &[]);
         let (left, top, right, bottom) = ink(&pixels, 160).expect(name);
-        // Direct2D moves each glyph onto its pixel grid.
+        // The margin of doc/user-guide.md#contracts, which `ink_stays_within_the_clipping_margin` measures.
         assert!(left >= 8 && top + 2 >= (45.0 - size.ascent) as u32 && right as f64 <= 12.0 + size.width && bottom as f64 <= 47.0 + size.descent, "{name}: {size:?}");
         assert!((right - left) as f64 > 0.8 * size.width, "{name}");
         unsafe {
@@ -107,6 +116,105 @@ fn a_glyph_is_drawn_where_the_layout_says() {
         mml_layout_free(formula);
         mmlw_fonts_free(fonts);
     }
+}
+
+/// What doc/user-guide.md#contracts has a host leave around a box that it clips to, in device pixels.
+const CLIPPING_MARGIN: f64 = 2.0;
+
+/// How far ink falls outside a row's box, in device pixels, over fonts, scales, places between pixels and both
+/// ways of smoothing text. Direct2D moves a baseline by up to half a pixel onto its grid, and smoothing then
+/// colors every pixel that a glyph touches. ClearType also spreads it over the next thirds of a pixel. Each row is drawn by
+/// itself into a host's target, with more room around it than the margin, and any pixel that is not white is ink.
+/// The greatest distances are printed also when the test passes, so that a run shows whether the margin is needed.
+#[test]
+fn ink_stays_within_the_clipping_margin() {
+    const ROOM: f64 = 16.0;
+    let formulas = [
+        "<math><mn>1</mn></math>",
+        "<math><mi>f</mi><mi>j</mi><mi>y</mi><mo>=</mo><mi>Q</mi></math>",
+        "<math display='block'><msubsup><mo>&#x222B;</mo><mn>0</mn><mi>f</mi></msubsup><msup><mi>e</mi><mi>j</mi></msup></math>",
+        "<math display='block'><mfrac><mi>g</mi><mi>f</mi></mfrac></math>",
+        "<math><msqrt><mfrac><mi>f</mi><mi>y</mi></mfrac></msqrt></math>",
+        "<math><mo>(</mo><mfrac><mfrac><mi>a</mi><mi>b</mi></mfrac><mfrac><mi>c</mi><mi>d</mi></mfrac></mfrac><mo>)</mo></math>",
+        "<math><mover accent='true'><mi>f</mi><mo>^</mo></mover><munder><mi>j</mi><mo>_</mo></munder></math>",
+        "<math><menclose notation='circle'><mi>f</mi></menclose><menclose notation='box'><mi>j</mi></menclose></math>",
+        "<math><mtext>\u{3B1}\u{5E9}\u{5DC}</mtext></math>",
+        "<math><mi>f</mi><mo linebreak='newline'>=</mo><mi>j</mi></math>",
+    ];
+    let mut fonts = vec![("Ahem".to_string(), ahem())];
+    for name in ["", "CambriaMath"] {
+        fonts.push((format!("system {name:?}"), unsafe { mmlw_fonts_new(string(name), std::ptr::null(), 0) }));
+    }
+    // The hosted run has these, and requires them of the core's tests.
+    for file in ["STIXTwoMath.otf", "latinmodern-math.otf"] {
+        if let Some(path) = std::env::var_os("MATHML_FONT_DIRECTORY").map(|directory| PathBuf::from(directory).join(file)).filter(|path| path.is_file()) {
+            fonts.push((file.to_string(), unsafe { mmlw_fonts_new_from_file(string(path.to_str().unwrap()), 0, std::ptr::null(), 0) }));
+        }
+    }
+    let started = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+    assert!(started.is_ok(), "{started:?}");
+    let mut outside = Vec::new();
+    {
+        let imaging: IWICImagingFactory = unsafe { CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER) }.unwrap();
+        let direct: ID2D1Factory = unsafe { D2D1CreateFactory(D2D1_FACTORY_TYPE_MULTI_THREADED, None) }.unwrap();
+        // ClearType needs a target without alpha.
+        let properties = D2D1_RENDER_TARGET_PROPERTIES {
+            r#type: D2D1_RENDER_TARGET_TYPE_SOFTWARE,
+            pixelFormat: D2D1_PIXEL_FORMAT { format: DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: D2D1_ALPHA_MODE_IGNORE },
+            dpiX: 96.0,
+            dpiY: 96.0,
+            ..Default::default()
+        };
+        for (font, fonts) in &fonts {
+            assert!(!fonts.is_null(), "{font}");
+            // The greatest distance past the left, top, right and bottom, with each way of smoothing.
+            let mut greatest = [("grayscale", D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE, [f64::NEG_INFINITY; 4]), ("ClearType", D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE, [f64::NEG_INFINITY; 4])];
+            for markup in formulas {
+                let (formula, _) = layout(markup, *fonts, &[]);
+                for (index, scale) in (0..unsafe { mml_layout_row_count(formula) }).flat_map(|index| [0.7, 1.0, 1.25, 2.0].map(|scale| (index, scale))) {
+                    let row = unsafe { mml_layout_row(formula, index) };
+                    let (width, ascent, descent) = (row.width * scale, row.ascent * scale, row.descent * scale);
+                    let (columns, lines) = ((width + 2.0 * ROOM).ceil() as u32 + 1, (ascent + descent + 2.0 * ROOM).ceil() as u32 + 2);
+                    let bitmap = unsafe { imaging.CreateBitmap(columns, lines, &GUID_WICPixelFormat32bppBGR, WICBitmapCacheOnLoad) }.unwrap();
+                    let target = unsafe { direct.CreateWicBitmapRenderTarget(&bitmap, &properties) }.unwrap();
+                    let mut bytes = vec![0u8; (4 * columns * lines) as usize];
+                    for (over, down) in [(0.0, 0.0), (0.5, 0.5), (0.25, 0.75), (0.75, 0.25), (0.4, 0.49)] {
+                        let (left, baseline) = (ROOM + over, (ROOM + ascent).ceil() + down);
+                        for (smoothing, mode, past) in &mut greatest {
+                            unsafe {
+                                target.BeginDraw();
+                                target.Clear(Some(&D2D1_COLOR_F { r: 1.0, g: 1.0, b: 1.0, a: 1.0 }));
+                                target.SetTextAntialiasMode(*mode);
+                                target.SetTransform(&Matrix3x2 { M11: scale as f32, M12: 0.0, M21: 0.0, M22: scale as f32, M31: left as f32, M32: baseline as f32 });
+                                let drawn = mmlw_layout_draw_row(formula, *fonts, index, target.as_raw(), 0.0, 0.0, std::ptr::null(), 0);
+                                target.EndDraw(None, None).unwrap();
+                                assert_eq!(drawn, 0, "HRESULT {drawn:#010x}");
+                                bitmap.CopyPixels(std::ptr::null(), 4 * columns, &mut bytes).unwrap();
+                            }
+                            // The fourth byte of this format is unused.
+                            let pixels: Vec<_> = bytes.chunks_exact(4).map(|pixel| [pixel[0], pixel[1], pixel[2], 255]).collect();
+                            let found = ink(&pixels, columns).unwrap_or_else(|| panic!("{font}, {markup}: no ink"));
+                            let here = [left - found.0 as f64, baseline - ascent - found.1 as f64, found.2 as f64 - (left + width), found.3 as f64 - (baseline + descent)];
+                            if here.iter().any(|distance| *distance > CLIPPING_MARGIN + 0.01) {
+                                outside.push(format!("{font}, {smoothing}, scale {scale}, at ({over}, {down}), row {index} of {markup}: {here:.2?}"));
+                            }
+                            for (most, distance) in past.iter_mut().zip(here) {
+                                *most = most.max(distance);
+                            }
+                        }
+                    }
+                }
+                unsafe { mml_layout_free(formula) };
+            }
+            for (smoothing, _, past) in greatest {
+                // Unlike `eprintln!`, this is shown when the test passes.
+                writeln!(std::io::stderr(), "Clipping margin: {font}, {smoothing}: ink at most {past:.2?} pixels past the left, top, right and bottom").unwrap();
+            }
+            unsafe { mmlw_fonts_free(*fonts) };
+        }
+    }
+    unsafe { CoUninitialize() };
+    assert!(outside.is_empty(), "ink more than {CLIPPING_MARGIN} pixels past its row's box {} times, as left, top, right, bottom:\n{}", outside.len(), outside.join("\n"));
 }
 
 /// The sizes are those the core gives for the same formulas and font on a Mac.

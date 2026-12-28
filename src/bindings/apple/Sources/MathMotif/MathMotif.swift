@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-// Math Motif lays out presentation MathML with a Rust core and an OpenType MATH font. The core
+// Math Motif lays out LaTeX and presentation MathML with a Rust core and an OpenType MATH font. The core
 // parses markup, shapes text and places everything. CoreText finds the fonts, those to fall back to
 // included, measures glyphs for the core where its build or the font needs that, and draws them;
 // CoreGraphics draws the rest. The package uses no UI framework, web view or script engine: lay out
@@ -242,7 +242,7 @@ public enum MathLayoutError: Error, Equatable, Sendable {
 /// It is one row unless the markup forces a line break or a host width or `math maxwidth` requires one. Its box
 /// covers everything it draws, and each row's box everything that row draws, as laid out. A
 /// bitmap context moves each glyph onto its pixel grid and on macOS thickens it, so a host that
-/// clips to a box allows two device pixels around it (see doc/user-guide.md#line-breaking, "Clipping").
+/// clips to a box leaves the margin around it that doc/user-guide.md#contracts gives.
 public final class MathLayout: @unchecked Sendable {
     // Unchecked: the box trees are never mutated after init, and the CoreText fonts and
     // CoreGraphics paths and images they hold are immutable and thread-safe.

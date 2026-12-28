@@ -10,8 +10,8 @@ import java.util.Collections
  *
  * It is one row unless the markup forces a line break or a host width or `math maxwidth` requires
  * one. Its box covers everything it draws, and each row's box everything that row draws, as laid out.
- * A canvas moves each glyph onto its pixel grid, so a host that clips to a box allows two device pixels
- * around it.
+ * A canvas moves each glyph onto its pixel grid, so a host that clips to a box leaves the margin around
+ * it that doc/user-guide.md#contracts gives.
  *
  * Lengths are in the units of the style's font size, and y grows downward, as on a canvas.
  * doc/user-guide.md#contracts compares this with the other bindings, and has lifetimes and errors.
