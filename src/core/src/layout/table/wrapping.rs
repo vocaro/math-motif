@@ -1,16 +1,114 @@
 //! Wrapping a table to the line: the columns of a table wider than the line are narrowed, and the cells
 //! that no longer fit theirs are broken into stacked rows.
 
-use super::grid::span_width;
+use std::collections::BTreeMap;
+
+use super::grid::{group_sides, span_width};
 use super::{Cell, Grid, Sizing, Source, sum};
 use crate::error::Error;
 use crate::layout::align::{Scope, scope};
 use crate::layout::lines::IndentAlign;
 use crate::layout::paragraph::{Paragraph, SLOP};
 use crate::layout::wrap::WrapPart;
-use crate::layout::{Embellishment, Engine};
+use crate::layout::{Embellishment, Engine, MathBox};
+
+/// How often a column's grouped cells are broken again to find the widest lines that fit: enough for
+/// a width within about one part in a hundred of the one sought.
+const GROUP_TRIALS: usize = 10;
+
+/// The widths grouped cells are broken to, as powers of two of an em: from a quarter of an em to
+/// more than any formula may be.
+const GROUP_WIDTHS: (f64, f64) = (-2.0, 14.0);
+
+/// A cell whose groups line up with those of other cells: as it is unbroken, and as narrow as it goes.
+struct GroupedCell<'c, 'n> {
+    cell: &'c Cell,
+    narrowest: &'c MathBox,
+    source: &'c Source<'n>,
+    paragraph: &'c Paragraph,
+    align: IndentAlign,
+}
 
 impl Engine<'_> {
+    /// A cell broken to `width`, the tables in it narrowed to that too; `None` when it stays as it is.
+    fn broken_cell(&mut self, source: &Source, paragraph: &Paragraph, width: f64, align: IndentAlign, depth: usize) -> Result<Option<MathBox>, Error> {
+        if !paragraph.has_table() {
+            return Ok(self.wrapped_paragraph(paragraph, width, align));
+        }
+        let rebuilt = self.relayout(source.node, &source.context, width, Embellishment::NONE, depth + 2)?;
+        let paragraph = Paragraph::new(rebuilt.clone(), 0.0);
+        Ok(Some(self.wrapped_paragraph(&paragraph, width, align).unwrap_or(rebuilt)))
+    }
+
+    /// Breaks cells whose groups line up so that together they are no wider than `share`; `None`
+    /// when they fit unbroken. A group takes the room of its widest part in any cell and on any
+    /// line, so lines no wider than the share may need more than it. All the cells are therefore
+    /// broken to one width, the widest found that fits.
+    ///
+    /// Halving finds it, over [`GROUP_WIDTHS`] whatever the share and the cells are. The widths
+    /// tried for a share and for a greater one are then the same up to the first that fits only the
+    /// greater, so the width found never falls as the share grows, even where a greater width fits
+    /// and a lesser does not.
+    ///
+    /// A table in a cell is laid out again for each trial. One with groups of its own does not
+    /// search then, or each level of nesting would multiply the work: where breaking its cells to
+    /// its share does not fit, it is as narrow as it goes.
+    fn wrap_groups(&mut self, cells: &[GroupedCell], share: f64, depth: usize) -> Option<Vec<MathBox>> {
+        // Whether the groups of all the cells fit, each with the widest room it takes on either side of its point.
+        let fits = |contents: &mut dyn Iterator<Item = &MathBox>| {
+            let groups: Vec<_> = contents.zip(cells).map(|(contents, cell)| {
+                let mut contents = contents.clone();
+                contents.resolve_alignment_targets();
+                contents.alignment_groups(&cell.cell.group_align)
+            }).collect();
+            let (left, right) = group_sides(groups.iter().map(Vec::as_slice));
+            sum(&left) + sum(&right) <= share + SLOP
+        };
+        if fits(&mut cells.iter().map(|cell| &cell.cell.contents)) {
+            return None;
+        }
+        let widest = cells.iter().map(|cell| cell.cell.contents.width).fold(0.0, f64::max);
+        let em = cells[0].source.context.font_size;
+        let mut kept = None;
+        let (mut low, mut high) = GROUP_WIDTHS;
+        for _ in 0..GROUP_TRIALS {
+            // Without a search, one trial. A formula near the limits needs what is left of them.
+            let once = self.searching || self.is_strained();
+            if once && kept.is_some() {
+                break;
+            }
+            let level = (low + high) / 2.0;
+            let width = if once { share } else { em * level.exp2() };
+            // Unbroken, the cells do not fit.
+            if width >= widest {
+                if once {
+                    break;
+                }
+                high = level;
+                continue;
+            }
+            let searching = std::mem::replace(&mut self.searching, true);
+            let broken: Result<Vec<MathBox>, Error> = cells.iter().map(|cell| {
+                if cell.cell.contents.width <= width + SLOP {
+                    return Ok(cell.cell.contents.clone());
+                }
+                Ok(self.broken_cell(cell.source, cell.paragraph, width, cell.align, depth)?.unwrap_or_else(|| cell.cell.contents.clone()))
+            }).collect();
+            self.searching = searching;
+            match broken {
+                Ok(broken) if fits(&mut broken.iter()) => {
+                    kept = Some(broken);
+                    low = level;
+                }
+                _ => high = level,
+            }
+            if once {
+                break;
+            }
+        }
+        Some(kept.unwrap_or_else(|| cells.iter().map(|cell| cell.narrowest.clone()).collect()))
+    }
+
     /// Narrows the columns of a table wider than the line, and wraps the cells that no longer fit
     /// theirs into stacked rows: a column's width "should be used as the line wrapping width for
     /// linebreaking, and each entry in an mtable is linewrapped as needed" (MathML 3, 3.1.7.1).
@@ -34,9 +132,8 @@ impl Engine<'_> {
             }
         };
         let original = grid.rows.clone();
-        let has_groups = grid.rows.iter().flatten().any(|cell| {
-            scope(scopes, cell.column, cell.column_span) == Scope::Local && !cell.contents.alignment_groups(&cell.group_align).is_empty()
-        });
+        let in_groups = |cell: &Cell| scope(scopes, cell.column, cell.column_span) == Scope::Local && !cell.contents.alignment_groups(&cell.group_align).is_empty();
+        let has_groups = grid.rows.iter().flatten().any(in_groups);
         // Asked before a forced break stacks a cell, which is then a box and no row.
         let several = grid.rows.iter().flatten().any(|cell| cell.contents.row.as_ref().is_some_and(|row| row.several));
         let mut paragraphs: Vec<Vec<Option<Paragraph>>> = grid.rows.iter().map(|row| row.iter().map(|_| None).collect()).collect();
@@ -96,17 +193,9 @@ impl Engine<'_> {
             let unaligned_rows = grid.rows.clone();
             for row in 0..grid.rows.len() {
                 for column in 0..grid.rows[row].len() {
-                    let rebuilt = if paragraphs[row][column].as_ref().unwrap().has_table() {
-                        let rebuilt = self.relayout(sources[row][column].node, &sources[row][column].context, 0.0, Embellishment::NONE, depth + 2)?;
-                        grid.rows[row][column].contents = rebuilt.clone();
-                        Some(Paragraph::new(rebuilt, 0.0))
-                    } else {
-                        None
-                    };
-                    let paragraph = rebuilt.as_ref().or(paragraphs[row][column].as_ref()).unwrap();
                     let alignment = align(&grid.rows[row][column]);
-                    if let Some(stacked) = self.wrapped_paragraph(paragraph, 0.0, alignment) {
-                        grid.rows[row][column].contents = stacked;
+                    if let Some(broken) = self.broken_cell(&sources[row][column], paragraphs[row][column].as_ref().unwrap(), 0.0, alignment, depth)? {
+                        grid.rows[row][column].contents = broken;
                     }
                 }
             }
@@ -124,25 +213,41 @@ impl Engine<'_> {
                 minimum_rows = Some(natural_rows.clone());
             }
         }
-        // Wraps each cell wider than its share of `shares`.
-        let mut wrap_to = |engine: &mut Self, grid: &mut Grid, shares: &[f64]| -> Result<(), Error> {
+        // Wraps each cell wider than its share of `shares`. Cells whose groups line up are wrapped
+        // together, to fit with the room they give each other.
+        let wrap_to = |engine: &mut Self, grid: &mut Grid, shares: &[f64]| -> Result<(), Error> {
+            let mut grouped: BTreeMap<(usize, usize), Vec<(usize, usize)>> = BTreeMap::new();
             for row in 0..grid.rows.len() {
                 for column in 0..grid.rows[row].len() {
-                    let share = span_width(&grid.rows[row][column], shares, gaps);
-                    if grid.rows[row][column].contents.width <= share + SLOP {
+                    let cell = &grid.rows[row][column];
+                    if has_groups && in_groups(cell) {
+                        grouped.entry((cell.column, cell.column_span)).or_default().push((row, column));
                         continue;
                     }
-                    let mut paragraph = paragraphs[row][column].take().unwrap();
-                    if paragraph.has_table() {
-                        let rebuilt = engine.relayout(sources[row][column].node, &sources[row][column].context, share, Embellishment::NONE, depth + 2)?;
-                        grid.rows[row][column].contents = rebuilt.clone();
-                        paragraph = Paragraph::new(rebuilt, 0.0);
+                    let share = span_width(cell, shares, gaps);
+                    if cell.contents.width <= share + SLOP {
+                        continue;
                     }
-                    let alignment = align(&grid.rows[row][column]);
-                    if let Some(stacked) = engine.wrapped_paragraph(&paragraph, share, alignment) {
-                        grid.rows[row][column].contents = stacked;
+                    let alignment = align(cell);
+                    if let Some(broken) = engine.broken_cell(&sources[row][column], paragraphs[row][column].as_ref().unwrap(), share, alignment, depth)? {
+                        grid.rows[row][column].contents = broken;
                     }
-                    paragraphs[row][column] = Some(paragraph);
+                }
+            }
+            for places in grouped.values() {
+                let cells: Vec<GroupedCell> = places
+                    .iter()
+                    .map(|&(row, column)| {
+                        let cell = &grid.rows[row][column];
+                        let narrowest = minimum_rows.as_ref().and_then(|rows| rows[row][column].unaligned.as_ref()).unwrap_or(&cell.contents);
+                        GroupedCell { cell, narrowest, source: &sources[row][column], paragraph: paragraphs[row][column].as_ref().unwrap(), align: align(cell) }
+                    })
+                    .collect();
+                let share = span_width(cells[0].cell, shares, gaps);
+                if let Some(broken) = engine.wrap_groups(&cells, share, depth) {
+                    for (&(row, column), contents) in places.iter().zip(broken) {
+                        grid.rows[row][column].contents = contents;
+                    }
                 }
             }
             Ok(())
@@ -165,7 +270,7 @@ impl Engine<'_> {
             wrap_to(self, grid, &shares)?;
             grid.align_columns(scopes, right_to_left)?;
             let mut measured = grid.widths(sizing.equal, gaps);
-            // Breaking a cell takes no account of the room other cells add to its groups.
+            // Spans that overlap in part may add more to a column than its share.
             if let Some(rows) = minimum_rows.filter(|_| sum(&measured) > sum(&shares) + SLOP) {
                 grid.rows = rows;
                 measured = grid.widths(sizing.equal, gaps);

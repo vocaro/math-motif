@@ -577,6 +577,9 @@ pub(crate) struct Engine<'a> {
     apart: usize,
     /// The elements that those have laid out, counted against [`limits::REPEATED_NODES`].
     repeated: usize,
+    /// Whether a table is trying widths for cells with alignment groups, which the tables in those
+    /// cells then do not.
+    searching: bool,
     /// The pass under way.
     pass: Pass,
 }
@@ -593,6 +596,7 @@ impl<'a> Engine<'a> {
             wrap: wrap::WrapState::default(),
             apart: 0,
             repeated: 0,
+            searching: false,
             pass: Pass::default(),
         }
     }
@@ -634,6 +638,12 @@ impl<'a> Engine<'a> {
     /// done without, so what comes of the pass does not say so.
     pub(crate) fn is_exhausted(&self) -> bool {
         self.pass.text_work.is_exhausted() || self.repeated > limits::REPEATED_NODES
+    }
+
+    /// Whether the formula has taken so much of the work it may that what can be done without
+    /// should be: a quarter.
+    fn is_strained(&self) -> bool {
+        self.pass.text_work.is_strained() || self.repeated > limits::REPEATED_NODES / 4
     }
 
     fn count_text(&mut self, text: &str) -> Result<(), Error> {
