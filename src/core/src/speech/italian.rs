@@ -236,4 +236,27 @@ impl Vocabulary for Italian {
     fn end_long_division(&self) -> &str {
         "fine della divisione"
     }
+    fn equation_line(&self, number: usize) -> String {
+        format!("riga {number}:")
+    }
+    fn label(&self, label: &str) -> String {
+        self.phrase(&["etichetta", label])
+    }
+    fn binomial(&self, upper: &str, lower: &str, simple: bool) -> String {
+        if simple {
+            self.phrase(&[upper, "su", lower])
+        } else {
+            self.phrase(&["binomiale", upper, "su", lower, "fine binomiale"])
+        }
+    }
+    fn above(&self, upper: &str, lower: &str, simple: bool) -> String {
+        if simple {
+            self.phrase(&[upper, "sopra", lower])
+        } else {
+            self.phrase(&["inizio pila", upper, "sopra", lower, "fine pila"])
+        }
+    }
+    fn struck(&self, content: &str, simple: bool) -> String {
+        self.phrase(&["cancellato", content, if simple { "" } else { "fine cancellato" }])
+    }
 }

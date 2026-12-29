@@ -83,7 +83,7 @@ macro_rules! enums {
 enums! {
     MMLStatus: MML_STATUS_PARSER_UNAVAILABLE = ParserUnavailable, 7
     MMLCommandKind: MML_COMMAND_KIND_IMAGE = Image, 3
-    MMLPhrase: MML_PHRASE_RESULT = Result, 26
+    MMLPhrase: MML_PHRASE_STRUCK = Struck, 31
     MMLFeature: MML_FEATURE_OUTLINE_INK = OutlineInk, 16
     MMLPathVerb: MML_PATH_VERB_CLOSE = Close, 4
     MMLScriptPosition: MML_SCRIPT_POSITION_LEFT_SUPERSCRIPT = LeftSuperscript, 3

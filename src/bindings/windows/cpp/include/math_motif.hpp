@@ -909,6 +909,19 @@ enum class ScriptPosition {
 /// - `stack`: `number` is how many rows of digits.
 /// - `carries`: the carries or borrows over a row, joined. `crossed_out`: the carry.
 /// - `long_division`: `number` is how many rows of working.
+///
+/// A vocabulary need not have the rest. Where it returns an empty text for one, the reading says it in the
+/// vocabulary's other phrases:
+///
+/// - `equation_line`: `number` is which line of several equations, from 1, where any has a label. If empty,
+///   `row` is read.
+/// - `label`: the label of an equation, without the parentheses around it. If empty, the label alone is read.
+/// - `binomial`: the upper and the lower part of a binomial coefficient. `flag`: both are single tokens, and
+///   nothing follows that could be heard as part of them. If empty, a `fraction` in parentheses is read.
+/// - `above`: the upper and the lower part of a stack without a line or parentheses. `flag`: as for `binomial`.
+///   If empty, a `fraction` is read.
+/// - `struck`: what is struck out. `flag`: it is a single token, and nothing follows that could be heard as part
+///   of it. If empty, the content alone is read.
 enum class Phrase {
     join = MML_PHRASE_JOIN,
     accent = MML_PHRASE_ACCENT,
@@ -937,6 +950,11 @@ enum class Phrase {
     divisor = MML_PHRASE_DIVISOR,
     dividend = MML_PHRASE_DIVIDEND,
     result = MML_PHRASE_RESULT,
+    equation_line = MML_PHRASE_EQUATION_LINE,
+    label = MML_PHRASE_LABEL,
+    binomial = MML_PHRASE_BINOMIAL,
+    above = MML_PHRASE_ABOVE,
+    struck = MML_PHRASE_STRUCK,
 };
 
 /// The words a vocabulary has one by one.
@@ -1209,7 +1227,7 @@ class BuiltInVocabulary final : public Vocabulary {
   std::set<Word> accents_before() const override { return accents_; }
   std::map<std::string, std::string> ordinal_roots() const override { return ordinals_; }
   std::string compose(Phrase phrase, const std::vector<std::string> &parts, std::int64_t number, bool flag) const override {
-    if (static_cast<unsigned>(phrase) > static_cast<unsigned>(MML_PHRASE_RESULT)) return {};
+    if (static_cast<unsigned>(phrase) > static_cast<unsigned>(MML_PHRASE_STRUCK)) return {};
     std::vector<MMLString> texts;
     texts.reserve(parts.size());
     for (const auto &part : parts) texts.push_back(detail::view(part));
@@ -1260,7 +1278,7 @@ inline void compose_callback(void *context, MMLPhrase phrase, const MMLString *p
   if (entry && entry->failure) return;
   try {
     const auto *held = static_cast<const VocabularyContext *>(context);
-    if (!held || !held->vocabulary || static_cast<unsigned>(phrase) > static_cast<unsigned>(MML_PHRASE_RESULT)) return;
+    if (!held || !held->vocabulary || static_cast<unsigned>(phrase) > static_cast<unsigned>(MML_PHRASE_STRUCK)) return;
     std::vector<std::string> read;
     read.reserve(part_count);
     for (std::size_t index = 0; index < part_count; index++) read.push_back(to_string(parts[index]));

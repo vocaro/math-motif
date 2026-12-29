@@ -156,8 +156,10 @@ public final class com/vocaro/mathmotif/MathMLNode$Companion {
 }
 
 public final class com/vocaro/mathmotif/MathPhrase : java/lang/Enum {
+	public static final field ABOVE Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field ACCENT Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field ALIGNMENT Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field BINOMIAL Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field CARRIES Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field COLUMN Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field CROSSED_OUT Lcom/vocaro/mathmotif/MathPhrase;
@@ -165,8 +167,10 @@ public final class com/vocaro/mathmotif/MathPhrase : java/lang/Enum {
 	public static final field CUBE_ROOT Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field DIVIDEND Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field DIVISOR Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field EQUATION_LINE Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field FRACTION Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field JOIN Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field LABEL Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field LIMITS Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field LONG_DIVISION Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field ORDINAL_ROOT Lcom/vocaro/mathmotif/MathPhrase;
@@ -180,6 +184,7 @@ public final class com/vocaro/mathmotif/MathPhrase : java/lang/Enum {
 	public static final field SQUARED Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field SQUARE_ROOT Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field STACK Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field STRUCK Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field SUBSCRIPTED Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field TABLE Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field UNDER Lcom/vocaro/mathmotif/MathPhrase;

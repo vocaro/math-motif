@@ -134,6 +134,30 @@ The articles are, for English, [Glossary of mathematical symbols](https://en.wik
 
 A prime is said before a subscript: `f prime sub 1`. The Speech Rule Engine's Mathspeak rule `prime-subscript` has that order. A listener could take the prime in `f sub 1 prime` for the subscript's.
 
+### Labels, binomials and strikes
+
+The letters are those of the [table above](#further-symbols-and-accents): **M** for a rule of MathCAT, **S** for one of the Speech Rule Engine, **W** for a Wikipedia article and **R** for wording that **needs review**. MathCAT has no Italian. Where a line has a short and a closed form, the evidence of the closed one is given apart.
+
+| Reading | English | French | German | Spanish | Italian |
+| --- | --- | --- | --- | --- | --- |
+| Line of equations | line 1: (M) | ligne 1 : (M) | Zeile 1: (M) | línea 1: (M) | riga 1: (S) |
+| Label | label 1 (S) | étiquette 1 (S) | Bezeichner 1 (S) | etiqueta 1 (S) | etichetta 1 (S) |
+| Binomial | n choose k (M, S, W) | k parmi n (S, W) | n über k (S, W) | binomial n en k (S, W) | n su k (S, W) |
+| Closed binomial | binomial … over … end binomial (R) | binôme … parmi … fin du binôme (R) | Binomial … über … Ende Binomial (R) | binomial … en … fin de binomial (S) | binomiale … su … fine binomiale (R) |
+| Stack | n above k (R) | n au-dessus de k (R) | n oberhalb von k (R) | n encima de k (R) | n sopra k (R) |
+| Closed stack | start stack … above … end stack (R) | début d'empilement … au-dessus de … fin d'empilement (R) | Anfang Stapel … oberhalb von … Ende Stapel (R) | inicio de pila … encima de … fin de pila (R) | inizio pila … sopra … fine pila (R) |
+| Struck | crossed out x (S) | biffé x (S) | durchgestrichen x (S) | tachado x (S) | cancellato x (S) |
+| Closed strike | crossed out … end crossout (S) | biffé … fin biffé (S) | durchgestrichen … Ende durchgestrichen (S) | tachado … fin de tachado (S) | cancellato … fine cancellato (S) |
+
+- The Speech Rule Engine's evidence is its `binomial`, `crossout`, `crossout-end`, `line-with-label-brief` and `row-with-text-label` actions: [English ClearSpeak][S-en-clearspeak] and Mathspeak in [English][S-en-actions], [French][S-fr-actions], [German][S-de-actions], [Spanish][S-es-actions] and [Italian][S-it-actions], with ClearSpeak for the short binomials in [French][S-fr-roots], [German][S-de-roots] and [Italian][S-it-roots]. `riga` is its Italian ClearSpeak word for a line. MathCAT's words for a line are in the ClearSpeak rules of each language.
+- The articles are, for English, [Binomial coefficient](https://en.wikipedia.org/w/index.php?oldid=1393330682); for French, [Coefficient binomial](https://fr.wikipedia.org/w/index.php?oldid=240927087); for German, [Binomialkoeffizient](https://de.wikipedia.org/w/index.php?oldid=270849262); for Spanish, [Coeficiente binomial](https://es.wikipedia.org/w/index.php?oldid=172954630), which has `n en k` alone; for Italian, [Coefficiente binomiale](https://it.wikipedia.org/w/index.php?oldid=150477967). Each says how the coefficient is read. German also has `k aus n` and `n tief k`.
+- French says the lower part first. MathCAT's French rule says `n parmi k`, which is the wrong way around.
+- Spanish says `binomial` in the short form too, as the Speech Rule Engine does. `n sobre k` is also this vocabulary's reading of a fraction, and no source here has it for a binomial coefficient.
+- The parts of the closed binomials have sources: `binomial` and its ending in the Speech Rule Engine or MathCAT, and the word between the parts in the short form. English takes `over` instead of MathCAT's `choose`. The complete phrases are composed for Math Motif.
+- `fin de binomial` and `fin de tachado` follow this vocabulary's other endings, where the Speech Rule Engine has `finalizar`. Its German ending is misspelled as `Ende duchgestrichen`, and it begins the French strike with `début biffé`. MathCAT's French word for a strike is `barré`, which a listener could take for the bar in `x barre`.
+- The Speech Rule Engine and MathCAT say a label before its equation. Math Motif says it after the equation. It leaves out the parentheses around the label, as the Speech Rule Engine does.
+- An `mfrac` without a line is a binomial coefficient only in parentheses. Anywhere else it is said to be one part above the other, which claims nothing about its meaning.
+
 ### Root indices
 
 SRE [number maps][S-en-numbers] and the language-specific number functions provide digit names and ordinals. English [S-en-number-code] supplies `first`, `fourth` through `tenth`; French [S-fr-number-code] supplies `première` and the `-ième` forms, including `cinquième` and `neuvième`; German [S-de-number-code] supplies `erste`, `siebte`, `achte` and the regular forms. Spanish [S-es-numbers] `onesOrdinals` supplies the feminine forms directly. Italian [S-it-numbers] `onesOrdinals` plus [S-it-number-code] `wordOrdinal` with gender `f` supplies `prima` through `decima`.
@@ -165,11 +189,12 @@ Review complete utterances in English, French, German, Spanish and Italian. The 
 - **Carry and borrow descriptions.** The combined category label; compass locations; which column digit is struck; direction-specific and simultaneous crossouts; the order of these details. Assess regional carry and borrow terminology in context, including Spanish alternatives and the German line and prime distinctions. Presentation MathML does not say whether an annotation is a carry or a borrow.
 - **Scoped compositions.** Positional compound-script endings, arbitrary compound-index descriptions and combined lower and upper accent descriptions. Check that listeners can tell where nested operands end and which base or script each label describes.
 - **Further symbols and accents.** The wordings marked **R** in [the table](#further-symbols-and-accents), whether ∥ and ⊥ are told apart as a listener expects, and primes before subscripts.
+- **Labels, binomials and strikes.** The wordings marked **R** in [the table](#labels-binomials-and-strikes), whether a label after its equation is heard as one, and whether the endings of binomials, stacks and strikes are recognized.
 - **French formula joining.** Elision before vowel-letter variables and before arbitrary author text whose spelling does not establish pronunciation. Normal-word elision is already sourced; review mathematical letter-name conventions and regional differences instead of reopening the general grammar rule.
 
 ### Review material
 
-[Generate the review packet](developer-guide.md#testing-custom-vocabularies) to see 75 examples with MathML inputs, rendered images, readings and case-specific questions. Send a reviewer the standalone `review-<language>.html` file for their language. It includes the readings, concealed context with embedded images, and a response template. It opens in a browser without a repository or separate images. The [Rust vocabularies](../src/core/src/speech) and [Swift providers](../src/bindings/apple/Sources/MathMotif/Speech) contain the corresponding templates.
+[Generate the review packet](developer-guide.md#testing-custom-vocabularies) to see 87 examples with MathML inputs, rendered images, readings and case-specific questions. Send a reviewer the standalone `review-<language>.html` file for their language. It includes the readings, concealed context with embedded images, and a response template. It opens in a browser without a repository or separate images. The [Rust vocabularies](../src/core/src/speech) and [Swift providers](../src/bindings/apple/Sources/MathMotif/Speech) contain the corresponding templates.
 
 | Case IDs | Review focus |
 | --- | --- |
@@ -179,6 +204,7 @@ Review complete utterances in English, French, German, Spanish and Italian. The 
 | P | Compound-script corners, nesting, compound indices and combined accents |
 | F | French letter names, author text, joining controls, roots and limits |
 | Y | Symbols and accents without a source, the places of ∥, ⊥ and ∘, and primes with subscripts |
+| B | Equation labels, binomial coefficients, stacks without a line, and strikes |
 
 [SpeechStructureTests](../tests/apple/SpeechStructureTests.swift) and [MultiscriptSpeechTests](../tests/apple/MultiscriptSpeechTests.swift) supply the parsed examples the packet draws on.
 
@@ -257,6 +283,7 @@ Selected names and test expectations are adapted; neither upstream engine is a r
 [S-it-actions]: https://github.com/Speech-Rule-Engine/speech-rule-engine/blob/28cac44da8eba13bce646823183e959d6d943e79/mathmaps/it/rules/mathspeak_italian_actions.json
 [S-de-adornments]: https://github.com/Speech-Rule-Engine/speech-rule-engine/blob/28cac44da8eba13bce646823183e959d6d943e79/testsuite/expected/de/clearspeak/clearspeak_part3_adornments.json
 [S-it-adornments]: https://github.com/Speech-Rule-Engine/speech-rule-engine/blob/28cac44da8eba13bce646823183e959d6d943e79/testsuite/expected/it/clearspeak/clearspeak_part3_adornments.json
+[S-en-clearspeak]: https://github.com/Speech-Rule-Engine/speech-rule-engine/blob/28cac44da8eba13bce646823183e959d6d943e79/mathmaps/en/rules/clearspeak_english_actions.json
 [S-fr-roots]: https://github.com/Speech-Rule-Engine/speech-rule-engine/blob/28cac44da8eba13bce646823183e959d6d943e79/mathmaps/fr/rules/clearspeak_french_actions.json
 [S-de-roots]: https://github.com/Speech-Rule-Engine/speech-rule-engine/blob/28cac44da8eba13bce646823183e959d6d943e79/mathmaps/de/rules/clearspeak_german_actions.json
 [S-it-roots]: https://github.com/Speech-Rule-Engine/speech-rule-engine/blob/28cac44da8eba13bce646823183e959d6d943e79/mathmaps/it/rules/clearspeak_italian_actions.json

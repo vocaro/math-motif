@@ -12,7 +12,7 @@ import java.nio.ByteBuffer
 internal object Native {
     /** The version of the core's C interface that this package is written for: the header's `MML_ABI_VERSION`. */
     @JvmSynthetic
-    const val INTERFACE_VERSION = 9
+    const val INTERFACE_VERSION = 10
 
     init {
         System.loadLibrary("math_motif")

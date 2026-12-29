@@ -48,7 +48,7 @@
 
 // The number of the interface that this header declares. It differs between any two versions of the
 // interface whose declarations differ, in this header or in math_motif_windows.h.
-#define MML_ABI_VERSION 9
+#define MML_ABI_VERSION 10
 
 // How many elements deep a formula may be. `mml_node_parse` and `mml_layout_new` refuse a deeper
 // one with `MML_STATUS_LIMIT_EXCEEDED`, and a reading leaves out what is deeper.
@@ -177,6 +177,17 @@ typedef enum MMLPhrase {
     MML_PHRASE_DIVISOR,
     MML_PHRASE_DIVIDEND,
     MML_PHRASE_RESULT,
+    // `number`: which line of several equations, from 1, where any has a label.
+    MML_PHRASE_EQUATION_LINE,
+    // The label of an equation, without the parentheses around it.
+    MML_PHRASE_LABEL,
+    // The upper and the lower part of a binomial coefficient. `flag`: both are single tokens, and nothing
+    // follows that could be heard as part of them.
+    MML_PHRASE_BINOMIAL,
+    // The upper and the lower part of a stack without a line or parentheses. `flag`: as for a binomial.
+    MML_PHRASE_ABOVE,
+    // What is struck out. `flag`: it is a single token, and nothing follows that could be heard as part of it.
+    MML_PHRASE_STRUCK,
 } MMLPhrase;
 
 // One bit each of what `mml_features` returns.
@@ -691,7 +702,9 @@ typedef struct MMLVocabulary {
     size_t ordinal_count;
     void *context;
     // Appends a phrase to `result`, as long in proportion as its parts. May be called by any
-    // thread, by several at once.
+    // thread, by several at once. It may leave `result` empty for a phrase from `MML_PHRASE_EQUATION_LINE` on:
+    // a line of equations is then read as `MML_PHRASE_ROW`, a binomial as `MML_PHRASE_FRACTION` in
+    // parentheses, a stack as `MML_PHRASE_FRACTION`, and a label or struck content alone.
     void (*compose)(void *context,
                     enum MMLPhrase phrase,
                     const struct MMLString *parts,

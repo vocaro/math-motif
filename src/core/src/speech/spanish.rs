@@ -231,4 +231,23 @@ impl Vocabulary for Spanish {
     fn end_long_division(&self) -> &str {
         "fin de la división"
     }
+    fn equation_line(&self, number: usize) -> String {
+        format!("línea {number}:")
+    }
+    fn label(&self, label: &str) -> String {
+        self.phrase(&["etiqueta", label])
+    }
+    fn binomial(&self, upper: &str, lower: &str, simple: bool) -> String {
+        self.phrase(&["binomial", upper, "en", lower, if simple { "" } else { "fin de binomial" }])
+    }
+    fn above(&self, upper: &str, lower: &str, simple: bool) -> String {
+        if simple {
+            self.phrase(&[upper, "encima de", lower])
+        } else {
+            self.phrase(&["inicio de pila", upper, "encima de", lower, "fin de pila"])
+        }
+    }
+    fn struck(&self, content: &str, simple: bool) -> String {
+        self.phrase(&["tachado", content, if simple { "" } else { "fin de tachado" }])
+    }
 }

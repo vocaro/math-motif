@@ -7,7 +7,7 @@
 use crate::limits::TEXT_LENGTH;
 use crate::semantics::StackAlignment;
 
-use super::vocabulary::{Accent, Accents, FurtherAccents, FurtherSymbols, ScriptPosition, SpatialWords, Spoken, Symbols, Vocabulary};
+use super::vocabulary::{Accent, Accents, FurtherAccents, FurtherSymbols, ScriptPosition, SpatialWords, Spoken, Symbols, Vocabulary, fallback};
 
 /// Defines [`Word`] from the name of each word and where a vocabulary has it: a field of its
 /// [`Symbols`], of its [`Accents`] or of its [`SpatialWords`], a function of its own, or a field of its
@@ -238,7 +238,7 @@ macro_rules! from_flat {
     ($vocabulary:ident, $parts:ident, $number:ident, $flag:ident, $function:ident) => {
         $function($vocabulary, $parts, $number, $flag)
     };
-    ($vocabulary:ident, $parts:ident, $number:ident, $flag:ident, $function:ident($($part:ident),* $(; number $count:ident: $type:ty $(, if $range:expr)?)? $(; flag $is:ident)?)) => {
+    ($vocabulary:ident, $parts:ident, $number:ident, $flag:ident, $function:ident($($part:ident),* $(; number $count:ident: $type:ty $(, if $range:expr)?)? $(; flag $is:ident)? $(; or $fallback:ident)?)) => {
         match $parts {
             [$($part),*] => {
                 $(let Some($count) = <$type as Number>::from_number($number) $(.filter(|count| ($range).contains(count)))? else { return String::new() };)?
@@ -251,24 +251,31 @@ macro_rules! from_flat {
 }
 
 /// The function of a [`FlatVocabulary`] for one phrase of the table: its arguments as the phrase's
-/// parts, number and flag, for the vocabulary's one function to compose.
+/// parts, number and flag, for the vocabulary's one function to compose. Where that says nothing of a phrase
+/// that has a fallback, the fallback does.
 macro_rules! to_flat {
     (@number) => { 0 };
     (@number $count:ident) => { Number::number($count) };
     (@flag) => { false };
     (@flag $is:ident) => { $is };
+    (@or $said:ident, ($($arguments:tt)*)) => { $said };
+    (@or $said:ident, ($($arguments:tt)*) $fallback:ident) => {
+        if $said.is_empty() { fallback::$fallback($($arguments)*) } else { $said }
+    };
     // A phrase whose function takes something else has that function written out in `FlatVocabulary`.
     ($phrase:ident, $function:ident) => {};
-    ($phrase:ident, $function:ident($($part:ident),* $(; number $count:ident: $type:ty $(, if $range:expr)?)? $(; flag $is:ident)?)) => {
+    ($phrase:ident, $function:ident($($part:ident),* $(; number $count:ident: $type:ty $(, if $range:expr)?)? $(; flag $is:ident)? $(; or $fallback:ident)?)) => {
         fn $function(&self, $($part: &str,)* $($count: $type,)? $($is: bool)?) -> String {
-            self.compose(Phrase::$phrase, &[$($part),*], to_flat!(@number $($count)?), to_flat!(@flag $($is)?))
+            let said = self.compose(Phrase::$phrase, &[$($part),*], to_flat!(@number $($count)?), to_flat!(@flag $($is)?));
+            to_flat!(@or said, (self, $($part,)* $($count,)? $($is)?) $($fallback)?)
         }
     };
 }
 
 /// Defines [`Phrase`] from each phrase and the function of [`Vocabulary`] that composes it. The
 /// function's arguments are the phrase's parts in order, then what `number` is, if it is anything, with
-/// its type and the numbers it may be, then what `flag` is. From them come both ways between a
+/// its type and the numbers it may be, then what `flag` is. A phrase that a vocabulary need not have ends with
+/// `or` and the function of [`fallback`] that says it then; these are the last. From them come both ways between a
 /// function of a vocabulary and the flat form: `composed`, behind [`Vocabulary::compose`], and the
 /// functions of a [`FlatVocabulary`]. A phrase is numbered by its place here, so a phrase that a
 /// vocabulary gains is added here, with its function in [`Vocabulary`].
@@ -281,6 +288,10 @@ macro_rules! phrases {
         /// it is given, already read, then what `number` and `flag` are for it: they are zero and false for a
         /// phrase that says nothing of them. A part is empty where the formula leaves it out or the bounds
         /// do. [`Vocabulary::compose`] composes one.
+        ///
+        /// A vocabulary need not have [`Phrase::EquationLine`] and those after it. Where it says nothing of
+        /// one, the reading says it in the words of other phrases, as the function of [`Vocabulary`] for it does
+        /// by default.
         #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
         pub enum Phrase {
             $($(#[$meta])* $phrase,)+
@@ -362,6 +373,17 @@ phrases! {
     Dividend = dividend(dividend),
     /// The result.
     Result = result(result),
+    /// No parts. `number`: which line of several equations, from 1, where any has a label.
+    EquationLine = equation_line(; number number: usize; or equation_line),
+    /// The label of an equation, without the parentheses around it.
+    Label = label(label; or label),
+    /// The upper and the lower part of a binomial coefficient. `flag`: both are single tokens, and nothing
+    /// follows that could be heard as part of them.
+    Binomial = binomial(upper, lower; flag simple; or binomial),
+    /// The upper and the lower part of a stack without a line or parentheses. `flag`: as for a binomial.
+    Above = above(upper, lower; flag simple; or above),
+    /// What is struck out. `flag`: it is a single token, and nothing follows that could be heard as part of it.
+    Struck = struck(content; flag simple; or struck),
 }
 
 /// [`Phrase::Join`], of any number of parts.

@@ -1309,5 +1309,233 @@
     ],
     "image": false,
     "alt": "The lines g and h are parallel; then the norm of v."
+  },
+  {
+    "id": "B01",
+    "title": "Numbered equation",
+    "group": "Labels, binomials and strikes",
+    "anchor": "labels",
+    "focus": "Equation labels, binomial coefficients, stacks without a line, and strikes.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mtable><mlabeledtr><mtd><mtext>(1)</mtext></mtd><mtd><mi>a</mi></mtd><mtd><mo>=</mo><mi>b</mi></mtd></mlabeledtr></mtable></math>",
+    "intent": "The equation a = b with the number 1 in parentheses beside it.",
+    "question": "Is the number heard as the label of the equation, and not as part of it?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "The equation a = b with the number 1 in parentheses beside it."
+  },
+  {
+    "id": "B02",
+    "title": "Several equations, one numbered",
+    "group": "Labels, binomials and strikes",
+    "anchor": "labels",
+    "focus": "Equation labels, binomial coefficients, stacks without a line, and strikes.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mtable><mlabeledtr><mtd><mtext>(1)</mtext></mtd><mtd><mi>a</mi></mtd><mtd><mo>=</mo><mi>b</mi></mtd></mlabeledtr><mtr><mtd><mi>c</mi></mtd><mtd><mo>=</mo><mi>d</mi></mtd></mtr></mtable></math>",
+    "intent": "Two equations on lines of their own, a = b with the number 1 and c = d without one.",
+    "question": "Can listeners tell the numbers of the lines from the label?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "Two equations on lines of their own, a = b with the number 1 and c = d without one."
+  },
+  {
+    "id": "B03",
+    "title": "Binomial coefficient",
+    "group": "Labels, binomials and strikes",
+    "anchor": "labels",
+    "focus": "Equation labels, binomial coefficients, stacks without a line, and strikes.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mo>(</mo><mfrac linethickness=\"0\"><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></mrow></math>",
+    "intent": "The binomial coefficient of n and k: how many ways there are to choose k of n.",
+    "question": "Is this the reading that is taught where you live?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "The binomial coefficient of n and k: how many ways there are to choose k of n."
+  },
+  {
+    "id": "B04",
+    "title": "Compound binomial coefficient",
+    "group": "Labels, binomials and strikes",
+    "anchor": "labels",
+    "focus": "Equation labels, binomial coefficients, stacks without a line, and strikes.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mo>(</mo><mfrac linethickness=\"0\"><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow><mi>k</mi></mfrac><mo>)</mo></mrow></math>",
+    "intent": "The binomial coefficient of n + 1 and k.",
+    "question": "Is it clear where the coefficient begins and ends, and which part is which?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "The binomial coefficient of n + 1 and k."
+  },
+  {
+    "id": "B05",
+    "title": "Squared binomial coefficient",
+    "group": "Labels, binomials and strikes",
+    "anchor": "labels",
+    "focus": "Equation labels, binomial coefficients, stacks without a line, and strikes.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><msup><mrow><mo>(</mo><mfrac linethickness=\"0\"><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></mrow><mn>2</mn></msup></math>",
+    "intent": "The binomial coefficient of n and k, squared as a whole.",
+    "question": "Is the whole coefficient heard as squared, and not k alone?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "The binomial coefficient of n and k, squared as a whole."
+  },
+  {
+    "id": "B06",
+    "title": "Nested binomial coefficient",
+    "group": "Labels, binomials and strikes",
+    "anchor": "labels",
+    "focus": "Equation labels, binomial coefficients, stacks without a line, and strikes.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mo>(</mo><mfrac linethickness=\"0\"><mrow><mo>(</mo><mfrac linethickness=\"0\"><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></mrow><mi>m</mi></mfrac><mo>)</mo></mrow></math>",
+    "intent": "The binomial coefficient of another one, that of n and k, and m.",
+    "question": "Can listeners tell which part is in which coefficient?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "The binomial coefficient of another one, that of n and k, and m."
+  },
+  {
+    "id": "B07",
+    "title": "Stack without a line",
+    "group": "Labels, binomials and strikes",
+    "anchor": "labels",
+    "focus": "Equation labels, binomial coefficients, stacks without a line, and strikes.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mfrac linethickness=\"0\"><mi>n</mi><mi>k</mi></mfrac></math>",
+    "intent": "n directly above k, with no line between them and nothing around them.",
+    "question": "Is it clear which is above, and that it is no fraction?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "n directly above k, with no line between them and nothing around them."
+  },
+  {
+    "id": "B08",
+    "title": "Compound stack",
+    "group": "Labels, binomials and strikes",
+    "anchor": "labels",
+    "focus": "Equation labels, binomial coefficients, stacks without a line, and strikes.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mo>[</mo><mfrac linethickness=\"0\"><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow><mi>a</mi></mfrac><mo>]</mo></math>",
+    "intent": "In square brackets, n + 1 directly above a, with no line between them.",
+    "question": "Is it clear where the stack begins and ends?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "In square brackets, n + 1 directly above a, with no line between them."
+  },
+  {
+    "id": "B09",
+    "title": "Struck variable",
+    "group": "Labels, binomials and strikes",
+    "anchor": "labels",
+    "focus": "Equation labels, binomial coefficients, stacks without a line, and strikes.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>a</mi><mo>+</mo><menclose notation=\"updiagonalstrike\"><mi>x</mi></menclose><mo>+</mo><mi>b</mi></math>",
+    "intent": "A sum of a, x and b in which x alone is struck out.",
+    "question": "Is only x heard as struck out?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "A sum of a, x and b in which x alone is struck out."
+  },
+  {
+    "id": "B10",
+    "title": "Struck expression",
+    "group": "Labels, binomials and strikes",
+    "anchor": "labels",
+    "focus": "Equation labels, binomial coefficients, stacks without a line, and strikes.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><menclose notation=\"updiagonalstrike downdiagonalstrike\"><mi>x</mi><mo>+</mo><mn>1</mn></menclose></math>",
+    "intent": "x + 1, struck out by two diagonals that cross.",
+    "question": "Is it clear where the struck part ends?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "x + 1, struck out by two diagonals that cross."
+  },
+  {
+    "id": "B11",
+    "title": "Struck base",
+    "group": "Labels, binomials and strikes",
+    "anchor": "labels",
+    "focus": "Equation labels, binomial coefficients, stacks without a line, and strikes.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><msup><menclose notation=\"updiagonalstrike\"><mi>x</mi></menclose><mn>2</mn></msup></math>",
+    "intent": "x squared, where x is struck out and the 2 is not.",
+    "question": "Is the 2 heard as not struck out?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "x squared, where x is struck out and the 2 is not."
+  },
+  {
+    "id": "B12",
+    "title": "Canceled fraction",
+    "group": "Labels, binomials and strikes",
+    "anchor": "labels",
+    "focus": "Equation labels, binomial coefficients, stacks without a line, and strikes.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mfrac><mrow><menclose notation=\"updiagonalstrike\"><mi>x</mi></menclose><mi>y</mi></mrow><menclose notation=\"updiagonalstrike\"><mi>x</mi></menclose></mfrac></math>",
+    "intent": "x times y over x, where both x are struck out.",
+    "question": "Can listeners tell which factors are canceled?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "x times y over x, where both x are struck out."
   }
 ]

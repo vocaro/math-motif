@@ -6,8 +6,9 @@ public enum MathScriptPosition: CaseIterable, Sendable {
 /// One language's way of reading a formula aloud. The speaker walks the tree and hands each
 /// construct's spoken parts to these functions, so every language puts its own words in its own
 /// order: "x squared" is "x au carré", "x vector" is "vecteur x". Nothing here is optional but
-/// the names that `MathSymbols` and `MathAccents` say may be empty: a language that lacked a phrase would
-/// otherwise borrow another's in the middle of a reading.
+/// the names that `MathSymbols` and `MathAccents` say may be empty and the functions that have a default in
+/// the vocabulary's own words: a language that lacked a phrase would otherwise borrow another's in the
+/// middle of a reading.
 public protocol MathVocabulary: Sendable {
     /// BCP 47 tag of the language.
     static var language: String { get }
@@ -68,6 +69,22 @@ public protocol MathVocabulary: Sendable {
     static func dividend(_ dividend: String) -> String
     static func result(_ result: String) -> String
     static var endLongDivision: String { get }
+
+    // Each of these has a default, in the words of the functions above.
+
+    /// Introduces line `number`, from 1, of several equations of which any has a label: "line 1:". `row` by default.
+    static func equationLine(_ number: Int) -> String
+    /// The label of an equation, read after the equation: "label 1". The label alone by default.
+    static func label(_ label: String) -> String
+    /// A binomial coefficient, `upper` over `lower` in parentheses: "n choose k". `simple` when both are single
+    /// tokens and nothing follows that could be heard as part of them. A `fraction` in parentheses by default.
+    static func binomial(_ upper: String, _ lower: String, simple: Bool) -> String
+    /// One part above another with no line between them and no parentheses around them: "n above k". `simple` as
+    /// for `binomial`. A `fraction` by default.
+    static func above(_ upper: String, _ lower: String, simple: Bool) -> String
+    /// Content that is struck out: "crossed out x". `simple` when it is a single token and nothing follows that
+    /// could be heard as part of it. The content alone by default.
+    static func struck(_ content: String, simple: Bool) -> String
 }
 
 public extension MathVocabulary {
@@ -77,6 +94,13 @@ public extension MathVocabulary {
     /// The parts that say something, a space apart: an operand the bounds left out leaves no gap.
     static func phrase(_ parts: String...) -> String { phrase(parts) }
     static func phrase(_ parts: [String]) -> String { parts.lazy.filter { !$0.isEmpty }.joined(separator: " ") }
+    static func equationLine(_ number: Int) -> String { row(number) }
+    static func label(_ label: String) -> String { label }
+    static func binomial(_ upper: String, _ lower: String, simple: Bool) -> String {
+        phrase([symbols.openParen, fraction(upper, lower, simple: simple), symbols.closeParen])
+    }
+    static func above(_ upper: String, _ lower: String, simple: Bool) -> String { fraction(upper, lower, simple: simple) }
+    static func struck(_ content: String, simple: Bool) -> String { content }
 }
 
 /// The names of operators, relations and fences in one language. A struct rather than a table by

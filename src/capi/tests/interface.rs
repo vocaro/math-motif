@@ -391,7 +391,7 @@ fn words_and_phrases_are_numbered_as_the_core_has_them() {
         let ours: MMLWord = unsafe { std::mem::transmute(number as u32) };
         assert_eq!((format!("{ours:?}"), ours as usize), (format!("{word:?}"), word as usize));
     }
-    assert_eq!(Phrase::ALL.len(), MMLPhrase::Result as usize + 1);
+    assert_eq!(Phrase::ALL.len(), MMLPhrase::Struck as usize + 1);
     for (number, &phrase) in Phrase::ALL.iter().enumerate() {
         let ours = MMLPhrase::numbered(number as u32).unwrap();
         assert_eq!((format!("{ours:?}"), MMLPhrase::from(phrase), Phrase::from(ours), phrase as usize), (format!("{phrase:?}"), ours, phrase, number));
@@ -459,6 +459,11 @@ fn english(phrase: MMLPhrase, parts: &[String], number: i64, flag: bool) -> Stri
         MMLPhrase::Divisor => words.divisor(part(0)),
         MMLPhrase::Dividend => words.dividend(part(0)),
         MMLPhrase::Result => words.result(part(0)),
+        MMLPhrase::EquationLine => words.equation_line(count),
+        MMLPhrase::Label => words.label(part(0)),
+        MMLPhrase::Binomial => words.binomial(part(0), part(1), flag),
+        MMLPhrase::Above => words.above(part(0), part(1), flag),
+        MMLPhrase::Struck => words.struck(part(0), flag),
     }
 }
 
@@ -663,23 +668,23 @@ fn a_number_that_is_no_phrase_composes_nothing() {
     let parts = ["a", "b", "c"].map(String::from);
     let strings: Vec<MMLString> = parts.iter().map(|part| string(part)).collect();
     let compose = |phrase: u32, count: usize| unsafe { mml_builtin_compose(string("en"), phrase, strings.as_ptr(), count, 1, false) };
-    for number in [MMLPhrase::Result as u32 + 1, 0xFF, 0x7FFF_FFFF, 0x8000_0000, u32::MAX] {
+    for number in [MMLPhrase::Struck as u32 + 1, 0xFF, 0x7FFF_FFFF, 0x8000_0000, u32::MAX] {
         assert_eq!(MMLPhrase::numbered(number), None);
         assert!(compose(number, 3).is_null(), "{number}");
     }
     // Every number up to the last is the phrase that has it, and says what the phrase says of as many parts as it takes.
     let mut said = 0;
-    for number in 0..=MMLPhrase::Result as u32 {
+    for number in 0..=MMLPhrase::Struck as u32 {
         let phrase = MMLPhrase::numbered(number).unwrap();
         assert_eq!(phrase as u32, number);
         for count in 0..=3 {
             let composed = taken(compose(number, count));
             let takes = match phrase {
                 MMLPhrase::Join => count,
-                MMLPhrase::Column | MMLPhrase::Table | MMLPhrase::Row | MMLPhrase::Stack | MMLPhrase::LongDivision => 0,
+                MMLPhrase::Column | MMLPhrase::Table | MMLPhrase::Row | MMLPhrase::Stack | MMLPhrase::LongDivision | MMLPhrase::EquationLine => 0,
                 MMLPhrase::Limits => 3,
                 MMLPhrase::Accent | MMLPhrase::OrdinalRoot | MMLPhrase::Fraction | MMLPhrase::Power | MMLPhrase::Subscripted => 2,
-                MMLPhrase::Root | MMLPhrase::Under | MMLPhrase::Over => 2,
+                MMLPhrase::Root | MMLPhrase::Under | MMLPhrase::Over | MMLPhrase::Binomial | MMLPhrase::Above => 2,
                 _ => 1,
             };
             assert_eq!(composed.is_empty(), count != takes || count == 0 && phrase == MMLPhrase::Join, "{phrase:?} of {count}: {composed}");
@@ -690,7 +695,7 @@ fn a_number_that_is_no_phrase_composes_nothing() {
             }
         }
     }
-    assert_eq!(said, MMLPhrase::Result as usize + 3, "each phrase but one, and a row of any number of parts");
+    assert_eq!(said, MMLPhrase::Struck as usize + 3, "each phrase but one, and a row of any number of parts");
 }
 
 #[test]

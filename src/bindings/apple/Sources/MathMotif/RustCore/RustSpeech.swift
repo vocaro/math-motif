@@ -125,6 +125,11 @@ final class RustCatalog: Sendable {
         case MML_PHRASE_DIVISOR: words.divisor(parts[0])
         case MML_PHRASE_DIVIDEND: words.dividend(parts[0])
         case MML_PHRASE_RESULT: words.result(parts[0])
+        case MML_PHRASE_EQUATION_LINE: words.equationLine(number)
+        case MML_PHRASE_LABEL: words.label(parts[0])
+        case MML_PHRASE_BINOMIAL: words.binomial(parts[0], parts[1], simple: flag)
+        case MML_PHRASE_ABOVE: words.above(parts[0], parts[1], simple: flag)
+        case MML_PHRASE_STRUCK: words.struck(parts[0], simple: flag)
         default: words.phrase(parts)
         }
     }

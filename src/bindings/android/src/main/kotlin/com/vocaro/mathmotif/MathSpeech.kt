@@ -101,6 +101,30 @@ enum class MathPhrase {
     DIVISOR,
     DIVIDEND,
     RESULT,
+
+    // A vocabulary need not have those from here on. Where it returns an empty text for one, the reading says it
+    // in the vocabulary's other phrases.
+
+    /** `number`: which line of several equations, from 1, where any has a label. If empty, [ROW] is read. */
+    EQUATION_LINE,
+
+    /** The label of an equation, without the parentheses around it. If empty, the label alone is read. */
+    LABEL,
+
+    /**
+     * The upper and the lower part of a binomial coefficient. `flag`: both are single tokens, and nothing follows
+     * that could be heard as part of them. If empty, a [FRACTION] in parentheses is read.
+     */
+    BINOMIAL,
+
+    /** The upper and the lower part of a stack without a line or parentheses. `flag`: as for [BINOMIAL]. If empty, a [FRACTION] is read. */
+    ABOVE,
+
+    /**
+     * What is struck out. `flag`: it is a single token, and nothing follows that could be heard as part of it. If
+     * empty, the content alone is read.
+     */
+    STRUCK,
 }
 
 /** The words a vocabulary has one by one. */

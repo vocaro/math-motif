@@ -74,7 +74,7 @@ public sealed class SpeechTests
                 count++;
             }
         }
-        Check.Equal(6 * 827, count);
+        Check.Equal(6 * 846, count);
     }
 
     /// <summary>A vocabulary whose words are their names, and whose phrases show what they were given.</summary>
@@ -146,6 +146,22 @@ public sealed class SpeechTests
             Check.Equal(Enum.GetValues<MathWord>().Length, words.Count);
             Check.True(words.Values.All(word => word.Length > 0));
         }
+    }
+
+    /// <summary>A vocabulary written before there were phrases past <see cref="MathPhrase.Result"/>, which says nothing for them.</summary>
+    private sealed class WithoutLastPhrases() : Named("vo")
+    {
+        public override string Compose(MathPhrase phrase, IReadOnlyList<string> parts, long number, bool flag) =>
+            phrase > MathPhrase.Result ? "" : base.Compose(phrase, parts, number, flag);
+    }
+
+    [Test]
+    public void AVocabularyNeedNotHaveTheLastPhrases()
+    {
+        var catalog = new MathVocabularyCatalog(new IMathVocabulary[] { new Named("tlh"), new WithoutLastPhrases() });
+        MathMLNode formula = Formula("<math><mtable><mlabeledtr><mtd><mtext>(1)</mtext></mtd><mtd><mo>(</mo><mfrac linethickness='0'><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></mtd></mlabeledtr><mtr><mtd><menclose notation='updiagonalstrike'><mi>x</mi></menclose></mtd><mtd><mfrac linethickness='0'><mi>n</mi><mi>k</mi></mfrac></mtd></mtr></mtable></math>");
+        Check.Equal(new MathReading("equation_line(; 1; false) binomial(n, k; 0; true) , label(1; 0; false) equation_line(; 2; false) struck(x; 0; true) , above(n, k; 0; true)", "tlh"), formula.GetAccessibilityDescription("tlh", catalog));
+        Check.Equal(new MathReading("row(; 1; false) open_paren fraction(n, k; 0; true) close_paren , 1 row(; 2; false) x , fraction(n, k; 0; true)", "vo"), formula.GetAccessibilityDescription("vo", catalog));
     }
 
     private sealed class RegionalTestVocabulary() : MathRegionalVocabulary("en-AU", new MathBuiltInVocabulary("en-GB"),

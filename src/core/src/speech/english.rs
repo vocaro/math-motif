@@ -257,4 +257,27 @@ impl Vocabulary for English {
     fn end_long_division(&self) -> &str {
         "end long division"
     }
+    fn equation_line(&self, number: usize) -> String {
+        format!("line {number}:")
+    }
+    fn label(&self, label: &str) -> String {
+        self.phrase(&["label", label])
+    }
+    fn binomial(&self, upper: &str, lower: &str, simple: bool) -> String {
+        if simple {
+            self.phrase(&[upper, "choose", lower])
+        } else {
+            self.phrase(&["binomial", upper, "over", lower, "end binomial"])
+        }
+    }
+    fn above(&self, upper: &str, lower: &str, simple: bool) -> String {
+        if simple {
+            self.phrase(&[upper, "above", lower])
+        } else {
+            self.phrase(&["start stack", upper, "above", lower, "end stack"])
+        }
+    }
+    fn struck(&self, content: &str, simple: bool) -> String {
+        self.phrase(&["crossed out", content, if simple { "" } else { "end crossout" }])
+    }
 }

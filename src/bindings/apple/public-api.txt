@@ -88,12 +88,16 @@ MathAccents.vector: public var vector: MathAccent
 MathAccents: conformsTo Swift.Sendable
 MathAccents: conformsTo Swift.SendableMetatype
 MathAccents: public struct MathAccents
+MathBuiltInVocabulary.above(_:_:simple:): defaultImplementationOf MathVocabulary.above(_:_:simple:)
+MathBuiltInVocabulary.above(_:_:simple:): public static func above(_ upper: String, _ lower: String, simple: Bool) -> String
 MathBuiltInVocabulary.accent(_:on:): defaultImplementationOf MathVocabulary.accent(_:on:)
 MathBuiltInVocabulary.accent(_:on:): public static func accent(_ accent: MathAccent, on base: String) -> String
 MathBuiltInVocabulary.accents: defaultImplementationOf MathVocabulary.accents
 MathBuiltInVocabulary.accents: public static var accents: MathAccents { get }
 MathBuiltInVocabulary.alignment(_:): defaultImplementationOf MathVocabulary.alignment(_:)
 MathBuiltInVocabulary.alignment(_:): public static func alignment(_ alignment: MathStackAlignment) -> String
+MathBuiltInVocabulary.binomial(_:_:simple:): defaultImplementationOf MathVocabulary.binomial(_:_:simple:)
+MathBuiltInVocabulary.binomial(_:_:simple:): public static func binomial(_ upper: String, _ lower: String, simple: Bool) -> String
 MathBuiltInVocabulary.blank: defaultImplementationOf MathVocabulary.blank
 MathBuiltInVocabulary.blank: public static var blank: String { get }
 MathBuiltInVocabulary.carries(_:): defaultImplementationOf MathVocabulary.carries(_:)
@@ -114,8 +118,12 @@ MathBuiltInVocabulary.endLongDivision: defaultImplementationOf MathVocabulary.en
 MathBuiltInVocabulary.endLongDivision: public static var endLongDivision: String { get }
 MathBuiltInVocabulary.endStack: defaultImplementationOf MathVocabulary.endStack
 MathBuiltInVocabulary.endStack: public static var endStack: String { get }
+MathBuiltInVocabulary.equationLine(_:): defaultImplementationOf MathVocabulary.equationLine(_:)
+MathBuiltInVocabulary.equationLine(_:): public static func equationLine(_ number: Int) -> String
 MathBuiltInVocabulary.fraction(_:_:simple:): defaultImplementationOf MathVocabulary.fraction(_:_:simple:)
 MathBuiltInVocabulary.fraction(_:_:simple:): public static func fraction(_ numerator: String, _ denominator: String, simple: Bool) -> String
+MathBuiltInVocabulary.label(_:): defaultImplementationOf MathVocabulary.label(_:)
+MathBuiltInVocabulary.label(_:): public static func label(_ label: String) -> String
 MathBuiltInVocabulary.limits(_:from:to:): defaultImplementationOf MathVocabulary.limits(_:from:to:)
 MathBuiltInVocabulary.limits(_:from:to:): public static func limits(_ base: String, from lower: String, to upper: String) -> String
 MathBuiltInVocabulary.line: defaultImplementationOf MathVocabulary.line
@@ -150,6 +158,8 @@ MathBuiltInVocabulary.squared(_:): defaultImplementationOf MathVocabulary.square
 MathBuiltInVocabulary.squared(_:): public static func squared(_ base: String) -> String
 MathBuiltInVocabulary.stack(rows:): defaultImplementationOf MathVocabulary.stack(rows:)
 MathBuiltInVocabulary.stack(rows:): public static func stack(rows: Int) -> String
+MathBuiltInVocabulary.struck(_:simple:): defaultImplementationOf MathVocabulary.struck(_:simple:)
+MathBuiltInVocabulary.struck(_:simple:): public static func struck(_ content: String, simple: Bool) -> String
 MathBuiltInVocabulary.subscripted(_:_:): defaultImplementationOf MathVocabulary.subscripted(_:_:)
 MathBuiltInVocabulary.subscripted(_:_:): public static func subscripted(_ base: String, _ script: String) -> String
 MathBuiltInVocabulary.symbols: defaultImplementationOf MathVocabulary.symbols
@@ -278,12 +288,16 @@ MathReading: conformsTo Swift.SendableMetatype
 MathReading: public struct MathReading
 MathRegionalVocabulary.Base: public associatedtype Base : MathVocabulary
 MathRegionalVocabulary.Base: requirementOf MathRegionalVocabulary
+MathRegionalVocabulary.above(_:_:simple:): defaultImplementationOf MathVocabulary.above(_:_:simple:)
+MathRegionalVocabulary.above(_:_:simple:): public static func above(_ upper: String, _ lower: String, simple: Bool) -> String
 MathRegionalVocabulary.accent(_:on:): defaultImplementationOf MathVocabulary.accent(_:on:)
 MathRegionalVocabulary.accent(_:on:): public static func accent(_ accent: MathAccent, on base: String) -> String
 MathRegionalVocabulary.accents: defaultImplementationOf MathVocabulary.accents
 MathRegionalVocabulary.accents: public static var accents: MathAccents { get }
 MathRegionalVocabulary.alignment(_:): defaultImplementationOf MathVocabulary.alignment(_:)
 MathRegionalVocabulary.alignment(_:): public static func alignment(_ alignment: MathStackAlignment) -> String
+MathRegionalVocabulary.binomial(_:_:simple:): defaultImplementationOf MathVocabulary.binomial(_:_:simple:)
+MathRegionalVocabulary.binomial(_:_:simple:): public static func binomial(_ upper: String, _ lower: String, simple: Bool) -> String
 MathRegionalVocabulary.blank: defaultImplementationOf MathVocabulary.blank
 MathRegionalVocabulary.blank: public static var blank: String { get }
 MathRegionalVocabulary.carries(_:): defaultImplementationOf MathVocabulary.carries(_:)
@@ -304,8 +318,12 @@ MathRegionalVocabulary.endLongDivision: defaultImplementationOf MathVocabulary.e
 MathRegionalVocabulary.endLongDivision: public static var endLongDivision: String { get }
 MathRegionalVocabulary.endStack: defaultImplementationOf MathVocabulary.endStack
 MathRegionalVocabulary.endStack: public static var endStack: String { get }
+MathRegionalVocabulary.equationLine(_:): defaultImplementationOf MathVocabulary.equationLine(_:)
+MathRegionalVocabulary.equationLine(_:): public static func equationLine(_ number: Int) -> String
 MathRegionalVocabulary.fraction(_:_:simple:): defaultImplementationOf MathVocabulary.fraction(_:_:simple:)
 MathRegionalVocabulary.fraction(_:_:simple:): public static func fraction(_ numerator: String, _ denominator: String, simple: Bool) -> String
+MathRegionalVocabulary.label(_:): defaultImplementationOf MathVocabulary.label(_:)
+MathRegionalVocabulary.label(_:): public static func label(_ label: String) -> String
 MathRegionalVocabulary.limits(_:from:to:): defaultImplementationOf MathVocabulary.limits(_:from:to:)
 MathRegionalVocabulary.limits(_:from:to:): public static func limits(_ base: String, from lower: String, to upper: String) -> String
 MathRegionalVocabulary.line: defaultImplementationOf MathVocabulary.line
@@ -340,6 +358,8 @@ MathRegionalVocabulary.squared(_:): defaultImplementationOf MathVocabulary.squar
 MathRegionalVocabulary.squared(_:): public static func squared(_ base: String) -> String
 MathRegionalVocabulary.stack(rows:): defaultImplementationOf MathVocabulary.stack(rows:)
 MathRegionalVocabulary.stack(rows:): public static func stack(rows: Int) -> String
+MathRegionalVocabulary.struck(_:simple:): defaultImplementationOf MathVocabulary.struck(_:simple:)
+MathRegionalVocabulary.struck(_:simple:): public static func struck(_ content: String, simple: Bool) -> String
 MathRegionalVocabulary.subscripted(_:_:): defaultImplementationOf MathVocabulary.subscripted(_:_:)
 MathRegionalVocabulary.subscripted(_:_:): public static func subscripted(_ base: String, _ script: String) -> String
 MathRegionalVocabulary.symbols: defaultImplementationOf MathVocabulary.symbols
@@ -509,6 +529,9 @@ MathSymbols.verticalEllipsis: public var verticalEllipsis: String
 MathSymbols: conformsTo Swift.Sendable
 MathSymbols: conformsTo Swift.SendableMetatype
 MathSymbols: public struct MathSymbols
+MathVocabulary.above(_:_:simple:): defaultImplementationOf MathVocabulary.above(_:_:simple:)
+MathVocabulary.above(_:_:simple:): public static func above(_ upper: String, _ lower: String, simple: Bool) -> String
+MathVocabulary.above(_:_:simple:): requirementOf MathVocabulary
 MathVocabulary.accent(_:on:): defaultImplementationOf MathVocabulary.accent(_:on:)
 MathVocabulary.accent(_:on:): public static func accent(_ accent: MathAccent, on base: String) -> String
 MathVocabulary.accent(_:on:): requirementOf MathVocabulary
@@ -518,6 +541,9 @@ MathVocabulary.alignment(_:): defaultImplementationOf MathVocabulary.alignment(_
 MathVocabulary.alignment(_:): public static func alignment(_ align: MathStackAlignment) -> String
 MathVocabulary.alignment(_:): public static func alignment(_ alignment: MathStackAlignment) -> String
 MathVocabulary.alignment(_:): requirementOf MathVocabulary
+MathVocabulary.binomial(_:_:simple:): defaultImplementationOf MathVocabulary.binomial(_:_:simple:)
+MathVocabulary.binomial(_:_:simple:): public static func binomial(_ upper: String, _ lower: String, simple: Bool) -> String
+MathVocabulary.binomial(_:_:simple:): requirementOf MathVocabulary
 MathVocabulary.blank: public static var blank: String { get }
 MathVocabulary.blank: requirementOf MathVocabulary
 MathVocabulary.carries(_:): public static func carries(_ carries: String) -> String
@@ -539,8 +565,14 @@ MathVocabulary.endLongDivision: public static var endLongDivision: String { get 
 MathVocabulary.endLongDivision: requirementOf MathVocabulary
 MathVocabulary.endStack: public static var endStack: String { get }
 MathVocabulary.endStack: requirementOf MathVocabulary
+MathVocabulary.equationLine(_:): defaultImplementationOf MathVocabulary.equationLine(_:)
+MathVocabulary.equationLine(_:): public static func equationLine(_ number: Int) -> String
+MathVocabulary.equationLine(_:): requirementOf MathVocabulary
 MathVocabulary.fraction(_:_:simple:): public static func fraction(_ numerator: String, _ denominator: String, simple: Bool) -> String
 MathVocabulary.fraction(_:_:simple:): requirementOf MathVocabulary
+MathVocabulary.label(_:): defaultImplementationOf MathVocabulary.label(_:)
+MathVocabulary.label(_:): public static func label(_ label: String) -> String
+MathVocabulary.label(_:): requirementOf MathVocabulary
 MathVocabulary.language: public static var language: String { get }
 MathVocabulary.language: requirementOf MathVocabulary
 MathVocabulary.limits(_:from:to:): public static func limits(_ base: String, from lower: String, to upper: String) -> String
@@ -580,6 +612,9 @@ MathVocabulary.squared(_:): public static func squared(_ base: String) -> String
 MathVocabulary.squared(_:): requirementOf MathVocabulary
 MathVocabulary.stack(rows:): public static func stack(rows: Int) -> String
 MathVocabulary.stack(rows:): requirementOf MathVocabulary
+MathVocabulary.struck(_:simple:): defaultImplementationOf MathVocabulary.struck(_:simple:)
+MathVocabulary.struck(_:simple:): public static func struck(_ content: String, simple: Bool) -> String
+MathVocabulary.struck(_:simple:): requirementOf MathVocabulary
 MathVocabulary.subscripted(_:_:): public static func subscripted(_ base: String, _ script: String) -> String
 MathVocabulary.subscripted(_:_:): requirementOf MathVocabulary
 MathVocabulary.symbols: public static var symbols: MathSymbols { get }

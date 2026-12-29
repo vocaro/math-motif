@@ -107,16 +107,6 @@ fn content_markup_is_read_as_it_is_drawn() {
     }
 }
 
-/// An equation with a number is no table, and its number follows it.
-#[test]
-fn the_label_of_a_single_equation_is_read_after_it() {
-    let labeled = |rows: &str| speak(&format!("<mtable>{rows}</mtable>"), "en");
-    let row = "<mlabeledtr><mtd><mtext>(1)</mtext></mtd><mtd><mi>a</mi><mo>=</mo><mi>b</mi></mtd></mlabeledtr>";
-    assert_eq!(labeled(row), format!("{} , (1)", speak("<mi>a</mi><mo>=</mo><mi>b</mi>", "en")));
-    let table = labeled(&row.repeat(2));
-    assert!(table.contains("2 rows") && table.contains("row 2"), "{table}");
-}
-
 #[test]
 fn locales_select_the_variant_then_the_language_then_english() {
     let node = token("mi", "x");
@@ -293,11 +283,11 @@ fn the_alt_of_a_glyph_is_read_without_the_character_that_marks_a_glyph() {
 /// elsewhere and is whole.
 #[test]
 fn deep_trees_are_read_on_small_stacks() {
-    for name in ["mrow", "msqrt", "mfrac", "msup", "mover", "munderover", "mmultiscripts", "mtable", "mfenced", "mstack", "msgroup", "mscarries", "mscarry", "mlongdiv", "mstyle", "semantics"] {
+    for name in ["mrow", "menclose", "msqrt", "mfrac", "msup", "mover", "munderover", "mmultiscripts", "mtable", "mfenced", "mstack", "msgroup", "mscarries", "mscarry", "mlongdiv", "mstyle", "semantics"] {
         let wrap = |levels: usize| {
             (0..levels).fold(token("mi", "x"), |inner, _| {
                 let children = if name == "mtable" { vec![Node::new("mtr").with_children(vec![inner])] } else { vec![inner] };
-                Node::new(name).with_children(children)
+                Node::new(name).with_attribute("notation", "updiagonalstrike").with_attribute("linethickness", "0").with_children(children)
             })
         };
         let (deep, deeper) = (wrap(DEPTH / 2 - 1), wrap(5_000));
@@ -424,7 +414,7 @@ fn each_word_has_a_number_and_a_place() {
 fn a_vocabulary_composes_each_phrase_from_its_parts_number_and_flag() {
     use Phrase::*;
     let words = English::General;
-    let said: [(Phrase, &[&str], i64, bool, &str); 34] = [
+    let said: [(Phrase, &[&str], i64, bool, &str); 42] = [
         (Join, &["a", "", "b"], 0, false, "a b"),
         (Accent, &["hat", "x"], 0, false, "x hat"),
         (Accent, &["vecteur", "x"], 0, true, "vecteur x"),
@@ -458,6 +448,14 @@ fn a_vocabulary_composes_each_phrase_from_its_parts_number_and_flag() {
         (Divisor, &["3"], 0, false, "divisor: 3"),
         (Dividend, &["1306"], 0, false, "dividend: 1306"),
         (Result, &["435"], 0, false, "result: 435"),
+        (EquationLine, &[], 2, false, "line 2:"),
+        (Label, &["1"], 0, false, "label 1"),
+        (Binomial, &["n", "k"], 0, true, "n choose k"),
+        (Binomial, &["n", "k"], 0, false, "binomial n over k end binomial"),
+        (Above, &["n", "k"], 0, true, "n above k"),
+        (Above, &["n", "k"], 0, false, "start stack n above k end stack"),
+        (Struck, &["x"], 0, true, "crossed out x"),
+        (Struck, &["x"], 0, false, "crossed out x end crossout"),
         (Join, &[], 0, false, ""),
     ];
     for (phrase, parts, number, flag, expected) in said {
@@ -524,6 +522,11 @@ fn a_flat_vocabulary_asks_its_function_for_each_phrase() {
         (words.divisor("3"), "Divisor(3;0;false)"),
         (words.dividend("1306"), "Dividend(1306;0;false)"),
         (words.result("435"), "Result(435;0;false)"),
+        (words.equation_line(2), "EquationLine(;2;false)"),
+        (words.label("1"), "Label(1;0;false)"),
+        (words.binomial("n", "k", true), "Binomial(n|k;0;true)"),
+        (words.above("n", "k", true), "Above(n|k;0;true)"),
+        (words.struck("x", true), "Struck(x;0;true)"),
     ];
     for (said, expected) in &asked {
         assert_eq!(said, expected);
@@ -658,6 +661,32 @@ fn a_vocabulary_need_not_have_the_further_words() {
         ("<munder accentunder='true'><mi>x</mi><mo>´</mo></munder>", "under[x;´]"),
         ("<mi>p</mi><mo>⟹</mo><mi>q</mi>", "p|implies|q"),
         ("<msubsup><mi>f</mi><mn>1</mn><mo>′</mo></msubsup>", "sub[primed[f;1];1]"),
+    ] {
+        for language in ["qaa", "qab"] {
+            let reading_of = read(&parse(format!("<math>{body}</math>").as_bytes()).unwrap(), language, &catalog);
+            assert_eq!((reading_of.text.as_str(), reading_of.language.as_str()), (reading, language), "{body}");
+        }
+    }
+}
+
+/// `Marked` has none of the phrases that a vocabulary may leave out, and `qab` says nothing where it is asked for
+/// one. Both read what they are for in the phrases that they have.
+#[test]
+fn a_vocabulary_need_not_have_the_last_phrases() {
+    let silent = flat(&Marked::new("qab"), |phrase, parts, number, flag| match phrase {
+        Phrase::EquationLine | Phrase::Label | Phrase::Binomial | Phrase::Above | Phrase::Struck => String::new(),
+        _ => Marked::new("qab").compose(phrase, parts, number, flag),
+    });
+    let catalog = Catalog::new([Arc::new(Marked::new("qaa")) as Arc<dyn Vocabulary>, Arc::new(silent)]);
+    let row = "<mlabeledtr><mtd><mtext>(1)</mtext></mtd><mtd><mi>x</mi></mtd></mlabeledtr>";
+    let stack = "<mfrac linethickness='0'><mi>n</mi><mi>k</mi></mfrac>";
+    for (body, reading) in [
+        (format!("<mtable>{row}</mtable>"), "x|,|1"),
+        (format!("<mtable>{}</mtable>", row.repeat(2)), "row[1]|x|,|1|row[2]|x|,|1"),
+        (format!("<mo>(</mo>{stack}<mo>)</mo>"), "open paren|fraction[n;k;true]|close paren"),
+        (format!("<mfenced>{stack}</mfenced>"), "open paren|fraction[n;k;true]|close paren"),
+        (stack.to_string(), "fraction[n;k;true]"),
+        ("<menclose notation='updiagonalstrike'><mi>x</mi></menclose>".to_string(), "x"),
     ] {
         for language in ["qaa", "qab"] {
             let reading_of = read(&parse(format!("<math>{body}</math>").as_bytes()).unwrap(), language, &catalog);

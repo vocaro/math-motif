@@ -724,7 +724,7 @@ TEST(the_fixtures_formulas_read_as_the_core_reads_them) {
       count++;
     }
   }
-  CHECK_EQ(count, 6 * 827);
+  CHECK_EQ(count, 6 * 846);
 }
 
 std::string word_text(Word word) {
@@ -832,6 +832,28 @@ TEST(a_vocabulary_need_not_have_the_further_words) {
     CHECK_EQ(words.size(), word_count);
     for (const auto &entry : words) CHECK(!entry.second.empty());
   }
+}
+
+/// A vocabulary written before there were phrases past `Phrase::result`, which says nothing for them.
+class WithoutLastPhrases : public Named {
+ public:
+  WithoutLastPhrases() : Named("vo") {}
+  std::string compose(Phrase phrase, const std::vector<std::string> &parts, std::int64_t number, bool flag) const override {
+    return phrase > Phrase::result ? std::string() : Named::compose(phrase, parts, number, flag);
+  }
+};
+
+TEST(a_vocabulary_need_not_have_the_last_phrases) {
+  const VocabularyCatalog catalog({std::make_shared<Named>("tlh"), std::make_shared<WithoutLastPhrases>()});
+  const Node formula = math(
+      "<math><mtable><mlabeledtr><mtd><mtext>(1)</mtext></mtd><mtd><mo>(</mo><mfrac linethickness='0'><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></mtd></mlabeledtr>"
+      "<mtr><mtd><menclose notation='updiagonalstrike'><mi>x</mi></menclose></mtd><mtd><mfrac linethickness='0'><mi>n</mi><mi>k</mi></mfrac></mtd></mtr></mtable></math>");
+  CHECK_EQ(read(formula, "tlh", catalog).text,
+           "phrase(; 1; false) phrase(n, k; 0; true) , phrase(1; 0; false) phrase(; 2; false) phrase(x; 0; true) , phrase(n, k; 0; true)");
+  const Reading without = read(formula, "vo", catalog);
+  CHECK_EQ(without.language, "vo");
+  CHECK_EQ(without.text, "phrase(; 1; false) " + word_text(Word::open_paren) + " phrase(n, k; 0; true) " + word_text(Word::close_paren) +
+                             " , 1 phrase(; 2; false) x , phrase(n, k; 0; true)");
 }
 
 class RegionalTestVocabulary : public RegionalVocabulary {
