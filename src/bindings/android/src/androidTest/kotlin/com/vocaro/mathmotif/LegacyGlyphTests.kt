@@ -59,12 +59,12 @@ class LegacyGlyphTests {
     }
 
     @Test
-    fun exactNamesAliasesAndQuotesDrawTheRequestedCharacter() {
+    fun namesInAnyCaseAliasesAndQuotesDrawTheRequestedCharacter() {
         val (font, glyph) = serif()
         val names = FontTables.of(font)!!.names()!!
         val postScript = names.postScript.first()
         assertEquals(font.ttcIndex, Native.fontIndexNamed(font.buffer, postScript))
-        for (name in listOf(postScript, names.full.first(), names.families.first(), "'$postScript'", "&quot;$postScript&quot;")) {
+        for (name in listOf(postScript, postScript.uppercase(), names.full.first(), names.families.first(), names.families.first().lowercase(), "'$postScript'", "&quot;$postScript&quot;")) {
             assertGlyph(font, glyph, layout(name, " +00$index "))
         }
     }

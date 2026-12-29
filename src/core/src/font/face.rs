@@ -206,12 +206,14 @@ impl Face {
         Some(name.chars().collect())
     }
 
-    /// Whether `name` is the font's PostScript, full or family name.
+    /// Whether `name` is the font's PostScript, full or family name, in upper or lower case, as CSS
+    /// compares names.
     pub fn is_named(&self, name: &str) -> bool {
         let font = self.font();
+        let folded = |character: char| character.to_lowercase();
         [StringId::POSTSCRIPT_NAME, StringId::FULL_NAME, StringId::FAMILY_NAME, StringId::TYPOGRAPHIC_FAMILY_NAME]
             .into_iter()
-            .any(|id| font.localized_strings(id).any(|known| known.chars().eq(name.chars())))
+            .any(|id| font.localized_strings(id).any(|known| known.chars().flat_map(folded).eq(name.chars().flat_map(folded))))
     }
 
     /// The design units to the em.

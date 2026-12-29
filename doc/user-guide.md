@@ -180,7 +180,7 @@ val style = MathStyle(fontSize = 56f, font = stix)
 
 A font's variation settings are those it was built with (`Font.Builder.setFontVariationSettings`). If a font was built from a caller-provided byte buffer or file, leave that font data unchanged while using it. Characters the math font lacks take the font Android itself falls back to for them. The rest of [the font guide](#fonts), on the MATH table's adjustments and `mathDeviceScale`, applies as written.
 
-A legacy `mglyph` with `fontfamily` and `index` accepts an installed font's exact PostScript, full or family name. Inherited bold and italic select an available face within that family. If the requested traits are unavailable the named face is used. The `index` is a decimal character code, not the number of a glyph. A missing font, or one without that character, uses `alt`.
+A legacy `mglyph` with `fontfamily` and `index` accepts an installed font's PostScript, full or family name, in upper or lower case. Inherited bold and italic select an available face within that family. If the requested traits are unavailable the named face is used. The `index` is a decimal character code, not the number of a glyph. A missing font, or one without that character, uses `alt`.
 
 ### Android images
 
@@ -831,7 +831,7 @@ For single-glyph bases and scripts, MathKernInfo supplies height-dependent corne
 
 ### Fonts named in markup
 
-`font-family` in a [`style` attribute](#css-in-a-style-attribute) and MathML's deprecated `fontfamily` name the font of the text in `mi`, `mn`, `mo`, `mtext` and `ms`. On an `mstyle` or another element around tokens, the tokens inherit it. Both take one name or a CSS list, of which the first installed font counts. A name is a font's exact PostScript, full or family name, upper and lower case included. The Rust crate's `SystemFonts` knows fonts by their family names alone.
+`font-family` in a [`style` attribute](#css-in-a-style-attribute) and MathML's deprecated `fontfamily` name the font of the text in `mi`, `mn`, `mo`, `mtext` and `ms`. On an `mstyle` or another element around tokens, the tokens inherit it. Both take one name or a CSS list, of which the first installed font counts. A name is a font's PostScript, full or family name, in upper or lower case. The Rust crate's `SystemFonts` knows fonts by their family names alone.
 
 ```xml
 <math><mn>12</mn><mo>+</mo><mn fontfamily="Courier">12</mn></math>
