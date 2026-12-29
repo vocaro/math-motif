@@ -1272,7 +1272,7 @@ fn images_are_sized_bounded_and_named() {
         assert_eq!(lay_out(&long.repeat(2)).err(), Some(Error::LimitExceeded(Limit::TextLength)));
     }
 
-    // fontfamily asks for a font by its exact name, never for another in its place.
+    // fontfamily asks for a font by its whole name, in upper or lower case, never for another in its place.
     struct Installed(Arc<Face>);
     impl Fallback for Installed {
         fn face_for(&self, _: char) -> Option<Arc<Face>> {
@@ -1285,7 +1285,8 @@ fn images_are_sized_bounded_and_named() {
     let Some(sans) = sans() else { return };
     let face = sans.fonts.primary().clone();
     let (family, lower) = (sans.family, sans.family.to_lowercase());
-    assert!(face.is_named(family) && face.is_named(sans.regular) && !face.is_named(&lower));
+    assert!(face.is_named(family) && face.is_named(sans.regular) && face.is_named(&lower));
+    assert!(!face.is_named(&lower[1..]) && !face.is_named(&format!("{lower} ")));
     // The index is a character code, not the glyph's number.
     let index = u32::from('W');
     let glyph = face.glyph('W').unwrap();
@@ -1297,6 +1298,7 @@ fn images_are_sized_bounded_and_named() {
         layout(&parse(markup.as_bytes()).unwrap(), &fonts, &Style::new(20.0)).unwrap().rows[0].width
     };
     assert!((width("bold", family) - advance).abs() < 0.5, "{} {advance}", width("bold", family));
+    assert_eq!(width("bold", &lower), width("bold", family));
     let missing = width("bold", "Nowhere");
     assert_eq!(width("normal", family), missing);
     assert_eq!(width("script", family), missing);
@@ -1304,7 +1306,7 @@ fn images_are_sized_bounded_and_named() {
 
 #[cfg(feature = "system-fonts")]
 #[test]
-fn system_fonts_are_found_by_their_exact_family_name() {
+fn system_fonts_are_found_by_their_family_name() {
     use math_motif::font::SystemFonts;
     // A family each system has that is not a MATH font, and the PostScript names of its regular and
     // bold faces: Arial on Apple systems and Windows, Roboto on Android, and Liberation Sans, from
@@ -1324,7 +1326,8 @@ fn system_fonts_are_found_by_their_exact_family_name() {
     // The bold face is bold: its letters are wider.
     let advance = |face: &Face| face.advance(face.glyph('n').unwrap()).unwrap();
     assert!(advance(&bold_face) > advance(&regular_face));
-    assert!(fonts.face_named(&family.to_lowercase(), false, false).is_none());
+    let lower = fonts.face_named(&family.to_lowercase(), false, false).unwrap();
+    assert_eq!(lower.postscript_name().as_deref(), Some(regular));
     assert!(fonts.face_named("No Such Font", false, false).is_none());
 }
 

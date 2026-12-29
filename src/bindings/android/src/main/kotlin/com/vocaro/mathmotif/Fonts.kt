@@ -196,8 +196,8 @@ internal class FontLibrary {
     }
 
     /**
-     * The core's face of the installed font with this exact PostScript, full or family name, for
-     * text in a CSS `font-family` or a `fontfamily` and for an `mglyph` with `fontfamily` and `index`, or zero. Inherited traits are used only when an
+     * The core's face of the installed font with this PostScript, full or family name, in
+     * upper or lower case, for text in a CSS `font-family` or a `fontfamily` and for an `mglyph` with `fontfamily` and `index`, or zero. Inherited traits are used only when an
      * installed face of that family has them. `name` is one font's name as the core hands it over:
      * bounded, without the quotes or the space around it, and never a CSS list or an escaped CSS string.
      */
@@ -214,11 +214,13 @@ internal class FontLibrary {
         return face?.pointer ?: 0
     }
 
+    private fun Set<String>.has(name: String) = any { it.equals(name, ignoreCase = true) }
+
     private fun selectNamed(name: String, bold: Boolean, italic: Boolean): InstalledFace? {
         val normal = compareBy<InstalledFace>({ it.italic }, { it.distanceTo(FontStyle.FONT_WEIGHT_NORMAL) })
-        val base = installedFaces.filter { name in it.names.postScript }.minWithOrNull(normal)
-            ?: installedFaces.filter { name in it.names.full }.minWithOrNull(normal)
-            ?: installedFaces.filter { name in it.names.family || name in it.names.typographicFamily }.minWithOrNull(normal)
+        val base = installedFaces.filter { it.names.postScript.has(name) }.minWithOrNull(normal)
+            ?: installedFaces.filter { it.names.full.has(name) }.minWithOrNull(normal)
+            ?: installedFaces.filter { it.names.family.has(name) || it.names.typographicFamily.has(name) }.minWithOrNull(normal)
             ?: return null
         if (!bold && !italic) return base
         val targetWeight = if (bold) FontStyle.FONT_WEIGHT_BOLD else base.font.style.weight

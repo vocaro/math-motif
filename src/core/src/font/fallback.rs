@@ -18,7 +18,7 @@ pub trait Fallback: Send + Sync {
     /// letters of an Arabic word that a stack's own faces have and cannot join.
     fn face_for(&self, character: char) -> Option<Arc<Face>>;
 
-    /// The installed font with exactly this name, in the style asked for where it has one: what an
+    /// The installed font with this whole name, in upper or lower case, in the style asked for where it has one: what an
     /// `font-family` and a `fontfamily` draw text with, and an `mglyph`'s `fontfamily` and `index` a
     /// glyph of. Never another font in its place.
     fn face_named(&self, _name: &str, _bold: bool, _italic: bool) -> Option<Arc<Face>> {
@@ -85,8 +85,8 @@ impl FontStack {
         own.or_else(|| self.fallback.as_ref()?.face_for(character).filter(joins))
     }
 
-    /// The face with exactly this PostScript, full or family name: the stack's own, or the
-    /// fallback's, which is asked first for a style.
+    /// The face with this PostScript, full or family name, in upper or lower case: the stack's own,
+    /// or the fallback's, which is asked first for a style.
     pub fn face_named(&self, name: &str, bold: bool, italic: bool) -> Option<Arc<Face>> {
         let own = || self.faces.iter().find(|face| face.is_named(name)).cloned();
         let installed = || self.fallback.as_ref().and_then(|fallback| fallback.face_named(name, bold, italic));
@@ -159,9 +159,10 @@ impl SystemState {
         face
     }
 
-    /// A family's face in a style, by the family's exact name: fontique knows fonts by no other.
+    /// A family's face in a style, by the family's name in upper or lower case: fontique knows fonts by
+    /// no other.
     fn named_face(&mut self, name: &str, bold: bool, italic: bool) -> Option<Arc<Face>> {
-        let family = self.collection.family_by_name(name).filter(|family| family.name() == name)?;
+        let family = self.collection.family_by_name(name).filter(|family| family.name().to_lowercase() == name.to_lowercase())?;
         let weight = if bold { fontique::FontWeight::BOLD } else { fontique::FontWeight::NORMAL };
         let style = if italic { fontique::FontStyle::Italic } else { fontique::FontStyle::Normal };
         let width = fontique::FontWidth::NORMAL;

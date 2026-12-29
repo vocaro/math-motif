@@ -2,7 +2,8 @@ import CoreText
 import Foundation
 
 /// Bounded lookup for the installed font that text or an mglyph asks for by name. CoreText may
-/// substitute a missing name, so its actual name must match.
+/// substitute a missing name, so its actual name must match, in upper or lower case
+/// as in CSS.
 final class LegacyGlyphFonts {
     private var bases: [String: CTFont?] = [:]
 
@@ -17,7 +18,7 @@ final class LegacyGlyphFonts {
         else {
             let candidate = CTFontCreateWithNameAndOptions(name as CFString, 1, nil, .preventAutoActivation)
             let matches = [CTFontCopyPostScriptName(candidate), CTFontCopyFullName(candidate), CTFontCopyFamilyName(candidate)]
-                .contains { $0 as String == name }
+                .contains { ($0 as String).lowercased() == name.lowercased() }
             base = matches ? candidate : nil
             if bases.count >= 128 { bases.removeAll(keepingCapacity: true) }
             bases.updateValue(base, forKey: name)
