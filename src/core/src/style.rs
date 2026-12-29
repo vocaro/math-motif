@@ -1,29 +1,36 @@
 //! The CSS of a `style` attribute (MathML Core, 2.1.3) that has an equivalent among MathML's own
-//! attributes.
+//! attributes, and the font names of `font-family` and the deprecated `fontfamily`.
 //!
 //! This is no CSS engine: `color`, `background` and `background-color` with a plain color,
-//! `font-size`, `font-weight` and `font-style` are read, and nothing else. A declaration that is
-//! anything else, or is malformed, is ignored by itself, as CSS ignores it. `font-family` is not
-//! read, nor is MathML's deprecated `fontfamily`: a formula would differ from one device to the next.
+//! `font-size`, `font-weight`, `font-style` and `font-family` are read, and nothing else. A
+//! declaration that is anything else, or is malformed, is ignored by itself, as CSS ignores it.
 //!
 //! [`apply`] puts the declarations on the element as attributes, before layout reads the tree. In
 //! MathML Core `mathcolor`, `mathbackground` and `mathsize` are presentational hints for `color`,
 //! `background-color` and `font-size` (2.1.5), which a `style` overrides, so those declarations
 //! take the attribute's place. `mathvariant` is a hint for `text-transform`, which none of the
-//! properties sets, so the weight and the slant are apart from it, under names of their own, and
-//! [`Context`](crate::layout) combines them.
+//! properties sets, so the weight, the slant and the family are apart from it, under names of
+//! their own, and [`Context`](crate::layout) combines them.
+
+use std::sync::Arc;
 
 use crate::display::Color;
 use crate::length::{Length, Unit};
 use crate::mathml::Node;
 use crate::variant::Variant;
 
-/// `font-weight` and `font-style` of an element's `style`: no XML attribute name has a space.
+/// `font-weight`, `font-style` and `font-family` of an element's `style`: no XML attribute name has
+/// a space.
 pub(crate) const WEIGHT: &str = " font-weight";
 pub(crate) const SLANT: &str = " font-style";
+pub(crate) const FAMILY: &str = " font-family";
 
 /// Bytes of a `style` attribute that are read. The declarations that end past them are ignored.
 const LENGTH: usize = 4096;
+/// Families of one list that are read.
+const FAMILIES: usize = 16;
+/// Bytes of one family's name.
+const NAME_LENGTH: usize = 256;
 
 /// Whether `node` has declarations for [`apply`] to read.
 pub(crate) fn is_styled(node: &Node) -> bool {
@@ -75,6 +82,10 @@ fn attribute(property: &str, value: &str) -> Option<(&'static str, Option<String
         "font-size" => ("mathsize", Some(font_size(&keyword)?)),
         "font-weight" => (WEIGHT, Some(word(&["normal", "bold"])?)),
         "font-style" => (SLANT, Some(word(&["normal", "italic"])?)),
+        "font-family" => {
+            families(value)?;
+            (FAMILY, Some(value.to_string()))
+        }
         _ => return None,
     })
 }
@@ -141,6 +152,86 @@ fn split(text: &str, separator: char) -> (Vec<&str>, bool) {
     }
     parts.push(&text[start..]);
     (parts, quote.is_none() && depth == 0 && !is_escaped)
+}
+
+/// One name of a list of font families.
+#[derive(Clone, PartialEq, Debug)]
+pub(crate) enum Family {
+    /// An installed font's name.
+    Named(String),
+    /// A generic family that the math font has letters of.
+    Generic(Alphabet),
+    /// `serif` and `math`: the math font itself.
+    Math,
+}
+
+/// The families that a `font-family` or a `fontfamily` lists, in order, without those that are not
+/// read: another generic family, and a name that is too long or has an escape. `None` when the
+/// list is malformed, or is a keyword that takes the family from elsewhere.
+pub(crate) fn families(list: &str) -> Option<Arc<[Family]>> {
+    let list = list.trim();
+    if ["inherit", "initial", "unset", "revert", "revert-layer"].iter().any(|word| list.eq_ignore_ascii_case(word)) {
+        return None;
+    }
+    let (parts, is_closed) = split(list, ',');
+    if !is_closed || parts.iter().any(|part| part.trim().is_empty()) {
+        return None;
+    }
+    let mut result = Vec::new();
+    for part in parts.into_iter().take(FAMILIES) {
+        let part = part.trim();
+        let quoted = ['"', '\''].iter().find_map(|&quote| part.strip_prefix(quote)?.strip_suffix(quote));
+        // Quoted, a generic family's name is a font's.
+        if quoted.is_none() {
+            match part.to_ascii_lowercase().as_str() {
+                "sans-serif" | "ui-sans-serif" => result.push(Family::Generic(Alphabet::SansSerif)),
+                "monospace" | "ui-monospace" => result.push(Family::Generic(Alphabet::Monospace)),
+                "serif" | "ui-serif" | "math" => result.push(Family::Math),
+                "system-ui" | "cursive" | "fantasy" | "emoji" | "fangsong" | "ui-rounded" => {}
+                _ if part.contains(['"', '\'', '(', ')', '[', ']', '{', '}', '!', '/', ';']) => return None,
+                _ => result.extend(named(&part.split_whitespace().collect::<Vec<_>>().join(" "))),
+            }
+            continue;
+        }
+        result.extend(quoted.and_then(named));
+    }
+    Some(result.into())
+}
+
+fn named(name: &str) -> Option<Family> {
+    let is_read = !name.trim().is_empty() && name.len() <= NAME_LENGTH && !name.contains(['\\', ',']) && !name.contains(char::is_control);
+    is_read.then(|| Family::Named(name.trim().to_string()))
+}
+
+/// A generic family as the letters and digits that the Mathematical Alphanumeric Symbols have of it.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(crate) enum Alphabet {
+    SansSerif,
+    Monospace,
+}
+
+impl Alphabet {
+    /// The slanted style of the family, where it has slanted letters.
+    pub(crate) fn slanted(self, bold: bool) -> Option<Variant> {
+        match self {
+            Alphabet::SansSerif => Some(if bold { Variant::SansSerifBoldItalic } else { Variant::SansSerifItalic }),
+            Alphabet::Monospace => None,
+        }
+    }
+
+    /// `character` in this family. Where the family has none in the style asked for, it is in the
+    /// nearest that has: sans-serif has no slanted digits, which are
+    /// drawn slanted, and monospace neither weight nor slant.
+    pub(crate) fn apply(self, character: char, bold: bool, italic: bool) -> Option<char> {
+        let styles: &[Variant] = match (self, bold, italic) {
+            (Alphabet::Monospace, ..) => &[Variant::Monospace],
+            (Alphabet::SansSerif, false, false) => &[Variant::SansSerif],
+            (Alphabet::SansSerif, true, false) => &[Variant::BoldSansSerif],
+            (Alphabet::SansSerif, false, true) => &[Variant::SansSerifItalic, Variant::SansSerif],
+            (Alphabet::SansSerif, true, true) => &[Variant::SansSerifBoldItalic, Variant::BoldSansSerif],
+        };
+        styles.iter().map(|style| style.apply_char(character)).find(|&styled| styled != character)
+    }
 }
 
 /// The weight and the slant of `variant`, or `None` for one that names an alphabet of its own.
@@ -237,7 +328,7 @@ mod tests {
         for style in [
             "color:nocolor", "color:red blue", "color:inherit", "background:url(x) red", "background-color:none", "font-size:2", "font-size:0", "font-size:-1em",
             "font-size:thickmathspace", "font-size:2width", "font-size:2 em", "font-size:medium", "font-size:calc(1em)", "font-weight:heavy", "font-style:slanted",
-            "color/**/:red",
+            "font-family:inherit", "font-family:a,,b", "font-family:'a", "font-family:", "font-family:a(b)", "color/**/:red",
         ] {
             check(style, &[]);
         }
@@ -268,6 +359,22 @@ mod tests {
         check(&format!("{filler}color:red;color:blue"), &[("mathcolor", "red")]);
         check(&format!("color:red;{}", "\u{E9}".repeat(LENGTH)), &[("mathcolor", "red")]);
         check(&"(".repeat(LENGTH * 4), &[]);
+    }
+
+    #[test]
+    fn families_are_listed_in_order() {
+        let check = |list: &str, expected: &[Family]| assert_eq!(families(list).as_deref(), Some(expected), "{list:?}");
+        let name = |name: &str| Family::Named(name.to_string());
+        check("Helvetica", &[name("Helvetica")]);
+        check(" Times  New\tRoman , 'Courier New',\"A, B\", MONOSPACE", &[name("Times New Roman"), name("Courier New"), Family::Generic(Alphabet::Monospace)]);
+        check("'monospace', sans-serif", &[name("monospace"), Family::Generic(Alphabet::SansSerif)]);
+        check("cursive, serif", &[Family::Math]);
+        check("a\\62 c, b", &[name("b")]);
+        check(&format!("{}, b", "a".repeat(NAME_LENGTH + 1)), &[name("b")]);
+        assert_eq!(families(&vec!["a"; FAMILIES * 2].join(",")).unwrap().len(), FAMILIES);
+        for list in ["", ",", "a,", "'a", "a'b", "a 'b'", "inherit", "a(b", "a\\"] {
+            assert_eq!(families(list), None, "{list:?}");
+        }
     }
 
     #[test]

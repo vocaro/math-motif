@@ -32,6 +32,7 @@ mod stack;
 mod stretch;
 mod table;
 mod token;
+mod typeface;
 mod wrap;
 
 use std::collections::HashMap;
@@ -486,7 +487,7 @@ pub(crate) struct Fonts<'a> {
     faces: Vec<Arc<Face>>,
     /// Whether script levels shape with `ssty`.
     script_forms: bool,
-    /// The fonts `mglyph`s have asked for by name, bold and italic.
+    /// The fonts text and `mglyph`s have asked for by name, bold and italic.
     named_faces: HashMap<(String, bool, bool), Option<Arc<Face>>>,
 }
 

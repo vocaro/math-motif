@@ -15,7 +15,7 @@ use crate::limits::Limit;
 use crate::mathml::{GLYPH_MARKER, Node};
 use crate::operator::{self, BreakClass, Flags, Form};
 use crate::semantics::{boolean, is_invisible_operator, normalized, unmarked};
-use crate::style::emphasized;
+use crate::style::upright;
 use crate::text::{BaseDirection, Inline, ShapedLine, ShapedRun};
 use crate::variant::Variant;
 
@@ -190,7 +190,7 @@ impl Engine<'_> {
         if upright == mirrored {
             return Mirroring::Reflected;
         }
-        let Some(table) = self.fonts.table.as_ref().filter(|_| self.fonts.primary.glyph(character).is_some()) else { return Mirroring::Shaped };
+        let Some(table) = self.fonts.table.as_ref().filter(|_| context.face.is_none() && self.fonts.primary.glyph(character).is_some()) else { return Mirroring::Shaped };
         // The mirrored glyph of a slanted one has its italic correction, for the side it now leans to.
         let leans = |glyph: u16| table.italics_correction(glyph, None).is_some_and(|correction| correction > 0.0);
         if leans(upright) && leans(mirrored) { Mirroring::Font } else { Mirroring::Shaped }
@@ -200,9 +200,8 @@ impl Engine<'_> {
     /// says otherwise, and its width includes its italic correction (TeX's rule 17). An `mglyph`
     /// is no character: an `mi` of one is upright even when its `alt` is drawn.
     pub(crate) fn token(&mut self, node: &Node, context: &Context, counting_glyphs: bool) -> Result<MathBox, Error> {
-        // The letter of an `mi` is italic without being asked to be, and digits are not.
-        let is_automatic = context.variant.is_none();
-        let mut context = context.for_text();
+        let outer = context;
+        let mut context = self.text_context(context.clone(), false);
         // Digits keep their order in a right-to-left paragraph.
         if node.name == "mn" {
             context.direction = BaseDirection::LeftToRight;
@@ -222,13 +221,11 @@ impl Engine<'_> {
             text = format!("{left}{text}{right}");
         }
         self.count_text(&text)?;
-        let mut variant = context.variant;
-        if node.name == "mi" && is_automatic && text.chars().count() == 1 && !has_glyph(node) {
-            variant = emphasized(Some(Variant::Italic), context.bold, context.italic);
+        // The letter of an `mi` is italic without being asked to be, and a digit is not.
+        if node.name == "mi" && outer.variant.is_none() && text.chars().count() == 1 && !has_glyph(node) {
+            context = self.text_context(outer.clone(), true);
         }
-        if let Some(variant) = variant {
-            text = self.styled(&text, variant);
-        }
+        text = self.styled_text(&text, &context);
         if !attachments.is_empty() {
             let (mut result, caret) = if node.name == "mtext" { self.paragraph_box(&text, &attachments, &context) } else { self.side_by_side(&text, &attachments, &context) };
             self.token_alignment(&mut result, node, &text, mark, Some(&caret), &context);
@@ -261,6 +258,12 @@ impl Engine<'_> {
                 }
             }
             result.top_accent_attachment = table.top_accent_attachment(glyph, Some(size)).map(|x| self.points(x, size));
+        }
+        // A text font has no italic correction, so a letter that leans out of its advance would run into
+        // an exponent or a bracket: how far it leans stands in for one.
+        if let (Some(_), "mi", Some(ink)) = (&context.face, node.name.as_str(), line.ink) {
+            result.italic_correction = (ink.max_x() - line.width).max(0.0);
+            result.width += result.italic_correction;
         }
         result = mirrored(result, mirroring, true);
         self.token_alignment(&mut result, node, &text, mark, None, &context);
@@ -431,13 +434,30 @@ impl Engine<'_> {
     pub(crate) fn operator(&mut self, node: &Node, context: &Context, embellishment: Embellishment) -> Result<MathBox, Error> {
         self.count_nodes(node.children.iter().filter(|child| child.name == "malignmark").count())?;
         let properties = self.properties(node, embellishment.form, context);
-        let context = &context.for_text();
+        // One that the font has larger glyphs for, or goes over a base, is the math font's, whose
+        // measures those are.
+        let is_math = [Flags::STRETCHY, Flags::LARGEOP, Flags::ACCENT].iter().any(|&flag| properties.flags.contains(flag)) || matches!(embellishment.stretch, Some(Stretch::Over { .. }));
+        let own_context;
+        let context = if context.has_plain_text() && !context.variant.is_some_and(Variant::is_italic) {
+            context
+        } else if context.has_plain_text() {
+            own_context = self.text_context(context.clone(), false);
+            &own_context
+        } else {
+            let mut asked = context.clone();
+            asked.families = asked.families.filter(|_| !is_math);
+            // A sign stays upright, as in the math font: an italic font's plus leans.
+            if !operator_text(node).chars().any(char::is_alphabetic) {
+                asked.italic = false;
+                asked.variant = asked.variant.map(upright);
+            }
+            own_context = self.text_context(asked, false);
+            &own_context
+        };
         let TokenContent { mut text, attachments, mark } = self.token_content(node, true, true, context)?;
         self.count_text(&text)?;
         if has_glyph(node) {
-            if let Some(variant) = context.variant {
-                text = self.styled(&text, variant);
-            }
+            text = self.styled_text(&text, context);
             let (mut natural, caret) = self.side_by_side(&text, &attachments, context);
             self.token_alignment(&mut natural, node, &text, mark, Some(&caret), context);
             let mut result = self.image_operator(node, natural, &properties, context, embellishment);
@@ -449,9 +469,7 @@ impl Engine<'_> {
             self.token_alignment(&mut result, node, &text, mark, None, context);
             return Ok(result);
         }
-        if let Some(variant) = context.variant {
-            text = self.styled(&text, variant);
-        }
+        text = self.styled_text(&text, context);
         let large = properties.flags.contains(Flags::LARGEOP) && context.display;
         let mirroring = self.mirroring(&text, context);
         let outer = context;

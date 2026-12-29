@@ -197,7 +197,7 @@ internal class FontLibrary {
 
     /**
      * The core's face of the installed font with this exact PostScript, full or family name, for
-     * an `mglyph` with `fontfamily` and `index`, or zero. Inherited traits are used only when an
+     * text in a CSS `font-family` or a `fontfamily` and for an `mglyph` with `fontfamily` and `index`, or zero. Inherited traits are used only when an
      * installed face of that family has them. `name` is one font's name as the core hands it over:
      * bounded, without the quotes or the space around it, and never a CSS list or an escaped CSS string.
      */

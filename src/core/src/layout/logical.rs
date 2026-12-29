@@ -11,6 +11,7 @@ use std::ops::Range;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use super::context::TextFace;
 use super::align::{AlignmentEvent, AlignmentKind};
 use super::image::Attachment;
 use super::lines::{Word, Words};
@@ -75,7 +76,8 @@ struct TextKey {
     script_level: i32,
     color: [u64; 4],
     track_alignment: bool,
-    variant: Option<Variant>,
+    slant: Option<Variant>,
+    face: Option<TextFace>,
 }
 
 /// The texts a formula breaks into lines and the parts of them already shaped. Each pass over the formula
@@ -124,7 +126,8 @@ impl Engine<'_> {
             script_level: context.script_level,
             color: [context.color.red, context.color.green, context.color.blue, context.color.alpha].map(f64::to_bits),
             track_alignment: context.track_alignment,
-            variant: context.variant,
+            slant: context.slant,
+            face: context.face.clone(),
         };
         let text: Arc<str> = key.text.clone();
         let known = if inlines.is_empty() { self.text_cache.texts.get(&key).cloned() } else { None };

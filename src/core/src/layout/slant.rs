@@ -32,9 +32,9 @@ impl ShapedRun {
 
 impl Engine<'_> {
     /// `line`, shaped from `text`, with a run of their own for the characters that the context's
-    /// variant slants. Advances stay as they are, as do right-to-left runs.
+    /// style slants. Advances stay as they are, as do right-to-left runs.
     pub(super) fn slanted(&self, mut line: ShapedLine, text: &str, context: &Context) -> ShapedLine {
-        let Some(variant) = context.variant.filter(|variant| variant.is_italic()) else { return line };
+        let Some(variant) = context.slant else { return line };
         if !text.chars().any(Variant::is_slanted) {
             return line;
         }

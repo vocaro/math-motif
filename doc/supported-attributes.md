@@ -8,11 +8,11 @@ As the specification expects: `scriptsizemultiplier`, `scriptminsize`, `infixlin
 
 ## `mi`
 
-As the specification expects: the element, `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `dir`, `fontsize`, `color`, `background`, `fontstyle`, `style`.
+As the specification expects: the element, `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `dir`, `fontsize`, `color`, `background`, `fontstyle`, `fontfamily`, `style`.
 
 ## `mn`
 
-As the specification expects: the element, `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `background`, `fontweight`, `fontstyle`, `style`.
+As the specification expects: the element, `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `background`, `fontweight`, `fontstyle`, `fontfamily`, `style`.
 
 Not drawn as the specification expects:
 
@@ -20,11 +20,11 @@ Not drawn as the specification expects:
 
 ## `mo`
 
-As the specification expects: the element, `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `dir`, `form`, `lspace`, `rspace`, `stretchy`, `symmetric`, `maxsize`, `minsize`, `largeop`, `movablelimits`, `accent`, `linebreak`, `linebreakstyle`, `lineleading`, `linebreakmultchar`, `indentalign`, `indentshift`, `indenttarget`, `indentalignfirst`, `indentshiftfirst`, `indentalignlast`, `indentshiftlast`, `style`.
+As the specification expects: the element, `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `dir`, `form`, `lspace`, `rspace`, `stretchy`, `symmetric`, `maxsize`, `minsize`, `largeop`, `movablelimits`, `accent`, `linebreak`, `linebreakstyle`, `lineleading`, `linebreakmultchar`, `indentalign`, `indentshift`, `indenttarget`, `indentalignfirst`, `indentshiftfirst`, `indentalignlast`, `indentshiftlast`, `fontfamily`, `style`.
 
 ## `mtext`
 
-As the specification expects: `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `dir`, `style`.
+As the specification expects: `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `dir`, `fontfamily`, `style`.
 
 Not drawn as the specification expects:
 
@@ -36,11 +36,11 @@ As the specification expects: the element, `width`, `height`, `depth`, `mathback
 
 ## `ms`
 
-As the specification expects: the element, `lquote`, `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `dir`.
+As the specification expects: the element, `lquote`, `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `dir`, `fontfamily`, `style`.
 
 ## `mglyph`
 
-As the specification expects: `src`, `width`, `height`, `valign`, `alt`, `index`, `mathbackground`, `mathcolor`.
+As the specification expects: `src`, `width`, `height`, `valign`, `alt`, `index`, `mathbackground`, `mathcolor`, `fontfamily`.
 
 ## `mrow`
 
@@ -60,7 +60,7 @@ As the specification expects: the element, `mathcolor`, `mathbackground`.
 
 ## `mstyle`
 
-As the specification expects: `indentalign`, `indentshift`, the element, `scriptlevel`, `displaystyle`, `scriptsizemultiplier`, `scriptminsize`, `infixlinebreakstyle`, `decimalpoint`, `veryverythinmathspace`, `verythinmathspace`, `thinmathspace`, `mediummathspace`, `thickmathspace`, `verythickmathspace`, `veryverythickmathspace`, `mathbackground`, `mathcolor`, `dir`, `style`.
+As the specification expects: `indentalign`, `indentshift`, the element, `scriptlevel`, `displaystyle`, `scriptsizemultiplier`, `scriptminsize`, `infixlinebreakstyle`, `decimalpoint`, `veryverythinmathspace`, `verythinmathspace`, `thinmathspace`, `mediummathspace`, `thickmathspace`, `verythickmathspace`, `veryverythickmathspace`, `mathbackground`, `mathcolor`, `dir`, `fontfamily`, `style`.
 
 ## `merror`
 
@@ -185,7 +185,7 @@ As the specification expects: the element, `mathcolor`, `mathbackground`.
 | mo | fence | Says what the operator is, with no prescribed drawing (3.2.5.2). |
 | mo | separator | Says what the operator is, with no prescribed drawing (3.2.5.2). |
 | mi, mn, mo, mtext, ms | mathvariant: initial, tailed, looped, stretched | Needs a font with the [Arabic mathematical letters](user-guide.md#arabic-mathematical-letters), which the font of these formulas lacks; `arabic_variants.rs` covers them with a font of its own. |
-| mi, mn, mo, mtext, ms, mstyle | fontfamily | Deprecated, and ignored so that a formula looks the same on every device; `css_styles.rs` covers it. |
+| mi, mn, mo, mtext, ms, mstyle | fontfamily: a font's name | Drawn, but what it draws depends on the fonts of the host; `css_styles.rs` covers it with a font of its own. |
 | math | maxwidth, overflow | Defined in chapter 2. |
 | math | altimg, altimg-width, altimg-height, altimg-valign, alttext, cdgroup | Defined in chapter 2; for renderers that do not draw MathML. |
 | any | id, class, href, xref | Defined in chapter 2; `id` is tested as what `indenttarget` names. |

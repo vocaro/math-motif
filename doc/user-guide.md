@@ -378,7 +378,7 @@ Both parsers are included by default. When building your own library, set `MATH_
 
 `mo` follows an operator dictionary for form, spacing, stretchiness, large operators and fences. Stretchy operators use the font's MATH variants and assemblies. Attributes include `displaystyle`, `scriptlevel`, `mathvariant`, `mathsize`, `mathcolor`, `columnalign` and table spacing. A `style` attribute is read for [a few CSS properties](#css-in-a-style-attribute). Inherited `dir` controls token shaping and structural progression, with local overrides; see [the RTL policy for each schema](#directionality).
 
-A `math` without `display` takes the deprecated `mode="display"` as `display="block"` ([MathML 3 §2.2.2](https://www.w3.org/TR/MathML3/chapter2.html#interf.toplevel)). A token without `mathbackground` takes its deprecated `background` instead ([§3.2.2.1](https://www.w3.org/TR/MathML3/chapter3.html#presm.deprecatt)). `fontfamily`, also deprecated there, has no effect but on a legacy [`mglyph`](#images): MathML Core does not have it, and the fonts of a device would decide how a formula looks.
+A `math` without `display` takes the deprecated `mode="display"` as `display="block"` ([MathML 3 §2.2.2](https://www.w3.org/TR/MathML3/chapter2.html#interf.toplevel)). A token without `mathbackground` takes its deprecated `background` instead ([§3.2.2.1](https://www.w3.org/TR/MathML3/chapter3.html#presm.deprecatt)). `fontfamily`, also deprecated there, [names the font of the text](#fonts-named-in-markup). Use `mathvariant` in new formulas: MathML Core does not have `fontfamily`, and the fonts of a device decide what it draws.
 
 `maction` draws and reads the child that `selection` names, or its first. With `actiontype` `tooltip` or `statusline` that is always the first child: the other is the message, which Math Motif neither draws nor reads ([MathML 3 §3.7.1](https://www.w3.org/TR/MathML3/chapter3.html#presm.maction)).
 
@@ -538,12 +538,13 @@ These declarations of a `style` attribute are drawn, on any element that takes t
 | `font-size` | a length with a unit (`em`, `ex`, `px`, `pt`, `pc`, `in`, `cm`, `mm`, `q`), a percentage, `smaller` or `larger` | `mathsize` |
 | `font-weight` | `normal`, `bold` | the bold letters of the variant in effect |
 | `font-style` | `normal`, `italic` | the italic letters of the variant in effect |
+| `font-family` | [a list of fonts](#fonts-named-in-markup) | the font of the text |
 
 ```xml
 <math><mrow style="color: blue; font-weight: bold"><mi>x</mi><mo>+</mo><mn>1</mn></mrow></math>
 ```
 
-There is no CSS engine: style sheets, `class`, `inherit`, other properties and other values have no effect. `font-family` is one of those, so that a formula looks the same on every device. A declaration that is unknown or malformed is ignored by itself, and the others count. The last declaration of a property counts, and one marked `!important` before it. The first 4,096 bytes of a `style` are read.
+There is no CSS engine: style sheets, `class`, `inherit`, other properties and other values have no effect. A declaration that is unknown or malformed is ignored by itself, and the others count. The last declaration of a property counts, and one marked `!important` before it. The first 4,096 bytes of a `style` are read.
 
 - **Precedence.** A `style` overrides `mathcolor`, `mathbackground` and `mathsize` on the same element, and their deprecated spellings. In [MathML Core §2.1.5](https://www.w3.org/TR/mathml-core/#legacy-mathml-style-attributes) those attributes are presentational hints for `color`, `background-color` and `font-size`, which a `style` outranks. An attribute on an element within overrides what the element inherits.
 - **`mathvariant`.** Core makes `mathvariant` a hint for `text-transform`, which is not the weight or the slant, so they combine. In `<mi mathvariant="normal">A</mi>` within `font-weight: bold`, the letter is bold and upright, and a script letter there is bold script. `font-weight: normal` and `font-style: normal` take away the weight or the slant in effect at the element, including that of its own `mathvariant`, so that a `style` wins there too. They change nothing about a `mathvariant` within the element.
@@ -827,6 +828,21 @@ The letters of a word such as `جتا` or `نها` join. Where the math font has
 ### Kerning of scripts
 
 For single-glyph bases and scripts, MathKernInfo supplies height-dependent corner spacing after vertical placement. Both glyphs contribute, at their own sizes; negative values tuck scripts closer. A letter that is alone in an `mrow`, an `mstyle` or several of them is kerned as the letter without them, with the glyph and the size that an `mstyle` gives it. Compound expressions and fallback-font glyphs retain zero corner kerning.
+
+### Fonts named in markup
+
+`font-family` in a [`style` attribute](#css-in-a-style-attribute) and MathML's deprecated `fontfamily` name the font of the text in `mi`, `mn`, `mo`, `mtext` and `ms`. On an `mstyle` or another element around tokens, the tokens inherit it. Both take one name or a CSS list, of which the first installed font counts. A name is a font's exact PostScript, full or family name, upper and lower case included. The Rust crate's `SystemFonts` knows fonts by their family names alone.
+
+```xml
+<math><mn>12</mn><mo>+</mo><mn fontfamily="Courier">12</mn></math>
+```
+
+- **Missing fonts.** Where no font of the list is installed, the math font draws the text, as without the list. A formula can therefore look different from one device to the next. No font is downloaded.
+- **Weight and slant.** The font is asked for its bold or italic face where the text is bold or italic, as an `mi` of one letter is. A font without that face draws the text with the face it has. An `mo` without letters, such as `+`, stays upright. An `mi` that leans past its advance takes the room it leans into, which stands in for the italic correction that text fonts lack.
+- **What stays in the math font.** Characters that the font lacks do, and any `mathvariant` that is an alphabet of its own, such as `fraktur` or `double-struck`. So do operators that stretch, large operators and accents, because their larger sizes are in the math font's MATH table. All measures, such as the place of scripts and the thickness of a fraction bar, are the math font's too.
+- **Generic families.** `sans-serif` and `monospace` are drawn with the math font's own sans-serif and monospace letters and digits, as the variants of those names are. They match the size and weight of the rest of the formula and are the same on every device, which a system's sans-serif font is not. Characters without such a form, such as accented letters, are drawn in the math font's usual style. `serif` and `math` are the math font. Other generic families are passed over.
+
+An element's `font-family` overrides its `fontfamily`. At most 16 names of a list are read, and one formula can ask for 64 fonts in different styles; a name past those is that of a missing font. `fontfamily` on an `mglyph` names the font of its `index` alone, and an `mglyph` does not inherit one.
 
 ### MATH value adjustments
 

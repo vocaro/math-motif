@@ -196,7 +196,7 @@ impl Engine<'_> {
                         continue;
                     };
                     self.count_text(shown)?;
-                    let shown = context.variant.map_or_else(|| shown.to_string(), |variant| self.styled(shown, variant));
+                    let shown = self.styled_text(shown, context);
                     // The background fills the box of what is drawn instead of the image (3.1.10).
                     let mut content = self.text_box(&shown, context).0;
                     let area = Rect::new(0.0, -content.descent, content.width, content.height());
@@ -436,13 +436,13 @@ impl Engine<'_> {
 
     pub(crate) fn shaped(&self, text: &str, inlines: &[Inline], context: &Context) -> ShapedLine {
         let level = if self.fonts.script_forms { context.script_level.clamp(0, 255) as u8 } else { 0 };
-        self.slanted(text::shape_around(text, inlines, self.fonts.stack, context.font_size, context.direction, level), text, context)
+        self.slanted(text::shape_around(text, inlines, &self.text_fonts(context), context.font_size, context.direction, level), text, context)
     }
 
     /// The paragraph [`shaped`](Engine::shaped) shapes whole, to shape parts of.
     pub(crate) fn text_paragraph(&self, text: &str, inlines: &[Inline], context: &Context) -> text::Paragraph {
         let level = if self.fonts.script_forms { context.script_level.clamp(0, 255) as u8 } else { 0 };
-        text::Paragraph::new(text, inlines, self.fonts.stack, context.font_size, context.direction, level)
+        text::Paragraph::new(text, inlines, &self.text_fonts(context), context.font_size, context.direction, level)
     }
 
     /// What `line` draws of `range` of its text, in a box `width` wide that starts at `x`. Text
