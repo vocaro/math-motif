@@ -267,7 +267,7 @@ fn only_the_math_fonts_digits_are_slanted() {
         let formula = fixture.lay_out(body).unwrap();
         let mut commands = Vec::new();
         flatten(&formula.rows[0].items, formula.rows[0].origin, &mut commands);
-        let leans: Vec<bool> = commands.iter().filter_map(|command| if let Item::Glyphs(run) = command.item { Some(run.glyph_transform.is_some_and(|transform| transform.c != 0.0)) } else { None }).collect();
+        let leans: Vec<bool> = commands.iter().filter_map(|command| if let Item::Glyphs(run) = command.item { Some(run.glyph_transform.as_ref().is_some_and(|transform| transform.c != 0.0)) } else { None }).collect();
         assert!(!leans.is_empty() && leans.iter().all(|lean| *lean == leans[0]), "{body}");
         leans[0]
     };

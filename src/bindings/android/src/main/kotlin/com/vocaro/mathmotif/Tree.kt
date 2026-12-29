@@ -18,12 +18,14 @@ internal object Tree {
 
     /**
      * Calls `body` with `root` as the core has it: an `MMLTree`, which holds what the core draws and
-     * reads of `root`, within the core's bounds on what is handed over. It is freed after the call.
+     * reads of `root`, within the core's bounds on what is handed over. It is freed after the call. With
+     * `keepsPlaces` its elements keep their places in document order in `root`, those that the core has no
+     * use for counted too, up to the core's bound on them.
      */
-    inline fun <Result> handed(root: MathMLNode, body: (Long) -> Result): Result {
+    inline fun <Result> handed(root: MathMLNode, keepsPlaces: Boolean = false, body: (Long) -> Result): Result {
         val tree = Native.treeNew()
         try {
-            hand(root, tree)
+            hand(root, tree, keepsPlaces)
             return body(tree)
         } finally {
             Native.treeFree(tree)
@@ -36,10 +38,31 @@ internal object Tree {
      * the core's bounds. It is walked without recursing, for a tree deeper than the calling thread has
      * stack for.
      */
-    fun hand(root: MathMLNode, tree: Long) {
+    fun hand(root: MathMLNode, tree: Long, keepsPlaces: Boolean = false) {
+        if (keepsPlaces) Native.treeKeepPlaces(tree)
+
+        // Has the core count the children that `frame` has left, which are not offered, and all in them.
+        fun passOver(frame: Frame) {
+            if (!keepsPlaces || frame.next >= frame.node.children.size) return
+            val pending = arrayListOf(frame)
+            while (pending.isNotEmpty()) {
+                val last = pending[pending.lastIndex]
+                if (last.next >= last.node.children.size) {
+                    pending.removeAt(pending.lastIndex)
+                    continue
+                }
+                val child = last.node.children[last.next++]
+                if (!Native.treePassOver(tree, 1)) return
+                if (child.children.isNotEmpty()) pending.add(Frame(child))
+            }
+        }
+
         // Whether the core now has `node` open, with what it has apart from its children.
         fun open(node: MathMLNode): Boolean {
-            if (!Native.treeOpen(tree, node.name)) return false
+            if (!Native.treeOpen(tree, node.name)) {
+                passOver(Frame(node))
+                return false
+            }
             if (node.attributes.isNotEmpty() || node.text.isNotEmpty()) {
                 val attributes = ArrayList<String>(2 * node.attributes.size)
                 for ((name, value) in node.attributes) {
@@ -60,6 +83,7 @@ internal object Tree {
                 val child = last.node.children[last.next++]
                 if (open(child)) frames.add(Frame(child))
             } else {
+                passOver(last)
                 Native.treeClose(tree)
                 frames.removeAt(frames.lastIndex)
             }

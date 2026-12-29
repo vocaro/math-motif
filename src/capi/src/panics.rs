@@ -101,6 +101,29 @@ fn every_function_returns_from_a_panic() {
         assert_eq!(tripped!(mml_node_parse_latex(markup.as_ptr(), markup.len(), &mut node, &mut detail)), MMLStatus::Internal);
         assert!(node.is_null() && detail.is_null());
         assert_eq!(tripped!(mml_node_parse_latex(markup.as_ptr(), markup.len(), null_mut(), null_mut())), MMLStatus::Internal);
+        // Where a parsed tree is in its markup.
+        type WithSource<'a> = &'a dyn Fn(*mut *mut MMLNode, *mut *mut MMLSource, *mut i64, *mut *mut MMLText) -> MMLStatus;
+        let calls: [WithSource; 2] = [
+            &|node, source, offset, detail| tripped!(mml_node_parse_with_source(markup.as_ptr(), markup.len(), null_mut(), None, false, node, source, offset, detail)),
+            &|node, source, offset, detail| tripped!(mml_node_parse_latex_with_source(markup.as_ptr(), markup.len(), false, node, source, offset, detail)),
+        ];
+        for call in calls {
+            let (mut node, mut source, mut offset, mut detail) = (dangling_mut(), dangling_mut(), 7, dangling_mut());
+            assert_eq!(call(&mut node, &mut source, &mut offset, &mut detail), MMLStatus::Internal);
+            assert!(node.is_null() && source.is_null() && offset == -1 && detail.is_null());
+            assert_eq!(call(null_mut(), null_mut(), null_mut(), null_mut()), MMLStatus::Internal);
+        }
+        let (mut node, mut source) = (null_mut(), null_mut());
+        assert_eq!(mml_node_parse_with_source(markup.as_ptr(), markup.len(), null_mut(), None, false, &mut node, &mut source, null_mut(), null_mut()), MMLStatus::Ok);
+        let mut range = MMLRange { start: 7, end: 8 };
+        assert!(!tripped!(mml_source_element(source, 0, &mut range)) && range == MMLRange { start: 0, end: 0 });
+        range.end = 7;
+        assert!(!tripped!(mml_source_text(source, 1, 0, 1, &mut range)) && range == MMLRange { start: 0, end: 0 });
+        assert!(!tripped!(mml_source_element(source, 0, null_mut())) && !tripped!(mml_source_text(source, 1, 0, 1, null_mut())));
+        tripped!(mml_source_free(source));
+        assert!(mml_source_element(source, 0, &mut range) && range.end == markup.len(), "it was not freed");
+        mml_source_free(source);
+        mml_node_free(node);
         assert!(tripped!(mml_node_new(string("mi"))).is_null());
         let (node, child) = (parsed(markup), mml_node_new(string("mtext")));
         let first = mml_node_child(node, 0).cast_mut();
@@ -126,6 +149,8 @@ fn every_function_returns_from_a_panic() {
         // A tree that is handed over. Nothing is opened, set or closed, and nothing is lent.
         assert!(tripped!(mml_tree_new()).is_null());
         let tree = mml_tree_new();
+        tripped!(mml_tree_keep_places(tree));
+        assert!(!tripped!(mml_tree_pass_over(tree, usize::MAX)));
         assert!(!tripped!(mml_tree_open(tree, string("math"))));
         assert!(mml_tree_open(tree, string("math")));
         assert!(!tripped!(mml_tree_wants_child(tree)));
@@ -188,6 +213,9 @@ fn every_function_returns_from_a_panic() {
         assert!(tripped!(mml_layout_commands(layout, 0, &mut count)).is_null() && count == 0);
         count = 7;
         assert!(tripped!(mml_layout_elements(layout, 0, &mut count)).is_null() && count == 0);
+        count = 7;
+        assert!(tripped!(mml_layout_links(layout, 0, &mut count)).is_null() && count == 0);
+        assert!(tripped!(mml_layout_links(layout, 0, null_mut())).is_null());
         assert!(tripped!(mml_layout_commands(layout, 0, null_mut())).is_null() && tripped!(mml_layout_elements(layout, 0, null_mut())).is_null());
         assert_eq!(tripped!(mml_layout_face_count(layout)), 0);
         assert!(tripped!(mml_layout_face(layout, 0)).is_null());

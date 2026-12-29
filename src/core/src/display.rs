@@ -9,6 +9,7 @@
 //! variations the core shaped with, fallback faces included. Images are placeholders keyed by
 //! the `mglyph` source; the host resolves and draws them.
 
+use std::ops::Range;
 use std::sync::Arc;
 
 use crate::font::Face;
@@ -113,7 +114,28 @@ pub struct GlyphRun {
     /// slashes and symbols such as ∑ are in right-to-left formulas. Ink is already reflected.
     pub reflection_width: Option<f64>,
     /// A transform applied to each glyph about its origin, for scaled image-like tokens.
-    pub glyph_transform: Option<Affine>,
+    pub glyph_transform: Option<Box<Affine>>,
+    /// What each glyph is of, when the layout links characters.
+    pub(crate) origins: Option<Arc<Vec<GlyphOrigin>>>,
+}
+
+/// What a glyph is drawn for.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub(crate) enum GlyphSource {
+    /// These bytes of the text of the element that draws the run.
+    Text(u32, u32),
+    /// Another element in that one, by its number among those the layout reports: an `mglyph` drawn as
+    /// its `alt`.
+    Element(usize),
+    /// No text of the formula, as the quotation marks of an `ms`.
+    Nothing,
+}
+
+/// What a glyph is of, and its box in the run: as wide as its advance, and covering its ink.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(crate) struct GlyphOrigin {
+    pub source: GlyphSource,
+    pub rect: Rect,
 }
 
 impl GlyphRun {
@@ -121,7 +143,7 @@ impl GlyphRun {
     /// `positions`, in `color`, with `ink` for their bounds. The run is neither mirrored nor
     /// transformed.
     pub fn new(font: usize, size: f64, glyphs: Vec<u16>, positions: Vec<Point>, color: Color, ink: Rect) -> Self {
-        GlyphRun { font, size, glyphs, positions, color, ink, reflection_width: None, glyph_transform: None }
+        GlyphRun { font, size, glyphs, positions, color, ink, reflection_width: None, glyph_transform: None, origins: None }
     }
 
     /// The run drawn mirrored, each x becoming `width` less x. Its ink is to be reflected already.
@@ -132,19 +154,57 @@ impl GlyphRun {
 
     /// The run with `transform` applied to each glyph about its origin.
     pub fn with_glyph_transform(mut self, transform: Affine) -> Self {
-        self.glyph_transform = Some(transform);
+        self.glyph_transform = Some(Box::new(transform));
         self
+    }
+
+    /// Moves the boxes of the glyphs as `place` does.
+    pub(crate) fn place_origins(&mut self, place: impl Fn(Rect) -> Rect) {
+        if let Some(origins) = &mut self.origins {
+            for origin in Arc::make_mut(origins) {
+                origin.rect = place(origin.rect);
+            }
+        }
     }
 }
 
 /// The box of a marked element, one with an `id` or an `href`: its layout box, made larger to cover
-/// what it draws. `element` counts the marked elements of the formula in document order.
+/// what it draws. With [`links`](crate::layout::Style::links), every element is marked.
 #[derive(Clone, Copy, PartialEq, Debug)]
+#[non_exhaustive]
 pub struct Frame {
-    /// Which marked element, counted from zero.
+    /// Which of the elements that the layout reports, counted from zero in document order.
     pub element: usize,
     /// The box, relative to the origin of the group or box that holds the frame.
     pub rect: Rect,
+    pub(crate) role: Role,
+}
+
+/// What a [`Frame`] says of the box that holds it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Role {
+    /// The box is the element, and nothing is said of what draws what is in it: without links.
+    Marked,
+    /// The box is the element, which draws what is in the box and in no other element's.
+    Whole,
+    /// The element is somewhere in the box, and no box is it.
+    Part,
+    /// The box is a piece of the element, whose own is around all of them on the row.
+    Piece,
+    /// The element draws what is in the box. The frame is not the element's box.
+    Drawer,
+}
+
+impl Frame {
+    /// The frame of `element` where its box is `rect`.
+    pub(crate) fn new(element: usize, rect: Rect, role: Role) -> Self {
+        Frame { element, rect, role }
+    }
+
+    /// Says that `element` draws what is in a box.
+    pub(crate) fn drawer(element: usize) -> Self {
+        Frame { element, rect: Rect::default(), role: Role::Drawer }
+    }
 }
 
 /// One drawing operation. Paths and dashes are stroked with round caps and joins.
@@ -253,16 +313,39 @@ impl std::fmt::Debug for Items {
     }
 }
 
-/// A marked element, one with an `id` or an `href`, where a row has it.
+/// An element where a row has it: a marked one, with an `id` or an `href`, or any with
+/// [`links`](crate::layout::Style::links).
 #[derive(Clone, PartialEq, Debug)]
 #[non_exhaustive]
 pub struct PlacedElement {
+    /// Which element of the tree it is, with [`links`](crate::layout::Style::links): every element
+    /// counts, in document order, and the root is 0. `None` without them.
+    pub index: Option<usize>,
     /// Its `id`, unless it has none or an empty one.
     pub id: Option<String>,
     /// Its `href`, likewise.
     pub href: Option<String>,
     /// Its box from the left end of the row's baseline, y up: its layout box, made larger to cover
     /// what it draws.
+    pub frame: Rect,
+}
+
+/// What draws a drawing command, or some of its glyphs (see [`links`](crate::layout::Style::links)).
+#[derive(Clone, PartialEq, Debug)]
+#[non_exhaustive]
+pub struct Link {
+    /// Which of the row's [`draw_commands`](Row::draw_commands).
+    pub command: usize,
+    /// Which glyphs of a run, for links of characters; empty for the whole of a command.
+    pub glyphs: Range<usize>,
+    /// The element that draws it, counted as [`PlacedElement::index`] is. A fraction's bar is the
+    /// fraction's, and the brackets of an `mfenced` are the `mfenced`'s.
+    pub element: usize,
+    /// The part of the element's text that it is, in bytes, for links of characters. `None` for what
+    /// is not drawn from the element's text, such as a rule or the quotation marks of an `ms`.
+    pub text: Option<Range<usize>>,
+    /// Its box from the left end of the row's baseline, y up: the ink, and for characters their
+    /// advance too.
     pub frame: Rect,
 }
 
@@ -282,8 +365,12 @@ pub struct Row {
     /// What the row draws, relative to its origin. Copies of the row share it.
     pub items: Arc<Vec<Item>>,
     /// The marked elements the row draws, those with an `id` or an `href`, in document order: one
-    /// drawn twice, as an operator repeated where a line breaks is, is here twice.
+    /// drawn twice, as an operator repeated where a line breaks is, is here twice. With
+    /// [`links`](crate::layout::Style::links), all the elements the row places.
     pub elements: Vec<PlacedElement>,
+    /// What each drawing command is of, in drawing order. Empty unless the style asks for
+    /// [`links`](crate::layout::Style::links).
+    pub links: Vec<Link>,
 }
 
 impl Drop for Row {
@@ -386,7 +473,7 @@ pub(crate) fn frames(items: &[Item], origin: Point, found: &mut Vec<Frame>) {
             }
             Some(Item::Group { items, at, frames }) => {
                 let origin = Point::new(origin.x + at.x, origin.y + at.y);
-                found.extend(frames.iter().map(|frame| Frame { element: frame.element, rect: frame.rect.offset(origin.x, origin.y) }));
+                found.extend(frames.iter().map(|frame| Frame { rect: frame.rect.offset(origin.x, origin.y), ..*frame }));
                 stack.push((items.iter(), origin));
             }
             Some(_) => {}
@@ -414,12 +501,12 @@ mod tests {
 
     #[test]
     fn frames_are_found_where_their_groups_are_placed() {
-        let frame = |element: usize, x: f64| Frame { element, rect: Rect::new(x, 0.0, 1.0, 1.0) };
+        let frame = |element: usize, x: f64| Frame::new(element, Rect::new(x, 0.0, 1.0, 1.0), Role::Whole);
         let inner = Item::Group { items: Arc::new(Vec::new()), at: Point::new(5.0, 6.0), frames: vec![frame(2, 0.0)] };
         let outer = Item::Group { items: Arc::new(vec![inner.clone(), inner]), at: Point::new(1.0, 1.0), frames: vec![frame(1, 0.0), frame(0, 3.0)] };
         let mut found = Vec::new();
         frames(&[outer], Point::new(10.0, 20.0), &mut found);
-        let at = |element: usize, x: f64, y: f64| Frame { element, rect: Rect::new(x, y, 1.0, 1.0) };
+        let at = |element: usize, x: f64, y: f64| Frame::new(element, Rect::new(x, y, 1.0, 1.0), Role::Whole);
         assert_eq!(found, [at(1, 11.0, 21.0), at(0, 14.0, 21.0), at(2, 16.0, 27.0), at(2, 16.0, 27.0)]);
     }
 }

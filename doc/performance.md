@@ -7,6 +7,7 @@ Use the [platform baselines](#platform-baselines) to compare a build against a f
 The tables here are what the repository keeps of a measurement. The raw records that they summarize are links to a commit that has them. Do not add a raw record to the tree: every app that depends on the Swift package clones it.
 
 - [Pipeline profile](#pipeline-profile) · [Rank the hotspots](#rank-the-hotspots)
+- [Links to the source](#links-to-the-source)
 - [Comparison with peers](#comparison-with-peers) · [Measure the peers](#measure-the-peers)
 - [Combined builds](#combined-application-size-and-performance) · [Encoding](#encoding-measurements) · [Text services](#shared-text-services) · [XML](#xml-parser) · [Glyph ink](#glyph-ink-measurements)
 - [Concurrent layout](#concurrent-layout-performance) · [Reproduce the measurements](#concurrent-layout-measurements) · [Apple package probe](#layouts-through-the-package) · [Android and Windows probes](#android-and-windows-package-baselines)
@@ -154,6 +155,23 @@ The outline cache matters only to formulas with radicals: nested radicals take 5
 | macOS static core (bytes) | 3,595,432 | 3,609,528 |
 
 The first layout varies too much between processes to show a difference.
+
+## Links to the source
+
+What the [links of a style](user-guide.md#links-to-the-source) cost, laid out on one line at 20 units with STIX Two Math by a release build of the core on an Apple silicon Mac. The time is the least of three processes' medians. The memory is what the layout allocates in all, and what the finished layout keeps. Each cell has `off`, `elements` and `characters`.
+
+| Formula | Time (µs) | Allocated (KB) | Kept (KB) |
+| --- | ---: | ---: | ---: |
+| x+1 | 11.2 / 14.3 / 15.4 | 45.7 / 55.1 / 56.5 | 3.6 / 4.5 / 4.8 |
+| quadratic formula | 50.8 / 66.2 / 71.5 | 202.3 / 264.5 / 271.0 | 17.7 / 23.2 / 24.3 |
+| matrix | 76.7 / 96.3 / 100.9 | 393.0 / 464.8 / 471.6 | 21.3 / 27.1 / 28.3 |
+| unicode text | 39.1 / 45.5 / 51.6 | 193.1 / 220.2 / 242.0 | 15.4 / 19.7 / 25.2 |
+| continued fraction | 49.9 / 67.9 / 71.4 | 165.4 / 224.5 / 231.1 | 17.4 / 22.9 / 24.0 |
+| large table, 40 by 12 | 3,472.6 / 5,037.0 / 5,496.2 | 19,159.9 / 24,488.9 / 24,916.4 | 1,407.8 / 1,878.8 / 1,967.1 |
+| long text, 540 words | 1,348.6 / 1,489.6 / 1,830.9 | 11,477.1 / 12,268.8 / 13,517.3 | 583.1 / 707.9 / 1,083.8 |
+| large sum, 2,000 terms | 386,278.0 / 505,018.3 / 551,091.1 | 1,517,547.9 / 1,679,896.6 / 1,740,966.2 | 10,815.6 / 14,004.7 / 14,970.7 |
+
+In these formulas `elements` takes 10 to 45% more time than `off`, and `characters` 32 to 58% more. The large table takes the most. With `off` nothing of the links is built.
 
 ## Comparison with peers
 

@@ -2,8 +2,9 @@
 //! glyph on the right, but not for ink past its left edge, and says nothing of ink that leans across.
 
 use super::fraction::flattened;
-use super::{Engine, MathBox, items_ink};
-use crate::display::{Color, Item};
+use super::links::drawn_by;
+use super::{Engine, Fill, MathBox, items_ink};
+use crate::display::Item;
 use crate::geometry::{Affine, Path, Point, Rect};
 
 /// The bands of height that ink is compared in are this part of an em, and at most this many.
@@ -133,12 +134,12 @@ impl Engine<'_> {
                                 continue;
                             };
                             // Ink may reach past a glyph's advance, but the advance not past the box.
-                            let advance = face.advance(glyph).unwrap_or(0.0) * scale * run.glyph_transform.map_or(1.0, |transform| transform.a);
+                            let advance = face.advance(glyph).unwrap_or(0.0) * scale * run.glyph_transform.as_deref().map_or(1.0, |transform| transform.a);
                             let start = origin.x + position.x;
                             if run.reflection_width.is_none() && past(if side > 0.0 { start + advance } else { start }) > SLACK {
                                 continue;
                             }
-                            let mut to = Affine::scale(scale, scale).then(&run.glyph_transform.unwrap_or(Affine::IDENTITY)).then(&Affine::translation(position.x, position.y));
+                            let mut to = Affine::scale(scale, scale).then(&run.glyph_transform.as_deref().copied().unwrap_or(Affine::IDENTITY)).then(&Affine::translation(position.x, position.y));
                             if let Some(width) = run.reflection_width {
                                 to = to.then(&Affine { a: -1.0, b: 0.0, c: 0.0, d: 1.0, tx: width, ty: 0.0 });
                             }
@@ -158,9 +159,10 @@ impl Engine<'_> {
 }
 
 /// A background as a box draws it: its rectangle, then an empty group, which nothing else is and which
-/// draws nothing. It tells the rectangle from a bar or a rule, which are ink to keep clear of.
-pub(crate) fn background_items(rect: Rect, color: Color) -> [Item; 2] {
-    [Item::Rect(rect, color), Item::Group { items: Default::default(), at: Point::default(), frames: Vec::new() }]
+/// draws nothing. It tells the rectangle from a bar or a rule, which are ink to keep clear of, and with links it has the
+/// element whose background it is.
+pub(crate) fn background_items(rect: Rect, fill: Fill) -> [Item; 2] {
+    [Item::Rect(rect, fill.color), Item::Group { items: Default::default(), at: Point::default(), frames: drawn_by(fill.drawer) }]
 }
 
 /// Whether `item` is what marks the rectangle before it as a background.

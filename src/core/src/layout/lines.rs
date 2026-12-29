@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use super::align::{AlignmentEvent, AlignmentKind, alignment_mark, mark_neighbor, takes_right_edge};
 use super::logical::{TextSlice, TextWork};
-use super::{Context, Embellishment, Engine, MathBox, Stretch};
+use super::{Context, Embellishment, Engine, Fill, MathBox, Stretch};
 use crate::display::{Color, Item};
 use crate::geometry::{Point, Rect};
 use crate::error::Error;
@@ -368,8 +368,8 @@ pub(crate) struct RowFragment {
 /// The wrappers a row may break inside.
 #[derive(Clone, Debug)]
 pub(crate) enum FragmentKind {
-    /// A `mathbackground` of this color.
-    Background(Color),
+    /// A `mathbackground`.
+    Background(Fill),
     /// An `mpadded`.
     Padded {
         /// The `mpadded` element, for its attributes.
@@ -629,7 +629,8 @@ impl Engine<'_> {
 fn shown_operator(operator: &Node, text: &str) -> Node {
     let mut shown = Node::new("mo").with_text(text);
     shown.attributes = operator.attributes.clone();
-    for name in ["lspace", "rspace"] {
+    // Nor is its text the sign.
+    for name in ["lspace", "rspace", crate::defaults::TEXT] {
         shown.attributes.remove(name);
     }
     shown
@@ -695,9 +696,9 @@ impl Engine<'_> {
     /// built is wider than any line.
     pub(crate) fn rebuild_fragment(&mut self, fragment: &RowFragment, content: MathBox) -> MathBox {
         match &fragment.kind {
-            FragmentKind::Background(color) => {
+            FragmentKind::Background(fill) => {
                 let mut result = content;
-                background(&mut result, *color);
+                background(&mut result, *fill);
                 result
             }
             FragmentKind::Padded { node, context } => self.padded_fragment(&content, node, context),
@@ -742,9 +743,9 @@ impl Engine<'_> {
 }
 
 /// A `mathbackground` behind everything `content` draws.
-pub(crate) fn background(content: &mut MathBox, color: Color) {
+pub(crate) fn background(content: &mut MathBox, fill: Fill) {
     let rect = Rect::new(0.0, -content.descent, content.width, content.height());
-    let items = super::clearance::background_items(rect, color);
+    let items = super::clearance::background_items(rect, fill);
     let count = items.len();
     content.items.splice(0..0, items);
     for event in &mut content.alignment {

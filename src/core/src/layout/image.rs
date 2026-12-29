@@ -13,10 +13,12 @@ use std::sync::Arc;
 use super::align::AlignmentKind;
 use super::clearance::background_items;
 use super::lines::Linebreak;
+use super::links::{TextSources, sources};
 use super::slant::slanting;
-use super::token::operator_text;
-use super::{Context, Embellishment, Engine, MathBox, OperatorProperties, Stretch, TEXT_LENGTH, background};
-use crate::display::{Color, Frame, GlyphRun, Item};
+use super::token::{has_glyph, operator_text};
+use super::{Context, Embellishment, Engine, Fill, Links, MathBox, OperatorProperties, Stretch, TEXT_LENGTH};
+use crate::defaults::TEXT;
+use crate::display::{Frame, GlyphRun, GlyphSource, Item};
 use crate::error::Error;
 use crate::font::Face;
 use crate::geometry::{Affine, Point, Rect};
@@ -95,7 +97,7 @@ pub type Images = HashMap<String, Image>;
 pub(crate) struct Attachment {
     content: MathBox,
     /// An `alt` on its own `mathbackground`, which an `mtext` may break inside: its text as drawn.
-    pub alt: Option<(String, Color)>,
+    pub alt: Option<(String, Fill)>,
 }
 
 impl Attachment {
@@ -112,6 +114,8 @@ pub(crate) struct TokenContent {
     pub attachments: Vec<Attachment>,
     /// How many characters of `text` are before the token's `malignmark`.
     pub mark: usize,
+    /// With links, what each character of `text` is of.
+    pub sources: Option<Vec<GlyphSource>>,
 }
 
 /// Where the caret is before each character of a token's text, by its index.
@@ -156,9 +160,11 @@ impl Engine<'_> {
                 paired = paired.replace(&typed, &drawn);
             }
         }
+        let written = self.part_sources.take().or_else(|| self.element_sources(token, &paired));
         if glyphs.is_empty() {
-            return Ok(TokenContent { text: paired, attachments: Vec::new(), mark: paired_mark });
+            return Ok(TokenContent { text: paired, attachments: Vec::new(), mark: paired_mark, sources: written });
         }
+        let mut sources = written.as_ref().map(|_| Vec::new());
         if counting_glyphs {
             self.count_nodes(glyphs.len())?;
         }
@@ -172,9 +178,13 @@ impl Engine<'_> {
             let glyph = if character == GLYPH_MARKER { remaining.next() } else { None };
             let Some(glyph) = glyph else {
                 text.push(character);
+                if let (Some(sources), Some(written)) = (&mut sources, &written) {
+                    sources.push(written.get(index).copied().unwrap_or(GlyphSource::Nothing));
+                }
                 drawn += 1;
                 continue;
             };
+            let of_glyph = self.drawer(glyph).map_or(GlyphSource::Nothing, GlyphSource::Element);
             let attachment = match self.image(glyph) {
                 Some((source, image)) => Some(self.image_box(glyph, source, &image, context)),
                 None => self.font_glyph_box(glyph, context),
@@ -190,9 +200,12 @@ impl Engine<'_> {
                     }
                     let shown = if alt.is_empty() { MISSING_GLYPH } else { &alt };
                     // "transparent" is the default, and no more a background than none.
-                    let Some(color) = background(glyph).filter(|color| color.alpha > 0.0) else {
+                    let Some(fill) = self.fill(glyph).filter(|fill| fill.color.alpha > 0.0) else {
                         text.push_str(shown);
                         drawn += shown.chars().count();
+                        if let Some(sources) = &mut sources {
+                            sources.extend(shown.chars().map(|_| of_glyph));
+                        }
                         continue;
                     };
                     self.count_text(shown)?;
@@ -200,15 +213,33 @@ impl Engine<'_> {
                     // The background fills the box of what is drawn instead of the image (3.1.10).
                     let mut content = self.text_box(&shown, context).0;
                     let area = Rect::new(0.0, -content.descent, content.width, content.height());
-                    content.items.splice(0..0, background_items(area, color));
-                    Attachment { content, alt: Some((shown, color)) }
+                    content.items.splice(0..0, background_items(area, fill));
+                    Attachment { content, alt: Some((shown, fill)) }
                 }
             };
             text.push(GLYPH_MARKER);
             drawn += 1;
+            if let Some(sources) = &mut sources {
+                sources.push(of_glyph);
+            }
+            let mut attachment = attachment;
+            if self.links != Links::Off {
+                self.mark(&mut attachment.content, glyph);
+            }
             attachments.push(attachment);
         }
-        Ok(TokenContent { text, attachments, mark: mark.unwrap_or(drawn) })
+        Ok(TokenContent { text, attachments, mark: mark.unwrap_or(drawn), sources })
+    }
+
+    /// With links, what each character of `drawn` is of, which is the text of `token` as it is drawn. Links of
+    /// elements alone have a use for it only where some of that text is an `mglyph`'s.
+    pub(crate) fn element_sources(&self, token: &Node, drawn: &str) -> Option<Vec<GlyphSource>> {
+        match self.links {
+            Links::Characters if token.attributes.contains_key(TEXT) => Some(sources(&token.text, drawn)),
+            Links::Characters => Some(vec![GlyphSource::Nothing; drawn.chars().count()]),
+            Links::Elements if has_glyph(token) => Some(vec![GlyphSource::Nothing; drawn.chars().count()]),
+            _ => None,
+        }
     }
 
     /// The host's image for an `mglyph`.
@@ -255,8 +286,8 @@ impl Engine<'_> {
         result.italic_correction = correction * width;
         result.width += result.italic_correction;
         result.top_accent_attachment = image.within(image.top_accent_attachment).map(|x| x / image.width * width);
-        if let Some(color) = background(glyph) {
-            result.items.extend(background_items(rect, color));
+        if let Some(fill) = self.fill(glyph) {
+            result.items.extend(background_items(rect, fill));
         }
         result.items.push(Item::Image { source: source.to_string(), rect, color: context.color });
         result
@@ -289,9 +320,9 @@ impl Engine<'_> {
         // As in `glyph_box`: a glyph with no advance is as wide as its ink.
         let shift = if advance == 0.0 { -bounds.x } else { 0.0 };
         let mut result = MathBox::new(if advance == 0.0 { bounds.width } else { advance }, bounds.max_y(), -bounds.y);
-        if let Some(color) = background(node) {
+        if let Some(fill) = self.fill(node) {
             let area = Rect::new(0.0, -result.descent, result.width, result.height());
-            result.items.extend(background_items(area, color));
+            result.items.extend(background_items(area, fill));
         }
         result.items.push(Item::Glyphs(GlyphRun {
             font: self.face_index(&face),
@@ -302,6 +333,7 @@ impl Engine<'_> {
             ink: bounds.offset(shift, 0.0),
             reflection_width: None,
             glyph_transform: None,
+            origins: None,
         }));
         Some(result)
     }
@@ -333,7 +365,7 @@ impl Engine<'_> {
     }
 
     /// Text and attachments side by side on the baseline, each run of text shaped apart.
-    pub(crate) fn side_by_side(&mut self, text: &str, attachments: &[Attachment], context: &Context) -> (MathBox, Caret) {
+    pub(crate) fn side_by_side(&mut self, text: &str, attachments: &[Attachment], sources: Option<&[GlyphSource]>, context: &Context) -> (MathBox, Caret) {
         struct Part {
             /// Characters of the token's text.
             range: Range<usize>,
@@ -345,6 +377,7 @@ impl Engine<'_> {
         let mut parts: Vec<Part> = Vec::new();
         let mut drawn: Vec<(MathBox, f64)> = Vec::new();
         let (mut x, mut start) = (0.0, 0);
+        debug_assert!(sources.is_none_or(|sources| sources.len() == text.chars().count()), "{text:?} {sources:?}");
         let mut attachments = attachments.iter();
         for (index, run) in text.split(GLYPH_MARKER).enumerate() {
             if let Some(attachment) = if index > 0 { attachments.next() } else { None } {
@@ -359,9 +392,11 @@ impl Engine<'_> {
             if run.is_empty() {
                 continue;
             }
-            let content = self.text_box(run, context).0;
-            let width = content.width;
             let end = start + run.chars().count();
+            self.text_sources = sources.map(|sources| Arc::new(TextSources::new(run, &sources[start..end])));
+            let content = self.text_box(run, context).0;
+            self.text_sources = None;
+            let width = content.width;
             let line = if context.track_alignment { self.shaped(run, &[], context) } else { ShapedLine::default() };
             parts.push(Part { range: start..end, x, width, line: Some((line, run.to_string())) });
             drawn.push((content, x));
@@ -398,13 +433,14 @@ impl Engine<'_> {
     /// An `mtext`'s text and attachments as one paragraph, whose direction orders them, with its
     /// words for whoever may break it. An image is an object in it, and an `alt` on a background
     /// is text of it.
-    pub(crate) fn paragraph_box(&mut self, text: &str, attachments: &[Attachment], context: &Context) -> (MathBox, Caret) {
+    pub(crate) fn paragraph_box(&mut self, text: &str, attachments: &[Attachment], sources: Option<&[GlyphSource]>, context: &Context) -> (MathBox, Caret) {
         let mut paragraph = String::with_capacity(text.len());
         let mut inlines = Vec::with_capacity(attachments.len());
         // The place in the paragraph of each character of the token's text.
         let mut offsets = Vec::new();
+        let mut paragraph_sources = Vec::new();
         let mut remaining = attachments.iter();
-        for character in text.chars() {
+        for (index, character) in text.chars().enumerate() {
             let start = paragraph.len();
             offsets.push(start);
             let attachment = if character == GLYPH_MARKER { remaining.next() } else { None };
@@ -412,12 +448,16 @@ impl Engine<'_> {
                 Some(Some((alt, _))) => paragraph.push_str(alt),
                 _ => paragraph.push(character),
             }
+            if let Some(sources) = sources {
+                paragraph_sources.extend(paragraph[start..].chars().map(|_| sources[index]));
+            }
             if let Some(attachment) = attachment {
                 let advance = attachment.alt.is_none().then_some(attachment.content.width);
                 inlines.push(Inline { range: start..paragraph.len(), advance });
             }
         }
         let line = self.shaped(&paragraph, &inlines, context);
+        self.text_sources = sources.map(|_| Arc::new(TextSources::new(&paragraph, &paragraph_sources)));
         let mut result = self.cut(&line, &inlines, attachments, 0..paragraph.len(), 0.0, line.width, context);
         let shown = |attachment: &&Attachment| !attachment.is_empty();
         if text.chars().all(|c| c == GLYPH_MARKER) && attachments.iter().filter(shown).count() == 1 {
@@ -429,6 +469,7 @@ impl Engine<'_> {
         if context.lines.linebreak != Linebreak::Nobreak && paragraph.contains(' ') {
             result.words = self.words(&paragraph, &line, &inlines, attachments, context, &result).map(Arc::new);
         }
+        self.text_sources = None;
         let caret = move |offset: usize| line.caret(offsets.get(offset).copied().unwrap_or(paragraph.len()), paragraph.len());
         (result, Box::new(caret))
     }
@@ -470,7 +511,7 @@ impl Engine<'_> {
             if glyphs.is_empty() {
                 continue;
             }
-            if let Some((attachment, (_, color))) = attachment.and_then(|attachment| Some((attachment, attachment.alt.as_ref()?))) {
+            if let Some((attachment, (_, fill))) = attachment.and_then(|attachment| Some((attachment, attachment.alt.as_ref()?))) {
                 let end = run.pens.get(glyphs.end).copied().unwrap_or(run.pens[0] + run.advance);
                 let left = run.pens[glyphs.start];
                 let (ascent, descent) = (attachment.content.ascent, attachment.content.descent);
@@ -484,7 +525,7 @@ impl Engine<'_> {
                     Some(known) => *known = known.union(&part),
                     None => {
                         background = Some((attachment, result.items.len()));
-                        result.items.extend(background_items(part, *color));
+                        result.items.extend(background_items(part, *fill));
                     }
                 }
                 cover(ascent, descent);
@@ -504,12 +545,13 @@ impl Engine<'_> {
             result.items.push(Item::Glyphs(GlyphRun {
                 font: self.face_index(&run.face),
                 size: run.size,
+                origins: self.text_sources.as_ref().map(|sources| sources.origins(run, glyphs.clone(), x)),
                 glyphs: run.glyphs[glyphs].to_vec(),
                 positions,
                 color: context.color,
                 ink: ink.unwrap_or_default(),
                 reflection_width: None,
-                glyph_transform: slanting(run.slant),
+                glyph_transform: slanting(run.slant).map(Box::new),
             }));
         }
         (result.ascent, result.descent) = extents.unwrap_or((0.0, 0.0));
@@ -611,9 +653,10 @@ fn scaled_items(items: &[Item], x: f64, y: f64) -> Vec<Item> {
     let scale = |item: &Item| match item {
         Item::Glyphs(run) => {
             let mut run = run.clone();
-            run.glyph_transform = Some(run.glyph_transform.unwrap_or(Affine::IDENTITY).then(&Affine::scale(x, y)));
+            run.glyph_transform = Some(Box::new(run.glyph_transform.as_deref().copied().unwrap_or(Affine::IDENTITY).then(&Affine::scale(x, y))));
             run.positions = run.positions.into_iter().map(point).collect();
             run.ink = area(run.ink);
+            run.place_origins(area);
             Item::Glyphs(run)
         }
         Item::Rect(rect, color) => Item::Rect(area(*rect), *color),

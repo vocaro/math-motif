@@ -4,6 +4,8 @@
 use crate::Error;
 use crate::display::Item;
 use crate::limits::Limit;
+use crate::mathml::Node;
+use crate::source::{SourceError, SourceMap};
 
 /// Which face of a font family a name stands for, for a platform that lists its fonts itself.
 pub use crate::font::named::{FaceStyle, is_same_name, plainest, styled};
@@ -53,6 +55,40 @@ impl From<Error> for Fault {
             Error::ParserUnavailable(format) => Fault::ParserUnavailable(format),
         }
     }
+}
+
+/// `mathml::parse_with_source`, with places in UTF-16 units where `utf16` says so.
+///
+/// # Errors
+///
+/// As that function.
+#[cfg(feature = "mathml")]
+pub fn parse_mathml(bytes: &[u8], decoder: crate::mathml::Decoder, utf16: bool) -> Result<(Node, SourceMap), SourceError> {
+    crate::mathml::parse_in(bytes, decoder, utf16)
+}
+
+/// `latex::parse_with_source`, with places in UTF-16 units where `utf16` says so.
+///
+/// # Errors
+///
+/// As that function.
+#[cfg(feature = "latex")]
+pub fn parse_latex(bytes: &[u8], utf16: bool) -> Result<(Node, SourceMap), SourceError> {
+    crate::latex::parse_in(bytes, utf16)
+}
+
+/// The error of a build without the parser named `name`.
+pub fn without_parser(name: &str) -> SourceError {
+    SourceError::new(Error::ParserUnavailable(name.into()), None)
+}
+
+/// The attribute with an element's place in document order, for a tree that has not all of a host's
+/// elements: the count goes on from it.
+pub const INDEX: &str = crate::defaults::INDEX;
+
+/// The text of each element that has some, by the place that a [`Link`](crate::display::Link) has for it.
+pub fn texts(root: &Node) -> std::collections::HashMap<usize, &str> {
+    crate::defaults::texts(root)
 }
 
 /// Which case an [`Item`] is, in a type another crate can match without a wildcard, so that the C

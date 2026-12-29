@@ -83,7 +83,7 @@ fn broken_lines<'a>(
     let bound = |width: f64| if width.is_nan() || width > limits::EXTENT { f64::INFINITY } else { width.max(0.0) };
     let host_limit = bound(maximum_width);
     let host_first = first_row_maximum_width.map_or(host_limit, |width| if width.is_nan() { host_limit } else { bound(width) });
-    let resolved = crate::defaults::resolve_marking(root);
+    let resolved = crate::defaults::resolve_marking(root, style.links != crate::layout::Links::Off);
     if let Some(limit) = resolved.exceeded {
         return Err(crate::Error::LimitExceeded(limit));
     }
@@ -97,7 +97,7 @@ fn broken_lines<'a>(
     let mut needed = paragraph.widest(&mut engine);
     // Before the search below, so that a formula that takes too much work is refused at once.
     let (rows, width, ascent, descent) = engine.measured(&paragraph, limit, first)?;
-    let rows = rows.iter().map(|row| crate::layout::finished_row(row.origin, &row.content, &resolved.marked)).collect();
+    let rows = rows.iter().map(|row| crate::layout::finished_row(row.origin, &row.content, &resolved.marked, style.links)).collect();
     // The width of a stretch in this layout need not reproduce the same layout: wrapping changes
     // height, ink and negative spacing, and indentation and a duplicated operator widen rows. Find
     // the narrowest width that fits by laying the formula out at it.

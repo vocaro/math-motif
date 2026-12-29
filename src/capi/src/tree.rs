@@ -2,6 +2,7 @@
 
 use std::collections::HashSet;
 
+use math_motif::c_interface::INDEX;
 use math_motif::limits::Limit;
 use math_motif::mathml::Node;
 use math_motif::semantics::{is_annotation, is_content_encoding, is_markup_annotation, is_presentation_encoding, is_silent};
@@ -56,6 +57,15 @@ pub struct MMLTree {
     /// Past the bound on what it keeps, it looks at no annotation, and each is as one that is not
     /// of Presentation MathML.
     dropped: usize,
+    /// Whether the elements keep their places in the host's tree.
+    keeps_places: bool,
+    /// How many elements of the host's tree came before the next: those offered, and those that the host
+    /// passed over.
+    seen: usize,
+    /// How many the host passed over.
+    unseen: usize,
+    /// The place that the core counts for the next element by itself, which it does from the last it has.
+    counted: Option<usize>,
 }
 
 /// What the tree keeps of an element.
@@ -112,7 +122,7 @@ impl Open {
 impl MMLTree {
     /// The bound that the tree is past, if any: that on elements where it is past both.
     fn exceeded(&self) -> Option<Limit> {
-        if self.count > MML_LIMIT_TREE_NODES {
+        if self.count > MML_LIMIT_TREE_NODES || self.unseen > MML_LIMIT_TREE_NODES {
             Some(Limit::Nodes)
         } else {
             (self.bytes > MML_LIMIT_TREE_BYTES).then_some(Limit::MarkupBytes)
@@ -156,7 +166,7 @@ impl MMLTree {
         }
         element.keeping = if is_candidate { Keeping::Nothing } else { Keeping::Name };
         self.dropped += std::mem::take(&mut element.held);
-        element.node.attributes.clear();
+        element.node.attributes.retain(|name, _| name == INDEX);
         element.node.text.clear();
         element.units = None;
         element.node.token_text_offset = None;
@@ -182,8 +192,20 @@ impl MMLTree {
         }
     }
 
+    /// The element named `name`, with its place in the host's tree where elements before it are not in this.
+    fn element(&mut self, name: &str, index: usize) -> Node {
+        let mut node = Node::new(name);
+        if self.keeps_places && self.counted != Some(index) && index > 0 {
+            node.attributes.insert(INDEX.to_string(), index.to_string());
+        }
+        self.counted = Some(index + 1);
+        node
+    }
+
     /// Whether the element named `name` is now open: the root, or the next child of the one that was.
     fn open(&mut self, name: &str) -> bool {
+        let index = self.seen;
+        self.seen = self.seen.saturating_add(1);
         let mut keeping = if !is_silent(name) {
             Keeping::Whole
         } else if is_markup_annotation(name) && self.looks_at_annotations() {
@@ -216,10 +238,12 @@ impl MMLTree {
             self.count += 1;
         }
         if keeping == Keeping::Name {
-            self.attach(Node::new(name));
+            let node = self.element(name, index);
+            self.attach(node);
             return false;
         }
-        self.open.push(Open { node: Node::new(name), keeping, held: 0, has_shown: false, may_be_operator: false, ends_in_annotation: false, units: None });
+        let node = self.element(name, index);
+        self.open.push(Open { node, keeping, held: 0, has_shown: false, may_be_operator: false, ends_in_annotation: false, units: None });
         true
     }
 
@@ -263,8 +287,10 @@ impl MMLTree {
 
     fn close(&mut self) {
         self.settle(false);
-        if let Some(element) = self.open.pop().filter(|element| element.keeping != Keeping::Nothing) {
-            self.attach(element.node);
+        match self.open.pop() {
+            Some(element) if element.keeping != Keeping::Nothing => self.attach(element.node),
+            // The place of the next element does not follow from that of the last.
+            _ => self.counted = None,
         }
     }
 }
@@ -349,6 +375,34 @@ pub unsafe extern "C" fn mml_tree_close(tree: *mut MMLTree) {
         if let Some(tree) = unsafe { tree.as_mut() } {
             tree.close();
         }
+    })
+}
+
+/// Has the elements keep their places in document order in the host's tree, which `MMLElement.index` and
+/// `MMLLink.element` then are. Only a layout with links needs it. Call it before the root is offered, and
+/// `mml_tree_pass_over` for what is not offered.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_tree_keep_places(tree: *mut MMLTree) {
+    guard!((), {
+        if let Some(tree) = unsafe { tree.as_mut() } {
+            tree.keeps_places = true;
+        }
+    })
+}
+
+/// Says that the host's tree has `count` elements more here that it does not offer. Call it with the number of an element's descendants after `mml_tree_open`
+/// returned false for it, and with that of the children that are left, and all in them, after
+/// `mml_tree_wants_child` did. A tree of which more than `MML_LIMIT_TREE_NODES` elements are passed over is
+/// past the bound on elements, and false then says that the rest need not be counted. It does nothing for a
+/// tree without `mml_tree_keep_places`, and returns false.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_tree_pass_over(tree: *mut MMLTree, count: usize) -> bool {
+    guard!(false, {
+        unsafe { tree.as_mut() }.filter(|tree| tree.keeps_places).is_some_and(|tree| {
+            tree.seen = tree.seen.saturating_add(count);
+            tree.unseen = tree.unseen.saturating_add(count);
+            tree.unseen <= MML_LIMIT_TREE_NODES
+        })
     })
 }
 

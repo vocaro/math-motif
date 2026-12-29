@@ -6,7 +6,9 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use super::{Anchor, FragmentRange, Head, Maxima, Paragraph, Span, Stop, Unit, covering, penalty};
+use crate::display::{self, Role};
 use crate::geometry::Point;
+use crate::layout::links::drawer as drawer_of;
 use crate::layout::MathBox;
 use crate::layout::lines::{BreakPoint, BreakableRow, LineStyle, Linebreak, LinebreakStyle};
 use crate::limits;
@@ -31,6 +33,11 @@ fn repeated(content: &MathBox) -> MathBox {
     result.anchors = None;
     result.alignment.retain(|event| event.is_extent());
     result
+}
+
+/// The marked elements that a box with these frames is or is a piece of, and so is what a line leaves of it.
+fn marks_of(frames: &[display::Frame]) -> Vec<(usize, Role)> {
+    frames.iter().filter(|frame| !matches!(frame.role, Role::Part | Role::Drawer)).map(|frame| (frame.element, frame.role)).collect()
 }
 
 /// Whether no value is less than the one before it; a unit without ink has none.
@@ -93,7 +100,9 @@ struct Frame {
     /// The alignment marks that take an edge of it.
     targets: Vec<usize>,
     /// The marked elements its box is.
-    marks: Vec<usize>,
+    marks: Vec<(usize, Role)>,
+    /// With links, the element that draws its text, when it is an `mtext`'s words.
+    drawer: Option<usize>,
 }
 
 impl Paragraph {
@@ -134,8 +143,8 @@ impl Paragraph {
                 paragraph.em = row.font_size;
                 paragraph.display = row.display;
                 // The marked elements the whole is break with it, as any row within it does.
-                let marks = if content.phantom { Vec::new() } else { content.frames.iter().map(|frame| frame.element).collect() };
-                let breaks = paragraph.flatten(row.clone(), content.phantom, content.alignment_targets.clone(), marks);
+                let marks = marks_of(&content.frames);
+                let breaks = paragraph.flatten(row.clone(), content.phantom, content.alignment_targets.clone(), marks, drawer_of(&content.frames));
                 if !paragraph.units.is_empty() {
                     paragraph.add_stops(breaks);
                 }
@@ -257,9 +266,9 @@ impl Paragraph {
     /// Rows nested in `row` become its units in turn. `depth` counts what a break there is nested
     /// in: rows, and bracket pairs. A pair is one level however it is written: its fences flat in
     /// a row among other things or in a row of their own, and what they hold in a row or not.
-    fn flatten(&mut self, row: Arc<BreakableRow>, phantom: bool, targets: Vec<usize>, marks: Vec<usize>) -> Vec<Break> {
+    fn flatten(&mut self, row: Arc<BreakableRow>, phantom: bool, targets: Vec<usize>, marks: Vec<(usize, Role)>, drawer: Option<usize>) -> Vec<Break> {
         let mut breaks = Vec::new();
-        let mut pending = vec![Frame { row, x: 0.0, depth: 0, unary: false, attached: false, level: 0, phantom, ids: Vec::new(), first_unit: 0, index: 0, fences: 0, targets, marks }];
+        let mut pending = vec![Frame { row, x: 0.0, depth: 0, unary: false, attached: false, level: 0, phantom, ids: Vec::new(), first_unit: 0, index: 0, fences: 0, targets, marks, drawer }];
         while let Some(last) = pending.len().checked_sub(1) {
             if pending[last].index >= pending[last].row.children.len() {
                 let frame = pending.pop().unwrap();
@@ -335,11 +344,19 @@ impl Paragraph {
                     fences: 0,
                     targets: pending[last].targets.iter().chain(&child.content.alignment_targets).copied().collect(),
                     // What a phantom holds is not drawn.
-                    marks: if frame_phantom || child.content.phantom { Vec::new() } else { child.content.frames.iter().map(|frame| frame.element).collect() },
+                    marks: if frame_phantom { Vec::new() } else { marks_of(&child.content.frames) },
+                    drawer: drawer_of(&child.content.frames),
                 });
             } else {
                 let mut content = child.content.clone();
                 content.phantom = content.phantom || frame_phantom;
+                if frame_phantom {
+                    content.forget_elements();
+                }
+                if row.text {
+                    // The element is no box of its own, and still draws its words.
+                    content.frames.extend(pending[last].drawer.map(display::Frame::drawer));
+                }
                 // A space that is only a place to break has no edge in the element it is in.
                 if child.point.is_none() || content.width != 0.0 || content.height() != 0.0 || !content.alignment.is_empty() {
                     content.alignment_targets.extend(&pending[last].targets);
@@ -353,6 +370,7 @@ impl Paragraph {
                 if content.phantom {
                     if let Some(visible) = visible.as_mut() {
                         visible.phantom = true;
+                        visible.forget_elements();
                     }
                 }
                 if !self.placed_anchors(&child.content, first_unit, child_x) {

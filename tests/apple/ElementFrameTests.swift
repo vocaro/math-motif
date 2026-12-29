@@ -143,7 +143,7 @@ import Testing
         let elements = try MathLayout(built, style: MathStyle(fontSize: em, color: black)).rows[0].elements
         #expect(elements.map(\.id) == ["x", nil] && elements.map(\.href) == [nil, "#y"])
         #expect(elements[0].frame.maxX < elements[1].frame.minX)
-        #expect(elements[0] == MathLayout.Element(id: "x", href: nil, frame: elements[0].frame))
+        #expect(elements[0] == MathLayout.Element(id: "x", href: nil, frame: elements[0].frame, index: nil))
     }
 
     @Test("testMarkingElementsChangesNoLayoutAndNoDrawing") @MainActor func testMarkingElementsChangesNoLayoutAndNoDrawing() throws {

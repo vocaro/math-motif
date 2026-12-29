@@ -178,7 +178,7 @@ fn assert_same(command: &MMLCommand, theirs: &Item, at: Point) {
             assert!(array(ours.positions, ours.count).iter().zip(&run.positions).all(|(&ours, &theirs)| same_point(ours, theirs)));
             assert_eq!(ours.is_reflected.then_some(ours.reflection_width), run.reflection_width);
             assert_eq!(ours.ink, run.ink.into());
-            assert_eq!(ours.transform, run.glyph_transform.unwrap_or(Affine::IDENTITY).into());
+            assert_eq!(ours.transform, run.glyph_transform.as_deref().copied().unwrap_or(Affine::IDENTITY).into());
         }
         Item::Rect(rect, _) => {
             assert_eq!(command.kind, MMLCommandKind::Rect);

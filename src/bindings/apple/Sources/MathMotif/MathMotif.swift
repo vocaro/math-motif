@@ -190,6 +190,17 @@ public struct MathImageProvider: Sendable, Equatable {
     public static func == (lhs: MathImageProvider, rhs: MathImageProvider) -> Bool { lhs.storage === rhs.storage }
 }
 
+/// What a layout tells of the elements that its drawing is of. A drawing is the same with each.
+public enum MathLinks: Equatable, Hashable, Sendable {
+    /// Where the elements with an `id` or an `href` are: `MathLayout.Row.elements`. It has no links.
+    case off
+    /// Where every element is, and a link for each thing drawn to the element that it is drawn for.
+    case elements
+    /// Where every element is, and a link for each glyph, or for the glyphs that draw one character, to the
+    /// part of an element's text that it draws. Takes more memory than `elements`.
+    case characters
+}
+
 public struct MathStyle: Equatable, Sendable {
     /// The surrounding text's font size, in points.
     public var fontSize: CGFloat
@@ -211,12 +222,15 @@ public struct MathStyle: Equatable, Sendable {
     /// Images for `mglyph` elements with `src`; nil uses their `alt` text. Legacy font/index
     /// glyphs resolve independently of this provider.
     public var imageProvider: MathImageProvider?
+    /// What the layout tells of the elements that its drawing is of. See `doc/user-guide.md#links-to-the-source`.
+    public var links: MathLinks
     public init(fontSize: CGFloat, color: CGColor, isDisplay: Bool = false, fontName: String? = nil,
                 imageProvider: MathImageProvider? = nil, fontVariations: [UInt32: CGFloat] = [:],
-                mathDeviceScale: CGFloat? = nil) {
+                mathDeviceScale: CGFloat? = nil, links: MathLinks = .off) {
         self.fontSize = fontSize; self.color = color; self.isDisplay = isDisplay; self.fontName = fontName
         self.imageProvider = imageProvider
         self.fontVariations = fontVariations; self.mathDeviceScale = mathDeviceScale
+        self.links = links
     }
 }
 
@@ -316,7 +330,13 @@ public final class MathLayout: @unchecked Sendable {
         /// repeated where a line breaks (`linebreakstyle="duplicate"`) has both of its places. An
         /// element that the row does not draw has none: one on another row, in an `mphantom`, not
         /// the selected child of its `maction`, or a space without a background.
+        ///
+        /// With `MathStyle.links`, every element has its places, with an `id` or without, and one that has a
+        /// box and draws nothing, such as an `mspace` or an `mphantom`, has that box.
         public let elements: [Element]
+        /// What each thing that the row draws is drawn for, in the order in which it is drawn: empty
+        /// unless `MathStyle.links` asks for it.
+        public let links: [Link]
         let box: MathBox
 
         /// Draws this row alone: what a host does to put an inline formula's rows on consecutive
@@ -333,7 +353,7 @@ public final class MathLayout: @unchecked Sendable {
         }
     }
 
-    /// Where a row draws a marked element: one with an `id` or an `href`.
+    /// Where a row draws an element with an `id` or an `href`, or with `MathStyle.links` any element.
     public struct Element: Equatable, Sendable {
         /// The element's `id`; nil when it has none, or an empty one.
         public let id: String?
@@ -342,6 +362,22 @@ public final class MathLayout: @unchecked Sendable {
         public let href: String?
         /// The element's box from the left end of its row's baseline, y up, as `Row.origin` is
         /// from the layout's: the box it was laid out in, made larger to cover what it draws.
+        public let frame: CGRect
+        /// The element's place in document order, where the root is 0 and every element of the tree
+        /// counts; nil without `MathStyle.links`. `MathSource.range(ofElement:)` has its markup.
+        public let index: Int?
+    }
+
+    /// What a glyph, a rule or another thing that a row draws is drawn for.
+    public struct Link: Equatable, Sendable {
+        /// The element that draws it, by its place in document order, as `Element.index` is: the
+        /// `mfrac` for a fraction bar, the `msqrt` for a radical sign.
+        public let element: Int
+        /// The part of the element's `text` that it draws, in UTF-16 units. nil for what draws no
+        /// text, such as a rule, a radical sign and the quotation marks of an `ms`, and with
+        /// `MathLinks.elements`.
+        public let text: Range<Int>?
+        /// Its box from the left end of its row's baseline, y up: for a glyph, its ink.
         public let frame: CGRect
     }
 
@@ -360,7 +396,8 @@ public final class MathLayout: @unchecked Sendable {
                 firstRowMaximumWidth: CGFloat? = nil) throws {
         let lines = try RustCore.lines(root, style, maximumWidth, firstRowMaximumWidth)
         rows = lines.rows.map {
-            Row(origin: $0.origin, width: $0.box.width, ascent: $0.box.ascent, descent: $0.box.descent, elements: $0.elements, box: $0.box)
+            Row(origin: $0.origin, width: $0.box.width, ascent: $0.box.ascent, descent: $0.box.descent, elements: $0.elements,
+                links: $0.links, box: $0.box)
         }
         width = lines.width; ascent = lines.ascent; descent = lines.descent
         axisHeight = lines.axisHeight; widestUnbreakableWidth = lines.widestUnbreakable

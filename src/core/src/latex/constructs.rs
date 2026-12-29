@@ -96,16 +96,20 @@ impl Parser<'_> {
                     if sup.is_some() {
                         return Err(invalid("duplicate script"));
                     }
+                    let start = self.place();
                     let mut count = 0;
                     while self.accept("'") {
                         self.step()?;
                         count += 1;
                     }
+                    let mut primes = primes(count);
+                    let end = self.end(start);
+                    self.placed(&mut primes, start..end);
                     // A superscript right after primes is one with them.
                     sup = Some(if self.accept("^") {
-                        Node::new("mrow").with_children(vec![primes(count), self.script(depth + 1)?])
+                        Node::new("mrow").with_children(vec![primes, self.script(depth + 1)?])
                     } else {
-                        primes(count)
+                        primes
                     });
                 }
                 Some('\\') if self.at_command("limits") || self.at_command("nolimits") => {
@@ -153,13 +157,19 @@ impl Parser<'_> {
     }
 
     pub(super) fn binomial(&mut self, name: &str, depth: usize) -> Result<Node, Error> {
+        let called = self.called.clone();
         let mut stack = Node::new("mfrac")
             .with_attribute("linethickness", "0")
             .with_children(vec![self.atom(depth)?, self.atom(depth)?]);
         if name != "binom" {
             stack = stack.with_attribute("displaystyle", if name == "dbinom" { "true" } else { "false" });
         }
-        Ok(Node::new("mrow").with_children(vec![Node::new("mo").with_text("("), stack, Node::new("mo").with_text(")")]))
+        let [open, close] = ["(", ")"].map(|text| {
+            let mut parenthesis = Node::new("mo").with_text(text);
+            self.placed(&mut parenthesis, called.clone());
+            parenthesis
+        });
+        Ok(Node::new("mrow").with_children(vec![open, stack, close]))
     }
 
     /// `\cfrac`, whose option puts the numerator at the left or right.
@@ -225,25 +235,35 @@ impl Parser<'_> {
         Ok(Some(text.into()))
     }
 
+    /// The delimiter that is next, for the command at `start`.
+    fn fence(&mut self, start: usize, form: Form) -> Result<Option<Node>, Error> {
+        let Some(text) = self.delimiter()? else { return Ok(None) };
+        let mut node = stretched(text, form, 0);
+        self.placed(&mut node, start..self.place());
+        Ok(Some(node))
+    }
+
     /// `\left...\right`, with any `\middle` between them.
     pub(super) fn fenced(&mut self, depth: usize) -> Result<Node, Error> {
         let mut children = Vec::new();
-        children.extend(self.delimiter()?.map(|text| stretched(text, Form::Prefix, 0)));
+        children.extend(self.fence(self.called.start, Form::Prefix)?);
         loop {
             children.extend(self.row(depth, false)?);
             if !self.at_command("middle") {
                 break;
             }
             self.step()?;
+            let start = self.place();
             self.require("\\middle")?;
-            children.extend(self.delimiter()?.map(|text| stretched(text, Form::Infix, 0)));
+            children.extend(self.fence(start, Form::Infix)?);
         }
         if !self.at_command("right") {
             return Err(invalid("missing right delimiter"));
         }
         self.before = self.rest;
+        let start = self.place();
         self.require("\\right")?;
-        children.extend(self.delimiter()?.map(|text| stretched(text, Form::Postfix, 0)));
+        children.extend(self.fence(start, Form::Postfix)?);
         Ok(Node::new("mrow").with_children(children))
     }
 

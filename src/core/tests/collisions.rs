@@ -146,7 +146,7 @@ fn shapes(commands: &[DrawCommand], faces: &[Arc<Face>], step: f64, size: f64) -
                 let scale = run.size / face.units_per_em();
                 for (&glyph, at) in run.glyphs.iter().zip(&run.positions) {
                     let Some(outline) = face.outline(glyph) else { continue };
-                    let own = run.glyph_transform.unwrap_or(Affine { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 });
+                    let own = run.glyph_transform.as_deref().copied().unwrap_or(Affine { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 });
                     let placed = Affine { a: scale * own.a, b: scale * own.b, c: scale * own.c, d: scale * own.d, tx: at.x + own.tx, ty: at.y + own.ty };
                     let mut path = outline.transformed(&placed);
                     if let Some(width) = run.reflection_width {

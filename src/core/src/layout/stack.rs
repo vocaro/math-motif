@@ -15,9 +15,10 @@ use crate::grapheme::graphemes;
 
 use super::clearance::background_items;
 use super::image::paired_text;
-use super::{Context, Embellishment, Engine, MathBox, background};
+use super::links::drawn_by;
+use super::{Context, Embellishment, Engine, Fill, Links, MathBox};
 use crate::defaults;
-use crate::display::{self, Color, Item};
+use crate::display::{Color, Frame as ElementFrame, Item, Role};
 use crate::error::Error;
 use crate::font::MathConstants;
 use crate::geometry::{Path, Point, Rect};
@@ -39,6 +40,8 @@ struct Carry {
     color: Color,
     /// The marked element its `mscarries` is, whose box is around its carries wherever they go.
     owner: Option<usize>,
+    /// With links, the element that draws its crossout.
+    striker: Option<usize>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -73,15 +76,17 @@ struct StackLine {
     annotated: bool,
     /// `mathbackground` of the row, its `mstyle`s and its numbers, by range of cells. A rule has no
     /// cells, and its own is behind the whole of it.
-    backgrounds: Vec<(usize, usize, Color)>,
+    backgrounds: Vec<(usize, usize, Fill)>,
     /// `mathbackground` of each `msgroup` whose first line this is, outermost first, with the
     /// number of lines in the group.
-    groups: Vec<(usize, Color)>,
+    groups: Vec<(usize, Fill)>,
     /// The marked elements that are the row, an `mstyle` or a number of it, or its carries, by range
     /// of cells, and the one a rule is. None of them has a box of its own.
-    marks: Vec<(usize, usize, usize)>,
+    marks: Vec<(usize, usize, (usize, Role))>,
     /// The marked `msgroup`s whose first line this is, with the number of lines in each.
-    group_marks: Vec<(usize, usize)>,
+    group_marks: Vec<(usize, (usize, Role))>,
+    /// With links, the element that draws a rule.
+    drawer: Option<usize>,
     /// A rule's thickness, and how far it runs past its columns.
     thickness: f64,
     overhang: (f64, f64),
@@ -107,6 +112,7 @@ impl StackLine {
             groups: Vec::new(),
             marks: Vec::new(),
             group_marks: Vec::new(),
+            drawer: None,
             thickness: 0.0,
             overhang: (0.0, 0.0),
             frame: false,
@@ -189,10 +195,18 @@ fn holds(content: &MathBox) -> bool {
     !content.items.is_empty() || content.hidden_ink.is_some()
 }
 
-/// Puts `color` behind all of a carry.
-fn paint(content: &mut MathBox, color: Color) {
+/// `item` in a group that says that `drawer` draws it, where there is one.
+fn drawn_for(item: Item, drawer: Option<usize>) -> Item {
+    if drawer.is_none() {
+        return item;
+    }
+    Item::Group { items: std::sync::Arc::new(vec![item]), at: Point::default(), frames: drawn_by(drawer) }
+}
+
+/// Puts a background behind all of a carry.
+fn paint(content: &mut MathBox, fill: Fill) {
     if content.width > 0.0 {
-        super::lines::background(content, color);
+        super::lines::background(content, fill);
     }
 }
 
@@ -376,23 +390,23 @@ impl Engine<'_> {
                     let inner = self.inherit(child, context);
                     self.collect(&child.children, own, columns(child, "shift"), style, &inner, depth + 1, lines)?;
                     // A group draws nothing of its own, so its background is that of its lines together.
-                    if let Some(color) = background(child).filter(|_| lines.len() > start) {
+                    if let Some(fill) = self.fill(child).filter(|_| lines.len() > start) {
                         let count = lines.len() - start;
-                        lines[start].groups.insert(0, (count, color));
+                        lines[start].groups.insert(0, (count, fill));
                     }
-                    if let Some(element) = self.element(child).filter(|_| lines.len() > start) {
+                    if lines.len() > start {
                         let count = lines.len() - start;
-                        lines[start].group_marks.push((count, element));
+                        lines[start].group_marks.extend(self.elements(child).map(|element| (count, element)));
                     }
                 }
                 "msrow" => {
                     self.visit(depth)?;
                     let inner = self.inherit(child, context);
                     let mut line = self.digit_row(&child.children, own, style, &inner, depth + 1)?;
-                    if let Some(color) = background(child) {
-                        line.backgrounds.insert(0, (0, line.cells.len(), color));
+                    if let Some(fill) = self.fill(child) {
+                        line.backgrounds.insert(0, (0, line.cells.len(), fill));
                     }
-                    line.marks.extend(self.element(child).map(|element| (0, line.cells.len(), element)));
+                    line.marks.extend(self.elements(child).map(|element| (0, line.cells.len(), element)));
                     lines.push(line);
                 }
                 "mscarries" => lines.push(self.carries_row(child, own, style, context, depth)?),
@@ -422,7 +436,7 @@ impl Engine<'_> {
     fn append_cells(&mut self, children: &[Node], context: &Context, separator: Option<&str>, depth: usize, line: &mut StackLine, point: &mut Option<usize>) -> Result<(), Error> {
         for child in children {
             let first = line.cells.len();
-            let mut color = background(child);
+            let mut fill = self.fill(child);
             match child.name.as_str() {
                 "mstyle" => {
                     self.visit(depth)?;
@@ -445,6 +459,8 @@ impl Engine<'_> {
                     if text.is_empty() {
                         self.visit(depth)?;
                     }
+                    let sources = self.element_sources(child, &text);
+                    let mut start = 0;
                     let mut cell = Node::new("mn");
                     cell.attributes = child.attributes.clone();
                     cell.attributes.remove("mathbackground");
@@ -456,12 +472,17 @@ impl Engine<'_> {
                         let glyph = if character == GLYPH_MARKER.encode_utf8(&mut [0; 4]) { glyphs.next() } else { None };
                         cell.children = glyph.into_iter().cloned().collect();
                         // A space in a number (between groups of three, say) sizes an empty column.
+                        let end = start + character.chars().count();
                         let content = if character == " " {
                             MathBox::new(self.text_box(character, &inner).0.width, 0.0, 0.0)
                         } else {
                             cell.text = character.to_string();
-                            self.token(&cell, &inner, false)?
+                            self.part_sources = sources.as_ref().map(|sources| sources[start..end].to_vec());
+                            let mut content = self.token(&cell, &inner, false)?;
+                            content.frames.extend(drawn_by(self.drawer(child)));
+                            content
                         };
+                        start = end;
                         if glyph.is_none() && point.is_none() && is_decimal_point(character, separator) {
                             *point = Some(line.cells.len());
                         }
@@ -471,7 +492,7 @@ impl Engine<'_> {
                 }
                 _ => {
                     // The element paints its own background.
-                    color = None;
+                    fill = None;
                     let content = self.layout(child, context, Embellishment::NONE, depth)?;
                     line.cells.push(Some(content));
                     line.digits.push(false);
@@ -480,12 +501,12 @@ impl Engine<'_> {
                     }
                 }
             }
-            if let Some(color) = color.filter(|_| first < line.cells.len()) {
-                line.backgrounds.push((first, line.cells.len(), color));
+            if let Some(fill) = fill.filter(|_| first < line.cells.len()) {
+                line.backgrounds.push((first, line.cells.len(), fill));
             }
             // Any other element is laid out, and has its own box.
             if matches!(child.name.as_str(), "mstyle" | "mn") {
-                line.marks.extend(self.element(child).map(|element| (first, line.cells.len(), element)));
+                line.marks.extend(self.elements(child).map(|element| (first, line.cells.len(), element)));
             }
         }
         Ok(())
@@ -508,7 +529,8 @@ impl Engine<'_> {
         self.set_script_level(&mut context, level);
         let location = CarryLocation::of(node).unwrap_or(CarryLocation::N);
         let crossout = Crossout::of(node).unwrap_or_default();
-        let owner = self.element(node);
+        let owners: Vec<(usize, Role)> = self.elements(node).collect();
+        let (owner, drawer) = (owners.first().map(|&(element, _)| element), self.drawer(node));
         let mut line = StackLine::new(LineKind::Carries, context.font_size, context.color);
         for child in &node.children {
             let carry = match child.name.as_str() {
@@ -523,22 +545,22 @@ impl Engine<'_> {
                         [only] => self.layout(only, &inner, Embellishment::NONE, depth + 2)?,
                         children => self.layout(&Node::new("mrow").with_children(children.to_vec()), &inner, Embellishment::NONE, depth + 1)?,
                     };
-                    if let Some(color) = background(child) {
-                        paint(&mut content, color);
+                    if let Some(fill) = self.fill(child) {
+                        paint(&mut content, fill);
                     }
                     self.mark(&mut content, child);
-                    Some(Carry { content, location: CarryLocation::of(child).unwrap_or(location), crossout: Crossout::of(child).unwrap_or(crossout), color: inner.color, owner })
+                    Some(Carry { content, location: CarryLocation::of(child).unwrap_or(location), crossout: Crossout::of(child).unwrap_or(crossout), color: inner.color, owner, striker: if Crossout::of(child).is_some() { self.drawer(child) } else { drawer } })
                 }
-                _ => Some(Carry { content: self.layout(child, &context, Embellishment::NONE, depth + 1)?, location, crossout, color: context.color, owner }),
+                _ => Some(Carry { content: self.layout(child, &context, Embellishment::NONE, depth + 1)?, location, crossout, color: context.color, owner, striker: drawer }),
             };
             line.carries.push(carry);
         }
         line.count = line.carries.len() as i64;
         line.start = style.align.first_column(line.count, None, position);
-        if let Some(color) = background(node) {
-            line.backgrounds.push((0, line.carries.len(), color));
+        if let Some(fill) = self.fill(node) {
+            line.backgrounds.push((0, line.carries.len(), fill));
         }
-        line.marks.extend(owner.map(|element| (0, line.carries.len(), element)));
+        line.marks.extend(owners.into_iter().map(|element| (0, line.carries.len(), element)));
         Ok(line)
     }
 
@@ -562,10 +584,11 @@ impl Engine<'_> {
         line.start = style.align.first_column(line.count, None, position);
         let overhang = |name: &str| self.length(node.attributes.get(name), &context, Some(style.zero_width)).unwrap_or(0.0);
         line.overhang = (overhang("leftoverhang"), overhang("rightoverhang"));
-        if let Some(color) = background(node) {
-            line.backgrounds.push((0, 0, color));
+        if let Some(fill) = self.fill(node) {
+            line.backgrounds.push((0, 0, fill));
         }
-        line.marks.extend(self.element(node).map(|element| (0, 0, element)));
+        line.marks.extend(self.elements(node).map(|element| (0, 0, element)));
+        line.drawer = self.drawer(node);
         Ok(line)
     }
 
@@ -595,8 +618,8 @@ impl Engine<'_> {
                     continue;
                 }
                 // A carry that leaves its line takes the background of its `mscarries` with it.
-                if let Some(&(_, _, color)) = line.backgrounds.first().filter(|_| !above) {
-                    paint(&mut carry.content, color);
+                if let Some(&(_, _, fill)) = line.backgrounds.first().filter(|_| !above) {
+                    paint(&mut carry.content, fill);
                 }
                 below.attached.push((line.start + offset as i64, carry));
             }
@@ -849,22 +872,22 @@ impl Engine<'_> {
         for (index, line) in lines.iter().enumerate() {
             let band = stack.bands[index];
             // A group's background goes behind those of its lines.
-            for &(count, color) in &line.groups {
+            for &(count, fill) in &line.groups {
                 if let Some(rect) = group_box(index, count, &stack.bands) {
-                    groups.extend(background_items(rect, color));
+                    groups.extend(background_items(rect, fill));
                 }
             }
             if line.kind == LineKind::Rule {
                 let (left, right) = rule_ends(line);
                 if left < right && line.thickness > 0.0 {
                     let rect = Rect::new(left, -band.bottom, right - left, line.thickness);
-                    backgrounds.extend(line.backgrounds.iter().flat_map(|&(_, _, color)| background_items(rect, color)));
+                    backgrounds.extend(line.backgrounds.iter().flat_map(|&(_, _, fill)| background_items(rect, fill)));
                     if line.frame {
                         stack.frame = Some(stack.content.items.len());
                     } else {
                         stack.drawn.push(Rect::new(left, band.top, right - left, line.thickness));
                     }
-                    stack.content.items.push(Item::Rect(rect, line.color));
+                    stack.content.items.push(drawn_for(Item::Rect(rect, line.color), line.drawer));
                     if marking {
                         line_inks[index] = Some(rect);
                     }
@@ -872,14 +895,15 @@ impl Engine<'_> {
                 continue;
             }
             // A row of carries that all stand beside the characters under them has no height to fill.
-            for &(from, to, color) in line.backgrounds.iter().filter(|&&(from, to, _)| from < to && band.top < band.bottom) {
+            for &(from, to, fill) in line.backgrounds.iter().filter(|&&(from, to, _)| from < to && band.top < band.bottom) {
                 let (left, right) = cell_ends(from, to, index);
-                backgrounds.extend(background_items(Rect::new(left, -band.bottom, right - left, band.bottom - band.top), color));
+                backgrounds.extend(background_items(Rect::new(left, -band.bottom, right - left, band.bottom - band.top), fill));
             }
             let mut drawn: Option<Rect> = None;
             // Draws a character or a carry of the line, `raise` above its baseline.
             let mut draw = |stack: &mut Stack, content: &MathBox, x: f64, raise: f64| {
                 if !holds(content) {
+                    stack.content.keep_unseen(content, Point::new(x, raise - band.baseline));
                     return;
                 }
                 stack.content.add(content, Point::new(x, raise - band.baseline));
@@ -925,27 +949,29 @@ impl Engine<'_> {
                         path.line_to(Point::new(to.0, to.1));
                     }
                 }
-                stack.content.items.push(Item::Path { path, line_width: self.strike_thickness(line.em), color: carry.color, fill: false });
+                stack.content.items.push(drawn_for(Item::Path { path, line_width: self.strike_thickness(line.em), color: carry.color, fill: false }, carry.striker));
             }
             stack.drawn.extend(drawn);
         }
         for (index, line) in lines.iter().enumerate().filter(|_| marking) {
             let band = stack.bands[index];
-            for &(from, to, element) in &line.marks {
+            let part = |role: Role| if role == Role::Whole { Role::Part } else { role };
+            for &(from, to, (element, role)) in &line.marks {
                 if line.kind == LineKind::Rule {
-                    stack.content.frames.extend(line_inks[index].map(|rect| display::Frame { element, rect }));
+                    stack.content.frames.extend(line_inks[index].map(|rect| ElementFrame::new(element, rect, part(role))));
                     continue;
                 }
                 // The cells' part of the line, as a background has it, once one of them draws.
                 let mut ink = owned.remove(&element);
                 let drawn = cell_inks[index].get(from..to).unwrap_or_default().iter().flatten().copied().reduce(|found, rect| found.union(&rect));
-                if let Some(drawn) = drawn {
+                if drawn.is_some() || ink.is_none() && self.links != Links::Off && from < to {
                     let (left, right) = cell_ends(from, to, index);
-                    join(&mut ink, Some(drawn.union(&Rect::new(left, -band.bottom, right - left, band.bottom - band.top))));
+                    join(&mut ink, drawn);
+                    join(&mut ink, Some(Rect::new(left, -band.bottom, right - left, band.bottom - band.top)));
                 }
-                stack.content.frames.extend(ink.map(|rect| display::Frame { element, rect }));
+                stack.content.frames.extend(ink.map(|rect| ElementFrame::new(element, rect, part(role))));
             }
-            for &(count, element) in &line.group_marks {
+            for &(count, (element, role)) in &line.group_marks {
                 let mut ink = None;
                 for member in index..index + count {
                     join(&mut ink, line_inks[member]);
@@ -954,7 +980,7 @@ impl Engine<'_> {
                 // A group that draws nothing has no box.
                 if let Some(ink) = ink {
                     let rect = group_box(index, count, &stack.bands).map_or(ink, |rect| rect.union(&ink));
-                    stack.content.frames.push(display::Frame { element, rect });
+                    stack.content.frames.push(ElementFrame::new(element, rect, part(role)));
                 }
             }
         }

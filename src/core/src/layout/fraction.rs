@@ -42,6 +42,7 @@ fn reflected_items(items: &[Item], width: f64) -> Vec<Item> {
             if run.ink.width != 0.0 || run.ink.height != 0.0 {
                 run.ink = Rect::new(width - run.ink.max_x(), run.ink.y, run.ink.width, run.ink.height);
             }
+            run.place_origins(|rect| Rect::new(width - rect.max_x(), rect.y, rect.width, rect.height));
             Item::Glyphs(run)
         }
         Item::Path { path, line_width, color, fill } => Item::Path { path: path.transformed(&reflection), line_width, color, fill },
@@ -193,7 +194,7 @@ impl Engine<'_> {
                     let face = &self.fonts.faces[run.font];
                     let scale = run.size / face.units_per_em();
                     let plain = run.reflection_width.is_none();
-                    let sized = Affine::scale(scale, scale).then(&run.glyph_transform.unwrap_or(Affine::IDENTITY));
+                    let sized = Affine::scale(scale, scale).then(&run.glyph_transform.as_deref().copied().unwrap_or(Affine::IDENTITY));
                     let outlines = plain.then(|| run.glyphs.iter().map(|&glyph| face.outline(glyph)).collect::<Option<Vec<_>>>()).flatten();
                     match outlines {
                         Some(outlines) => {

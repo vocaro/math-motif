@@ -25,6 +25,7 @@ use std::sync::Arc;
 use super::lines::{BreakPoint, RowFragment, LineLength, Linebreak};
 use super::logical::{TextSlice, TextWork};
 use super::MathBox;
+use crate::display::Role;
 use crate::geometry::{Point, Rect};
 use crate::operator::BreakClass;
 
@@ -215,7 +216,7 @@ struct FragmentRange {
     /// The wrapper's own `id`s.
     ids: Vec<String>,
     /// The marked elements the wrapper is, and how deep its row is in the rows around it.
-    marks: Vec<usize>,
+    marks: Vec<(usize, Role)>,
     level: usize,
 }
 
@@ -227,7 +228,7 @@ struct Span {
     end: usize,
     /// How deep its row is in the rows around it.
     level: usize,
-    elements: Vec<usize>,
+    elements: Vec<(usize, Role)>,
 }
 
 /// A row as built between two stops: its box, covering its ink, how far that ink overhangs its

@@ -12,7 +12,7 @@ extension RustCore {
         guard let fonts = RustFonts.named(style.fontName, variations: style.fontVariations) else {
             throw MathLayoutError.fontUnavailable
         }
-        let tree = tree(root)
+        let tree = tree(root, keepsPlaces: style.links != .off)
         if let limit = tree.exceeded { throw MathLayoutError.limitExceeded(limit) }
         var images: [String: MathImage] = [:]
         if let provider = style.imageProvider {
@@ -23,6 +23,12 @@ extension RustCore {
         request.display = style.isDisplay
         request.script_forms = scriptForms
         request.device_scale = style.mathDeviceScale.map(Double.init) ?? 0
+        switch style.links {
+        case .off: break
+        case .elements: request.links = MML_LINKS_ELEMENTS.rawValue
+        case .characters: request.links = MML_LINKS_CHARACTERS.rawValue
+        }
+        request.links_are_utf16 = true
         var layout: OpaquePointer?, detail: OpaquePointer?
         let status = with(images) { images in
             request.images = images.baseAddress
@@ -90,7 +96,7 @@ extension RustCore {
             faces = (0..<mml_layout_face_count(layout)).map { mml_layout_face(layout, $0) }
         }
 
-        mutating func row(_ index: Int) -> (box: MathBox, origin: CGPoint, elements: [MathLayout.Element]) {
+        mutating func row(_ index: Int) -> MathLines.Row {
             let row = mml_layout_row(layout, index)
             var count = 0
             let commands = UnsafeBufferPointer(start: mml_layout_commands(layout, index, &count), count: count)
@@ -98,9 +104,12 @@ extension RustCore {
             let elements = UnsafeBufferPointer(start: mml_layout_elements(layout, index, &count), count: count).map { element in
                 // The core has an empty text for an attribute the element does not have.
                 MathLayout.Element(id: element.id.length > 0 ? string(element.id) : nil, href: element.href.length > 0 ? string(element.href) : nil,
-                                   frame: rect(element.frame))
+                                   frame: rect(element.frame), index: element.index >= 0 ? Int(element.index) : nil)
             }
-            return (box, CGPoint(x: row.origin.x, y: row.origin.y), elements)
+            let links = UnsafeBufferPointer(start: mml_layout_links(layout, index, &count), count: count).map { link in
+                MathLayout.Link(element: link.element, text: link.has_text ? link.text.start..<link.text.end : nil, frame: rect(link.frame))
+            }
+            return (box, CGPoint(x: row.origin.x, y: row.origin.y), elements, links)
         }
 
         private mutating func item(_ command: MMLCommand) -> MathItem? {

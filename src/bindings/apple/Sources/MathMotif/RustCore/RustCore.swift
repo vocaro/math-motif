@@ -6,7 +6,7 @@ import Foundation
 enum RustCore {
     /// The version of the C interface that these sources are written for. It is a number of their own,
     /// and not the header's `MML_ABI_VERSION`: the header comes with the library.
-    static let interfaceVersion: UInt32 = 10
+    static let interfaceVersion: UInt32 = 11
 
     /// Why these sources cannot use a library with `version` of the interface, or nil when they can.
     static func mismatch(_ version: UInt32) -> String? {
@@ -38,6 +38,23 @@ enum RustCore {
         defer { mml_node_free(node) }
         guard let node else { throw error(status, detail) }
         return tree(node, at: -1)
+    }
+
+    /// A parsed tree with its source, or the error and the place of what is at fault.
+    static func parseWithSource(_ data: Data, latex: Bool) -> Result<(node: MathMLNode, source: OpaquePointer), MathSourceError> {
+        checkInterface()
+        var node: OpaquePointer?, source: OpaquePointer?, detail: OpaquePointer?, offset: Int64 = -1
+        let status = data.withUnsafeBytes {
+            let bytes = $0.baseAddress?.assumingMemoryBound(to: UInt8.self)
+            return latex ? mml_node_parse_latex_with_source(bytes, $0.count, true, &node, &source, &offset, &detail)
+                : mml_node_parse_with_source(bytes, $0.count, nil, decode, true, &node, &source, &offset, &detail)
+        }
+        defer { mml_node_free(node) }
+        guard let node, let source else {
+            mml_source_free(source)
+            return .failure(MathSourceError(error: error(status, detail), offset: offset >= 0 ? Int(offset) : nil))
+        }
+        return .success((tree(node, at: -1), source))
     }
 
     /// Decodes a document in the encoding that its XML declaration names, which the core reads. Foundation
@@ -127,11 +144,28 @@ enum RustCore {
     /// Hands `root` over. The core says of each element whether it has a use for it and for its children,
     /// so a tree in which one list of children is under many parents costs no more than the core's bounds.
     /// It is walked without recursing, for a tree deeper than the calling thread has stack for.
-    static func tree(_ root: MathMLNode) -> Tree {
+    ///
+    /// With `keepsPlaces` its elements keep their places in document order in `root`, those that the core
+    /// has no use for counted too, up to the core's bound on them.
+    static func tree(_ root: MathMLNode, keepsPlaces: Bool = false) -> Tree {
         let tree = mml_tree_new()
+        if keepsPlaces { mml_tree_keep_places(tree) }
+        /// Has the core count `nodes`, which are not offered, and all in them, as far as its bound.
+        func passOver(_ nodes: ArraySlice<MathMLNode>) {
+            guard keepsPlaces, !nodes.isEmpty else { return }
+            var pending = [nodes]
+            while let last = pending.indices.last {
+                guard let node = pending[last].popFirst() else { pending.removeLast(); continue }
+                guard mml_tree_pass_over(tree, 1) else { return }
+                if !node.children.isEmpty { pending.append(node.children[...]) }
+            }
+        }
         /// Whether the core now has `node` open, with what it has apart from its children.
         func open(_ node: MathMLNode) -> Bool {
-            guard with(node.name, { mml_tree_open(tree, $0) }) else { return false }
+            guard with(node.name, { mml_tree_open(tree, $0) }) else {
+                passOver(node.children[...])
+                return false
+            }
             for (name, value) in node.attributes {
                 with(name) { name in with(value) { mml_tree_set_attribute(tree, name, $0) } }
             }
@@ -147,6 +181,7 @@ enum RustCore {
                 frames[last].next += 1
                 if open(child) { frames.append((child, 0)) }
             } else {
+                passOver(frames[last].node.children[frames[last].next...])
                 mml_tree_close(tree)
                 frames.removeLast()
             }

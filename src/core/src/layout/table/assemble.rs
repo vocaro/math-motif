@@ -6,11 +6,11 @@ use std::collections::BTreeMap;
 use super::grid::span_width;
 use super::labels::{Labels, Placement, Tracks, room};
 use super::{Cell, Grid, Source, list, pick, sum};
-use crate::display::{Frame, Item};
+use crate::display::{Frame, Item, Role};
 use crate::error::Error;
 use crate::geometry::{Path, Point, Rect};
 use crate::layout::paragraph::SLOP;
-use crate::layout::{Context, Engine, MathBox, background};
+use crate::layout::{Context, Engine, Links, MathBox};
 use crate::length::flag;
 use crate::mathml::Node;
 
@@ -210,17 +210,18 @@ impl Engine<'_> {
         let is_row = |row: &&Node| matches!(row.name.as_str(), "mtr" | "mlabeledtr");
         let mut filled = vec![false; row_count];
         for (index, row) in row_nodes.iter().enumerate().filter(|(_, row)| is_row(row)) {
-            let Some(color) = background(row) else { continue };
-            result.items.extend(crate::layout::clearance::background_items(band(index), color));
+            let Some(fill) = self.fill(row) else { continue };
+            result.items.extend(crate::layout::clearance::background_items(band(index), fill));
             filled[index] = true;
         }
         for (index, row) in grid.rows.iter().enumerate() {
             // A marked row's box is its band, made larger to cover what its cells draw. A row that
-            // draws nothing has none.
-            let element = row_nodes.get(index).filter(is_row).and_then(|row| self.element(row));
-            let mut frame = element.filter(|_| filled[index]).map(|_| band(index));
+            // draws nothing has none, unless with links.
+            let elements: Vec<_> = row_nodes.get(index).filter(is_row).into_iter().flat_map(|row| self.elements(row)).collect();
+            let is_marked = !elements.is_empty();
+            let mut frame = (is_marked && (filled[index] || self.links != Links::Off)).then(|| band(index));
             let mut cover = |contents: &MathBox, at: Point| {
-                if let Some(ink) = element.and_then(|_| contents.ink()) {
+                if let Some(ink) = is_marked.then(|| contents.ink()).flatten() {
                     let ink = Rect::new(ink.x + at.x, ink.y + at.y, ink.width, ink.height);
                     frame = Some(frame.unwrap_or_else(|| band(index)).union(&ink));
                 }
@@ -261,8 +262,8 @@ impl Engine<'_> {
                 cover(&label.contents, Point::new(label_x, label_y));
                 result.add(&label.contents, Point::new(label_x, label_y));
             }
-            if let (Some(element), Some(rect)) = (element, frame) {
-                result.frames.push(Frame { element, rect });
+            if let Some(rect) = frame {
+                result.frames.extend(elements.iter().map(|&(element, role)| Frame::new(element, rect, if role == Role::Piece { role } else { Role::Part })));
             }
         }
 

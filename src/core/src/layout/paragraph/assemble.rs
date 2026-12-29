@@ -6,11 +6,12 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use super::{Built, Paragraph, SLOP, Span, covering};
-use crate::display;
+use crate::display::{Frame, Role};
 use crate::geometry::{Point, Rect};
 use crate::layout::align::AlignmentKind;
 use crate::layout::lines::FragmentKind;
-use crate::layout::{Embellishment, Engine, MathBox, Stretch};
+use crate::layout::links::{drawer, drawn_by};
+use crate::layout::{Embellishment, Engine, Links, MathBox, Stretch};
 use crate::limits;
 
 /// What a row places, with where along the row and the units it stands for: the first, and the one after
@@ -94,8 +95,8 @@ impl Paragraph {
     }
 
     /// The box of `span` around what it has among `placements`, along the row; `None` when it draws
-    /// nothing there.
-    fn span_extent(span: &Span, placements: &[Placement], extents: &[(Rect, bool)]) -> Option<Rect> {
+    /// nothing there, unless with `links`.
+    fn span_extent(span: &Span, placements: &[Placement], extents: &[(Rect, bool)], links: Links) -> Option<Rect> {
         let mut found: Option<Rect> = None;
         let mut draws = false;
         for ((_, _, first, end), (rect, drawn)) in placements.iter().zip(extents) {
@@ -104,7 +105,7 @@ impl Paragraph {
                 draws |= drawn;
             }
         }
-        found.filter(|_| draws)
+        found.filter(|_| draws || links != Links::Off)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -178,6 +179,7 @@ impl Paragraph {
             let unit = &self.units[index];
             let (mut gap, x) = unit.space.as_deref().filter(|_| index > first)?.clone();
             gap.phantom = unit.content.phantom;
+            gap.frames = drawn_by(drawer(&unit.content.frames));
             gap.alignment_targets = unit.content.alignment_targets.clone();
             Some((gap, x))
         };
@@ -199,6 +201,7 @@ impl Paragraph {
                 let range = slice.range.start..end.slice.as_ref().map_or(slice.range.end, |slice| slice.range.end);
                 let mut text = engine.slice_box(&slice.source, range);
                 text.phantom = unit.content.phantom;
+                text.frames = drawn_by(drawer(&unit.content.frames));
                 text.alignment_targets = unit.content.alignment_targets.clone();
                 let after = delta + text.width - (end.x + end.content.width - unit.x);
                 for index in index..next {
@@ -237,6 +240,9 @@ impl Paragraph {
                         && [resized.width, resized.ascent, resized.descent].iter().all(|value| value.is_finite() && value.abs() <= limits::EXTENT)
                     {
                         resized.phantom = unit.content.phantom;
+                        if resized.phantom {
+                            resized.forget_elements();
+                        }
                         resized.alignment_targets = unit.content.alignment_targets.clone();
                         let originals = unit.content.alignment.iter().filter(|event| event.identity != 0);
                         for (event, original) in resized.alignment.iter_mut().filter(|event| event.identity != 0).zip(originals) {
@@ -292,10 +298,10 @@ impl Paragraph {
                         continue;
                     }
                     wrapped[index] = true;
-                    let Some(rect) = Self::span_extent(span, held, &extents) else { continue };
+                    let Some(rect) = Self::span_extent(span, held, &extents, engine.links) else { continue };
                     let left = if rtl { content.width - (rect.max_x() - from) } else { rect.x - from };
                     let rect = Rect::new(left, rect.y, rect.width, rect.height);
-                    content.frames.extend(span.elements.iter().map(|&element| display::Frame { element, rect }));
+                    content.frames.extend(span.elements.iter().map(|&(element, role)| Frame::new(element, rect, if role == Role::Piece { role } else { Role::Part })));
                 }
             }
             if content.ascent == f64::NEG_INFINITY {
@@ -314,6 +320,9 @@ impl Paragraph {
                 rebuilt.retain_anchor(id, Point::new(0.0, 0.0));
             }
             rebuilt.phantom = rebuilt.phantom || range.phantom;
+            if range.phantom {
+                rebuilt.forget_elements();
+            }
             if marking {
                 rebuilt.mark(range.marks.iter().copied());
             }
@@ -332,9 +341,9 @@ impl Paragraph {
         if marking {
             let extents = self.extents(&placements);
             for (span, _) in self.spans.iter().zip(&wrapped).filter(|(_, wrapped)| !**wrapped) {
-                let Some(rect) = Self::span_extent(span, &placements, &extents) else { continue };
+                let Some(rect) = Self::span_extent(span, &placements, &extents, engine.links) else { continue };
                 let rect = Rect::new(if rtl { width - rect.max_x() } else { rect.x }, rect.y, rect.width, rect.height);
-                result.frames.extend(span.elements.iter().map(|&element| display::Frame { element, rect }));
+                result.frames.extend(span.elements.iter().map(|&(element, role)| Frame::new(element, rect, if role == Role::Piece { role } else { Role::Part })));
             }
         }
         let mut ink: Option<Rect> = None;

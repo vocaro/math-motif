@@ -201,14 +201,23 @@ MathImageStretchDirection: public enum MathImageStretchDirection
 MathLayout.Element.frame: public let frame: CGRect
 MathLayout.Element.href: public let href: String?
 MathLayout.Element.id: public let id: String?
+MathLayout.Element.index: public let index: Int?
 MathLayout.Element: conformsTo Swift.Equatable
 MathLayout.Element: conformsTo Swift.Sendable
 MathLayout.Element: conformsTo Swift.SendableMetatype
 MathLayout.Element: public struct Element
+MathLayout.Link.element: public let element: Int
+MathLayout.Link.frame: public let frame: CGRect
+MathLayout.Link.text: public let text: Range<Int>?
+MathLayout.Link: conformsTo Swift.Equatable
+MathLayout.Link: conformsTo Swift.Sendable
+MathLayout.Link: conformsTo Swift.SendableMetatype
+MathLayout.Link: public struct Link
 MathLayout.Row.ascent: public let ascent: CGFloat
 MathLayout.Row.descent: public let descent: CGFloat
 MathLayout.Row.draw(in:baselineOrigin:): public func draw(in context: CGContext, baselineOrigin: CGPoint)
 MathLayout.Row.elements: public let elements: [Element]
+MathLayout.Row.links: public let links: [Link]
 MathLayout.Row.origin: public let origin: CGPoint
 MathLayout.Row.width: public let width: CGFloat
 MathLayout.Row: conformsTo Swift.Sendable
@@ -256,6 +265,14 @@ MathLimit: conformsTo Swift.RawRepresentable
 MathLimit: conformsTo Swift.Sendable
 MathLimit: conformsTo Swift.SendableMetatype
 MathLimit: public enum MathLimit
+MathLinks.characters: public case characters
+MathLinks.elements: public case elements
+MathLinks.off: public case off
+MathLinks: conformsTo Swift.Equatable
+MathLinks: conformsTo Swift.Hashable
+MathLinks: conformsTo Swift.Sendable
+MathLinks: conformsTo Swift.SendableMetatype
+MathLinks: public enum MathLinks
 MathMLNode.==(_:_:): public static func == (lhs: MathMLNode, rhs: MathMLNode) -> Bool
 MathMLNode.accessibilityDescription(locale:): public func accessibilityDescription(locale: Locale) -> MathReading
 MathMLNode.accessibilityDescription(locale:vocabularies:): public func accessibilityDescription(locale: Locale, vocabularies: MathVocabularyCatalog) -> MathReading
@@ -382,6 +399,21 @@ MathScriptPosition: conformsTo Swift.Hashable
 MathScriptPosition: conformsTo Swift.Sendable
 MathScriptPosition: conformsTo Swift.SendableMetatype
 MathScriptPosition: public enum MathScriptPosition
+MathSource.init(latex:): public convenience init(latex: String) throws(MathSourceError)
+MathSource.init(xml:): public convenience init(xml data: Data) throws(MathSourceError)
+MathSource.node: public let node: MathMLNode
+MathSource.range(ofElement:): public func range(ofElement index: Int) -> Range<Int>?
+MathSource.range(ofText:inElement:): public func range(ofText text: Range<Int>, inElement index: Int) -> Range<Int>?
+MathSource: conformsTo Swift.Sendable
+MathSource: conformsTo Swift.SendableMetatype
+MathSource: public final class MathSource
+MathSourceError.error: public let error: MathLayoutError
+MathSourceError.offset: public let offset: Int?
+MathSourceError: conformsTo Swift.Equatable
+MathSourceError: conformsTo Swift.Error
+MathSourceError: conformsTo Swift.Sendable
+MathSourceError: conformsTo Swift.SendableMetatype
+MathSourceError: public struct MathSourceError
 MathSpatialWords.alignment: public let alignment: String
 MathSpatialWords.alignments: public let alignments: [MathStackAlignment : String]
 MathSpatialWords.carriesOrBorrows: public let carriesOrBorrows: String
@@ -417,8 +449,9 @@ MathStyle.fontName: public var fontName: String?
 MathStyle.fontSize: public var fontSize: CGFloat
 MathStyle.fontVariations: public var fontVariations: [UInt32 : CGFloat]
 MathStyle.imageProvider: public var imageProvider: MathImageProvider?
-MathStyle.init(fontSize:color:isDisplay:fontName:imageProvider:fontVariations:mathDeviceScale:): public init(fontSize: CGFloat, color: CGColor, isDisplay: Bool = false, fontName: String? = nil, imageProvider: MathImageProvider? = nil, fontVariations: [UInt32 : CGFloat] = [:], mathDeviceScale: CGFloat? = nil)
+MathStyle.init(fontSize:color:isDisplay:fontName:imageProvider:fontVariations:mathDeviceScale:links:): public init(fontSize: CGFloat, color: CGColor, isDisplay: Bool = false, fontName: String? = nil, imageProvider: MathImageProvider? = nil, fontVariations: [UInt32 : CGFloat] = [:], mathDeviceScale: CGFloat? = nil, links: MathLinks = .off)
 MathStyle.isDisplay: public var isDisplay: Bool
+MathStyle.links: public var links: MathLinks
 MathStyle.mathDeviceScale: public var mathDeviceScale: CGFloat?
 MathStyle: conformsTo Swift.Equatable
 MathStyle: conformsTo Swift.Sendable

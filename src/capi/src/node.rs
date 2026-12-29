@@ -5,8 +5,9 @@ use std::ffi::c_void;
 use math_motif::mathml::Node;
 #[cfg(feature = "mathml")]
 use math_motif::mathml::parse_with_decoder;
+use math_motif::source::{SourceError, SourceMap};
 
-use crate::common::{MMLStatus, MMLString, MMLText, finish, free, internal, own};
+use crate::common::{MMLRange, MMLStatus, MMLString, MMLText, finish, free, give, internal, own};
 use crate::guard;
 use crate::units;
 #[cfg(any(feature = "latex", feature = "mathml"))]
@@ -108,6 +109,160 @@ pub unsafe extern "C" fn mml_node_parse_latex(data: *const u8, length: usize, re
             { let _ = (data, length); Err(math_motif::Error::ParserUnavailable("LaTeX".into())) }
         })
     })
+}
+
+/// Where in the markup the elements of a parsed tree and the characters of their text are.
+pub struct MMLSource(SourceMap);
+
+/// What `mml_node_parse_with_source` hands out, for a panic: nothing.
+///
+/// # Safety
+/// Each argument must be NULL or writable.
+pub unsafe fn internal_with_source(result: *mut *mut MMLNode, source: *mut *mut MMLSource, offset: *mut i64, detail: *mut *mut MMLText) -> MMLStatus {
+    unsafe {
+        give(source, None);
+        place(offset, None);
+        internal(result, detail)
+    }
+}
+
+/// Writes a place, or -1 for none, unless `offset` is NULL.
+///
+/// # Safety
+/// `offset` must be NULL or writable.
+unsafe fn place(offset: *mut i64, value: Option<usize>) {
+    if let Some(offset) = unsafe { offset.as_mut() } {
+        *offset = value.and_then(|value| i64::try_from(value).ok()).unwrap_or(-1);
+    }
+}
+
+/// Hands out what `work` parses, with its source.
+///
+/// # Safety
+/// As for `mml_node_parse_with_source`.
+unsafe fn parsed(result: *mut *mut MMLNode, source: *mut *mut MMLSource, offset: *mut i64, detail: *mut *mut MMLText, work: impl FnOnce() -> Result<(Node, SourceMap), SourceError>) -> MMLStatus {
+    let (mut map, mut fault) = (None, None);
+    let status = unsafe {
+        finish::<Node>(result.cast(), detail, || match work() {
+            Ok((root, known)) => {
+                map = Some(MMLSource(known));
+                Ok(root)
+            }
+            Err(SourceError { error, offset, .. }) => {
+                fault = offset;
+                Err(error)
+            }
+        })
+    };
+    unsafe {
+        give(source, map);
+        place(offset, fault);
+    }
+    status
+}
+
+/// [`parse`], as `mml_node_parse_with_source`.
+///
+/// # Safety
+/// As for `mml_node_parse_with_source`.
+#[allow(clippy::too_many_arguments)]
+pub unsafe fn parse_with_source(
+    data: *const u8,
+    length: usize,
+    decoder: &mut dyn FnMut(&str, &[u8]) -> Option<String>,
+    is_utf16: bool,
+    result: *mut *mut MMLNode,
+    source: *mut *mut MMLSource,
+    offset: *mut i64,
+    detail: *mut *mut MMLText,
+) -> MMLStatus {
+    unsafe {
+        parsed(result, source, offset, detail, || {
+            #[cfg(feature = "mathml")]
+            { math_motif::c_interface::parse_mathml(slice(data, length), decoder, is_utf16) }
+            #[cfg(not(feature = "mathml"))]
+            { let _ = (data, length, decoder, is_utf16); Err(math_motif::c_interface::without_parser("MathML")) }
+        })
+    }
+}
+
+/// `mml_node_parse_with_decoder`, which also tells where in the document each element and character is.
+/// On success `*source`, unless `source` is NULL, is an object to free with `mml_source_free`; otherwise it
+/// is NULL, and `*offset`, unless `offset` is NULL, is the place that is at fault, or -1 where none is
+/// known.
+///
+/// Places are in the text of the document without a byte order mark: in bytes of UTF-8, or in UTF-16 units
+/// where `is_utf16` is true. A document in another encoding has the places that it would have in that one.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_node_parse_with_source(
+    data: *const u8,
+    length: usize,
+    context: *mut c_void,
+    decode: Option<unsafe extern "C" fn(context: *mut c_void, encoding: MMLString, data: *const u8, length: usize, decoded: *mut MMLText) -> bool>,
+    is_utf16: bool,
+    result: *mut *mut MMLNode,
+    source: *mut *mut MMLSource,
+    offset: *mut i64,
+    detail: *mut *mut MMLText,
+) -> MMLStatus {
+    guard!(unsafe { internal_with_source(result, source, offset, detail) }, unsafe {
+        parse_with_source(data, length, &mut |name, bytes| decoded(decode, context, name, bytes), is_utf16, result, source, offset, detail)
+    })
+}
+
+/// `mml_node_parse_latex`, which also tells where in the expression each element and character is, as
+/// `mml_node_parse_with_source` does.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_node_parse_latex_with_source(
+    data: *const u8,
+    length: usize,
+    is_utf16: bool,
+    result: *mut *mut MMLNode,
+    source: *mut *mut MMLSource,
+    offset: *mut i64,
+    detail: *mut *mut MMLText,
+) -> MMLStatus {
+    guard!(unsafe { internal_with_source(result, source, offset, detail) }, unsafe {
+        parsed(result, source, offset, detail, || {
+            #[cfg(feature = "latex")]
+            { math_motif::c_interface::parse_latex(slice(data, length), is_utf16) }
+            #[cfg(not(feature = "latex"))]
+            { let _ = (data, length, is_utf16); Err(math_motif::c_interface::without_parser("LaTeX")) }
+        })
+    })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_source_free(source: *mut MMLSource) {
+    guard!((), unsafe { free(source) })
+}
+
+/// Writes the range that `work` finds, or an empty one. Whether there is one.
+///
+/// # Safety
+/// `source` must be NULL or from this interface, and `range` NULL or writable.
+unsafe fn found(source: *const MMLSource, range: *mut MMLRange, work: impl FnOnce(&SourceMap) -> Option<std::ops::Range<usize>>) -> bool {
+    let found = unsafe { source.as_ref() }.and_then(|source| work(&source.0));
+    if let Some(range) = unsafe { range.as_mut() } {
+        *range = found.clone().map_or(MMLRange::EMPTY, MMLRange::from);
+    }
+    found.is_some()
+}
+
+/// Puts in `*range` the markup of the element at `element` in document order, where the root is 0 and
+/// every element of the tree counts. For LaTeX that is what the element was made from. False, and an empty
+/// range, without such an element.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_source_element(source: *const MMLSource, element: usize, range: *mut MMLRange) -> bool {
+    guard!(unsafe { found(std::ptr::null(), range, |_| None) }, unsafe { found(source, range, |map| map.element(element)) })
+}
+
+/// Puts in `*range` the markup of the part of an element's text from `start` to `end`, which are in the
+/// unit that the source was made with. A character that an entity, a character reference or a LaTeX command
+/// stands for has all of it. False, and an empty range, without such an element or for one without text.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_source_text(source: *const MMLSource, element: usize, start: usize, end: usize, range: *mut MMLRange) -> bool {
+    guard!(unsafe { found(std::ptr::null(), range, |_| None) }, unsafe { found(source, range, |map| map.text(element, start..end)) })
 }
 
 /// An element without attributes, text or children, such as `mfrac`. Free it with `mml_node_free`,

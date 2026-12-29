@@ -24,11 +24,19 @@ internal class LayoutBytes(
 
     class Row(
         val x: Double, val y: Double, val width: Double, val ascent: Double, val descent: Double,
-        val commands: List<Command>, val elements: List<Element>,
+        val commands: List<Command>, val elements: List<Element>, val links: List<Link>,
     )
 
-    /** An empty text is an attribute that the element does not have. */
-    class Element(val id: String, val href: String, val frame: Rect)
+    /** An empty text is an attribute that the element does not have, and a negative index none. */
+    class Element(val id: String, val href: String, val frame: Rect, val index: Long)
+
+    /**
+     * What a command, or its glyphs from `firstGlyph` up to `endGlyph`, is drawn for: the text of `element` from
+     * `textStart` up to `textEnd`, both -1 for none.
+     */
+    class Link(
+        val command: Int, val firstGlyph: Int, val endGlyph: Int, val element: Int, val textStart: Int, val textEnd: Int, val frame: Rect,
+    )
 
     /** One thing to draw, at (`x`, `y`) from the left end of its row's baseline, in a color that is not premultiplied. */
     sealed class Command(val x: Double, val y: Double, val red: Double, val green: Double, val blue: Double, val alpha: Double)
@@ -60,7 +68,7 @@ internal class LayoutBytes(
 
     companion object {
         /** The version of the format that this reads: `LAYOUT_FORMAT` in `src/capi/src/bytes.rs`. */
-        const val FORMAT = 1
+        const val FORMAT = 2
 
         // The numbers of `MMLCommandKind` and of `MMLPathVerb`.
         const val GLYPHS = 0
@@ -110,8 +118,20 @@ internal class LayoutBytes(
             val ascent = input.double
             val descent = input.double
             val commands = List(count(commandBytes)) { command() }
-            val elements = List(count(elementBytes)) { Element(string(), string(), rect()) }
-            return Row(x, y, width, ascent, descent, commands, elements)
+            val elements = List(count(elementBytes)) { Element(string(), string(), rect(), input.long) }
+            val links = List(count(linkBytes)) { link() }
+            return Row(x, y, width, ascent, descent, commands, elements, links)
+        }
+
+        private fun link(): Link {
+            val command = input.int
+            val firstGlyph = input.int
+            val endGlyph = input.int
+            val element = input.int
+            val textStart = input.int
+            val textEnd = input.int
+            check(command >= 0 && firstGlyph >= 0 && endGlyph >= firstGlyph && element >= 0 && textEnd >= textStart && textStart >= -1) { "a link to nothing" }
+            return Link(command, firstGlyph, endGlyph, element, textStart, textEnd, rect())
         }
 
         private fun command(): Command {
@@ -172,10 +192,11 @@ internal class LayoutBytes(
 
         private fun string(): String = ByteFormat.string(input)
 
-        // The least that each has: a row its five numbers and two counts, a command its kind, origin and
-        // color, and an element two counts and a rectangle.
-        private val rowBytes = 5 * Double.SIZE_BYTES + 2 * Int.SIZE_BYTES
+        // The least that each has: a row its five numbers and three counts, a command its kind, origin and
+        // color, an element two counts, a rectangle and its place, and a link six numbers and a rectangle.
+        private val rowBytes = 5 * Double.SIZE_BYTES + 3 * Int.SIZE_BYTES
         private val commandBytes = Int.SIZE_BYTES + 6 * Double.SIZE_BYTES
-        private val elementBytes = 2 * Int.SIZE_BYTES + 4 * Double.SIZE_BYTES
+        private val elementBytes = 2 * Int.SIZE_BYTES + 4 * Double.SIZE_BYTES + Long.SIZE_BYTES
+        private val linkBytes = 6 * Int.SIZE_BYTES + 4 * Double.SIZE_BYTES
     }
 }

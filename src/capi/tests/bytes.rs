@@ -8,7 +8,7 @@
 
 use math_motif::mathml::Node;
 use math_motif_c::bytes::{LAYOUT_FORMAT, TREE_FORMAT, layout_of, tree};
-use math_motif_c::common::MMLString;
+use math_motif_c::common::{MMLRange, MMLString};
 use math_motif_c::layout::*;
 
 #[path = "../../core/tests/common/mod.rs"]
@@ -129,12 +129,17 @@ fn a_layout_is_written_as_the_package_reads_it() {
         command(point(19.0, 20.0), [0.25, 0.5, 0.75, 1.0], MMLCommandKind::Image, MMLContent { image }),
     ];
     let marked = vec![
-        MMLElement { id: string("x𝔸"), href: string("#top"), frame: rect(91.0, 92.0, 93.0, 94.0) },
-        MMLElement { id: MMLString { data: std::ptr::null(), length: 0 }, href: string("h"), frame: rect(95.0, 96.0, 97.0, 98.0) },
+        MMLElement { id: string("x𝔸"), href: string("#top"), frame: rect(91.0, 92.0, 93.0, 94.0), index: 7 },
+        MMLElement { id: MMLString { data: std::ptr::null(), length: 0 }, href: string("h"), frame: rect(95.0, 96.0, 97.0, 98.0), index: -1 },
+    ];
+    let range = |start, end| MMLRange { start, end };
+    let links = vec![
+        MMLLink { command: 0, glyphs: range(1, 2), element: 5, has_text: true, text: range(3, 6), frame: rect(111.0, 112.0, 113.0, 114.0) },
+        MMLLink { command: 1, glyphs: range(0, 0), element: 4, has_text: false, text: range(0, 0), frame: rect(115.0, 116.0, 117.0, 118.0) },
     ];
     let rows = [
-        (MMLRow { origin: point(1.0, 2.0), width: 3.0, ascent: 4.0, descent: 5.0 }, first, marked),
-        (MMLRow { origin: point(6.0, -7.0), width: 8.0, ascent: 9.0, descent: 10.0 }, second, vec![]),
+        (MMLRow { origin: point(1.0, 2.0), width: 3.0, ascent: 4.0, descent: 5.0 }, first, marked, links),
+        (MMLRow { origin: point(6.0, -7.0), width: 8.0, ascent: 9.0, descent: 10.0 }, second, vec![], vec![]),
     ];
     let bytes = unsafe { layout_of(metrics, &faces, &rows) }.unwrap();
     assert_eq!(bytes[0], LAYOUT_FORMAT);

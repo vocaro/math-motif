@@ -9,6 +9,7 @@ Math Motif takes MathML, presentation or content, or LaTeX math and produces an 
 | Share, reuse and dispose of layouts, and handle errors | [Contracts](#contracts) |
 | Fit a formula into a paragraph | [Line breaking](#line-breaking) · [Indentation targets](#indentation-targets) |
 | Follow a link or outline a part of a formula | [Element boxes](#element-boxes) |
+| Find the markup of what is drawn, or where a parse error is | [Links to the source](#links-to-the-source) |
 | Lay out a table | [Table sizing and spans](#table-sizing-and-spans) · [Alignment groups](#table-alignment-groups) |
 | Mix writing directions | [Directionality](#directionality) · [Elementary math](#elementary-direction-and-columns) |
 | Choose a font or supply an image | [Fonts](#fonts) · [Images](#images) · [Image operators](#image-operators) |
@@ -53,7 +54,7 @@ What each binding promises, and what it asks of the host:
 | --- | --- | --- | --- | --- |
 | Units | Points | Those of the style's font size, usually pixels | Direct2D device-independent pixels | Direct2D device-independent pixels |
 | Positive y | Up | Down | Down | Down |
-| Token text offset counts | UTF-16 code units | UTF-16 code units | Bytes of UTF-8 | UTF-16 code units |
+| Text offsets and places in markup count | UTF-16 code units | UTF-16 code units | Bytes of UTF-8 | UTF-16 code units |
 | Nodes and styles | Mutable values; copies are independent | Immutable; a node copies its attributes and children | Mutable values; copies are independent | Immutable; a node copies its attributes and children |
 | Images | Immutable | Copies the bitmap | Copies the pixels | Copies the pixels |
 | Margin around a box to clip to | 2 device pixels | 2 device pixels | 2 device pixels | 2 device pixels |
@@ -683,7 +684,73 @@ A frame is from the left end of its row's baseline, as the row's own box is. It 
 - **Elementary math.** `msrow`, `msgroup`, `mscarries`, `mscarry`, `msline` and the numbers of a stack have the boxes of their digits and rules.
 - **No box.** An element has no box in a row that draws nothing of it: content of an `mphantom`, a child of `maction` that is not selected, an annotation, an invisible operator, and an `mspace` or an empty `mrow` without a background. An `mglyph` inside a token has no box of its own: mark the token.
 
-Marking changes neither the layout nor what is drawn, and a formula without a marked element has no `elements`.
+Marking changes neither the layout nor what is drawn, and a formula without a marked element has no `elements`. To have the boxes of every element, see [links to the source](#links-to-the-source).
+
+## Links to the source
+
+A layout can say what each thing that it draws is drawn for, and a parser can say where in the markup that is. An app uses this to select in a formula, to highlight in an editor what the pointer is over, to color one symbol, or to move a cursor through a formula. It is off unless the style asks for it, and it changes neither the layout nor the drawing.
+
+```swift
+let source = try MathSource(latex: latex)
+let style = MathStyle(fontSize: 20, color: color, links: .characters)
+let layout = try MathLayout(source.node, style: style, maximumWidth: 320)
+
+for row in layout.rows {
+    for link in row.links {
+        // The LaTeX that the glyph, rule or other thing in `link.frame` was made from.
+        let markup = link.text.flatMap { source.range(ofText: $0, inElement: link.element) }
+            ?? source.range(ofElement: link.element)
+    }
+}
+```
+
+`links` of the style has one of three values:
+
+| `MathLinks` | `row.elements` | `row.links` |
+| --- | --- | --- |
+| `off`, the default | Elements with an `id` or an `href` | Empty |
+| `elements` | Every element with a box | One for each thing drawn, to its element |
+| `characters` | Every element with a box | One for each glyph, or for the glyphs that draw one character, to its element and the part of the text that it draws |
+
+Kotlin writes the values in capitals, C# with a capital first letter, and C as `MML_LINKS_OFF` and so on. [What links cost](performance.md#links-to-the-source) has the time and the memory of each.
+
+### How an element is named
+
+An element is named by its place in document order: the root is 0, its first child 1, and so on through every element of the tree, with annotations and children that are not drawn. `index` of an element box and `element` of a link are such places. An app that walks its tree in the same order finds the node, whether a parser made the tree or the app did. A node that is in a tree twice has a place for each.
+
+The names are of the tree that was laid out, not of what the layout makes of it:
+
+- **LaTeX** is parsed to a tree of MathML elements, and those are what the places count.
+- **What the layout adds** belongs to the element it is added for. The brackets and separators of an `mfenced` are its own, the quotation marks of an `ms` are its own, and a sign that [Content MathML](#content-mathml) is drawn with is of the operator that it is made from, or of the element around it.
+- **`semantics` and `maction`.** The child that is drawn has its boxes, and so has the element around it. What is drawn links to the child. Children that are not drawn have no boxes.
+
+### What is linked
+
+- **Glyphs** have the part of the element's `text` that they draw. A ligature has all its characters. A combining mark with a glyph of its own has its own, and one that is drawn with its letter as one glyph has both. A stretched operator has the operator's whole text, also where it is drawn in several pieces or with lines.
+- **Rules and signs** have no text and lead to the element that they are part of: a fraction bar to the `mfrac`, a radical sign and its bar to the `msqrt` or `mroot`, lines and a frame to the `mtable`, strikes to the `menclose`, a carry's crossout to the `mscarry` or `mscarries`, a background to the element that has it.
+- **An `mglyph`** has its image, and with `characters` the glyphs of its `alt`.
+- **An element that breaks over rows** has a box in each. An operator that is repeated where a line breaks has a link in each row to the same text. A sign that is shown only there, for `linebreakmultchar`, leads to its `mo` without text.
+- **What draws nothing** has a box where it takes a place in the layout, and no links: an `mphantom`, an `mspace`, and an `mpadded` with a size around an empty `mi`, which is a way to reserve room for a part that is filled in later. What is inside an `mphantom` has no boxes. Neither has an empty `mrow`, `none`, or an operator of Content MathML that has no sign.
+
+There are never more links than drawing commands with `elements`, and never more than glyphs and commands together with `characters`.
+
+### Places in the markup
+
+`MathSource` parses as `MathMLNode.parse` does, and keeps the places of the elements and of the characters beside the tree. A tree that an app builds, or one that it changes, has none.
+
+- **An element of MathML** has its markup from the start tag through the end tag. One of LaTeX has what it was made from, such as `\frac{a}{b}` for an `mfrac`. An element that the parser adds, and nothing is written for, has an empty range where it belongs.
+- **A character** has what is written for it. An entity, a character reference and a LaTeX command stand for their characters as a whole: any part of the text that `&lt;` or `\alpha` stands for has all of it.
+- **Units** are those of the language, as the [contracts](#contracts) have them: UTF-16 code units in Swift, Kotlin and C#, and bytes of UTF-8 in C++. For a document that is not in UTF-8, places are in its decoded text. No place counts a byte order mark.
+- **An error** has a place too, where the parser knows it: `MathSourceError` has the error that `MathMLNode.parse` throws and the `offset` of what is at fault.
+
+| Binding | Parse | Element | Text | Error |
+| --- | --- | --- | --- | --- |
+| Swift | `MathSource(latex:)`, `MathSource(xml:)` | `range(ofElement:)` | `range(ofText:inElement:)` | `MathSourceError` |
+| Kotlin | `MathSource.parseLatex`, `MathSource.parse` | `elementRange` | `textRange` | `MathSourceException` |
+| C++ | `Source::parse_latex`, `Source::parse` | `element_range` | `text_range` | `SourceError` |
+| C# | `MathSource.ParseLatex`, `MathSource.Parse` | `ElementRange` | `TextRange` | `MathSourceException` |
+| C | `mml_node_parse_latex_with_source`, `mml_node_parse_with_source` | `mml_source_element` | `mml_source_text` | The `offset` that parsing returns |
+| Rust | `latex::parse_with_source`, `mathml::parse_with_source` | `SourceMap::element` | `SourceMap::text` | `source::SourceError` |
 
 ## Table alignment groups
 

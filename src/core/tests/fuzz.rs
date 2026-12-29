@@ -376,6 +376,9 @@ impl Fixture {
                     flatten(&row.items, row.origin, &mut commands);
                     std::hint::black_box(&commands);
                 }
+                if size(tree) < 200 {
+                    problems.extend(common::links::problems(tree, &self.fonts, style, f64::INFINITY, None).into_iter().map(|problem| format!("{label}: {problem}")));
+                }
             }
             Err(_) => {}
         }

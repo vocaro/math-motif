@@ -21,7 +21,7 @@ use math_motif_windows::font::MMLVariation;
 use math_motif_windows::font_cache::{MMLWFonts, mmlw_fonts_core, mmlw_fonts_free, mmlw_fonts_new, mmlw_fonts_new_from_file};
 use math_motif_windows::layout::{MMLColor, MMLImage, MMLLayout, MMLMetrics, mml_image, mml_layout_free, mml_layout_metrics, mml_layout_new, mml_layout_row, mml_layout_row_count, mml_style};
 use math_motif_windows::node::{MMLNode, mml_node_child, mml_node_free, mml_node_text};
-use math_motif_windows::parse::mmlw_node_parse;
+use math_motif_windows::parse::{mmlw_node_parse, mmlw_node_parse_with_source};
 
 const WHITE: MMLColor = MMLColor { red: 1.0, green: 1.0, blue: 1.0, alpha: 1.0 };
 const NONE: MMLString = MMLString { data: std::ptr::null(), length: 0 };
@@ -485,5 +485,23 @@ fn encodings_are_decoded_by_windows() {
         }
         let result = parse(&document).map(first_text);
         assert_eq!(result, if outcome == "text" { Ok(expected.to_string()) } else { Err((MMLStatus::InvalidMarkup, "encoding".to_string())) }, "{id}");
+    }
+}
+
+/// The places in a document that Windows decodes are in its text.
+#[test]
+fn a_document_that_windows_decodes_has_the_places_of_its_text() {
+    let markup = b"<?xml version='1.0' encoding='windows-1252'?><math><mi>\xE9</mi><mi>x</mi></math>";
+    let (mut node, mut source, mut offset, mut detail) = (std::ptr::null_mut(), std::ptr::null_mut(), 7, std::ptr::null_mut());
+    let status = unsafe { mmlw_node_parse_with_source(markup.as_ptr(), markup.len(), false, &mut node, &mut source, &mut offset, &mut detail) };
+    assert_eq!((status, offset), (MMLStatus::Ok, -1));
+    let start = markup.windows(4).rposition(|part| part == b"<mi>").unwrap();
+    let mut place = math_motif_c::common::MMLRange { start: 0, end: 0 };
+    assert!(unsafe { math_motif_c::node::mml_source_element(source, 2, &mut place) });
+    // The letter is one byte in the document and two in its text.
+    assert_eq!((place.start, place.end), (start + 1, start + 1 + "<mi>x</mi>".len()));
+    unsafe {
+        math_motif_c::node::mml_source_free(source);
+        mml_node_free(node);
     }
 }

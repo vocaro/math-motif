@@ -77,10 +77,17 @@ internal class Drawing(private val layout: LayoutBytes, fonts: Fonts, private va
     fun rows(): List<MathLayout.Row> = layout.rows.map { row ->
         val items = row.commands.mapNotNull(::item)
         // The core has an empty text for an attribute the element does not have.
-        val elements = row.elements.map { MathLayout.Element(it.id.ifEmpty { null }, it.href.ifEmpty { null }, rect(it.frame, 0.0, 0.0)) }
+        val elements = row.elements.map {
+            val index = if (it.index >= 0) it.index.toInt() else null
+            MathLayout.Element(it.id.ifEmpty { null }, it.href.ifEmpty { null }, rect(it.frame, 0.0, 0.0), index)
+        }
+        val links = row.links.map {
+            val text = if (it.textStart >= 0) MathTextRange(it.textStart, it.textEnd) else null
+            MathLayout.Link(it.element, text, rect(it.frame, 0.0, 0.0))
+        }
         MathLayout.Row(
             row.x.toFloat(), -row.y.toFloat(), row.width.toFloat(), row.ascent.toFloat(), row.descent.toFloat(),
-            items, Collections.unmodifiableList(elements),
+            items, Collections.unmodifiableList(elements), Collections.unmodifiableList(links),
         )
     }
 

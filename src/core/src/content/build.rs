@@ -1,5 +1,6 @@
 //! The Presentation MathML that Content MathML is made into, and the precedence of its operators.
 
+use crate::defaults::{INDEX, WITHIN};
 use crate::mathml::Node;
 
 pub(super) const APPLY_FUNCTION: &str = "\u{2061}";
@@ -103,10 +104,49 @@ pub(super) fn row(mut children: Vec<Node>) -> Node {
     if children.len() == 1 { children.remove(0) } else { element("mrow", children) }
 }
 
+/// Whether `node` is a row and nothing more. The numbers of the elements that it is do not count.
+pub(super) fn is_plain_row(node: &Node) -> bool {
+    node.name == "mrow" && node.attributes.keys().all(|name| name == INDEX || name == WITHIN)
+}
+
+/// Adds the element `from` to those that `node` is, where the elements have numbers.
+pub(super) fn identify(from: &Node, node: &mut Node) {
+    if let Some(index) = from.attributes.get(INDEX) {
+        add_numbers(node, INDEX, index);
+    }
+}
+
+/// Adds `numbers` to the elements of `node` that its attribute `name` lists, inner first.
+fn add_numbers(node: &mut Node, name: &str, numbers: &str) {
+    match node.attributes.get_mut(name) {
+        Some(known) => {
+            known.push(' ');
+            known.push_str(numbers);
+        }
+        None => {
+            node.attributes.insert(name.to_string(), numbers.to_string());
+        }
+    }
+}
+
+/// The children of `node`, a [plain row](is_plain_row) that is left out. Each is a piece of the
+/// elements that the row is.
+pub(super) fn released(mut node: Node) -> Vec<Node> {
+    let mut children = std::mem::take(&mut node.children);
+    for name in [INDEX, WITHIN] {
+        if let Some(numbers) = node.attributes.get(name) {
+            for child in &mut children {
+                add_numbers(child, WITHIN, numbers);
+            }
+        }
+    }
+    children
+}
+
 /// What `node` adds to a row it is put in: its children, if it is a row and nothing more. That keeps the
 /// tree no deeper than it needs to be.
-pub(super) fn spread(mut node: Node) -> Vec<Node> {
-    if node.name == "mrow" && node.attributes.is_empty() { std::mem::take(&mut node.children) } else { vec![node] }
+pub(super) fn spread(node: Node) -> Vec<Node> {
+    if is_plain_row(&node) { released(node) } else { vec![node] }
 }
 
 pub(super) fn fenced(open: &str, content: Node, close: &str) -> Node {

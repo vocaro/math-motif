@@ -140,6 +140,25 @@ public sealed class MathImage
 /// </remarks>
 public delegate MathImage? MathImageProvider(string source);
 
+/// <summary>What a layout tells of the elements that its drawing is of. A drawing is the same with each.</summary>
+public enum MathLinks
+{
+    /// <summary>
+    /// Where the elements with an <c>id</c> or an <c>href</c> are: <see cref="MathLayout.Row.Elements"/>. It has
+    /// no links.
+    /// </summary>
+    Off,
+
+    /// <summary>Where every element is, and a link for each thing drawn to the element that it is drawn for.</summary>
+    Elements,
+
+    /// <summary>
+    /// Where every element is, and a link for each glyph, or for the glyphs that draw one character, to the part
+    /// of an element's text that it draws. Takes more memory than <see cref="Elements"/>.
+    /// </summary>
+    Characters,
+}
+
 /// <summary>
 /// What a host asks of a formula.
 /// </summary>
@@ -222,4 +241,9 @@ public sealed record MathStyle(float FontSize)
     /// so two are equal only when they are the same delegate: keep one and reuse it.
     /// </summary>
     public MathImageProvider? ImageProvider { get; init; }
+
+    /// <summary>
+    /// What the layout tells of the elements that its drawing is of. See doc/user-guide.md#links-to-the-source.
+    /// </summary>
+    public MathLinks Links { get; init; }
 }

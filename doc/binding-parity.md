@@ -30,11 +30,24 @@ What the Swift, Kotlin, C++ and C# bindings offer, capability by capability. A c
 | Compare two elements | No name: the == operator. | No name: equals, which every object has. | No name: the == and != operators. | `MathMLNode.Equals` |
 | Describe an element for a debugger or a log | `MathMLNode.customMirror` | No name: toString, which every object has. | Absent: C++ has no description that every type gives. | No name: ToString, which every object has. |
 
+## Places in the markup
+
+| Capability | Swift | Kotlin | C++ | C# |
+| --- | --- | --- | --- | --- |
+| A formula with where its parts are in its markup | `MathSource` | `MathSource` | `Source` | `MathSource` |
+| Parse MathML and keep the places | `MathSource.init(xml:)` | `MathSource.parse` | `Source::parse` | `MathSource.Parse` |
+| Parse LaTeX and keep the places | `MathSource.init(latex:)` | `MathSource.parseLatex` | `Source::parse_latex` | `MathSource.ParseLatex` |
+| The tree | `MathSource.node` | `MathSource.node` | `Source::node` | `MathSource.Node` |
+| Markup of an element | `MathSource.range(ofElement:)` | `MathSource.elementRange` | `Source::element_range` | `MathSource.ElementRange` |
+| Markup of a part of an element's text | `MathSource.range(ofText:inElement:)` | `MathSource.textRange` | `Source::text_range` | `MathSource.TextRange` |
+| A part of a text | No name: a Range of Int. | `MathTextRange`, `MathTextRange.start`, `MathTextRange.end` | `TextRange`, `TextRange::start`, `TextRange::end` | No name: a Range of System. |
+| Free it | No name: automatic. | No name: automatic. | No name: with the last copy. | `MathSource.Dispose` |
+
 ## Styles
 
 | Capability | Swift | Kotlin | C++ | C# |
 | --- | --- | --- | --- | --- |
-| A style, which a host builds | `MathStyle`, `MathStyle.init(fontSize:color:isDisplay:fontName:imageProvider:fontVariations:mathDeviceScale:)` | `MathStyle` | `Style` | `MathStyle` |
+| A style, which a host builds | `MathStyle`, `MathStyle.init(fontSize:color:isDisplay:fontName:imageProvider:fontVariations:mathDeviceScale:links:)` | `MathStyle` | `Style` | `MathStyle` |
 | Font size | `MathStyle.fontSize` | `MathStyle.fontSize` | `Style::font_size`. It has a default, 16, so that a `Style` is declared and then filled in. The other bindings require a size. | `MathStyle.FontSize` |
 | Color | `MathStyle.color`. It has no default, where the other bindings default to black. Nothing in the package requires the difference. | `MathStyle.color` | `Style::color` | `MathStyle.Color` |
 | A color and its components | No name: CGColor of CoreGraphics. | No name: an Int, as Color of android.graphics packs one. | `Color`, `Color::red`, `Color::green`, `Color::blue`, `Color::alpha` | `MathColor`, `MathColor.Red`, `MathColor.Green`, `MathColor.Blue`, `MathColor.Alpha` |
@@ -46,6 +59,7 @@ What the Swift, Kotlin, C++ and C# bindings offer, capability by capability. A c
 | Variation settings of the font | `MathStyle.fontVariations` | No name: a Font carries the settings it was built with. | `Style::font_variations` | `MathStyle.FontVariations` |
 | Device corrections of the MATH table | `MathStyle.mathDeviceScale` | `MathStyle.mathDeviceScale` | `Style::math_device_scale` | `MathStyle.MathDeviceScale` |
 | Images for `mglyph` elements | `MathStyle.imageProvider` | `MathStyle.imageProvider` | `Style::image_provider` | `MathStyle.ImageProvider` |
+| What a layout tells of the elements it draws | `MathStyle.links`, `MathLinks`, `MathLinks.off`, `MathLinks.elements`, `MathLinks.characters` | `MathStyle.links`, `MathLinks`, `MathLinks.OFF`, `MathLinks.ELEMENTS`, `MathLinks.CHARACTERS` | `Style::links`, `Links`, `Links::off`, `Links::elements`, `Links::characters` | `MathStyle.Links`, `MathLinks`, `MathLinks.Off`, `MathLinks.Elements`, `MathLinks.Characters` |
 | Let go of the fonts kept for reuse | `MathLayout.emptyFontCache()` | `MathLayout.emptyFontCache` | `Layout::empty_font_cache` | `MathLayout.EmptyFontCache` |
 
 ## Images
@@ -77,10 +91,15 @@ What the Swift, Kotlin, C++ and C# bindings offer, capability by capability. A c
 | Rows | `MathLayout.rows`, `MathLayout.Row` | `MathLayout.rows`, `MathLayout.Row` | `Layout::rows`, `Layout::Row` | `MathLayout.Rows`, `MathLayout.Row` |
 | Origin of a row | `MathLayout.Row.origin` | `MathLayout.Row.originX`, `MathLayout.Row.originY` | `Layout::Row::origin_x`, `Layout::Row::origin_y` | `MathLayout.Row.OriginX`, `MathLayout.Row.OriginY` |
 | Box of a row | `MathLayout.Row.width`, `MathLayout.Row.ascent`, `MathLayout.Row.descent` | `MathLayout.Row.width`, `MathLayout.Row.ascent`, `MathLayout.Row.descent` | `Layout::Row::width`, `Layout::Row::ascent`, `Layout::Row::descent` | `MathLayout.Row.Width`, `MathLayout.Row.Ascent`, `MathLayout.Row.Descent` |
-| Where a row draws the elements that have an `id` or an `href` | `MathLayout.Row.elements`, `MathLayout.Element` | `MathLayout.Row.elements`, `MathLayout.Element` | `Layout::Row::elements`, `Layout::Element` | `MathLayout.Row.Elements`, `MathLayout.Element` |
+| Where a row draws the elements that have an `id` or an `href`, or every element | `MathLayout.Row.elements`, `MathLayout.Element` | `MathLayout.Row.elements`, `MathLayout.Element` | `Layout::Row::elements`, `Layout::Element` | `MathLayout.Row.Elements`, `MathLayout.Element` |
 | `id` of such an element | `MathLayout.Element.id` | `MathLayout.Element.id` | `Layout::Element::id` | `MathLayout.Element.Id` |
 | `href` of such an element | `MathLayout.Element.href` | `MathLayout.Element.href` | `Layout::Element::href` | `MathLayout.Element.Href` |
 | Frame of such an element | `MathLayout.Element.frame` | `MathLayout.Element.frame` | `Layout::Element::frame` | `MathLayout.Element.Frame` |
+| Place of such an element in document order | `MathLayout.Element.index` | `MathLayout.Element.index` | `Layout::Element::index` | `MathLayout.Element.Index` |
+| What a row draws each thing for | `MathLayout.Row.links`, `MathLayout.Link` | `MathLayout.Row.links`, `MathLayout.Link` | `Layout::Row::links`, `Layout::Link` | `MathLayout.Row.Links`, `MathLayout.Link` |
+| Element that a thing is drawn for | `MathLayout.Link.element` | `MathLayout.Link.element` | `Layout::Link::element` | `MathLayout.Link.Element` |
+| Text that a glyph draws | `MathLayout.Link.text` | `MathLayout.Link.text` | `Layout::Link::text` | `MathLayout.Link.Text` |
+| Frame of a thing drawn | `MathLayout.Link.frame` | `MathLayout.Link.frame` | `Layout::Link::frame` | `MathLayout.Link.Frame` |
 | A rectangle | No name: CGRect of CoreGraphics. | No name: RectF of android.graphics. | `Rect`, `Rect::x`, `Rect::y`, `Rect::width`, `Rect::height` | No name: RectangleF of System.Drawing. |
 
 ## Drawing
@@ -133,6 +152,7 @@ The C++ header declares `draw`, `draw_row` and `render` on Windows alone.
 | --- | --- | --- | --- | --- |
 | Why a formula was not parsed or laid out | `MathLayoutError` | `MathLayoutException` | `LayoutError` | `MathLayoutException` |
 | An element that is not supported, and its name | `MathLayoutError.unsupported` | `MathLayoutException.Unsupported`, `MathLayoutException.Unsupported.element` | `Unsupported`, `Unsupported::element` | `MathLayoutException.Unsupported`, `MathLayoutException.Unsupported.Element` |
+| Why markup was not parsed, with its place | `MathSourceError`, `MathSourceError.error`, `MathSourceError.offset` | `MathSourceException`, `MathSourceException.error`, `MathSourceException.offset` | `SourceError`, `SourceError::offset`, `SourceError::rethrow` | `MathSourceException`, `MathSourceException.Error`, `MathSourceException.Offset` |
 | A formula past a bound, and which bound | `MathLayoutError.limitExceeded`, `MathLimit.*` | `MathLayoutException.LimitExceeded`, `MathLayoutException.LimitExceeded.limit`, `MathLimit.*` | `LimitExceeded`, `LimitExceeded::limit`, `Limit::*` | `MathLayoutException.LimitExceeded`, `MathLayoutException.LimitExceeded.Limit`, `MathLimit.*` |
 | Markup that is not valid, and the reason | `MathLayoutError.invalidMarkup` | `MathLayoutException.InvalidMarkup`, `MathLayoutException.InvalidMarkup.reason` | `InvalidMarkup`, `InvalidMarkup::reason` | `MathLayoutException.InvalidMarkup`, `MathLayoutException.InvalidMarkup.Reason` |
 | A font that cannot be read, or none to lay out with | `MathLayoutError.fontUnavailable` | `MathLayoutException.FontUnavailable` | `FontUnavailable` | `MathLayoutException.FontUnavailable` |

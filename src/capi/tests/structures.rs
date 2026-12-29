@@ -40,6 +40,7 @@ macro_rules! structures {
 // In the header's order.
 structures! {
     MMLString: 16, 8 { data: 0, length: 8 }
+    MMLRange: 16, 8 { start: 0, end: 8 }
     MMLRect: 32, 8 { x: 0, y: 8, width: 16, height: 24 }
     MMLPoint: 16, 8 { x: 0, y: 8 }
     MMLPathElement: 56, 8 { verb: 0, points: 8 }
@@ -48,7 +49,7 @@ structures! {
     MMLFallback: 32, 8 { context: 0, face_for: 8, face_named: 16, release: 24 }
     MMLImage: 56, 8 { source: 0, width: 16, height: 24, stretch: 32, italic_correction: 40, top_accent_attachment: 48 }
     MMLColor: 32, 8 { red: 0, green: 8, blue: 16, alpha: 24 }
-    MMLStyle: 72, 8 { font_size: 0, color: 8, display: 40, script_forms: 41, device_scale: 48, images: 56, image_count: 64 }
+    MMLStyle: 80, 8 { font_size: 0, color: 8, display: 40, script_forms: 41, device_scale: 48, images: 56, image_count: 64, links: 72, links_are_utf16: 76 }
     MMLMetrics: 40, 8 { width: 0, ascent: 8, descent: 16, axis_height: 24, widest_unbreakable_width: 32 }
     MMLRow: 40, 8 { origin: 0, width: 16, ascent: 24, descent: 32 }
     MMLTransform: 48, 8 { a: 0, b: 8, c: 16, d: 24, tx: 32, ty: 40 }
@@ -57,7 +58,8 @@ structures! {
     MMLImagePlace: 48, 8 { source: 0, rect: 16 }
     MMLContent: 136, 8 { glyphs: 0, rect: 0, path: 0, image: 0 }
     MMLCommand: 192, 8 { origin: 0, color: 16, kind: 48, content: 56 }
-    MMLElement: 64, 8 { id: 0, href: 16, frame: 32 }
+    MMLElement: 72, 8 { id: 0, href: 16, frame: 32, index: 64 }
+    MMLLink: 88, 8 { command: 0, glyphs: 8, element: 24, has_text: 32, text: 40, frame: 56 }
     MMLOrdinal: 32, 8 { index: 0, name: 16 }
     MMLVocabulary: 72, 8 { language: 0, words: 16, accents_before: 24, ordinals: 32, ordinal_count: 40, context: 48, compose: 56, release: 64 }
 }
@@ -85,6 +87,7 @@ enums! {
     MMLCommandKind: MML_COMMAND_KIND_IMAGE = Image, 3
     MMLPhrase: MML_PHRASE_STRUCK = Struck, 31
     MMLFeature: MML_FEATURE_OUTLINE_INK = OutlineInk, 16
+    MMLLinks: MML_LINKS_CHARACTERS = Characters, 2
     MMLPathVerb: MML_PATH_VERB_CLOSE = Close, 4
     MMLScriptPosition: MML_SCRIPT_POSITION_LEFT_SUPERSCRIPT = LeftSuperscript, 3
     MMLStretch: MML_STRETCH_VERTICAL = Vertical, 2

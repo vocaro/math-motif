@@ -158,6 +158,25 @@ class ParserUnavailable : public LayoutError {
   std::string format_;
 };
 
+/// Why markup was not parsed, with the place of what is at fault: what `Source` throws. `rethrow` throws the
+/// error that `Node::parse` would.
+class SourceError : public LayoutError {
+ public:
+  SourceError(std::exception_ptr error, const std::string &message, std::optional<std::size_t> offset)
+      : LayoutError(message), error_(std::move(error)), offset_(offset) {}
+
+  /// The place in the markup, in bytes of UTF-8 as `Source` has them; none where the parser knows none,
+  /// as for an encoding that it cannot read.
+  std::optional<std::size_t> offset() const noexcept { return offset_; }
+
+  /// Throws the error itself, such as `InvalidMarkup`.
+  [[noreturn]] void rethrow() const { std::rethrow_exception(error_); }
+
+ private:
+  std::exception_ptr error_;
+  std::optional<std::size_t> offset_;
+};
+
 // MARK: Tree
 
 /// A MathML element, independent of any XML parser. Token elements (`mi`, `mn`, `mo`,
@@ -418,6 +437,17 @@ class Image {
 /// layout, and the constructor of `Layout` throws it.
 using ImageProvider = std::function<std::optional<Image>(const std::string &source)>;
 
+/// What a layout tells of the elements that its drawing is of. A drawing is the same with each.
+enum class Links {
+  /// Where the elements with an `id` or an `href` are: `Layout::Row::elements`. It has no links.
+  off = MML_LINKS_OFF,
+  /// Where every element is, and a link for each thing drawn to the element that it is drawn for.
+  elements = MML_LINKS_ELEMENTS,
+  /// Where every element is, and a link for each glyph, or for the glyphs that draw one character, to the
+  /// part of an element's text that it draws. Takes more memory than `elements`.
+  characters = MML_LINKS_CHARACTERS,
+};
+
 /// What a host asks of a formula.
 struct Style {
   explicit Style(float size = 16) : font_size(size) {}
@@ -456,6 +486,18 @@ struct Style {
   /// Images for `mglyph` elements with `src`; empty uses their `alt` text. Legacy font/index glyphs
   /// resolve independently of this provider.
   ImageProvider image_provider;
+
+  /// What the layout tells of the elements that its drawing is of. See doc/user-guide.md#links-to-the-source.
+  Links links = Links::off;
+};
+
+/// A part of a text, from `start` up to `end`, in bytes of UTF-8.
+struct TextRange {
+  std::size_t start = 0;
+  std::size_t end = 0;
+
+  bool operator==(const TextRange &other) const noexcept { return start == other.start && end == other.end; }
+  bool operator!=(const TextRange &other) const noexcept { return !(*this == other); }
 };
 
 // MARK: Plumbing
@@ -523,13 +565,34 @@ inline std::optional<Limit> exceeded(const TreeHandle &tree) { return limit_name
 /// Hands `root` over to the core: an `MMLTree` holds what the core draws and reads of it, within the
 /// core's bounds on what is handed over. The core says of each element whether it has a use for it and
 /// for its children, so a tree with one element under many parents costs no more than those bounds. It
-/// walks without recursing, for a tree deeper than the calling thread has stack for.
-inline TreeHandle hand(const Node &root) {
+/// walks without recursing, for a tree deeper than the calling thread has stack for. With `keeps_places`
+/// its elements keep their places in document order in `root`, those that the core has no use for counted
+/// too, up to the core's bound on them.
+inline TreeHandle hand(const Node &root, bool keeps_places = false) {
   TreeHandle tree(mml_tree_new());
   if (!tree) throw InternalError();
+  if (keeps_places) mml_tree_keep_places(tree.get());
+  // Has the core count the children of `node` from `first` on, which are not offered, and all in them.
+  const auto pass_over = [&tree, keeps_places](const Node &node, std::size_t first) {
+    if (!keeps_places || first >= node.children.size()) return;
+    std::vector<std::pair<const Node *, std::size_t>> pending{{&node, first}};
+    while (!pending.empty()) {
+      auto &[parent, next] = pending.back();
+      if (next >= parent->children.size()) {
+        pending.pop_back();
+        continue;
+      }
+      const Node &child = parent->children[next++];
+      if (!mml_tree_pass_over(tree.get(), 1)) return;
+      if (!child.children.empty()) pending.push_back({&child, 0});
+    }
+  };
   // Whether the core now has `node` open, with what it has apart from its children.
-  const auto open = [&tree](const Node &node) {
-    if (!mml_tree_open(tree.get(), view(node.name))) return false;
+  const auto open = [&tree, &pass_over](const Node &node) {
+    if (!mml_tree_open(tree.get(), view(node.name))) {
+      pass_over(node, 0);
+      return false;
+    }
     for (const auto &[name, value] : node.attributes) mml_tree_set_attribute(tree.get(), view(name), view(value));
     if (!node.text.empty()) mml_tree_set_text(tree.get(), view(node.text));
     if (node.token_text_offset) {
@@ -547,6 +610,7 @@ inline TreeHandle hand(const Node &root) {
       const Node &child = last->children[frames.back().second++];
       if (open(child)) frames.push_back({&child, 0});
     } else {
+      pass_over(*last, frames.back().second);
       mml_tree_close(tree.get());
       frames.pop_back();
     }
@@ -620,6 +684,84 @@ inline Node Node::parse_input(std::string_view xml, bool latex) {
   return root;
 }
 
+// MARK: Source
+
+/// A formula parsed from its markup, with where in the markup each element and each character of its text is.
+/// `Layout` lays out `node()`. With `Style::links`, the layout names an element by its place in document
+/// order, and a source has the markup of that element. A copy shares what the original has, and any thread
+/// may use it.
+///
+/// Places are in bytes of UTF-8 from the start of the markup. A document in another encoding has the places
+/// that it would have in UTF-8, and none counts a byte order mark.
+class Source {
+ public:
+  /// Parses a MathML document or fragment, as `Node::parse` does.
+  /// @throws SourceError
+  static Source parse(std::string_view xml) { return Source(xml, false); }
+
+  /// Parses UTF-8 LaTeX math, as `Node::parse_latex` does.
+  /// @throws SourceError
+  static Source parse_latex(std::string_view latex) { return Source(latex, true); }
+
+  /// The formula. A tree that a program changes has no longer the places that the source knows.
+  const Node &node() const noexcept { return *node_; }
+
+  /// The markup of the element at `index` in document order, where the root is 0: in MathML from its start
+  /// tag through its end tag, and in LaTeX what the element was made from. For an element that the parser
+  /// adds and nothing is written for, it is empty and at the place where the element belongs. None when
+  /// there is no such element.
+  std::optional<TextRange> element_range(std::size_t index) const {
+    MMLRange range{};
+    if (!mml_source_element(source_.get(), index, &range)) return std::nullopt;
+    return TextRange{range.start, range.end};
+  }
+
+  /// The markup of a part of the text of the element at `index`, such as `Layout::Link::text`. A character
+  /// that an entity, a character reference or a LaTeX command stands for has all of it. None for an
+  /// element without text, and when there is no such element.
+  std::optional<TextRange> text_range(std::size_t index, TextRange text) const {
+    MMLRange range{};
+    if (!mml_source_text(source_.get(), index, text.start, text.end, &range)) return std::nullopt;
+    return TextRange{range.start, range.end};
+  }
+
+ private:
+  Source(std::string_view markup, bool latex) {
+    detail::check_library();
+    static const std::uint8_t none = 0;
+    const std::uint8_t *data = markup.empty() ? &none : reinterpret_cast<const std::uint8_t *>(markup.data());
+    MMLNode *parsed = nullptr;
+    MMLSource *source = nullptr;
+    MMLText *message = nullptr;
+    std::int64_t offset = -1;
+#if defined(_WIN32)
+    const MMLStatus status = latex ? mml_node_parse_latex_with_source(data, markup.size(), false, &parsed, &source, &offset, &message)
+                                   : mmlw_node_parse_with_source(data, markup.size(), false, &parsed, &source, &offset, &message);
+#else
+    const MMLStatus status =
+        latex ? mml_node_parse_latex_with_source(data, markup.size(), false, &parsed, &source, &offset, &message)
+              : mml_node_parse_with_source(data, markup.size(), nullptr, nullptr, false, &parsed, &source, &offset, &message);
+#endif
+    const detail::NodeHandle owner(parsed);
+    source_ = std::shared_ptr<const MMLSource>(source, [](const MMLSource *made) { mml_source_free(const_cast<MMLSource *>(made)); });
+    if (!parsed) {
+      const std::optional<std::size_t> place = offset >= 0 ? std::optional<std::size_t>(static_cast<std::size_t>(offset)) : std::nullopt;
+      try {
+        detail::fail(status, message);
+      } catch (const LayoutError &error) {
+        throw SourceError(std::current_exception(), error.what(), place);
+      }
+    }
+    mml_text_free(message);
+    auto root = std::make_shared<Node>();
+    detail::convert(parsed, *root);
+    node_ = std::move(root);
+  }
+
+  std::shared_ptr<const Node> node_;
+  std::shared_ptr<const MMLSource> source_;
+};
+
 // MARK: Layout
 
 /// A laid-out formula. Immutable and thread-safe: lay out off the main thread, draw anywhere. A copy is
@@ -635,7 +777,7 @@ inline Node Node::parse_input(std::string_view xml, bool latex) {
 /// doc/user-guide.md#contracts compares this with the other bindings, and has lifetimes and errors.
 class Layout {
  public:
-  /// Where a row draws a marked element: one with an `id` or an `href`.
+  /// Where a row draws an element with an `id` or an `href`, or with `Style::links` any element.
   struct Element {
     /// The element's `id`; none when it has none, or an empty one.
     std::optional<std::string> id;
@@ -646,6 +788,24 @@ class Layout {
 
     /// The element's box from the left end of its row's baseline, as a row is from the layout's: the
     /// box it was laid out in, made larger to cover what it draws.
+    Rect frame;
+
+    /// The element's place in document order, where the root is 0 and every element of the tree counts;
+    /// none without `Style::links`. `Source::element_range` has its markup.
+    std::optional<std::size_t> index;
+  };
+
+  /// What a glyph, a rule or another thing that a row draws is drawn for.
+  struct Link {
+    /// The element that draws it, by its place in document order, as `Element::index` is: the `mfrac` for
+    /// a fraction bar, the `msqrt` for a radical sign.
+    std::size_t element;
+
+    /// The part of the element's `text` that it draws, in bytes of UTF-8. None for what draws no text,
+    /// such as a rule, a radical sign and the quotation marks of an `ms`, and with `Links::elements`.
+    std::optional<TextRange> text;
+
+    /// Its box from the left end of its row's baseline: for a glyph, its ink.
     Rect frame;
   };
 
@@ -669,7 +829,14 @@ class Layout {
     /// cell may. An operator that is repeated where a line breaks (`linebreakstyle="duplicate"`) has
     /// both of its places. An element that the row does not draw has none: one on another row, in an
     /// `mphantom`, not the selected child of its `maction`, or a space without a background.
+    ///
+    /// With `Style::links`, every element has its places, with an `id` or without, and one that has a box
+    /// and draws nothing, such as an `mspace` or an `mphantom`, has that box.
     std::vector<Element> elements;
+
+    /// What each thing that the row draws is drawn for, in the order in which it is drawn: empty unless
+    /// `Style::links` asks for it.
+    std::vector<Link> links;
   };
 
   /// Lays out `root`, usually a `math` element (whose `display="block"` also selects display style).
@@ -688,7 +855,7 @@ class Layout {
     detail::check_library();
     // A font that the core cannot read is as one that is not there.
     detail::FontsHandle fonts = detail::fonts_of(style);
-    const detail::TreeHandle tree = detail::hand(root);
+    const detail::TreeHandle tree = detail::hand(root, style.links != Links::off);
     if (const std::optional<Limit> limit = detail::exceeded(tree)) throw LimitExceeded(*limit);
     auto state = std::make_shared<State>();
     state->fonts = std::move(fonts);
@@ -715,6 +882,7 @@ class Layout {
     native.device_scale = style.math_device_scale ? static_cast<double>(*style.math_device_scale) : 0.0;
     native.images = placed.data();
     native.image_count = placed.size();
+    native.links = static_cast<std::uint32_t>(style.links);
 
     MMLText *message = nullptr;
     const MMLStatus status = mml_layout_new(mml_tree_node(tree.get()), mmlw_fonts_core(state->fonts.get()), &native, static_cast<double>(maximum_width),
@@ -733,16 +901,27 @@ class Layout {
     for (std::size_t index = 0; index < count; index++) {
       const MMLRow row = mml_layout_row(state->layout, index);
       rows_.push_back(Row{static_cast<float>(row.origin.x), static_cast<float>(-row.origin.y), static_cast<float>(row.width),
-                          static_cast<float>(row.ascent), static_cast<float>(row.descent), {}});
+                          static_cast<float>(row.ascent), static_cast<float>(row.descent), {}, {}});
       std::size_t marked = 0;
       const MMLElement *elements = mml_layout_elements(state->layout, index, &marked);
       // The core has an empty text for an attribute the element does not have, and its y is up.
       const auto text = [](MMLString value) { return value.length ? std::optional<std::string>(detail::to_string(value)) : std::nullopt; };
+      const auto box = [](const MMLRect &frame) {
+        return Rect{static_cast<float>(frame.x), static_cast<float>(-(frame.y + frame.height)), static_cast<float>(frame.width),
+                    static_cast<float>(frame.height)};
+      };
       for (std::size_t element = 0; element < marked; element++) {
-        const MMLRect frame = elements[element].frame;
-        rows_.back().elements.push_back(Element{text(elements[element].id), text(elements[element].href),
-                                                Rect{static_cast<float>(frame.x), static_cast<float>(-(frame.y + frame.height)),
-                                                     static_cast<float>(frame.width), static_cast<float>(frame.height)}});
+        const std::int64_t place = elements[element].index;
+        rows_.back().elements.push_back(Element{text(elements[element].id), text(elements[element].href), box(elements[element].frame),
+                                                place >= 0 ? std::optional<std::size_t>(static_cast<std::size_t>(place)) : std::nullopt});
+      }
+      std::size_t linked = 0;
+      const MMLLink *links = mml_layout_links(state->layout, index, &linked);
+      rows_.back().links.reserve(linked);
+      for (std::size_t link = 0; link < linked; link++) {
+        const MMLLink &made = links[link];
+        rows_.back().links.push_back(
+            Link{made.element, made.has_text ? std::optional<TextRange>(TextRange{made.text.start, made.text.end}) : std::nullopt, box(made.frame)});
       }
     }
 #if defined(_WIN32)
