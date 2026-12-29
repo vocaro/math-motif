@@ -366,3 +366,24 @@ TEST(what_is_not_the_markups_fault_is_a_layout_error_of_its_own) {
   CHECK_EQ(caught(ParserUnavailable("LaTeX")), "the library was built without the LaTeX parser");
   CHECK_EQ(ParserUnavailable("LaTeX").format(), "LaTeX");
 }
+
+// The words that a `piecewise` is drawn with, by the cases that the core and every binding run.
+TEST(shared_languages_draw_their_words) {
+  std::ifstream file(root + "/tests/fixtures/formulas/shared-languages.tsv", std::ios::binary);
+  CHECK(static_cast<bool>(file));
+  std::string line;
+  std::size_t count = 0;
+  while (std::getline(file, line)) {
+    const auto fields = split_fixture(line, '\t');
+    CHECK_EQ(fields.size(), 4u);
+    if (fields.size() != 4u) continue;
+    Style selected = style();
+    if (fields[1] != "-") selected.locale = fields[1];
+    const Layout drawn(math(fields[2]), selected), expected(math(fields[3]), style());
+    check_near(__FILE__, __LINE__, drawn.width(), expected.width(), 0.01, fields[0].c_str());
+    check_near(__FILE__, __LINE__, drawn.ascent(), expected.ascent(), 0.01, fields[0].c_str());
+    check_near(__FILE__, __LINE__, drawn.descent(), expected.descent(), 0.01, fields[0].c_str());
+    count++;
+  }
+  CHECK_EQ(count, 28u);
+}

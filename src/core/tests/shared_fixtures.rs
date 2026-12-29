@@ -293,3 +293,25 @@ fn a_line_that_is_not_a_case_is_refused_by_its_number() {
         assert_eq!(adversarial(line), format!("f.tsv:1: {reason}"));
     }
 }
+
+/// The words of a `piecewise` are drawn as the Presentation MathML of the case is that has them.
+#[test]
+fn the_shared_languages_draw_their_words() {
+    let cases = include_str!("../../../tests/fixtures/formulas/shared-languages.tsv");
+    assert_eq!(cases.lines().count(), 28);
+    let fonts = FontStack::new(Arc::new(Face::new(Arc::from(&include_bytes!("../../../tests/fixtures/fonts/Ahem.ttf")[..]), 0, &[]).unwrap()));
+    // The size, and each thing drawn at its place.
+    let drawn = |markup: &str, style: &Style| {
+        let layout = lines(&parse(markup.as_bytes()).unwrap(), &fonts, style, f64::INFINITY, None).unwrap();
+        let mut items = Vec::new();
+        flatten(&layout.rows[0].items, Point::default(), &mut items);
+        format!("{} {} {} {items:?}", layout.width, layout.ascent, layout.descent)
+    };
+    for line in cases.lines() {
+        let fields: Vec<&str> = line.split('\t').collect();
+        let [id, locale, markup, expected] = fields[..] else { panic!("{line:?} is not a case") };
+        let plain = Style::new(20.0);
+        let style = if locale == "-" { plain } else { plain.with_locale(locale) };
+        assert_eq!(drawn(markup, &style), drawn(expected, &plain), "{id}");
+    }
+}

@@ -10,11 +10,14 @@ use crate::source::{Recorder, SourceError, SourceMap};
 
 use super::{GLYPH_MARKER, Node};
 
+/// That of `xml:lang`.
+const XML_NAMESPACE: &str = "http://www.w3.org/XML/1998/namespace";
+
 /// The namespaces whose attributes are read, beside those without one. MathML 3 (2.1.6) allows
 /// attributes of any other namespace on every element, and says that they are ignored.
 const ATTRIBUTE_NAMESPACES: [&str; 3] = [
     "http://www.w3.org/1998/Math/MathML",
-    "http://www.w3.org/XML/1998/namespace",
+    XML_NAMESPACE,
     // `xlink:href`, which MathML 2 had for links.
     "http://www.w3.org/1999/xlink",
 ];
@@ -431,9 +434,12 @@ fn build(document: &roxmltree::Document, recorder: Option<&mut Recorder>) -> Res
     for edge in edges(document.root_element()) {
         match edge {
             Edge::Open(node) if node.is_element() => {
+                // Of the two attributes for a language, HTML has `xml:lang` count, in whichever order they are.
+                let has_xml_lang = node.has_attribute((XML_NAMESPACE, "lang"));
                 let attributes = node
                     .attributes()
                     .filter(|attribute| attribute.namespace().is_none_or(|namespace| ATTRIBUTE_NAMESPACES.contains(&namespace)))
+                    .filter(|attribute| !has_xml_lang || attribute.name() != "lang" || attribute.namespace() == Some(XML_NAMESPACE))
                     .map(|attribute| (attribute.name().to_string(), attribute.value().to_string()));
                 builder.open(node.tag_name().name(), attributes, node.range()).map_err(at(node.range().start))?;
             }

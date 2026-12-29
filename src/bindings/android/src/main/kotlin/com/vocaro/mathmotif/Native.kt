@@ -132,7 +132,8 @@ internal object Native {
      */
     @JvmSynthetic @JvmStatic external fun layout(
         tree: Long, fonts: Long, fontSize: Double, color: Int, isDisplay: Boolean, hasScriptForms: Boolean, deviceScale: Double,
-        sources: Array<String>, images: DoubleArray, maximumWidth: Double, firstRowMaximumWidth: Double, links: Int, boxes: LongArray?,
+        sources: Array<String>, images: DoubleArray, maximumWidth: Double, firstRowMaximumWidth: Double, links: Int,
+        locale: String?, boxes: LongArray?,
     ): ByteArray
 
     @JvmSynthetic @JvmStatic external fun elementBoxesFree(boxes: Long)

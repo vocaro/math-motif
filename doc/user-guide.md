@@ -447,11 +447,37 @@ The renderings are those that the specification suggests, except where another i
 - `in` and `notin` with more than two arguments have commas between the members, and the sign before the set alone: `x, y ∈ S`.
 - A function's name has a thin space before it in a product, and after the fraction of a derivative.
 
-The words in `piecewise`, "if" and "otherwise", are in English in every language.
-
 An operator with a number of arguments that it does not take is drawn as a function of those that it has, with its sign or its name. A constructor or a qualifier that is out of place is drawn as what it holds. An element that is not MathML is unsupported, as elsewhere.
 
+`true`, `false` and the operators that are drawn as their names, such as `domain`, `image`, `median` and `xor`, have English names in every language.
+
 `id`, `href`, `mathcolor` and `mathbackground` on a content element apply to what is drawn for it, without parentheses added around it. On an operator's element they apply to its sign wherever it is repeated, except that the `id` is the first's alone. A `share` draws the element of the same formula that its `href` names. The copy has no `id`s, and a `share` of another document, or of an element that it is in, is drawn as its `href`.
+
+#### The words of `piecewise`
+
+A `piecewise` is drawn with a word before each condition and one for the last case. They are in the language of the formula:
+
+| Language | `piece` | `otherwise` |
+| --- | --- | --- |
+| English | if | otherwise |
+| French | si | sinon |
+| German | falls | sonst |
+| Spanish | si | en caso contrario |
+| Italian | se | altrimenti |
+
+The language is the first of these that has words:
+
+1. **The markup's.** The nearest `xml:lang` counts, on the `piece` or `otherwise` itself or on an element around it. Without the prefix, `lang` counts in the same way. An element with both has the language of `xml:lang`, as in [HTML](https://html.spec.whatwg.org/multipage/dom.html#the-lang-and-xml:lang-attributes).
+2. **The style's.** An app sets `MathStyle.locale` to a `Locale` in Swift and Kotlin and a `CultureInfo` in C#, and `Style::locale` in C++, `Style::with_locale` in Rust and `locale` of `MMLStyle` in C to a tag.
+3. **English.**
+
+```swift
+let style = MathStyle(fontSize: 17, color: color, locale: Locale(identifier: "fr"))
+```
+
+A tag is read [as speech reads one](#spoken-readings): in upper or lower case, and with the language alone where a region has no words of its own, so that `fr-CA` is French. A language without words, a malformed tag and one longer than 256 bytes are passed over, and never refuse a formula. An empty `xml:lang` takes back the one around it, so the style's language counts.
+
+The language changes these words alone, and not the fonts, the direction of the text or the signs. A [reading](#spoken-readings) has the words in the language that it is read in, whatever `xml:lang` says. A reading in a vocabulary that an app adds for another language has them in English. An app that needs other words writes the cases in Presentation MathML, as an `mtable` with `mtext`.
 
 ### Script shifts
 

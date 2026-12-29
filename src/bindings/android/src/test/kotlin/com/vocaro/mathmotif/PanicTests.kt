@@ -30,7 +30,7 @@ class PanicTests {
     /** The layout as the package asks the library for it, but without fonts: those are Android's. */
     private fun layOut() {
         Tree.handed(MathMLNode.parse(xml)) { tree ->
-            Native.layout(tree, 0, 20.0, 0, false, true, 0.0, emptyArray(), DoubleArray(0), Double.POSITIVE_INFINITY, Double.NaN, 0, null)
+            Native.layout(tree, 0, 20.0, 0, false, true, 0.0, emptyArray(), DoubleArray(0), Double.POSITIVE_INFINITY, Double.NaN, 0, null, null)
         }
     }
 
@@ -91,7 +91,7 @@ class PanicTests {
         // The next call into the library is the one that lays out.
         Tree.handed(MathMLNode.parse(xml)) { tree ->
             assertInternal(false) {
-                Native.layout(tree, 0, 20.0, 0, false, true, 0.0, emptyArray(), DoubleArray(0), Double.POSITIVE_INFINITY, Double.NaN, 0, null)
+                Native.layout(tree, 0, 20.0, 0, false, true, 0.0, emptyArray(), DoubleArray(0), Double.POSITIVE_INFINITY, Double.NaN, 0, null, null)
             }
         }
         assertWorks()

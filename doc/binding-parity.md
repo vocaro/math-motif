@@ -47,7 +47,7 @@ What the Swift, Kotlin, C++ and C# bindings offer, capability by capability. A c
 
 | Capability | Swift | Kotlin | C++ | C# |
 | --- | --- | --- | --- | --- |
-| A style, which a host builds | `MathStyle`, `MathStyle.init(fontSize:color:isDisplay:fontName:imageProvider:fontVariations:mathDeviceScale:links:)` | `MathStyle` | `Style` | `MathStyle` |
+| A style, which a host builds | `MathStyle`, `MathStyle.init(fontSize:color:isDisplay:fontName:imageProvider:fontVariations:mathDeviceScale:links:locale:)` | `MathStyle` | `Style` | `MathStyle` |
 | Font size | `MathStyle.fontSize` | `MathStyle.fontSize` | `Style::font_size`. It has a default, 16, so that a `Style` is declared and then filled in. The other bindings require a size. | `MathStyle.FontSize` |
 | Color | `MathStyle.color`. It has no default, where the other bindings default to black. Nothing in the package requires the difference. | `MathStyle.color` | `Style::color` | `MathStyle.Color` |
 | A color and its components | No name: CGColor of CoreGraphics. | No name: an Int, as Color of android.graphics packs one. | `Color`, `Color::red`, `Color::green`, `Color::blue`, `Color::alpha` | `MathColor`, `MathColor.Red`, `MathColor.Green`, `MathColor.Blue`, `MathColor.Alpha` |
@@ -60,6 +60,7 @@ What the Swift, Kotlin, C++ and C# bindings offer, capability by capability. A c
 | Device corrections of the MATH table | `MathStyle.mathDeviceScale` | `MathStyle.mathDeviceScale` | `Style::math_device_scale` | `MathStyle.MathDeviceScale` |
 | Images for `mglyph` elements | `MathStyle.imageProvider` | `MathStyle.imageProvider` | `Style::image_provider` | `MathStyle.ImageProvider` |
 | What a layout tells of the elements it draws | `MathStyle.links`, `MathLinks`, `MathLinks.off`, `MathLinks.elements`, `MathLinks.characters` | `MathStyle.links`, `MathLinks`, `MathLinks.OFF`, `MathLinks.ELEMENTS`, `MathLinks.CHARACTERS` | `Style::links`, `Links`, `Links::off`, `Links::elements`, `Links::characters` | `MathStyle.Links`, `MathLinks`, `MathLinks.Off`, `MathLinks.Elements`, `MathLinks.Characters` |
+| Language of the words of `piecewise` | `MathStyle.locale` | `MathStyle.locale` | `Style::locale`, a tag, since C++ has no type for a language | `MathStyle.Locale` |
 | Let go of the fonts kept for reuse | `MathLayout.emptyFontCache()` | `MathLayout.emptyFontCache` | `Layout::empty_font_cache` | `MathLayout.EmptyFontCache` |
 
 ## Images

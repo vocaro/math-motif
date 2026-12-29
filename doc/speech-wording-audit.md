@@ -168,6 +168,17 @@ The letters are those of the [table above](#further-symbols-and-accents): **M** 
 - The Speech Rule Engine and MathCAT say a label before its equation. Math Motif says it after the equation. It leaves out the parentheses around the label, as the Speech Rule Engine does.
 - An `mfrac` without a line is a binomial coefficient only in parentheses. Anywhere else it is said to be one part above the other, which claims nothing about its meaning.
 
+### Words of cases
+
+A `piecewise` of Content MathML is drawn and read with [two words](user-guide.md#the-words-of-piecewise). The article named for each language has both in one definition by cases. German also writes `wenn` or `für` before a condition. Spanish also writes `en otro caso`, as [Función de distribución](https://es.wikipedia.org/w/index.php?oldid=165742668) does. Neither the words nor the choice among them has had a native speaker's review.
+
+| Language | Condition | Last case | Evidence |
+| --- | --- | --- | --- |
+| French | `si` | `sinon` | [Loi normale](https://fr.wikipedia.org/w/index.php?oldid=242413391) |
+| German | `falls` | `sonst` | [Indikatorfunktion](https://de.wikipedia.org/w/index.php?oldid=260784260) |
+| Spanish | `si` | `en caso contrario` | [Función infinitamente diferenciable](https://es.wikipedia.org/w/index.php?oldid=173403760) |
+| Italian | `se` | `altrimenti` | [Funzione di Möbius](https://it.wikipedia.org/w/index.php?oldid=144211869) |
+
 ### Root indices
 
 SRE [number maps][S-en-numbers] and the language-specific number functions provide digit names and ordinals. English [S-en-number-code] supplies `first`, `fourth` through `tenth`; French [S-fr-number-code] supplies `première` and the `-ième` forms, including `cinquième` and `neuvième`; German [S-de-number-code] supplies `erste`, `siebte`, `achte` and the regular forms. Spanish [S-es-numbers] `onesOrdinals` supplies the feminine forms directly. Italian [S-it-numbers] `onesOrdinals` plus [S-it-number-code] `wordOrdinal` with gender `f` supplies `prima` through `decima`.

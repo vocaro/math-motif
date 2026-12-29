@@ -18,7 +18,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
-use crate::content;
+use crate::content::{self, Language};
 use crate::limits::{self, Limit};
 use crate::mathml::{Node, PRESENTATION};
 use crate::semantics::{Fences, is_markup_annotation, is_presentation_encoding, separators, shown_index};
@@ -185,32 +185,33 @@ pub(crate) fn presentation_annotation(node: &Node) -> Option<usize> {
 
 /// `root` with the defaults of its `math` and `mstyle` elements on the elements that take them, and
 /// each [`presentation_annotation`] as the `mrow` that its `semantics` shows: a copy when there are
-/// any, made without recursion, however deep a host nests its nodes.
-pub(crate) fn resolve(root: &Node) -> Resolved<'_> {
-    resolved(root, false, false)
+/// any, made without recursion, however deep a host nests its nodes. The words that the conversion of Content
+/// MathML writes are in `language`.
+pub(crate) fn resolve<'a>(root: &'a Node, language: &str) -> Resolved<'a> {
+    resolved(root, false, false, Language::Spoken(language))
 }
 
 /// As [`resolve`], with each `style` read, each marked element numbered and the children of each `mfenced` those of the
 /// row it abbreviates: a copy when there are any. Layout then finds what is in an `mfenced` in the
 /// formula itself each time it lays it out, and can keep what it learns of it. With `links`, every
-/// element is marked, and the tree is always a copy.
-pub(crate) fn resolve_marking(root: &Node, links: bool) -> Resolved<'_> {
-    resolved(root, true, links)
+/// element is marked, and the tree is always a copy. `locale` is the language of a formula that does not say its own.
+pub(crate) fn resolve_marking<'a>(root: &'a Node, links: bool, locale: Option<&str>) -> Resolved<'a> {
+    resolved(root, true, links, Language::Drawn(locale))
 }
 
-fn resolved(root: &Node, marking: bool, links: bool) -> Resolved<'_> {
+fn resolved<'a>(root: &'a Node, marking: bool, links: bool, language: Language) -> Resolved<'a> {
     let owned = |converted: Node, exceeded: Option<Limit>, marking: Marking| {
         let Resolved { root, exceeded: passed, marked } = with_defaults(&converted, marking);
         Resolved { root: Cow::Owned(root.into_owned()), exceeded: exceeded.or(passed), marked }
     };
-    let converted = content::presentation(root);
+    let converted = content::presentation(root, language);
     match converted.root {
         Cow::Borrowed(root) => with_defaults(root, if links { Marking::All(None) } else if marking { Marking::Named } else { Marking::None }),
         Cow::Owned(root) if !links => owned(root, converted.exceeded, if marking { Marking::Named } else { Marking::None }),
         Cow::Owned(_) => {
             // What the conversion makes of each element is told by the element's number.
             let (numbered, elements) = numbered(root);
-            let converted = content::presentation(&numbered);
+            let converted = content::presentation(&numbered, language);
             owned(converted.root.into_owned(), converted.exceeded, Marking::All(Some(&elements)))
         }
     }
@@ -502,7 +503,7 @@ mod tests {
     fn a_formula_with_no_marked_element_is_read_and_not_copied() {
         for markup in ["<math><mi>x</mi><mo>+</mo><mn>1</mn></math>", "<math><mi id=''>x</mi><mo href=''>+</mo></math>"] {
             let root = parse(markup.as_bytes()).unwrap();
-            let resolved = resolve_marking(&root, false);
+            let resolved = resolve_marking(&root, false, None);
             assert!(matches!(resolved.root, Cow::Borrowed(_)) && resolved.marked.is_empty(), "{markup}");
         }
     }
@@ -519,14 +520,14 @@ mod tests {
             }
             text
         };
-        assert_eq!(written(&resolve_marking(&root, false).root), "[x,(yz))");
-        assert_eq!(written(&resolve(&root).root), "xyz");
+        assert_eq!(written(&resolve_marking(&root, false, None).root), "[x,(yz))");
+        assert_eq!(written(&resolve(&root, "en").root), "xyz");
     }
 
     #[test]
     fn marked_elements_are_numbered_in_document_order() {
         let root = parse(b"<math id='m'><mfrac href='#f'><mi id='x' href='#x'>x</mi><mn>2</mn></mfrac><mo id='plus'>+</mo></math>").unwrap();
-        let resolved = resolve_marking(&root, false);
+        let resolved = resolve_marking(&root, false, None);
         let marked = |id: Option<&str>, href: Option<&str>| Marked { id: id.map(str::to_string), href: href.map(str::to_string), index: None, operator: None };
         assert_eq!(resolved.marked, [marked(Some("m"), None), marked(None, Some("#f")), marked(Some("x"), Some("#x")), marked(Some("plus"), None)]);
         let mut numbers = Vec::new();
@@ -538,6 +539,6 @@ mod tests {
         let number = |name: &str, number: Option<&str>| (name.to_string(), number.map(str::to_string));
         assert_eq!(numbers, [number("math", Some("0")), number("mfrac", Some("1")), number("mi", Some("2")), number("mn", None), number("mo", Some("3"))]);
         // Without marking, the same formula is left as it is.
-        assert!(matches!(resolve(&root).root, Cow::Borrowed(_)));
+        assert!(matches!(resolve(&root, "en").root, Cow::Borrowed(_)));
     }
 }

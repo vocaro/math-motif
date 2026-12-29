@@ -83,7 +83,7 @@ fn broken_lines<'a>(
     let bound = |width: f64| if width.is_nan() || width > limits::EXTENT { f64::INFINITY } else { width.max(0.0) };
     let host_limit = bound(maximum_width);
     let host_first = first_row_maximum_width.map_or(host_limit, |width| if width.is_nan() { host_limit } else { bound(width) });
-    let resolved = crate::defaults::resolve_marking(root, style.links != crate::layout::Links::Off);
+    let resolved = crate::defaults::resolve_marking(root, style.links != crate::layout::Links::Off, style.locale);
     if let Some(limit) = resolved.exceeded {
         return Err(crate::Error::LimitExceeded(limit));
     }

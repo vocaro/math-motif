@@ -196,6 +196,32 @@ fn assert_same(command: &MMLCommand, theirs: &Item, at: Point) {
     }
 }
 
+/// The locale of a style is read as that of a reading is, and `xml:lang` counts before it. A host's tree has
+/// `xml:lang` by its own name.
+#[test]
+fn the_locale_of_a_style_is_the_cores() {
+    let (fonts, own) = fonts();
+    let case = "<piecewise><piece><cn>0</cn><ci>x</ci></piece><otherwise><cn>1</cn></otherwise></piecewise>";
+    let formula = parse(format!("<math>{case}</math>").as_bytes()).unwrap();
+    let mut italian = formula.clone();
+    italian.attributes.insert("xml:lang".into(), "it".into());
+    let mut widths = Vec::new();
+    for (formula, locale) in [(&formula, ""), (&formula, "fr_CA"), (&formula, "de"), (&formula, "ja"), (&italian, "de")] {
+        let node = built(formula);
+        let mut layout = null_mut();
+        let style = MMLStyle { locale: string(locale), ..mml_style(20.0) };
+        assert_eq!(unsafe { mml_layout_new(node, fonts, &style, f64::INFINITY, f64::NAN, &mut layout, null_mut()) }, MMLStatus::Ok);
+        let width = unsafe { mml_layout_metrics(layout) }.width;
+        assert_eq!(width, lines(formula, &own, &Style::new(20.0).with_locale(locale), f64::INFINITY, None).unwrap().width, "{locale}");
+        widths.push(width);
+        unsafe { mml_layout_free(layout) };
+        unsafe { mml_node_free(node) };
+    }
+    assert_eq!(widths[0], widths[3]);
+    assert!([1, 2, 4].iter().all(|&index| widths[index] != widths[0]) && widths[4] != widths[2]);
+    unsafe { mml_fonts_free(fonts) };
+}
+
 #[test]
 fn layouts_are_the_cores() {
     let (fonts, own) = fonts();

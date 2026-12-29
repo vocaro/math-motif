@@ -107,6 +107,33 @@ fn content_markup_is_read_as_it_is_drawn() {
     }
 }
 
+/// The words of a `piecewise` are in the language of the reading, whatever language the formula is drawn in.
+#[test]
+fn the_words_of_a_piecewise_are_in_the_language_of_the_reading() {
+    for (locale, condition, otherwise) in [
+        ("en", "if", "otherwise"),
+        ("en-GB", "if", "otherwise"),
+        ("fr-CA", "si", "sinon"),
+        ("de", "falls", "sonst"),
+        ("es", "si", "en caso contrario"),
+        ("it", "se", "altrimenti"),
+        ("ja", "if", "otherwise"),
+    ] {
+        let expected = format!(
+            "<mrow><mo form='prefix' fence='true'>{{</mo><mtable columnalign='left'><mtr><mtd><mn>0</mn></mtd><mtd><mrow><mtext>{condition}&#xA0;</mtext>\
+             <mi>x</mi></mrow></mtd></mtr><mtr><mtd><mn>1</mn></mtd><mtd><mtext>{otherwise}</mtext></mtd></mtr></mtable></mrow>"
+        );
+        for language in ["", "xml:lang='de'", "xml:lang='es'"] {
+            let reading = speak(&format!("<piecewise {language}><piece><cn>0</cn><ci>x</ci></piece><otherwise><cn>1</cn></otherwise></piecewise>"), locale);
+            assert_eq!(reading, speak(&expected, locale));
+            let reading = reading.replace('\u{A0}', " ");
+            for word in [condition, otherwise] {
+                assert_eq!(format!(" {reading} ").matches(&format!(" {word} ")).count(), 1, "{word} in {reading:?}");
+            }
+        }
+    }
+}
+
 #[test]
 fn locales_select_the_variant_then_the_language_then_english() {
     let node = token("mi", "x");

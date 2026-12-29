@@ -192,6 +192,7 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
                 images.keys.toTypedArray(), numbers, maximumWidth.toDouble(), firstRowMaximumWidth?.toDouble() ?: Double.NaN,
                 // The numbers of `MMLLinks`.
                 style.links.ordinal,
+                style.locale?.toLanguageTag(),
                 made,
             )
         }
