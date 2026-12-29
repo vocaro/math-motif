@@ -4,6 +4,7 @@
 pub(crate) mod constants;
 mod face;
 mod fallback;
+pub(crate) mod named;
 pub(crate) mod table;
 mod tag;
 pub(crate) mod variation;

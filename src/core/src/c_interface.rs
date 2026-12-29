@@ -5,6 +5,9 @@ use crate::Error;
 use crate::display::Item;
 use crate::limits::Limit;
 
+/// Which face of a font family a name stands for, for a platform that lists its fonts itself.
+pub use crate::font::named::{FaceStyle, is_same_name, plainest, styled};
+
 /// Every [`Limit`], for the test that has the bindings know each by its name. A case added after the last
 /// one does not compile until it is here.
 pub const LIMITS: [Limit; Limit::MarkupBytes as usize + 1] = [

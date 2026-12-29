@@ -1,0 +1,24 @@
+family-is-regular	700/100/upright 400/100/italic 400/100/upright	family	none	2
+family-bold	400/100/upright 400/100/italic 700/100/upright 700/100/italic	family	bold	2
+family-italic	400/100/upright 400/100/italic 700/100/upright 700/100/italic	family	italic	1
+family-bold-italic	400/100/upright 400/100/italic 700/100/upright 700/100/italic	family	bold italic	3
+face-named-is-kept	400/100/upright 400/100/italic 700/100/upright 700/100/italic	2	none	2
+bold-face-named-italic	400/100/upright 400/100/italic 700/100/upright 700/100/italic	2	italic	3
+italic-face-named-bold	400/100/upright 400/100/italic 700/100/upright 700/100/italic	1	bold	3
+bold-face-named-bold	900/100/upright 700/100/upright	0	bold	0
+no-bold-face	400/100/upright 400/100/italic	family	bold	0
+no-bold-italic-face	400/100/upright 400/100/italic 700/100/upright	family	bold italic	0
+no-bold-italic-for-the-bold-face	400/100/upright 400/100/italic 700/100/upright	2	italic	2
+no-bold-italic-for-the-italic-face	400/100/upright 400/100/italic 700/100/upright	1	bold	1
+one-face	400/100/upright	family	bold italic	0
+semibold-is-bold	400/100/upright 500/100/upright 600/100/upright	family	bold	2
+medium-is-not-bold	400/100/upright 500/100/upright	family	bold	0
+bold-is-nearest-to-700	600/100/upright 400/100/upright 900/100/upright 800/100/upright 700/100/upright	family	bold	4
+the-lighter-of-two-as-near	800/100/upright 400/100/upright 600/100/upright	family	bold	2
+italic-keeps-the-weight	300/100/upright 400/100/italic 300/100/italic	0	italic	2
+bold-of-a-light-face	300/100/upright 400/100/upright 700/100/upright	0	bold	2
+regular-is-nearest-to-400	300/100/upright 900/100/upright 500/100/upright 450/100/upright	family	none	3
+normal-width-comes-first	400/75/upright 700/100/upright	family	none	1
+upright-comes-before-weight	400/100/italic 900/100/upright	family	none	1
+bold-keeps-the-width	400/75/upright 400/100/upright 700/100/upright 700/75/upright	0	bold	3
+no-bold-face-as-wide	400/75/upright 400/100/upright 700/100/upright	0	bold	0

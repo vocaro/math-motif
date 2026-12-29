@@ -89,6 +89,12 @@ for a font that cannot be used, a defect in the library and a build without the 
 the text. The text of a `limit` is the name of the bound, and each bound has a case. `src/capi/tests/errors.rs` runs the cases through the C interface and holds each number to
 its status. The number of cases is there and in the test of each binding.
 
+`shared-named-faces.tsv` has which face of a font family an `mglyph`'s `fontfamily` draws with. Each
+tab-separated row has a case ID, the faces of the family, the face that is named (its number, from 0, or
+`family` for the family's name), the styles asked for and the number of the face that draws. A face is its
+weight, its width in percent and its slope. `src/core/tests/named_faces.rs` and the tests of the Swift and
+Kotlin packages run the cases, and each has their number. The Windows library uses the core's choice.
+
 `src/core/tests/shared_fixtures.rs` runs `shared-layout.tsv` and `shared-adversarial.tsv` in the
 core's own tests. The core draws no pixels, so that test checks the ink of the drawing commands
 instead. `src/capi/tests/tree.rs` runs `shared-trees.tsv` through the C interface, where a host's

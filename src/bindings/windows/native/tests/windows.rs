@@ -345,6 +345,52 @@ fn a_character_the_font_lacks_is_the_systems() {
     unsafe { mmlw_fonts_free(fonts) };
 }
 
+/// Arial comes with Windows as a file for each style, and the letter that an `mglyph` draws is the one of the file
+/// opened by its path. The names are those of `MMLFallback.face_named`.
+#[test]
+fn a_named_fonts_glyph_is_that_of_its_file() {
+    let ahem = ahem();
+    let directory = PathBuf::from(std::env::var_os("WINDIR").unwrap()).join("Fonts");
+    let draw = |markup: &str, fonts: *const MMLWFonts| {
+        let (formula, size) = layout(markup, fonts, &[]);
+        let pixels = render(formula, fonts, 60, 60, 10.0, 40.0, 1.0, &[]);
+        unsafe { mml_layout_free(formula) };
+        ((size.width, size.ascent, size.descent), pixels)
+    };
+    let of_file = |file: &str| {
+        let fonts = unsafe { mmlw_fonts_new_from_file(string(directory.join(file).to_str().unwrap()), 0, std::ptr::null(), 0) };
+        assert!(!fonts.is_null(), "{file}");
+        let drawn = draw("<math><mtext><mglyph fontfamily='Arial' index='87' alt='x'/></mtext></math>", fonts);
+        let letter = draw("<math><mtext>W</mtext></math>", fonts);
+        unsafe { mmlw_fonts_free(fonts) };
+        // A formula's own font answers to its name before any installed one.
+        assert!((drawn.0.0 - letter.0.0).abs() < 0.01, "{file}");
+        drawn
+    };
+    let named = |name: &str, variant: &str| draw(&format!("<math><mtext mathvariant='{variant}'><mglyph fontfamily='{name}' index='87' alt='x'/></mtext></math>"), ahem);
+    let files = ["arial.ttf", "arialbd.ttf", "ariali.ttf", "arialbi.ttf"].map(of_file);
+    let [regular, bold, italic, bold_italic] = &files;
+    assert!(files.iter().enumerate().all(|(index, file)| files[..index].iter().all(|other| other.1 != file.1)));
+    for name in ["Arial", "ArialMT", "arial", "ARIALMT"] {
+        for (variant, file) in [("normal", regular), ("bold", bold), ("italic", italic), ("bold-italic", bold_italic)] {
+            assert!(named(name, variant) == *file, "{name} {variant}");
+        }
+    }
+    for name in ["Arial Bold", "Arial-BoldMT", "arial bold", "ARIAL-BOLDMT"] {
+        for (variant, file) in [("normal", bold), ("bold", bold), ("italic", bold_italic), ("bold-italic", bold_italic)] {
+            assert!(named(name, variant) == *file, "{name} {variant}");
+        }
+    }
+    // It is its `alt` for a font that is not installed, and a character that the font does not have.
+    for variant in ["normal", "bold"] {
+        let alt = draw(&format!("<math><mtext mathvariant='{variant}'>x</mtext></math>"), ahem);
+        assert!(named("No Such Font", variant) == alt, "{variant}");
+    }
+    let lacking = draw("<math><mtext><mglyph fontfamily='Arial' index='983040' alt='x'/></mtext></math>", ahem);
+    assert_eq!(lacking.0, (20.0, 16.0, 4.0));
+    unsafe { mmlw_fonts_free(ahem) };
+}
+
 /// The font's AxisHeight is 200 units of its 1000, and 400 more at its greatest weight.
 #[test]
 fn a_fonts_variations_are_the_layouts() {

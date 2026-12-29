@@ -11,6 +11,7 @@ import android.graphics.text.TextRunShaper
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.charset.Charset
+import kotlin.math.abs
 
 /**
  * One font as both sides have it: Android's, which finds and draws it, and the core's, which shapes
@@ -45,6 +46,32 @@ internal class FontTables private constructor(private val buffer: ByteBuffer, pr
             tables[tag("head")]?.let { buffer.getShort(it.offset + 18).toInt() and 0xFFFF }?.takeIf { it in 16..16384 } ?: 1000
         } catch (_: IndexOutOfBoundsException) {
             1000
+        }
+
+    /** The `OS/2` table's width class, in percent of the normal width. */
+    val width: Float
+        get() = try {
+            val percent = floatArrayOf(50f, 62.5f, 75f, 87.5f, 100f, 112.5f, 125f, 150f, 200f)
+            tables[tag("OS/2")]?.let { percent.getOrNull((buffer.getShort(it.offset + 6).toInt() and 0xFFFF) - 1) } ?: 100f
+        } catch (_: IndexOutOfBoundsException) {
+            100f
+        }
+
+    /** The least and the greatest value of each axis of a variable font. */
+    val axes: Map<String, ClosedFloatingPointRange<Float>>
+        get() = try {
+            tables[tag("fvar")]?.let { table ->
+                val first = table.offset + (buffer.getShort(table.offset + 4).toInt() and 0xFFFF)
+                val count = buffer.getShort(table.offset + 8).toInt() and 0xFFFF
+                val size = buffer.getShort(table.offset + 10).toInt() and 0xFFFF
+                (0 until count.coerceAtMost(64)).associate { index ->
+                    val record = first + size * index
+                    val name = String(CharArray(4) { Char(buffer.get(record + it).toInt() and 0xFF) })
+                    name to buffer.getInt(record + 4) / 65536f..buffer.getInt(record + 12) / 65536f
+                }
+            }.orEmpty()
+        } catch (_: IndexOutOfBoundsException) {
+            emptyMap()
         }
 
     /** Exact names of this face from its OpenType name table (including localized names). */
@@ -122,11 +149,78 @@ internal data class FontNames(val postScript: Set<String>, val full: Set<String>
 }
 
 /** An installed face and the names and style by which an mglyph can request it. */
-private data class InstalledFace(val font: Font, val names: FontNames) {
-    val bold: Boolean get() = font.style.weight >= FontStyle.FONT_WEIGHT_BOLD
-    val italic: Boolean get() = font.style.slant == FontStyle.FONT_SLANT_ITALIC
+private class InstalledFace(val font: Font, val names: FontNames, width: Float, private val axes: Map<String, ClosedFloatingPointRange<Float>>) {
+    val style = FaceStyle(
+        font.style.weight.toFloat(),
+        // An instance's own width is not in the font's table.
+        font.axes.orEmpty().firstOrNull { it.tag == "wdth" }?.styleValue ?: width,
+        font.style.slant == FontStyle.FONT_SLANT_ITALIC,
+    )
 
-    fun distanceTo(weight: Int): Int = kotlin.math.abs(font.style.weight - weight)
+    /** Made once each, of which there are few: a weight is 700 or that of an installed face. */
+    private val instances = HashMap<FaceStyle, Font?>()
+
+    /**
+     * The styles that a variable font has at this weight and Android does not list, since it lists the font once:
+     * upright if the font is, and italic by an axis.
+     */
+    fun variations(weight: Float): List<FaceStyle> {
+        val reached = axes["wght"]?.let { weight.coerceIn(it.start, maxOf(it.start, it.endInclusive)) }
+        val upright = style.copy(weight = reached ?: style.weight)
+        return listOfNotNull(upright.takeIf { reached != null }, upright.copy(italic = true).takeIf { !style.italic && slant != null })
+    }
+
+    /** The font in one of its `variations`. */
+    fun instance(wanted: FaceStyle): Font? = synchronized(instances) {
+        instances.getOrPut(wanted) {
+            val settings = font.axes.orEmpty().associateTo(LinkedHashMap()) { it.tag to it.styleValue }
+            if ("wght" in axes) settings["wght"] = wanted.weight
+            if (wanted.italic && !style.italic) slant?.let { settings[it.first] = it.second }
+            try {
+                Font.Builder(font).setFontVariationSettings(settings.map { FontVariationAxis(it.key, it.value) }.toTypedArray())
+                    .setWeight(wanted.weight.toInt()).setSlant(if (wanted.italic) FontStyle.FONT_SLANT_ITALIC else FontStyle.FONT_SLANT_UPRIGHT)
+                    .build()
+            } catch (_: java.io.IOException) {
+                null
+            }
+        }
+    }
+
+    /** The axis that makes an upright font slant, and its value. An angle is counterclockwise. */
+    private val slant: Pair<String, Float>?
+        get() = axes["ital"]?.takeIf { it.endInclusive >= 1 }?.let { "ital" to 1f }
+            ?: axes["slnt"]?.takeIf { it.start < 0 }?.let { "slnt" to maxOf(it.start, -14f) }
+}
+
+/**
+ * What tells a face of a family from the others: its weight from 1 to 1000, its width in percent of the normal
+ * one, and whether it is italic. The choice among them is that of the core's `font/named.rs`.
+ */
+internal data class FaceStyle(val weight: Float, val width: Float, val italic: Boolean) {
+    private val bold: Boolean get() = weight >= FontStyle.FONT_WEIGHT_SEMI_BOLD
+
+    companion object {
+        /**
+         * Of the faces that have a family's name, the one that the name alone stands for: of normal width, upright
+         * and of regular weight, or the nearest to that, in this order. The first of equals.
+         */
+        fun plainest(faces: List<FaceStyle>): Int? = faces.indices.minWithOrNull(
+            compareBy({ abs(faces[it].width - 100) }, { faces[it].italic }, { abs(faces[it].weight - FontStyle.FONT_WEIGHT_NORMAL) }),
+        )
+
+        /**
+         * The face of `family` that has the styles asked for and is otherwise as `named` is: as wide, and bold or
+         * italic if `named` is. `null` when `named` is to be used: it has the styles, or no face has them all.
+         */
+        fun styled(family: List<FaceStyle>, named: FaceStyle, bold: Boolean, italic: Boolean): Int? {
+            if ((named.bold || !bold) && (named.italic || !italic)) return null
+            val weight = if (bold && !named.bold) FontStyle.FONT_WEIGHT_BOLD.toFloat() else named.weight
+            return family.indices.filter {
+                family[it].width == named.width && family[it].italic == (italic || named.italic) && (family[it].bold || !(bold || named.bold))
+                // Of two as near, the lighter.
+            }.minWithOrNull(compareBy({ abs(family[it].weight - weight) }, { family[it].weight }))
+        }
+    }
 }
 
 /**
@@ -196,9 +290,8 @@ internal class FontLibrary {
     }
 
     /**
-     * The core's face of the installed font with this PostScript, full or family name, in
-     * upper or lower case, for text in a CSS `font-family` or a `fontfamily` and for an `mglyph` with `fontfamily` and `index`, or zero. Inherited traits are used only when an
-     * installed face of that family has them. `name` is one font's name as the core hands it over:
+     * The core's face of the installed font that text or an `mglyph` asks for by name, by the rule of
+     * `MMLFallback.face_named` in the C header, or zero. `name` is one font's name as the core hands it over:
      * bounded, without the quotes or the space around it, and never a CSS list or an escaped CSS string.
      */
     fun faceNamed(name: String, bold: Boolean, italic: Boolean): Long {
@@ -206,7 +299,7 @@ internal class FontLibrary {
         synchronized(lock) {
             if (named.containsKey(key)) return named[key]?.pointer ?: 0
         }
-        val face = selectNamed(name, bold, italic)?.font?.let(::face)
+        val face = selectNamed(name, bold, italic)?.let(::face)
         synchronized(lock) {
             if (named.size >= 128) named.clear()
             named[key] = face
@@ -214,19 +307,21 @@ internal class FontLibrary {
         return face?.pointer ?: 0
     }
 
+    /** Whether one of the names is `name` in upper or lower case, as CSS compares them. */
     private fun Set<String>.has(name: String) = any { it.equals(name, ignoreCase = true) }
 
-    private fun selectNamed(name: String, bold: Boolean, italic: Boolean): InstalledFace? {
-        val normal = compareBy<InstalledFace>({ it.italic }, { it.distanceTo(FontStyle.FONT_WEIGHT_NORMAL) })
-        val base = installedFaces.filter { it.names.postScript.has(name) }.minWithOrNull(normal)
-            ?: installedFaces.filter { it.names.full.has(name) }.minWithOrNull(normal)
-            ?: installedFaces.filter { it.names.family.has(name) || it.names.typographicFamily.has(name) }.minWithOrNull(normal)
-            ?: return null
-        if (!bold && !italic) return base
-        val targetWeight = if (bold) FontStyle.FONT_WEIGHT_BOLD else base.font.style.weight
-        return installedFaces.filter {
-            it.names.families.any(base.names.families::contains) && (!bold || it.bold) && (!italic || it.italic)
-        }.minWithOrNull(compareBy({ it.italic != (italic || base.italic) }, { it.distanceTo(targetWeight) })) ?: base
+    private fun selectNamed(name: String, bold: Boolean, italic: Boolean): Font? {
+        val found = installedFaces.filter { it.names.postScript.has(name) }
+            .ifEmpty { installedFaces.filter { it.names.full.has(name) } }
+            .ifEmpty { installedFaces.filter { it.names.family.has(name) || it.names.typographicFamily.has(name) } }
+        val named = found[FaceStyle.plainest(found.map { it.style }) ?: return null]
+        if (!bold && !italic) return named.font
+        val family = installedFaces.filter { it.names.families.any(named.names.families::contains) }
+        val weight = if (bold) FontStyle.FONT_WEIGHT_BOLD.toFloat() else named.style.weight
+        // Those that Android lists come first, and are taken before an instance that is as near.
+        val faces = family.map { it to it.style } + family.flatMap { face -> face.variations(weight).map { face to it } }
+        val (face, style) = FaceStyle.styled(faces.map { it.second }, named.style, bold, italic)?.let(faces::get) ?: return named.font
+        return (if (style == face.style) face.font else face.instance(style)) ?: named.font
     }
 
     private fun face(font: Font): Face? {
@@ -257,7 +352,7 @@ internal class FontLibrary {
         // Parse the name of each actual face once, including faces of the same TTC and variable instances.
         private val installedFaces by lazy {
             SystemFonts.getAvailableFonts().mapNotNull { font ->
-                FontTables.of(font)?.names()?.let { InstalledFace(font, it) }
+                FontTables.of(font)?.let { tables -> tables.names()?.let { InstalledFace(font, it, tables.width, tables.axes) } }
             }.sortedWith(compareBy({ it.font.file?.path.orEmpty() }, { it.font.ttcIndex }, { FontKey(it.font).axes }))
         }
 

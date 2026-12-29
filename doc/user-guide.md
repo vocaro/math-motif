@@ -180,7 +180,7 @@ val style = MathStyle(fontSize = 56f, font = stix)
 
 A font's variation settings are those it was built with (`Font.Builder.setFontVariationSettings`). If a font was built from a caller-provided byte buffer or file, leave that font data unchanged while using it. Characters the math font lacks take the font Android itself falls back to for them. The rest of [the font guide](#fonts), on the MATH table's adjustments and `mathDeviceScale`, applies as written.
 
-A legacy `mglyph` with `fontfamily` and `index` accepts an installed font's PostScript, full or family name, in upper or lower case. Inherited bold and italic select an available face within that family. If the requested traits are unavailable the named face is used. The `index` is a decimal character code, not the number of a glyph. A missing font, or one without that character, uses `alt`.
+A font that markup names is found by [the rule for every platform](#how-a-named-font-is-found), among the fonts that `SystemFonts.getAvailableFonts` lists. Android lists a variable font such as Roboto once, so its bold and italic are also taken from the font's axes.
 
 ### Android images
 
@@ -845,7 +845,7 @@ For single-glyph bases and scripts, MathKernInfo supplies height-dependent corne
 
 ### Fonts named in markup
 
-`font-family` in a [`style` attribute](#css-in-a-style-attribute) and MathML's deprecated `fontfamily` name the font of the text in `mi`, `mn`, `mo`, `mtext` and `ms`. On an `mstyle` or another element around tokens, the tokens inherit it. Both take one name or a CSS list, of which the first installed font counts. A name is a font's PostScript, full or family name, in upper or lower case. The Rust crate's `SystemFonts` knows fonts by their family names alone.
+`font-family` in a [`style` attribute](#css-in-a-style-attribute) and MathML's deprecated `fontfamily` name the font of the text in `mi`, `mn`, `mo`, `mtext` and `ms`. On an `mstyle` or another element around tokens, the tokens inherit it. Both take one name or a CSS list, of which the first installed font counts. A font is found by [the same rule](#how-a-named-font-is-found) on every platform.
 
 ```xml
 <math><mn>12</mn><mo>+</mo><mn fontfamily="Courier">12</mn></math>
@@ -856,7 +856,15 @@ For single-glyph bases and scripts, MathKernInfo supplies height-dependent corne
 - **What stays in the math font.** Characters that the font lacks do, and any `mathvariant` that is an alphabet of its own, such as `fraktur` or `double-struck`. So do operators that stretch, large operators and accents, because their larger sizes are in the math font's MATH table. All measures, such as the place of scripts and the thickness of a fraction bar, are the math font's too.
 - **Generic families.** `sans-serif` and `monospace` are drawn with the math font's own sans-serif and monospace letters and digits, as the variants of those names are. They match the size and weight of the rest of the formula and are the same on every device, which a system's sans-serif font is not. Characters without such a form, such as accented letters, are drawn in the math font's usual style. `serif` and `math` are the math font. Other generic families are passed over.
 
-An element's `font-family` overrides its `fontfamily`. At most 16 names of a list are read, and one formula can ask for 64 fonts in different styles; a name past those is that of a missing font. `fontfamily` on an `mglyph` names the font of its `index` alone, and an `mglyph` does not inherit one.
+An element's `font-family` overrides its `fontfamily`. At most 16 names of a list are read, and one formula can ask for 64 fonts by name, counting each style of a name and those of its `mglyph`s. A name past those is that of a missing font. `fontfamily` on an `mglyph` names the font of its `index` alone, and an `mglyph` does not inherit one.
+
+#### How a named font is found
+
+1. **The name.** It must match the whole of a name in the font's own file, in upper or lower case, in any language that the file has it in. It is looked for as a PostScript name (`Arial-BoldMT`), then as a full name (`Arial Bold`), then as a family's (`Arial`).
+2. **The face that it stands for.** A PostScript or full name is one face. A family's name is its face of normal width that is upright and of weight 400, or the nearest to that, in this order.
+3. **Bold and italic.** Bold or italic text takes the face of the same family that has the style, whichever kind of name was given. It is as wide as the named face and keeps a style that the named face has: italic asked of `Arial-BoldMT` is Arial Bold Italic. A face is bold from weight 600. Bold takes the one nearest to 700, and the lighter of two as near, and italic keeps the weight of the named face. If no face of the family has every style, the named face is used. A variable font has the weights and the italic that its axes give. The font lookup makes no face bold or slanted by itself.
+
+The math font of the formula answers to its own names too, before an installed font does, unless bold or italic is asked for. A document that names a font looks the same only where that font is installed. Which fonts are, and whether two systems have the same version of one, is outside the rule.
 
 ### MATH value adjustments
 
@@ -904,6 +912,12 @@ The host supplies the image named by an `mglyph` element's `src` attribute. See 
 - With no provider, or when it returns nil, the `alt` text is drawn in its place, or U+25AF when there is none. Nothing throws.
 - `src` reaches the provider as written. It is as untrusted as the rest of the markup: resolve it against the document yourself, and refuse what the document may not load.
 - In a `MathMLNode` you build yourself, mark each `mglyph`'s place in its token's `text` with U+FFFC and keep the element, with its attributes, among the token's `children`. `MathMLNode.parse(xml:)` does this.
+
+### Legacy mglyph fonts
+
+An `mglyph` without `src` can name an installed font and a character in it, as MathML 2 has it: `<mglyph fontfamily="Arial" index="99" alt="c"/>`. `index` is a decimal character code, not the number of a glyph. `fontfamily` is one font's name here, not a CSS list or a generic family such as `serif`, and a pair of quotation marks around it is ignored. The font is found by [the rule for text](#how-a-named-font-is-found), in the bold or italic face that the `mathvariant` of the token asks for, its own or inherited.
+
+`alt` is drawn when no installed font has the name, when the face has no glyph for the character, and in a `mathvariant` other than `normal`, `bold`, `italic` and `bold-italic`. No other font takes its place.
 
 ### Image operators
 
