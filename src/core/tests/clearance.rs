@@ -236,6 +236,28 @@ fn a_background_moves_no_script_no_slash_and_no_index() {
     }
 }
 
+/// The cell's groups are moved, and its backgrounds with them: they are still no ink to keep clear of.
+#[test]
+fn a_background_in_an_aligned_cell_moves_no_script() {
+    let Some((fonts, face)) = stix() else { return };
+    let letters = ["A", "V", "f", "j"];
+    for dir in ["ltr", "rtl"] {
+        for form in ["msub", "msup"] {
+            for (base, script) in letters.iter().flat_map(|base| letters.iter().map(move |script| (base, script))) {
+                let draw = |paint: &str, in_base: bool| {
+                    let letter = |letter: &str| format!("<mi>{letter}</mi>");
+                    let cell = |letter: &str| format!("<mtable><mtr><mtd><maligngroup/><mrow{paint}><mi>{letter}</mi></mrow></mtd></mtr></mtable>");
+                    let (base, script) = if in_base { (cell(base), letter(script)) } else { (letter(base), cell(script)) };
+                    drawn(&fonts, &face, &format!("<math dir='{dir}'><{form}>{base}{script}</{form}></math>"))
+                };
+                for in_base in [true, false] {
+                    assert_same(&draw("", in_base), &draw(" mathbackground='yellow'", in_base), &format!("{dir} {form} {base} {script} {in_base}"));
+                }
+            }
+        }
+    }
+}
+
 type Drawn = (Vec<Vec<(Point, Point)>>, f64);
 
 /// Fails unless both formulas are as wide and draw the same outlines in the same places.

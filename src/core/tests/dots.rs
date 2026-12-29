@@ -223,6 +223,43 @@ fn other_dots_stay_where_they_are() {
     }
 }
 
+#[test]
+fn backgrounds_and_phantoms_move_no_dots() {
+    let Some(fonts) = fonts("Supplemental/STIXTwoMath.otf") else { return };
+    let dots_at = |markup: &str| {
+        let drawn = draw(markup, &fonts);
+        let dot = fonts.faces()[0].glyph('…').unwrap();
+        drawn.glyphs.iter().find(|glyph| glyph.0 == dot).unwrap().1.x
+    };
+    let row = |left: &str, dots: &str, right: &str| format!("{left}{dots}{right}");
+    for left in FACTORS {
+        for right in ["<mi>d</mi>", "<mi>V</mi>", "<mi>j</mi>"] {
+            let plain = dots_at(&row(left, "<mo>…</mo>", right));
+            let within = |name: &str, part: &str| format!("<{name}>{part}</{}>", name.split(' ').next().unwrap());
+            for name in ["mrow mathbackground='yellow'", "mphantom"] {
+                for markup in [
+                    row(&within(name, left), "<mo>…</mo>", right),
+                    row(left, "<mo>…</mo>", &within(name, right)),
+                    row(left, "<mo mathbackground='yellow'>…</mo>", right),
+                ] {
+                    let moved = dots_at(&markup);
+                    assert!((moved - plain).abs() < 1e-9, "{markup}: from {plain} to {moved}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn dots_of_any_size_are_laid_out() {
+    let Some(fonts) = fonts("Supplemental/STIXTwoMath.otf") else { return };
+    let root = parse(b"<math><mi>V</mi><mo>\xE2\x80\xA6</mo><mi>V</mi></math>").unwrap();
+    for power in (-300..=300).step_by(10) {
+        // A size may be refused, and is not to be worked on without end.
+        let _ = layout(&root, &fonts, &Style::new(10f64.powi(power)));
+    }
+}
+
 /// The time this thread has run, without its waits for a core, which a busy host makes long.
 #[cfg(unix)]
 fn cpu_time() -> std::time::Duration {

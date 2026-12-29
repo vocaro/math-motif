@@ -15,6 +15,7 @@ const SLACK: f64 = 1e-6;
 /// where they are even is halved in on.
 const EVENING_HEIGHT: f64 = 2.0;
 const EVENING_STEPS: usize = 16;
+const EVENING_SEARCHES: usize = 2;
 /// How far behind the front of the ink it is first looked at, in ems: far enough for most letters.
 const EVENING_START: f64 = 0.35;
 
@@ -162,14 +163,23 @@ pub(crate) fn background_items(rect: Rect, color: Color) -> [Item; 2] {
     [Item::Rect(rect, color), Item::Group { items: Default::default(), at: Point::default(), frames: Vec::new() }]
 }
 
+/// Whether `item` is what marks the rectangle before it as a background.
+fn is_background_mark(item: &Item) -> bool {
+    matches!(item, Item::Group { items, .. } if items.is_empty())
+}
+
+/// Whether the one of `items` at `index` is the rectangle of a background.
+pub(super) fn is_background(items: &[Item], index: usize) -> bool {
+    matches!(items[index], Item::Rect(..)) && items.get(index + 1).is_some_and(is_background_mark)
+}
+
 /// Those of `items` that are no background.
 pub(super) fn foreground(items: &[Item]) -> impl Iterator<Item = &Item> {
-    let marks = |item: Option<&Item>| matches!(item, Some(Item::Group { items, .. }) if items.is_empty());
-    items.iter().enumerate().filter(move |&(index, item)| !(marks(Some(item)) || matches!(item, Item::Rect(..)) && marks(items.get(index + 1)))).map(|(_, item)| item)
+    items.iter().enumerate().filter(move |&(index, item)| !(is_background_mark(item) || is_background(items, index))).map(|(_, item)| item)
 }
 
 /// The union of what the items of `lists` draw over their backgrounds, from their origin.
-fn foreground_ink(lists: [&[Item]; 2]) -> Option<Rect> {
+pub(super) fn foreground_ink(lists: [&[Item]; 2]) -> Option<Rect> {
     let mut ink: Option<Rect> = None;
     let mut pending = lists.map(|items| (items, Point::default())).to_vec();
     while let Some((items, origin)) = pending.pop() {
@@ -199,7 +209,7 @@ impl Engine<'_> {
     ///
     /// The boxes beside the dots come with their ink, from their own origins.
     pub(crate) fn evening(&self, left: (&MathBox, Point, Rect), dots: (&MathBox, Point), right: (&MathBox, Point, Rect), reach: f64, em: f64) -> f64 {
-        let Some(dots) = items_ink(&dots.0.items).map(|ink| ink.offset(dots.1.x, dots.1.y)) else { return 0.0 };
+        let Some(dots) = foreground_ink(dots.0.clearance_items()).map(|ink| ink.offset(dots.1.x, dots.1.y)) else { return 0.0 };
         let (left_ink, right_ink) = (left.2.offset(left.1.x, left.1.y), right.2.offset(right.1.x, right.1.y));
         let (middle, radius) = (dots.y + dots.height / 2.0, dots.height / 2.0);
         // Ink farther above or below than this is not the nearest.
@@ -214,6 +224,7 @@ impl Engine<'_> {
         let bands = |part: (&MathBox, Point), ink: f64, dot: f64, side: f64| {
             let (close, far) = (dot - reach, dot + reach);
             let mut limit = ink.min(close) - EVENING_START * em;
+            let mut searches = 0;
             loop {
                 let mut profile = Profile::new(bottom, height, em, side);
                 profile.floor = limit;
@@ -226,7 +237,9 @@ impl Engine<'_> {
                 // ink that is, as it is behind it.
                 let farthest = |&(edge, height): &(f64, f64)| (edge - close).hypot(height).max((edge - far).hypot(height));
                 let bound = bands.iter().map(farthest).fold(f64::INFINITY, f64::min) + em * BAND;
-                if limit == f64::NEG_INFINITY || limit <= close - bound {
+                // The second search is far enough. Rounding at a huge size could say otherwise.
+                searches += 1;
+                if searches == EVENING_SEARCHES || limit <= close - bound {
                     bands.retain(|&(edge, height)| edge > close || (edge - close).hypot(height) <= bound);
                     return bands;
                 }
