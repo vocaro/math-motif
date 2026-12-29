@@ -80,6 +80,19 @@ class BrowsersTests(unittest.TestCase):
         self.assertFalse(profile.exists())
         self.assert_ends(first)
 
+    def test_a_browser_is_replaced_after_its_share_of_pictures(self):
+        with mock.patch.object(browsers, 'PAGES', 3):
+            drew = [self.draw(page) for page in 'abcdefg']
+        self.assertEqual([drew.count(process) for process in dict.fromkeys(drew)], [3, 3, 1])
+        self.assert_ends(drew[0])
+
+    def test_a_browser_that_holds_too_much_memory_is_replaced(self):
+        first = self.draw('a')
+        with mock.patch.object(browsers, 'MEMORY', 1):
+            self.assertEqual(self.draw('b'), first)
+        self.assert_ends(first)
+        self.assertNotEqual(self.draw('c'), first)
+
     def test_after_a_hang_the_next_picture_has_a_new_browser(self):
         first = self.draw('a')
         with self.assertRaises(subprocess.TimeoutExpired):

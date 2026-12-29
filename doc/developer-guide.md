@@ -1002,7 +1002,7 @@ Open `external-validation-output/index.html` for each formula's two drawings, an
 - **Reviews.** [`comparison/review.json`](../tools/externalvalidation/comparison/review.json) records each difference as `acceptable` or a `fault`, with the reason, and under `issue` a name shared by the faults of one cause. The run fails on a difference without a review, on one that no longer matches what was reviewed, and on a review without a difference. Look at the pictures before recording one. Where renderers disagree, the MathML specification decides, or TeX's rules where it is silent.
 - **What a browser cannot judge.** A formula with `unjudged` is drawn but not compared: elementary math, `bevelled` and `numalign`, and the `radical` and `northeastarrow` notations. Look at its drawing when it changes. `mfenced` is compared with the `mrow` that MathML 3 defines as equivalent (`referenceMarkup`).
 
-`--also chrome` adds Chrome's drawing and differences, which need no review; Chrome implements no `menclose`. `--renderer chrome` compares with Chrome instead, against its own section of the reviews. Each browser runs headless with a new temporary profile, and stays open for all the pictures of a run ([`browsers.py`](../tools/externalvalidation/browsers.py)).
+`--also chrome` adds Chrome's drawing and differences, which need no review; Chrome implements no `menclose`. `--renderer chrome` compares with Chrome instead, against its own section of the reviews. Each browser runs headless with a new temporary profile, and stays open for 40 pictures, or fewer when it holds more than 4 GB of memory ([`browsers.py`](../tools/externalvalidation/browsers.py)).
 
 To check that a misplaced part is reported, raise one in Math Motif's drawing only; the run fails and names it:
 
