@@ -33,6 +33,9 @@ const PHASOR_RUN: f64 = 0.75;
 const STRIKE_THICKNESS: f64 = 0.046;
 const STRIKE_REACH: f64 = 0.2;
 
+/// The room in ems between the content of an `merror` and the line of its frame, on every side.
+const ERROR_ROOM: f64 = 0.15;
+
 /// Whether the content is one character: a token of one, alone in any `mrow`, `mstyle` and `mphantom` around it.
 fn is_character(mut nodes: &[Node]) -> bool {
     while let [node] = nodes {
@@ -290,11 +293,12 @@ impl Engine<'_> {
         Ok(result)
     }
 
-    /// `merror`: its content in a red frame.
+    /// `merror`: its content in a red frame. MathML Core's style sheet gives it a border and no padding,
+    /// which would touch the ink, so this departs from it: see the user guide.
     pub(crate) fn error_box(&mut self, node: &Node, context: &Context, depth: usize) -> Result<MathBox, Error> {
         let content = self.row(&node.children, context, Embellishment::NONE, depth)?;
         let stroke = self.constant(|c| c.overbar_rule_thickness, context).max(0.5);
-        let pad = context.font_size * 0.1;
+        let pad = stroke + context.font_size * ERROR_ROOM;
         let mut result = error_fragment(&content, stroke, pad);
         self.retain_fragments(&mut result, &content, pad, context, FragmentKind::Error { stroke, pad });
         Ok(result)

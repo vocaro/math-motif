@@ -1,10 +1,11 @@
 //! `menclose`'s lines over and under its content: `top` or `bottom` alone as the bar of `mover` or
 //! `munder`, and as sides of a frame, closed where an upright side meets them and short where none does.
+//! And the room between the frame of an `merror` and its content.
 
 mod common;
 
-use common::drawn::{Drawn, EM, Setting, near};
-use math_motif::geometry::Point;
+use common::drawn::{Drawn, EM, Part, Setting, near};
+use math_motif::geometry::{Point, Rect};
 
 /// How far a line stops short of a free end.
 const INSET: f64 = 0.04 * EM;
@@ -226,5 +227,81 @@ fn lines_in_one_another_take_what_bars_do() {
             assert_eq!(formula, setting.formula_at(&bar, width), "{count} {width}");
             assert!(formula.width <= width + 1e-3, "{count}: {}", formula.width);
         }
+    }
+}
+
+/// The least room between the content and the inside of an `merror`'s frame.
+const ERROR_ROOM: f64 = 0.15 * EM;
+
+/// The frame of each `merror` of `part`, from the outside in, as the box inside its line and the line's thickness.
+fn error_frames(part: &Part) -> Vec<(Rect, f64)> {
+    let mut frames: Vec<_> = part
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Drawn::Path { path, line_width, color, .. } if color.red > 0.8 && color.green == 0.0 => {
+                let (middle, half) = (path.bounds().unwrap(), line_width / 2.0);
+                Some((Rect::new(middle.x + half, middle.y + half, middle.width - line_width, middle.height - line_width), *line_width))
+            }
+            _ => None,
+        })
+        .collect();
+    frames.sort_by(|a, b| b.0.width.total_cmp(&a.0.width));
+    frames
+}
+
+/// Checks that `ink` has `room` to `frame` above and below, and half of it at the sides, where the ink of a
+/// slanted letter such as A may pass the letter's box.
+#[track_caller]
+fn assert_inside(ink: Rect, frame: Rect, room: f64, what: &str) {
+    let sides = [ink.x - frame.x, frame.max_x() - ink.max_x()];
+    let ends = [ink.y - frame.y, frame.max_y() - ink.max_y()];
+    assert!(sides.iter().all(|&found| found > room / 2.0) && ends.iter().all(|&found| found > room - 1e-6), "{what}: {sides:?} {ends:?}");
+}
+
+#[test]
+fn the_frame_of_an_error_is_clear_of_its_content() {
+    let Some(setting) = Setting::stix() else { return };
+    let more = [
+        "<mfrac><mn>1</mn><mn>2</mn></mfrac>",
+        "<mfrac><mi>a</mi><mrow><mi>b</mi><mo>+</mo><mi>c</mi></mrow></mfrac>",
+        "<msqrt><mi>x</mi></msqrt>",
+        "<mroot><mi>x</mi><mn>3</mn></mroot>",
+        "<msubsup><mi>f</mi><mi>j</mi><mi>f</mi></msubsup>",
+        "<mi>j</mi>",
+    ];
+    for content in CONTENTS.iter().filter(|content| !content.is_empty() && !content.contains("mspace")).chain(&more) {
+        for direction in ["", "dir='rtl'"] {
+            let part = setting.try_part_in(direction, &format!("<merror>{content}</merror>")).unwrap();
+            let [(frame, _)] = error_frames(&part)[..] else { panic!("{content}: {part:?}") };
+            assert_inside(part.inks().black.unwrap(), frame, ERROR_ROOM, content);
+        }
+    }
+    // One within another, and one in a script, whose room is of its own size.
+    let part = setting.part("<merror><merror><mi>x</mi></merror></merror>");
+    let [(outer, _), (inner, line)] = error_frames(&part)[..] else { panic!("{part:?}") };
+    assert_inside(Rect::new(inner.x - line, inner.y - line, inner.width + 2.0 * line, inner.height + 2.0 * line), outer, ERROR_ROOM, "nested");
+    let part = setting.part("<msup><mi>x</mi><merror><mspace width='1em' height='1em'/></merror></msup>");
+    let [(frame, _)] = error_frames(&part)[..] else { panic!("{part:?}") };
+    let em = 0.7 * EM;
+    near(frame.width, em + 0.3 * em, 1e-6, "in a script");
+    near(frame.height, em + 0.3 * em, 1e-6, "in a script");
+    // An empty one is a square of the room alone.
+    let part = setting.part("<merror/>");
+    let [(frame, _)] = error_frames(&part)[..] else { panic!("{part:?}") };
+    near(frame.width, 2.0 * ERROR_ROOM, 1e-6, "empty");
+    near(frame.height, 2.0 * ERROR_ROOM, 1e-6, "empty");
+}
+
+#[test]
+fn the_frame_of_an_error_has_the_same_room_on_each_row() {
+    let Some(setting) = Setting::stix() else { return };
+    let formula = setting.formula_at(&format!("<merror>{}</merror>", sum(8)), 90.0);
+    assert!(formula.rows.len() > 2);
+    for row in &formula.rows {
+        let [(frame, line)] = error_frames(&row.part)[..] else { panic!("{row:?}") };
+        near(frame.x, line, 1e-6, "the line is inside the box");
+        near(row.part.width, frame.width + 2.0 * line, 1e-6, "the line is inside the box");
+        assert_inside(row.part.inks().black.unwrap(), frame, ERROR_ROOM, "a row");
     }
 }

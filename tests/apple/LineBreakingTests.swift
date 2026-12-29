@@ -1177,7 +1177,8 @@ import Testing
         #expect(abs(background.ascent - plain.ascent) <= 0.01)
         #expect(abs(background.descent - plain.descent) <= 0.01)
         let error = try broken("<merror>\(contents)</merror>")
-        let pad = em * 0.1
+        // The room beside the content, and the frame's line, which is as thick as STIX Two Math's overbar rule.
+        let pad = em * (0.15 + 0.068)
         #expect(abs(error.width - (plain.width + 2 * pad)) <= 0.01)
         #expect(abs(error.ascent - (plain.ascent + pad)) <= 0.01)
         #expect(abs(error.descent - (plain.descent + pad)) <= 0.01)
