@@ -467,6 +467,8 @@ import Testing
     struct Facts {
         /// A `linebreak="newline"` somewhere: the formula may be rows at any width.
         var forces = false
+        /// A table wraps to the full line even where the first row has less room.
+        var table = false
         /// An indentation attribute somewhere: a row may start away from the edge.
         var indents = false
         /// `linebreakstyle="duplicate"` or `linebreakmultchar` somewhere: breaking may draw more.
@@ -476,6 +478,7 @@ import Testing
         var bidiText = false
 
         init(_ node: MathMLNode) {
+            table = node.name == "mtable"
             if node.name == "mtext" {
                 bidiText = node.text.unicodeScalars.contains { scalar in
                     switch scalar.value {
@@ -494,6 +497,7 @@ import Testing
             for child in node.children {
                 let inner = Facts(child)
                 forces = forces || inner.forces; indents = indents || inner.indents; adds = adds || inner.adds
+                table = table || inner.table
                 bidiText = bidiText || inner.bidiText
             }
         }
@@ -611,7 +615,9 @@ import Testing
             let room = index == 0 ? firstLimit : limit
             if row.origin.x + box.width > room + 0.01 {
                 if row.origin.x > 1e-6 { found.append("row \(index) overflows \(room) indented by \(row.origin.x)") }
-                if box.width > lines.widestUnbreakableWidth + 0.01 {
+                // A table on a short first row may fit the full line and still have room to wrap.
+                let fitsFullLine = index == 0 && facts.table && box.width <= limit + 0.01
+                if !fitsFullLine && box.width > lines.widestUnbreakableWidth + 0.01 {
                     found.append("row \(index) is \(box.width) wide in \(room), wider than the widest unbreakable \(lines.widestUnbreakableWidth)")
                 }
             }
