@@ -1,6 +1,6 @@
 //! Where the labels of `mlabeledtr` leave the rows of a table of a set width: a row is centered as
-//! it would be without its label, and moved only as far as the label needs (MathML 3, 3.5.3.1). In
-//! STIX Two Math at 20 points, with cells and labels of known sizes.
+//! it would be without its label, and moved only as far as the label needs (MathML 3, 3.5.3.1), unless
+//! it has several columns. In STIX Two Math at 20 points, with cells and labels of known sizes.
 
 mod common;
 
@@ -95,14 +95,19 @@ fn an_equation_with_a_tag_is_under_one_without() {
 }
 
 #[test]
-fn rows_of_different_widths_share_their_columns() {
+fn each_row_keeps_clear_of_its_own_label() {
     let Some(setting) = Setting::stix() else { return };
     let at = |rows: &str, attributes: &str, line: f64| setting.formula_at(&table(attributes, rows), line);
-    // Two labels, of which one is in the way: the column moves, and its rows stay centered with each other.
-    let rows = labeled(&cell(100.0, "red")) + &labeled(&cell(330.0, "blue"));
-    let formula = at(&rows, "", LINE);
-    near(left(&formula, "blue"), 20.0, CLOSE, "the wide row");
-    near(left(&formula, "red"), 135.0, CLOSE, "the narrow row");
+    // One of the labels is in the way of its row, which moves alone.
+    let rows = labeled(&cell(100.0, "red")) + &labeled(&cell(330.0, "blue")) + &plain(&cell(60.0, "lime"));
+    for (side, start) in [("right", 20.0), ("left", 50.0)] {
+        for direction in ["ltr", "rtl"] {
+            let formula = at(&rows, &format!("side='{side}' dir='{direction}'"), LINE);
+            near(left(&formula, "blue"), start, CLOSE, "the wide row");
+            near(left(&formula, "red"), 150.0, CLOSE, "the narrow row");
+            near(left(&formula, "lime"), 170.0, CLOSE, "the row without a label");
+        }
+    }
     // Only a row with a label keeps clear of the labels.
     let rows = labeled(&cell(100.0, "red")) + &plain(&cell(390.0, "blue"));
     for side in ["left", "right"] {
@@ -136,8 +141,8 @@ fn equations_beside_each_other_stay_evenly_spaced() {
         near(formula.width, LINE, CLOSE, attributes);
         ["red", "blue", "lime", "yellow"].map(|color| left(&formula, color))
     };
-    // 160 to share as 40, 80 and 40: the label needs 50, so the rest is 110 as 1 to 2.
-    for (width, before, between) in [(40.0, 60.0, 120.0), (60.0, 110.0 / 3.0, 220.0 / 3.0), (87.5, 0.0, 0.0)] {
+    // The label leaves 350, and what the equations leave of that is shared as 1, 2 and 1.
+    for (width, before, between) in [(40.0, 47.5, 95.0), (60.0, 27.5, 55.0), (87.5, 0.0, 0.0)] {
         let first = [before, before + width, before + 2.0 * width + between, before + 3.0 * width + between];
         let last = first.map(|start| LINE - start - width);
         for (found, expected) in places(width, "columnalign='right left right left'").into_iter().zip(first) {
@@ -147,6 +152,35 @@ fn equations_beside_each_other_stay_evenly_spaced() {
             near(found, expected, CLOSE, "from the right");
         }
     }
+}
+
+#[test]
+fn rows_aligned_with_each_other_move_together() {
+    let Some(setting) = Setting::stix() else { return };
+    let at = |attributes: &str, rows: &str| setting.formula_at(&table(attributes, rows), LINE);
+    // One aligned equation: two columns that meet. The label of the wide row is in the way of both.
+    let rows = |left: &str, right: &str| labeled(&(cell(100.0, left) + &cell(230.0, right))) + &plain(&(cell(20.0, "lime") + &cell(20.0, "yellow")));
+    for (attributes, start) in [("columnalign='right left'", 20.0), ("columnalign='right left' side='left'", 50.0)] {
+        let formula = at(attributes, &rows("red", "blue"));
+        for (color, place) in [("red", 0.0), ("blue", 100.0), ("lime", 80.0), ("yellow", 100.0)] {
+            near(left(&formula, color), start + place, CLOSE, attributes);
+        }
+    }
+    // The same from right to left, where the first column is on the right.
+    near(left(&at("dir='rtl' columnalign='left right'", &rows("red", "blue")), "blue"), 20.0, CLOSE, "right to left");
+    let short = labeled(&(cell(40.0, "red") + &cell(60.0, "blue")));
+    near(left(&at("columnalign='right left'", &short), "red"), 150.0, CLOSE, "with room for the label");
+    // Any other two columns are spaced over the 350 that the label leaves.
+    for (attributes, start) in [("columnalign='right left' columnwidth='auto fit'", 0.0), ("columnalign='left right'", 0.0), ("", 62.5), ("columnalign='right left' dir='rtl'", 310.0)] {
+        near(left(&at(attributes, &short), "red"), start, CLOSE, attributes);
+    }
+    let apart = table("columnalign='right left'", &short).replace("columnspacing='0'", "columnspacing='10px'");
+    near(left(&setting.formula_at(&apart, LINE), "red"), 120.0, CLOSE, "columns with space between them");
+    // Groups that line up, or a row that is not centered, in one column.
+    let group = |width: f64, color: &str| format!("<mtd><maligngroup/>{}</mtd>", strut(width, color));
+    let formula = at("groupalign='left'", &(labeled(&group(100.0, "red")) + &labeled(&group(330.0, "blue"))));
+    near(left(&formula, "blue"), 20.0, 0.01, "the wide group");
+    near(left(&formula, "red"), 20.0, 0.01, "the group that lines up with it");
 }
 
 #[test]
@@ -163,6 +197,10 @@ fn a_row_with_no_room_beside_its_label_wraps() {
             assert!(space >= GAP - 1.0, "{side} at {line}: {space}");
         }
     }
+    // Only the row whose label is in the way wraps. The other has the whole line.
+    let formula = setting.formula_at(&table("", &(labeled(words) + &plain(&cell(290.0, "blue")))), 300.0);
+    near(left(&formula, "blue"), 5.0, CLOSE, "the row without a label");
+    assert!(formula.inks().red.unwrap().max_x() <= 250.0, "the row with one");
     // The lines of the second column end before the room for it does, which leaves space at the label's side alone.
     let sum = "<mtd><mrow mathcolor='red'><mo>=</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo>+</mo><mi>d</mi><mo>+</mo><mi>e</mi><mo>+</mo><mi>f</mi></mrow></mtd>";
     for line in [240.0, 220.0, 200.0] {
@@ -201,11 +239,11 @@ fn columns_keep_their_alignment_and_their_widths() {
         near(left(&at(&format!("side='{side}' columnalign='{align}'"), &cell(100.0, "red")), "red"), start, CLOSE, side);
     }
     let two = cell(60.0, "red") + &cell(100.0, "blue");
-    // Halves of the line, with a cell centered in each.
-    for attributes in ["equalcolumns='true'", "columnwidth='50%'", "columnwidth='200px'"] {
+    // Halves of what the label leaves, with a cell centered in each.
+    for attributes in ["equalcolumns='true'", "columnwidth='50%'"] {
         let formula = at(attributes, &two);
-        near(left(&formula, "red"), 70.0, CLOSE, attributes);
-        near(left(&formula, "blue"), 250.0, CLOSE, attributes);
+        near(left(&formula, "red"), 57.5, CLOSE, attributes);
+        near(left(&formula, "blue"), 212.5, CLOSE, attributes);
     }
     // A width to fill without one of the table's own.
     near(left(&setting.formula_at(&table("columnwidth='fit'", &labeled(&cell(100.0, "red"))).replace("width='100%'", ""), LINE), "red"), 150.0, CLOSE, "fit");
