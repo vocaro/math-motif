@@ -87,7 +87,10 @@ public sealed unsafe class MathLayout : IDisposable
     /// </summary>
     public IReadOnlyList<Row> Rows { get; }
 
-    /// <summary>Where a row draws a marked element: one with an <c>id</c> or an <c>href</c>.</summary>
+    /// <summary>
+    /// Where a row draws an element with an <c>id</c> or an <c>href</c>, or with <see cref="MathStyle.Links"/> any
+    /// element.
+    /// </summary>
     /// <param name="Id">The element's <c>id</c>; <c>null</c> when it has none, or an empty one.</param>
     /// <param name="Href">
     /// The element's <c>href</c>, as the markup has it (<c>xlink:href</c> is read as <c>href</c>);
@@ -97,7 +100,24 @@ public sealed unsafe class MathLayout : IDisposable
     /// The element's box from the left end of its row's baseline, y downward, as a row is from the
     /// layout's: the box it was laid out in, made larger to cover what it draws.
     /// </param>
-    public readonly record struct Element(string? Id, string? Href, RectangleF Frame);
+    /// <param name="Index">
+    /// The element's place in document order, where the root is 0 and every element of the tree counts;
+    /// <c>null</c> without <see cref="MathStyle.Links"/>. <see cref="MathSource.ElementRange"/> has its markup.
+    /// </param>
+    public readonly record struct Element(string? Id, string? Href, RectangleF Frame, int? Index = null);
+
+    /// <summary>What a glyph, a rule or another thing that a row draws is drawn for.</summary>
+    /// <param name="Element">
+    /// The element that draws it, by its place in document order, as <see cref="Element.Index"/> is: the
+    /// <c>mfrac</c> for a fraction bar, the <c>msqrt</c> for a radical sign.
+    /// </param>
+    /// <param name="Text">
+    /// The part of the element's <see cref="MathMLNode.Text"/> that it draws, in UTF-16 units. <c>null</c> for
+    /// what draws no text, such as a rule, a radical sign and the quotation marks of an <c>ms</c>, and with
+    /// <see cref="MathLinks.Elements"/>.
+    /// </param>
+    /// <param name="Frame">Its box from the left end of its row's baseline, y downward: for a glyph, its ink.</param>
+    public readonly record struct Link(int Element, Range? Text, RectangleF Frame);
 
     /// <summary>
     /// One line of a formula. Metrics and elements remain valid after disposal of the owner; drawing requires it to be open.
@@ -107,7 +127,8 @@ public sealed unsafe class MathLayout : IDisposable
         private readonly MathLayout owner;
         private readonly int index;
 
-        internal Row(MathLayout owner, int index, float originX, float originY, float width, float ascent, float descent, IReadOnlyList<Element> elements)
+        internal Row(MathLayout owner, int index, float originX, float originY, float width, float ascent, float descent, IReadOnlyList<Element> elements,
+            IReadOnlyList<Link> links)
         {
             this.owner = owner;
             this.index = index;
@@ -117,6 +138,7 @@ public sealed unsafe class MathLayout : IDisposable
             Ascent = ascent;
             Descent = descent;
             Elements = elements;
+            Links = links;
         }
 
         /// <summary>The left end of this row's baseline, from the layout's baseline origin.</summary>
@@ -143,8 +165,17 @@ public sealed unsafe class MathLayout : IDisposable
         /// line breaks (<c>linebreakstyle="duplicate"</c>) has both of its places. An element that the
         /// row does not draw has none: one on another row, in an <c>mphantom</c>, not the selected child
         /// of its <c>maction</c>, or a space without a background.
+        ///
+        /// With <see cref="MathStyle.Links"/>, every element has its places, with an <c>id</c> or without, and one
+        /// that has a box and draws nothing, such as an <c>mspace</c> or an <c>mphantom</c>, has that box.
         /// </remarks>
         public IReadOnlyList<Element> Elements { get; }
+
+        /// <summary>
+        /// What each thing that the row draws is drawn for, in the order in which it is drawn: empty unless
+        /// <see cref="MathStyle.Links"/> asks for it.
+        /// </summary>
+        public IReadOnlyList<Link> Links { get; }
 
         /// <summary>
         /// Draws this row alone, into an <c>ID2D1RenderTarget</c>, between its <c>BeginDraw</c> and
@@ -184,7 +215,7 @@ public sealed unsafe class MathLayout : IDisposable
         ArgumentNullException.ThrowIfNull(style);
         // A font that the core cannot read is as one that is not there.
         using Fonts fonts = Fonts.With(style) ?? throw new MathLayoutException.FontUnavailable();
-        using Tree tree = Tree.From(root);
+        using Tree tree = Tree.From(root, style.Links != MathLinks.Off);
         if (tree.Exceeded is MathLimit limit) throw new MathLayoutException.LimitExceeded(limit);
 
         var resolved = new List<KeyValuePair<string, MathImage>>();
@@ -219,6 +250,8 @@ public sealed unsafe class MathLayout : IDisposable
         native.DeviceScale = style.MathDeviceScale ?? 0.0;
         native.Images = sizes;
         native.ImageCount = (nuint)images.Length;
+        native.Links = (uint)style.Links;
+        native.LinksAreUtf16 = 1;
 
         MMLLayout* made = null;
         MMLText* detail = null;
@@ -249,16 +282,27 @@ public sealed unsafe class MathLayout : IDisposable
             {
                 // The core has an empty text for an attribute the element does not have.
                 string id = Native.Read(placed[element].Id), href = Native.Read(placed[element].Href);
-                MMLRect frame = placed[element].Frame;
                 elements[element] = new Element(id.Length == 0 ? null : id, href.Length == 0 ? null : href,
-                    new RectangleF((float)frame.X, (float)(0.0 - (frame.Y + frame.Height)), (float)frame.Width, (float)frame.Height));
+                    Box(placed[element].Frame), placed[element].Index >= 0 ? checked((int)placed[element].Index) : null);
+            }
+            nuint linked = 0;
+            MMLLink* drawn = Native.mml_layout_links(made, (nuint)index, &linked);
+            Link[] links = linked == 0 ? Array.Empty<Link>() : new Link[checked((int)linked)];
+            for (int link = 0; link < links.Length; link++)
+            {
+                MMLRange text = drawn[link].Text;
+                links[link] = new Link(checked((int)drawn[link].Element), drawn[link].HasText != 0 ? checked((int)text.Start..(int)text.End) : null, Box(drawn[link].Frame));
             }
             // The core's y is up; this one's is down.
             rows[index] = new Row(this, index, (float)row.Origin.X, (float)(0.0 - row.Origin.Y), (float)row.Width, (float)row.Ascent, (float)row.Descent,
-                Array.AsReadOnly(elements));
+                Array.AsReadOnly(elements), Array.AsReadOnly(links));
         }
         Rows = Array.AsReadOnly(rows);
     }
+
+    /// <summary>A rectangle of the core's, whose y is up.</summary>
+    private static RectangleF Box(MMLRect frame) =>
+        new((float)frame.X, (float)(0.0 - (frame.Y + frame.Height)), (float)frame.Width, (float)frame.Height);
 
     /// <summary>
     /// Lets go of the fonts that the library keeps for the next layout: the 16 math fonts that were used

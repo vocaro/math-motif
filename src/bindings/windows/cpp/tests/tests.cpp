@@ -256,6 +256,104 @@ TEST(a_row_has_the_boxes_of_its_marked_elements) {
   CHECK(Layout(math(sum), style()).rows()[0].elements.empty());
 }
 
+// The core is not handed the `annotation`, and the second `mi` keeps its place all the same.
+const std::string linked =
+    "<math><semantics><mfrac><mi>&#xE9;&amp;</mi><mn>2</mn></mfrac><annotation>t</annotation></semantics>"
+    "<mi>\xC3\xA9\xF0\x9D\x94\xB8x</mi><mphantom><mi>y</mi></mphantom></math>";
+
+Style linking(Links links) {
+  Style result = style();
+  result.links = links;
+  return result;
+}
+
+/// What each link's element or text is in the markup.
+std::set<std::string> drawn_for(const Source &source, const std::string &markup, Links links) {
+  std::set<std::string> found;
+  const Layout layout(source.node(), linking(links));
+  for (const Layout::Link &link : layout.rows()[0].links) {
+    const auto range = link.text ? source.text_range(link.element, *link.text) : source.element_range(link.element);
+    found.insert(std::to_string(link.element) + ":" + (range ? markup.substr(range->start, range->end - range->start) : "none"));
+  }
+  return found;
+}
+
+TEST(a_glyph_leads_to_its_characters_in_the_markup) {
+  const Source source = Source::parse(linked);
+  const std::string fraction = "2:<mfrac><mi>&#xE9;&amp;</mi><mn>2</mn></mfrac>";
+  CHECK((drawn_for(source, linked, Links::characters) ==
+         std::set<std::string>{"3:&#xE9;", "3:&amp;", "4:2", fraction, "6:\xC3\xA9", "6:\xF0\x9D\x94\xB8", "6:x"}));
+  CHECK((drawn_for(source, linked, Links::elements) ==
+         std::set<std::string>{"3:<mi>&#xE9;&amp;</mi>", "4:<mn>2</mn>", fraction, "6:<mi>\xC3\xA9\xF0\x9D\x94\xB8x</mi>"}));
+  CHECK(drawn_for(source, linked, Links::off).empty());
+  CHECK(source.node() == math(linked));
+}
+
+TEST(latex_leads_to_its_commands) {
+  const std::string latex = "\\frac{\xC3\xA9}{\\alpha}+\\sqrt{x}";
+  std::optional<Source> source = Source::parse_latex(latex);
+  const Source copy = *source;
+  source.reset();
+  std::set<std::string> found;
+  for (const std::string &link : drawn_for(copy, latex, Links::characters)) found.insert(link.substr(link.find(':') + 1));
+  CHECK((found == std::set<std::string>{"\xC3\xA9", "\\alpha", "\\frac{\xC3\xA9}{\\alpha}", "+", "x", "\\sqrt{x}"}));
+  CHECK(copy.node() == Node::parse_latex(latex));
+}
+
+TEST(every_element_has_its_box_with_links) {
+  const Layout layout(math(linked), linking(Links::elements));
+  const Layout::Row &row = layout.rows()[0];
+  // The annotation is not drawn, and nor is what the phantom holds.
+  std::vector<std::size_t> indices;
+  for (const Layout::Element &element : row.elements) indices.push_back(element.index.value());
+  CHECK((indices == std::vector<std::size_t>{0, 1, 2, 3, 4, 6, 7}));
+  for (const Layout::Link &link : row.links) {
+    CHECK(std::any_of(row.elements.begin(), row.elements.end(), [&](const Layout::Element &element) {
+      const Rect &box = element.frame, &part = link.frame;
+      return element.index == link.element && box.x <= part.x + 0.01f && box.y <= part.y + 0.01f &&
+             box.x + box.width >= part.x + part.width - 0.01f && box.y + box.height >= part.y + part.height - 0.01f;
+    }));
+  }
+  CHECK(Layout(math(linked), style()).rows()[0].elements.empty());
+  const Layout marked(math("<math><mi id=\"a\">x</mi></math>"), style());
+  CHECK(!marked.rows()[0].elements[0].index);
+}
+
+TEST(a_fault_has_its_place) {
+  const SourceError unknown = REFUSED(SourceError, Source::parse_latex("\xC3\xA9\xF0\x9D\x94\xB8\\nothing")).value();
+  CHECK(unknown.offset() == std::optional<std::size_t>(6));
+  CHECK_EQ(REFUSED(Unsupported, unknown.rethrow()).value().element(), "\\nothing");
+  const SourceError undecoded = REFUSED(SourceError, Source::parse("<?xml version='1.0' encoding='none-such'?><math/>")).value();
+  CHECK(!undecoded.offset());
+  CHECK_EQ(REFUSED(InvalidMarkup, undecoded.rethrow()).value().reason(), "encoding");
+  // Also an error of the layout, for a program that asks for no more.
+  REFUSED(LayoutError, Source::parse("<math>"));
+}
+
+TEST(what_is_no_element_has_no_range) {
+  const Source source = Source::parse(linked);
+  CHECK(!source.element_range(9));
+  CHECK(!source.text_range(0, TextRange{0, 1}));
+  CHECK((source.element_range(0) == TextRange{0, linked.size()}));
+}
+
+TEST(a_tree_with_too_much_that_is_not_drawn_is_past_a_bound) {
+  Node wide("p");
+  for (int level = 0; level < 17; level++) {
+    Node parent("p");
+    parent.children.push_back(wide);
+    parent.children.push_back(std::move(wide));
+    wide = std::move(parent);
+  }
+  Node annotation("annotation-xml");
+  annotation.children.push_back(std::move(wide));
+  Node semantics("semantics");
+  semantics.children.push_back(token("mi", "x"));
+  semantics.children.push_back(std::move(annotation));
+  CHECK_EQ(Layout(semantics, style()).rows().size(), 1u);
+  CHECK(REFUSED(LimitExceeded, Layout(semantics, linking(Links::elements))).value().limit() == Limit::nodes);
+}
+
 TEST(display_style_is_the_styles) {
   const Node fraction = math("<math><mfrac><mn>2</mn><mn>3</mn></mfrac></math>");
   const Layout inline_layout(fraction, style());

@@ -22,6 +22,7 @@ internal enum MMLStatus : int
 
 // Opaque: only ever pointed to.
 internal struct MMLNode { }
+internal struct MMLSource { }
 internal struct MMLTree { }
 internal struct MMLText { }
 internal struct MMLFonts { }
@@ -34,6 +35,12 @@ internal unsafe struct MMLString
 {
     public byte* Data;
     public nuint Length;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct MMLRange
+{
+    public nuint Start, End;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -76,6 +83,8 @@ internal unsafe struct MMLStyle
     public double DeviceScale;
     public MMLImage* Images;
     public nuint ImageCount;
+    public uint Links;
+    public byte LinksAreUtf16;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -102,6 +111,18 @@ internal struct MMLElement
 {
     public MMLString Id;
     public MMLString Href;
+    public MMLRect Frame;
+    public long Index;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct MMLLink
+{
+    public nuint Command;
+    public MMLRange Glyphs;
+    public nuint Element;
+    public byte HasText;
+    public MMLRange Text;
     public MMLRect Frame;
 }
 
@@ -141,7 +162,7 @@ internal static unsafe class Native
     private const string Library = "math_motif_windows";
 
     /// <summary>The version of the C interface that these declarations are written for: the header's MML_ABI_VERSION.</summary>
-    private const uint InterfaceVersion = 10;
+    private const uint InterfaceVersion = 11;
 
     /// <summary>
     /// Runs once, before the first of these functions is called. With a library of another interface that
@@ -200,6 +221,24 @@ internal static unsafe class Native
     public static extern MMLStatus mml_node_parse_latex(byte* data, nuint length, MMLNode** result, MMLText** detail);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern MMLStatus mml_node_parse_with_source(
+        byte* data, nuint length, void* context, delegate* unmanaged<void*, MMLString, byte*, nuint, MMLText*, byte> decode, byte isUtf16,
+        MMLNode** result, MMLSource** source, long* offset, MMLText** detail);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern MMLStatus mml_node_parse_latex_with_source(
+        byte* data, nuint length, byte isUtf16, MMLNode** result, MMLSource** source, long* offset, MMLText** detail);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void mml_source_free(MMLSource* source);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern byte mml_source_element(MMLSource* source, nuint element, MMLRange* range);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern byte mml_source_text(MMLSource* source, nuint element, nuint start, nuint end, MMLRange* range);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern void mml_node_free(MMLNode* node);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
@@ -225,6 +264,12 @@ internal static unsafe class Native
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern void mml_tree_free(MMLTree* tree);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void mml_tree_keep_places(MMLTree* tree);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern byte mml_tree_pass_over(MMLTree* tree, nuint count);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern byte mml_tree_open(MMLTree* tree, MMLString name);
@@ -282,6 +327,9 @@ internal static unsafe class Native
     public static extern MMLElement* mml_layout_elements(MMLLayout* layout, nuint index, nuint* count);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern MMLLink* mml_layout_links(MMLLayout* layout, nuint index, nuint* count);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern MMLCatalog* mml_catalog_new(MMLVocabulary* vocabularies, nuint count);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
@@ -325,6 +373,10 @@ internal static unsafe class Native
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern MMLStatus mmlw_node_parse(byte* data, nuint length, MMLNode** result, MMLText** detail);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern MMLStatus mmlw_node_parse_with_source(
+        byte* data, nuint length, byte isUtf16, MMLNode** result, MMLSource** source, long* offset, MMLText** detail);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern int mmlw_layout_draw(MMLLayout* layout, MMLWFonts* fonts, void* renderTarget, float x, float y, MMLWPicture* pictures, nuint pictureCount);

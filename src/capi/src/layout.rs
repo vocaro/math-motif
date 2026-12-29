@@ -1,17 +1,20 @@
 //! Laying out, and what there is to draw.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use math_motif::c_interface::ItemKind;
-use math_motif::display::{Color, DisplayList, Item, Row, flatten};
+use math_motif::display::{Color, DisplayList, Item, Link, Row, flatten};
 use math_motif::font::Face;
 use math_motif::geometry::{Affine, Path, PathElement, Point, Rect};
-use math_motif::layout::{Image, Images, StretchDirection, Style, lines};
+use math_motif::mathml::Node;
+use math_motif::layout::{Image, Images, Links, StretchDirection, Style, lines};
 
-use crate::common::{MMLStatus, MMLString, MMLText, clear, finish, free, internal, lend_slice, numbered, slice};
+use crate::common::{MMLRange, MMLStatus, MMLString, MMLText, clear, finish, free, internal, lend_slice, numbered, slice};
 use crate::font::{MMLFace, MMLFonts};
 use crate::guard;
 use crate::node::{MMLNode, node};
+use crate::units;
 
 #[repr(C)]
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -116,6 +119,20 @@ pub extern "C" fn mml_image(source: MMLString, width: f64, height: f64) -> MMLIm
     guard!(NO_IMAGE, MMLImage { source, width, height, ..NO_IMAGE })
 }
 
+/// What a layout tells of the elements that its drawing is of: the number in `MMLStyle.links`.
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum MMLLinks {
+    /// Where the elements with an `id` or an `href` are, and nothing of the commands.
+    Off,
+    /// Where every element is, and the element of each command.
+    Elements,
+    /// Where every element is, and for each glyph the part of an element's text that it draws.
+    Characters,
+}
+
+numbered!(MMLLinks: Off, Elements, Characters);
+
 /// What a host asks of a formula. Start from `mml_style`.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -133,6 +150,10 @@ pub struct MMLStyle {
     /// The images that `mglyph`s name by `src`. One that is not here is its `alt` text.
     pub images: *const MMLImage,
     pub image_count: usize,
+    /// An `MMLLinks`. Any other number is `MML_LINKS_OFF`.
+    pub links: u32,
+    /// Whether the text ranges of links are in UTF-16 units, and not in bytes of UTF-8.
+    pub links_are_utf16: bool,
 }
 
 const NO_STYLE: MMLStyle = MMLStyle {
@@ -143,6 +164,8 @@ const NO_STYLE: MMLStyle = MMLStyle {
     device_scale: 0.0,
     images: std::ptr::null(),
     image_count: 0,
+    links: MMLLinks::Off as u32,
+    links_are_utf16: false,
 };
 
 /// Black inline math at `font_size` points, with script forms, without images.
@@ -154,10 +177,13 @@ pub extern "C" fn mml_style(font_size: f64) -> MMLStyle {
     })
 }
 
+/// A row, with its commands, its elements and its links.
+pub type RowParts = (MMLRow, Vec<MMLCommand>, Vec<MMLElement>, Vec<MMLLink>);
+
 /// A formula laid out in rows, with what to draw for each. It never changes.
 pub struct MMLLayout {
     metrics: MMLMetrics,
-    rows: Vec<(MMLRow, Vec<MMLCommand>, Vec<MMLElement>)>,
+    rows: Vec<RowParts>,
     fonts: Vec<Arc<Face>>,
     /// What the commands and the elements point into.
     _drawn: Vec<Row>,
@@ -190,7 +216,7 @@ pub struct MMLRow {
     pub descent: f64,
 }
 
-/// Where a row draws a marked element: one with an `id` or an `href`.
+/// Where a row draws an element with an `id` or an `href`, or with links any element.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MMLElement {
@@ -199,6 +225,27 @@ pub struct MMLElement {
     /// Its `href`, as the markup has it; empty without one.
     pub href: MMLString,
     /// Its box, made larger to cover what it draws, from the left end of the row's baseline.
+    pub frame: MMLRect,
+    /// Its place in document order, where the root is 0 and every element counts, or -1 without links.
+    pub index: i64,
+}
+
+/// What a command, or some of its glyphs, is drawn for.
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct MMLLink {
+    /// The place of the command among the row's.
+    pub command: usize,
+    /// Which of the command's glyphs, for links of characters. Empty for a whole command.
+    pub glyphs: MMLRange,
+    /// The element that draws it, by its place in document order, as `MMLElement.index` is.
+    pub element: usize,
+    /// Whether it is drawn for a part of the element's text, as a rule, a radical sign and the quotation
+    /// marks of an `ms` are not. Only links of characters say so.
+    pub has_text: bool,
+    /// That part, in the unit that `MMLStyle.links_are_utf16` asks for.
+    pub text: MMLRange,
+    /// Its box, from the left end of the row's baseline.
     pub frame: MMLRect,
 }
 
@@ -335,14 +382,20 @@ pub unsafe extern "C" fn mml_layout_new(
             finish(result, detail, || {
                 let images: Images = slice(style.images, style.image_count).iter().map(|image| (image.source.text().into_owned(), core_image(image))).collect();
                 let MMLColor { red, green, blue, alpha } = style.color;
+                let is_utf16 = style.links_are_utf16 && MMLLinks::numbered(style.links) == Some(MMLLinks::Characters);
                 let style = Style::new(style.font_size)
                     .with_color(Color { red, green, blue, alpha })
                     .with_display(style.display)
                     .with_script_forms(style.script_forms)
                     .with_images(&images)
-                    .with_device_scale(style.device_scale);
+                    .with_device_scale(style.device_scale)
+                    .with_links(match MMLLinks::numbered(style.links) {
+                        Some(MMLLinks::Elements) => Links::Elements,
+                        Some(MMLLinks::Characters) => Links::Characters,
+                        Some(MMLLinks::Off) | None => Links::Off,
+                    });
                 let first = (!first_row_maximum_width.is_nan()).then_some(first_row_maximum_width);
-                lines(root, &fonts.0, &style, maximum_width, first).map(MMLLayout::new)
+                lines(root, &fonts.0, &style, maximum_width, first).map(|layout| MMLLayout::new(layout, is_utf16.then_some(root)))
             })
         }
     })
@@ -361,8 +414,19 @@ fn core_image(image: &MMLImage) -> Image {
     result
 }
 
+/// The part `range` of the text of `element`, in UTF-16 units with the `texts` of the elements. `known` has
+/// the index of each text that was asked for.
+fn text_range(range: &std::ops::Range<usize>, element: usize, texts: Option<&HashMap<usize, &str>>, known: &mut HashMap<usize, Vec<(usize, usize)>>) -> MMLRange {
+    let Some(text) = texts.and_then(|texts| texts.get(&element)) else { return range.clone().into() };
+    let known = known.entry(element).or_insert_with(|| units::index(text));
+    MMLRange { start: units::units_before(text, known, range.start), end: units::units_before(text, known, range.end) }
+}
+
 impl MMLLayout {
-    fn new(layout: DisplayList) -> Self {
+    /// The layout, with the text of its links in UTF-16 units where `utf16` has the formula they are of.
+    fn new(layout: DisplayList, utf16: Option<&Node>) -> Self {
+        let texts = utf16.map(math_motif::c_interface::texts);
+        let mut known = HashMap::new();
         let metrics = MMLMetrics {
             width: layout.width,
             ascent: layout.ascent,
@@ -374,15 +438,24 @@ impl MMLLayout {
         let mut paths = Vec::new();
         let rows = layout.rows.iter().map(|drawn| {
             let row = MMLRow { origin: drawn.origin.into(), width: drawn.width, ascent: drawn.ascent, descent: drawn.descent };
-            let elements = drawn.elements.iter().map(|element| MMLElement { id: text(&element.id), href: text(&element.href), frame: element.frame.into() }).collect();
-            (row, commands(&drawn.items, &mut paths), elements)
+            let elements = drawn.elements.iter().map(|element| MMLElement { id: text(&element.id), href: text(&element.href), frame: element.frame.into(), index: element.index.map_or(-1, |index| index as i64) }).collect();
+            let link = |link: &Link| MMLLink {
+                command: link.command,
+                glyphs: link.glyphs.clone().into(),
+                element: link.element,
+                has_text: link.text.is_some(),
+                text: link.text.as_ref().map_or(MMLRange::EMPTY, |range| text_range(range, link.element, texts.as_ref(), &mut known)),
+                frame: link.frame.into(),
+            };
+            let links = drawn.links.iter().map(link).collect();
+            (row, commands(&drawn.items, &mut paths), elements, links)
         });
         // Moving the rows and the paths leaves what they hold where it is.
         MMLLayout { metrics, rows: rows.collect(), fonts: layout.fonts, _drawn: layout.rows, _paths: paths }
     }
 
-    /// Its size, its faces in the order of their numbers, and each row with its commands and its elements.
-    pub(crate) fn parts(&self) -> (MMLMetrics, &[Arc<Face>], &[(MMLRow, Vec<MMLCommand>, Vec<MMLElement>)]) {
+    /// Its size, its faces in the order of their numbers, and its rows.
+    pub(crate) fn parts(&self) -> (MMLMetrics, &[Arc<Face>], &[RowParts]) {
         (self.metrics, &self.fonts, &self.rows)
     }
 }
@@ -415,7 +488,7 @@ fn commands(items: &[Item], paths: &mut Vec<Vec<MMLPathElement>>) -> Vec<MMLComm
                         count: run.glyphs.len().min(run.positions.len()),
                         is_reflected: run.reflection_width.is_some(),
                         reflection_width: run.reflection_width.unwrap_or(0.0),
-                        transform: run.glyph_transform.unwrap_or(Affine::IDENTITY).into(),
+                        transform: run.glyph_transform.as_deref().copied().unwrap_or(Affine::IDENTITY).into(),
                         ink: run.ink.into(),
                     };
                     (run.color, (MMLCommandKind::Glyphs, MMLContent { glyphs }))
@@ -489,7 +562,7 @@ pub unsafe extern "C" fn mml_layout_row(layout: *const MMLLayout, index: usize) 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_layout_commands(layout: *const MMLLayout, index: usize, count: *mut usize) -> *const MMLCommand {
     guard!(unsafe { lend_slice(&[], count) }, {
-        let commands = unsafe { layout.as_ref() }.and_then(|layout| layout.rows.get(index)).map_or(&[][..], |(_, commands, _)| commands);
+        let commands = unsafe { layout.as_ref() }.and_then(|layout| layout.rows.get(index)).map_or(&[][..], |(_, commands, ..)| commands);
         unsafe { lend_slice(commands, count) }
     })
 }
@@ -498,12 +571,25 @@ pub unsafe extern "C" fn mml_layout_commands(layout: *const MMLLayout, index: us
 /// order, and in `*count` how many places there are. An element has a place on each line it is on:
 /// each row it breaks over, and each line it is on of a part that wraps, as a numerator may. One
 /// that is drawn twice, as an operator repeated where a line breaks is, has both places, and one
-/// that the row does not draw has none.
+/// that the row does not draw has none. With links, every element has its places, and one that has a
+/// box and draws nothing has that box.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_layout_elements(layout: *const MMLLayout, index: usize, count: *mut usize) -> *const MMLElement {
     guard!(unsafe { lend_slice(&[], count) }, {
-        let elements = unsafe { layout.as_ref() }.and_then(|layout| layout.rows.get(index)).map_or(&[][..], |(_, _, elements)| elements);
+        let elements = unsafe { layout.as_ref() }.and_then(|layout| layout.rows.get(index)).map_or(&[][..], |(_, _, elements, _)| elements);
         unsafe { lend_slice(elements, count) }
+    })
+}
+
+/// What the commands of the row at `index` are drawn for, in their order, and in `*count` how many links
+/// there are: none without `MMLStyle.links`, one for each command with `MML_LINKS_ELEMENTS`, and with
+/// `MML_LINKS_CHARACTERS` one for each run of glyphs that draw one character, or characters that share
+/// glyphs, and one for each command without glyphs.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_layout_links(layout: *const MMLLayout, index: usize, count: *mut usize) -> *const MMLLink {
+    guard!(unsafe { lend_slice(&[], count) }, {
+        let links = unsafe { layout.as_ref() }.and_then(|layout| layout.rows.get(index)).map_or(&[][..], |(_, _, _, links)| links);
+        unsafe { lend_slice(links, count) }
     })
 }
 

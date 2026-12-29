@@ -2,14 +2,14 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::defaults::presentation_annotation;
+use crate::defaults::{INDEX, presentation_annotation};
 use crate::limits::{self, Limit};
 use crate::mathml::Node;
 use crate::semantics::{is_content_encoding, is_markup_annotation, is_silent, shown_index};
 
 use super::build::{
-    APPLY_FUNCTION, Drawn, INVISIBLE_TIMES, Level, apart, call, element, fenced, listed, mi, mn, mo, parenthesized, postfix, power, prefix, row, scripted,
-    separator, spread, table, text, times,
+    APPLY_FUNCTION, Drawn, INVISIBLE_TIMES, Level, apart, call, element, fenced, identify, is_plain_row, listed, mi, mn, mo, parenthesized, postfix, power,
+    prefix, row, scripted, separator, spread, table, text, times,
 };
 use super::is_content;
 use super::numbers::{self, Number};
@@ -307,7 +307,7 @@ impl<'a> Converter<'a> {
     /// Counts `node` against the bounds. Once they are passed nothing more is drawn.
     fn spend(&mut self, node: &Node) -> bool {
         self.work += 1 + node.children.len();
-        self.spend_bytes(node.text.len() + node.attributes.iter().map(|(name, value)| name.len() + value.len()).sum::<usize>());
+        self.spend_bytes(node.text.len() + node.attributes.iter().filter(|(name, _)| *name != INDEX).map(|(name, value)| name.len() + value.len()).sum::<usize>());
         if self.work > WORK {
             self.exceeded.get_or_insert(Limit::Nodes);
         }
@@ -365,6 +365,7 @@ impl<'a> Converter<'a> {
         if from.attributes.is_empty() {
             return node;
         }
+        identify(from, &mut node);
         let has_id = self.has_id(from);
         // Where a `share` leads is no link.
         let carried = |name: &str| if name == "id" && !has_id || name == "href" && from.name == "share" { None } else { from.attributes.get(name) };
@@ -390,7 +391,8 @@ impl<'a> Converter<'a> {
         if node.name == "semantics" {
             let drawn = if let Some(index) = presentation_annotation(node) {
                 let children = node.children[index].children.iter().map(|child| self.draw(child, depth).node).collect();
-                let annotation = row(children);
+                let mut annotation = row(children);
+                identify(&node.children[index], &mut annotation);
                 let level = level(&annotation);
                 Drawn::new(annotation, level)
             } else if let Some(index) = shown_index(node) {
@@ -512,7 +514,9 @@ impl<'a> Converter<'a> {
             let colon = if rest.is_empty() { "" } else { ":\u{A0}" };
             if is_name {
                 self.spend(first);
-                children.push(text(format!("{}{colon}", first.text.trim())));
+                let mut name = text(format!("{}{colon}", first.text.trim()));
+                identify(first, &mut name);
+                children.push(name);
             } else {
                 children.push(self.draw(first, depth).node);
                 children.push(text(colon));
@@ -780,8 +784,9 @@ impl<'a> Converter<'a> {
             (Kind::Determinant, [only]) => {
                 let mut operand = self.draw(only, depth);
                 // The bars of a determinant are the brackets of its matrix.
-                if operand.operator == "matrix" && operand.node.children.len() == 3 && operand.node.attributes.is_empty() {
-                    let entries = operand.node.children.swap_remove(1);
+                if operand.operator == "matrix" && operand.node.children.len() == 3 && is_plain_row(&operand.node) {
+                    let mut entries = operand.node.children.swap_remove(1);
+                    identify(&operand.node, &mut entries);
                     return Some(Drawn::atom(fenced("|", entries, "|")));
                 }
                 let name = self.sign(from, mi("det"));
@@ -878,12 +883,15 @@ impl<'a> Converter<'a> {
                 continue;
             }
             // a + (-b) is a - b.
-            let is_negative = argument.node.name == "mrow" && argument.node.attributes.is_empty() && argument.node.children.len() > 1 && argument.level == Level::Sum
-                && argument.node.children[0].text == MINUS && argument.node.children[0].attributes.len() == 1;
+            let is_negative = is_plain_row(&argument.node) && argument.node.children.len() > 1 && argument.level == Level::Sum
+                && argument.node.children[0].text == MINUS && argument.node.children[0].attributes.keys().filter(|name| *name != INDEX).count() == 1;
             if is_negative {
-                children.push(self.sign(from, mo(MINUS)));
-                argument.node.children.remove(0);
-                children.push(row(std::mem::take(&mut argument.node.children)));
+                let mut sign = mo(MINUS);
+                identify(&argument.node.children.remove(0), &mut sign);
+                children.push(self.sign(from, sign));
+                let mut rest = row(std::mem::take(&mut argument.node.children));
+                identify(&argument.node, &mut rest);
+                children.push(rest);
                 continue;
             }
             children.push(self.sign(from, mo("+")));
@@ -1325,7 +1333,7 @@ impl<'a> Converter<'a> {
             let cells = self.draw_each(&cells, depth + 1);
             rows.push(cells);
         }
-        Drawn::atom(parenthesized(table(rows)))
+        Drawn::atom(parenthesized(identified(table(rows), &parts.arguments)))
     }
 
     fn piecewise(&mut self, parts: &Parts<'a>, depth: usize) -> Drawn {
@@ -1343,7 +1351,7 @@ impl<'a> Converter<'a> {
             rows.push(cells);
         }
         let brace = prefix("{").with_attribute("fence", "true");
-        let cases = table(rows).with_attribute("columnalign", "left");
+        let cases = identified(table(rows), &parts.arguments).with_attribute("columnalign", "left");
         Drawn::new(element("mrow", vec![brace, cases]), Level::Open)
     }
 
@@ -1407,6 +1415,16 @@ fn take_domain(parts: &mut Parts) {
         parts.domains.push(parts.arguments.remove(0));
         parts.open_sets();
     }
+}
+
+/// `table` with each row the one of `elements` that it is made from.
+fn identified(mut table: Node, elements: &[&Node]) -> Node {
+    for (row, element) in table.children.iter_mut().zip(elements) {
+        if matches!(unwrapped(element).name.as_str(), "matrixrow" | "piece" | "otherwise") {
+            identify(unwrapped(element), row);
+        }
+    }
+    table
 }
 
 /// The bar between the members of a set and what holds for them.

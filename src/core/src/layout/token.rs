@@ -5,10 +5,11 @@ use std::sync::Arc;
 use super::fraction::reflected;
 use super::image::{Attachment, TokenContent};
 use super::lines::{BreakPoint, Linebreak, Word, Words};
+use super::links::{TextSources, assign, covering, with_added};
 use super::slant::slanting;
 use super::{Context, Embellishment, Engine, MathBox, OperatorProperties, Stretch, TEXT_LENGTH};
 use crate::bidi;
-use crate::display::{GlyphRun, Item};
+use crate::display::{GlyphRun, GlyphSource, Item};
 use crate::error::Error;
 use crate::geometry::{Point, Rect};
 use crate::limits::Limit;
@@ -208,7 +209,7 @@ impl Engine<'_> {
         }
         self.count_nodes(node.children.iter().filter(|child| child.name == "malignmark").count())?;
         let trimming = node.name != "mtext" && node.name != "ms";
-        let TokenContent { mut text, attachments, mut mark } = self.token_content(node, trimming, counting_glyphs, &context)?;
+        let TokenContent { mut text, attachments, mut mark, mut sources } = self.token_content(node, trimming, counting_glyphs, &context)?;
         if node.name == "ms" {
             let quote = |name: &str| unmarked(node.attributes.get(name).map_or("\"", String::as_str));
             let (left, right) = (quote("lquote"), quote("rquote"));
@@ -216,9 +217,15 @@ impl Engine<'_> {
             if left.len() + text.len() + right.len() > 3 * TEXT_LENGTH {
                 return Err(Error::LimitExceeded(Limit::TextLength));
             }
-            (text, mark) = escaped(&text, [&left, &right], mark);
-            mark += left.chars().count();
-            text = format!("{left}{text}{right}");
+            let (literal, moved) = escaped(&text, [&left, &right], mark);
+            mark = moved + left.chars().count();
+            sources = sources.map(|sources| {
+                let mut quoted = vec![GlyphSource::Nothing; left.chars().count()];
+                quoted.extend(with_added(&text, sources, &literal));
+                quoted.extend(right.chars().map(|_| GlyphSource::Nothing));
+                quoted
+            });
+            text = format!("{left}{literal}{right}");
         }
         self.count_text(&text)?;
         // The letter of an `mi` is italic without being asked to be, and a digit is not.
@@ -227,7 +234,7 @@ impl Engine<'_> {
         }
         text = self.styled_text(&text, &context);
         if !attachments.is_empty() {
-            let (mut result, caret) = if node.name == "mtext" { self.paragraph_box(&text, &attachments, &context) } else { self.side_by_side(&text, &attachments, &context) };
+            let (mut result, caret) = if node.name == "mtext" { self.paragraph_box(&text, &attachments, sources.as_deref(), &context) } else { self.side_by_side(&text, &attachments, sources.as_deref(), &context) };
             self.token_alignment(&mut result, node, &text, mark, Some(&caret), &context);
             // Each marker before the mark is as long as the `alt` it stands for.
             self.mark_words(&mut result, || {
@@ -245,10 +252,12 @@ impl Engine<'_> {
             Mirroring::Reflected => self.shaped(&text, &[], &left_to_right(&context)),
             _ => self.shaped(&text, &[], &context),
         };
+        self.text_sources = sources.map(|sources| Arc::new(TextSources::new(&text, &sources)));
         let (mut result, glyph) = self.line_box(&line, &context);
         if node.name == "mtext" && context.lines.linebreak != Linebreak::Nobreak && text.contains(' ') {
             result.words = self.words(&text, &line, &[], &[], &context, &result).map(Arc::new);
         }
+        self.text_sources = None;
         if let (Some(glyph), Some(table)) = (glyph, self.fonts.table.as_ref()) {
             let size = context.font_size;
             if node.name == "mi" {
@@ -349,7 +358,8 @@ impl Engine<'_> {
                 color: context.color,
                 ink: run.ink.unwrap_or_default(),
                 reflection_width: None,
-                glyph_transform: slanting(run.slant),
+                glyph_transform: slanting(run.slant).map(Box::new),
+                origins: self.text_sources.as_ref().map(|sources| sources.origins(run, 0..run.glyphs.len(), 0.0)),
             }));
         }
         if let Some(run) = line.runs.last().filter(|run| run.slant != 0.0) {
@@ -412,6 +422,7 @@ impl Engine<'_> {
             ink: ink.map_or_else(Rect::default, |ink| Rect::new(ink.x + shift, ink.y, ink.width, ink.height)),
             reflection_width: None,
             glyph_transform: None,
+            origins: None,
         }));
         result
     }
@@ -454,11 +465,11 @@ impl Engine<'_> {
             own_context = self.text_context(asked, false);
             &own_context
         };
-        let TokenContent { mut text, attachments, mark } = self.token_content(node, true, true, context)?;
+        let TokenContent { mut text, attachments, mark, sources } = self.token_content(node, true, true, context)?;
         self.count_text(&text)?;
         if has_glyph(node) {
             text = self.styled_text(&text, context);
-            let (mut natural, caret) = self.side_by_side(&text, &attachments, context);
+            let (mut natural, caret) = self.side_by_side(&text, &attachments, sources.as_deref(), context);
             self.token_alignment(&mut natural, node, &text, mark, Some(&caret), context);
             let mut result = self.image_operator(node, natural, &properties, context, embellishment);
             result.op = Some(properties);
@@ -474,7 +485,9 @@ impl Engine<'_> {
         let mirroring = self.mirroring(&text, context);
         let outer = context;
         let context = if mirroring == Mirroring::Reflected { &left_to_right(outer) } else { outer };
+        self.text_sources = sources.as_ref().map(|sources| Arc::new(TextSources::new(&text, sources)));
         let (mut result, glyph) = self.text_box(&text, context);
+        self.text_sources = None;
         let mut characters = text.chars();
         let character = characters.next().filter(|_| characters.next().is_none());
         if let Some(glyph) = glyph {
@@ -513,6 +526,10 @@ impl Engine<'_> {
             if let Some(accent) = self.small_accent(character, &result, context) {
                 result = accent;
             }
+        }
+        if let Some(sources) = &sources {
+            // A glyph drawn in place of the text is all of it, as each part of a stretched one is.
+            assign(&mut result.items, covering(sources), result.width);
         }
         let context = outer;
         result = mirrored(result, mirroring, !properties.flags.contains(Flags::LARGEOP));

@@ -48,7 +48,7 @@
 
 // The number of the interface that this header declares. It differs between any two versions of the
 // interface whose declarations differ, in this header or in math_motif_windows.h.
-#define MML_ABI_VERSION 10
+#define MML_ABI_VERSION 11
 
 // How many elements deep a formula may be. `mml_node_parse` and `mml_layout_new` refuse a deeper
 // one with `MML_STATUS_LIMIT_EXCEEDED`, and a reading leaves out what is deeper.
@@ -205,6 +205,16 @@ typedef enum MMLFeature {
     // glyph: `mml_face_new` needs `MMLFontData.ink`.
     MML_FEATURE_OUTLINE_INK = 16,
 } MMLFeature;
+
+// What a layout tells of the elements that its drawing is of: the number in `MMLStyle.links`.
+typedef enum MMLLinks {
+    // Where the elements with an `id` or an `href` are, and nothing of the commands.
+    MML_LINKS_OFF,
+    // Where every element is, and the element of each command.
+    MML_LINKS_ELEMENTS,
+    // Where every element is, and for each glyph the part of an element's text that it draws.
+    MML_LINKS_CHARACTERS,
+} MMLLinks;
 
 // What an element of a path does: the number in `MMLPathElement.verb`.
 typedef enum MMLPathVerb {
@@ -435,6 +445,9 @@ typedef struct MMLLayout MMLLayout;
 // One MathML element, with its attributes, text and children.
 typedef struct MMLNode MMLNode;
 
+// Where in the markup the elements of a parsed tree and the characters of their text are.
+typedef struct MMLSource MMLSource;
+
 // Text that the caller owns, or that a callback writes.
 typedef struct MMLText MMLText;
 
@@ -470,6 +483,12 @@ typedef struct MMLString {
     // Bytes.
     size_t length;
 } MMLString;
+
+// From `start` up to `end`, in bytes of UTF-8 or in UTF-16 units, as the place that has it says.
+typedef struct MMLRange {
+    size_t start;
+    size_t end;
+} MMLRange;
 
 // A rectangle from its least corner.
 typedef struct MMLRect {
@@ -588,6 +607,10 @@ typedef struct MMLStyle {
     // The images that `mglyph`s name by `src`. One that is not here is its `alt` text.
     const struct MMLImage *images;
     size_t image_count;
+    // An `MMLLinks`. Any other number is `MML_LINKS_OFF`.
+    uint32_t links;
+    // Whether the text ranges of links are in UTF-16 units, and not in bytes of UTF-8.
+    bool links_are_utf16;
 } MMLStyle;
 
 // The size of a layout, from the left end of its first row's baseline.
@@ -678,7 +701,7 @@ typedef struct MMLCommand {
     union MMLContent content;
 } MMLCommand;
 
-// Where a row draws a marked element: one with an `id` or an `href`.
+// Where a row draws an element with an `id` or an `href`, or with links any element.
 typedef struct MMLElement {
     // The element's `id`; empty without one.
     struct MMLString id;
@@ -686,7 +709,26 @@ typedef struct MMLElement {
     struct MMLString href;
     // Its box, made larger to cover what it draws, from the left end of the row's baseline.
     struct MMLRect frame;
+    // Its place in document order, where the root is 0 and every element counts, or -1 without links.
+    int64_t index;
 } MMLElement;
+
+// What a command, or some of its glyphs, is drawn for.
+typedef struct MMLLink {
+    // The place of the command among the row's.
+    size_t command;
+    // Which of the command's glyphs, for links of characters. Empty for a whole command.
+    struct MMLRange glyphs;
+    // The element that draws it, by its place in document order, as `MMLElement.index` is.
+    size_t element;
+    // Whether it is drawn for a part of the element's text, as a rule, a radical sign and the quotation
+    // marks of an `ms` are not. Only links of characters say so.
+    bool has_text;
+    // That part, in the unit that `MMLStyle.links_are_utf16` asks for.
+    struct MMLRange text;
+    // Its box, from the left end of the row's baseline.
+    struct MMLRect frame;
+} MMLLink;
 
 // An ordinal for the root of an index: "4" and "fourth".
 typedef struct MMLOrdinal {
@@ -790,6 +832,55 @@ enum MMLStatus mml_node_parse_latex(const uint8_t *data,
                                     struct MMLNode **result,
                                     struct MMLText **detail);
 
+// `mml_node_parse_with_decoder`, which also tells where in the document each element and character is.
+// On success `*source`, unless `source` is NULL, is an object to free with `mml_source_free`; otherwise it
+// is NULL, and `*offset`, unless `offset` is NULL, is the place that is at fault, or -1 where none is
+// known.
+//
+// Places are in the text of the document without a byte order mark: in bytes of UTF-8, or in UTF-16 units
+// where `is_utf16` is true. A document in another encoding has the places that it would have in that one.
+enum MMLStatus mml_node_parse_with_source(const uint8_t *data,
+                                          size_t length,
+                                          void *context,
+                                          bool (*decode)(void *context,
+                                                         struct MMLString encoding,
+                                                         const uint8_t *data,
+                                                         size_t length,
+                                                         struct MMLText *decoded),
+                                          bool is_utf16,
+                                          struct MMLNode **result,
+                                          struct MMLSource **source,
+                                          int64_t *offset,
+                                          struct MMLText **detail);
+
+// `mml_node_parse_latex`, which also tells where in the expression each element and character is, as
+// `mml_node_parse_with_source` does.
+enum MMLStatus mml_node_parse_latex_with_source(const uint8_t *data,
+                                                size_t length,
+                                                bool is_utf16,
+                                                struct MMLNode **result,
+                                                struct MMLSource **source,
+                                                int64_t *offset,
+                                                struct MMLText **detail);
+
+void mml_source_free(struct MMLSource *source);
+
+// Puts in `*range` the markup of the element at `element` in document order, where the root is 0 and
+// every element of the tree counts. For LaTeX that is what the element was made from. False, and an empty
+// range, without such an element.
+bool mml_source_element(const struct MMLSource *source,
+                        size_t element,
+                        struct MMLRange *range);
+
+// Puts in `*range` the markup of the part of an element's text from `start` to `end`, which are in the
+// unit that the source was made with. A character that an entity, a character reference or a LaTeX command
+// stands for has all of it. False, and an empty range, without such an element or for one without text.
+bool mml_source_text(const struct MMLSource *source,
+                     size_t element,
+                     size_t start,
+                     size_t end,
+                     struct MMLRange *range);
+
 // An element without attributes, text or children, such as `mfrac`. Free it with `mml_node_free`,
 // or give it to `mml_node_add_child`.
 struct MMLNode *mml_node_new(struct MMLString name);
@@ -880,6 +971,19 @@ bool mml_tree_wants_child(struct MMLTree *tree);
 
 // Closes the element that is open. The one it is a child of is open again.
 void mml_tree_close(struct MMLTree *tree);
+
+// Has the elements keep their places in document order in the host's tree, which `MMLElement.index` and
+// `MMLLink.element` then are. Only a layout with links needs it. Call it before the root is offered, and
+// `mml_tree_pass_over` for what is not offered.
+void mml_tree_keep_places(struct MMLTree *tree);
+
+// Says that the host's tree has `count` elements more here that it does not offer. Call it with the number of an element's descendants after `mml_tree_open`
+// returned false for it, and with that of the children that are left, and all in them, after
+// `mml_tree_wants_child` did. A tree of which more than `MML_LIMIT_TREE_NODES` elements are passed over is
+// past the bound on elements, and false then says that the rest need not be counted. It does nothing for a
+// tree without `mml_tree_keep_places`, and returns false.
+bool mml_tree_pass_over(struct MMLTree *tree,
+                        size_t count);
 
 // The tree, once its root is closed, and NULL before. It belongs to `tree`.
 const struct MMLNode *mml_tree_node(const struct MMLTree *tree);
@@ -980,10 +1084,19 @@ const struct MMLCommand *mml_layout_commands(const struct MMLLayout *layout,
 // order, and in `*count` how many places there are. An element has a place on each line it is on:
 // each row it breaks over, and each line it is on of a part that wraps, as a numerator may. One
 // that is drawn twice, as an operator repeated where a line breaks is, has both places, and one
-// that the row does not draw has none.
+// that the row does not draw has none. With links, every element has its places, and one that has a
+// box and draws nothing has that box.
 const struct MMLElement *mml_layout_elements(const struct MMLLayout *layout,
                                              size_t index,
                                              size_t *count);
+
+// What the commands of the row at `index` are drawn for, in their order, and in `*count` how many links
+// there are: none without `MMLStyle.links`, one for each command with `MML_LINKS_ELEMENTS`, and with
+// `MML_LINKS_CHARACTERS` one for each run of glyphs that draw one character, or characters that share
+// glyphs, and one for each command without glyphs.
+const struct MMLLink *mml_layout_links(const struct MMLLayout *layout,
+                                       size_t index,
+                                       size_t *count);
 
 // How many faces the layout's glyphs are of.
 size_t mml_layout_face_count(const struct MMLLayout *layout);

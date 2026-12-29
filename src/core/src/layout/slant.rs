@@ -17,7 +17,7 @@ pub(super) fn slanting(slant: f64) -> Option<Affine> {
 
 impl ShapedRun {
     /// The ink of the glyph at `index` where the run draws it, but for its position, in points.
-    pub(super) fn glyph_ink(&self, index: usize) -> Option<Rect> {
+    pub(crate) fn glyph_ink(&self, index: usize) -> Option<Rect> {
         let glyph = self.glyphs[index];
         let scale = self.size / self.face.units_per_em();
         let bounds = self.face.ink(glyph).filter(|bounds| bounds.width > 0.0 || bounds.height > 0.0)?;

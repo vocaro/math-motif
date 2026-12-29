@@ -74,6 +74,11 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
      * table cell may. An operator that is repeated where a line breaks (`linebreakstyle="duplicate"`)
      * has both of its places. An element that the row does not draw has none: one on another row, in
      * an `mphantom`, not the selected child of its `maction`, or a space without a background.
+     *
+     * With [MathStyle.links], every element has its places, with an `id` or without, and one that has a box
+     * and draws nothing, such as an `mspace` or an `mphantom`, has that box.
+     * @property links What each thing that the row draws is drawn for, in the order in which it is drawn:
+     * empty unless [MathStyle.links] asks for it.
      */
     class Row internal constructor(
         val originX: Float,
@@ -83,6 +88,7 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
         val descent: Float,
         private val items: List<Drawing.Item>,
         val elements: List<Element>,
+        val links: List<Link>,
     ) {
         /**
          * Draws this row alone: what a host does to put an inline formula's rows on consecutive text
@@ -100,17 +106,36 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
     }
 
     /**
-     * Where a row draws a marked element: one with an `id` or an `href`.
+     * Where a row draws an element with an `id` or an `href`, or with [MathStyle.links] any element.
      *
      * @property id The element's `id`; `null` when it has none, or an empty one.
      * @property href The element's `href`, as the markup has it (`xlink:href` is read as `href`);
      * `null` when it has none, or an empty one.
+     * @property index The element's place in document order, where the root is 0 and every element of the
+     * tree counts; `null` without [MathStyle.links]. [MathSource.elementRange] has its markup.
      */
-    class Element internal constructor(val id: String?, val href: String?, private val box: RectF) {
+    class Element internal constructor(val id: String?, val href: String?, private val box: RectF, val index: Int?) {
         /**
          * The element's box from the left end of its row's baseline, y downward, as a row is from the
          * layout's: the box it was laid out in, made larger to cover what it draws. A copy, which the
          * host may change.
+         */
+        val frame: RectF get() = RectF(box)
+    }
+
+    /**
+     * What a glyph, a rule or another thing that a row draws is drawn for.
+     *
+     * @property element The element that draws it, by its place in document order, as [Element.index] is:
+     * the `mfrac` for a fraction bar, the `msqrt` for a radical sign.
+     * @property text The part of the element's [MathMLNode.text] that it draws, in UTF-16 units. `null` for
+     * what draws no text, such as a rule, a radical sign and the quotation marks of an `ms`, and with
+     * [MathLinks.ELEMENTS].
+     */
+    class Link internal constructor(val element: Int, val text: MathTextRange?, private val box: RectF) {
+        /**
+         * Its box from the left end of its row's baseline, y downward: for a glyph, its ink. A copy, which
+         * the host may change.
          */
         val frame: RectF get() = RectF(box)
     }
@@ -130,7 +155,7 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
         // A font that the core cannot read is as one that is not there.
         val fonts = style.font?.let(Fonts::with) ?: Fonts.with(null) ?: throw MathLayoutException.FontUnavailable()
         val images = LinkedHashMap<String, MathImage>()
-        val bytes = Tree.handed(root) { tree ->
+        val bytes = Tree.handed(root, style.links != MathLinks.OFF) { tree ->
             Native.limit(Native.treeExceeded(tree))?.let { throw MathLayoutException.LimitExceeded(it) }
             style.imageProvider?.let { provider ->
                 for (source in Native.treeSources(tree).orEmpty()) provider.image(source)?.let { images[source] = it }
@@ -151,6 +176,8 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
             Native.layout(
                 tree, fonts.pointer, style.fontSize.toDouble(), style.color, style.isDisplay, true, style.mathDeviceScale?.toDouble() ?: 0.0,
                 images.keys.toTypedArray(), numbers, maximumWidth.toDouble(), firstRowMaximumWidth?.toDouble() ?: Double.NaN,
+                // The numbers of `MMLLinks`.
+                style.links.ordinal,
             )
         }
         val layout = LayoutBytes.read(bytes)

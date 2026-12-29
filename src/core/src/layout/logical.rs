@@ -15,6 +15,7 @@ use super::context::TextFace;
 use super::align::{AlignmentEvent, AlignmentKind};
 use super::image::Attachment;
 use super::lines::{Word, Words};
+use super::links::TextSources;
 use super::{Context, Engine, MathBox};
 use crate::limits;
 use crate::text::{self, BaseDirection, Inline};
@@ -58,6 +59,8 @@ pub(crate) struct LogicalText {
     words: Arc<[Range<usize>]>,
     /// The token's `malignmark`: its place in the text, the word it stays with, and its event.
     mark: Option<(usize, Range<usize>, AlignmentEvent)>,
+    /// With links, what its characters are of.
+    sources: Option<Arc<TextSources>>,
     pub work: Arc<TextWork>,
 }
 
@@ -78,6 +81,7 @@ struct TextKey {
     track_alignment: bool,
     slant: Option<Variant>,
     face: Option<TextFace>,
+    sources: Option<Arc<TextSources>>,
 }
 
 /// The texts a formula breaks into lines and the parts of them already shaped. Each pass over the formula
@@ -128,6 +132,7 @@ impl Engine<'_> {
             track_alignment: context.track_alignment,
             slant: context.slant,
             face: context.face.clone(),
+            sources: self.text_sources.clone(),
         };
         let text: Arc<str> = key.text.clone();
         let known = if inlines.is_empty() { self.text_cache.texts.get(&key).cloned() } else { None };
@@ -148,6 +153,7 @@ impl Engine<'_> {
             context: context.clone(),
             words: ranges.into(),
             mark: None,
+            sources: self.text_sources.clone(),
             work: self.pass.text_work.clone(),
         };
         self.source_words(Arc::new(source), space, whole)
@@ -206,7 +212,9 @@ impl Engine<'_> {
             return known.clone();
         }
         let line = self.slanted(source.paragraph.line(range.clone()), &source.text, &source.context);
+        let outer = std::mem::replace(&mut self.text_sources, source.sources.clone());
         let mut result = self.cut(&line, &source.inlines, &source.attachments, range.clone(), 0.0, line.width, &source.context);
+        self.text_sources = outer;
         if source.context.track_alignment {
             let ink = result.spacing_ink().unwrap_or_default();
             let (left, right) = (ink.x.min(0.0), ink.max_x().max(result.width));

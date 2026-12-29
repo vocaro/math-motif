@@ -62,6 +62,13 @@ public final class com/vocaro/mathmotif/MathLayout$Element {
 	public final fun getFrame ()Landroid/graphics/RectF;
 	public final fun getHref ()Ljava/lang/String;
 	public final fun getId ()Ljava/lang/String;
+	public final fun getIndex ()Ljava/lang/Integer;
+}
+
+public final class com/vocaro/mathmotif/MathLayout$Link {
+	public final fun getElement ()I
+	public final fun getFrame ()Landroid/graphics/RectF;
+	public final fun getText ()Lcom/vocaro/mathmotif/MathTextRange;
 }
 
 public final class com/vocaro/mathmotif/MathLayout$Row {
@@ -69,6 +76,7 @@ public final class com/vocaro/mathmotif/MathLayout$Row {
 	public final fun getAscent ()F
 	public final fun getDescent ()F
 	public final fun getElements ()Ljava/util/List;
+	public final fun getLinks ()Ljava/util/List;
 	public final fun getOriginX ()F
 	public final fun getOriginY ()F
 	public final fun getWidth ()F
@@ -122,6 +130,15 @@ public final class com/vocaro/mathmotif/MathLimit : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/vocaro/mathmotif/MathLimit;
 	public static fun values ()[Lcom/vocaro/mathmotif/MathLimit;
+}
+
+public final class com/vocaro/mathmotif/MathLinks : java/lang/Enum {
+	public static final field CHARACTERS Lcom/vocaro/mathmotif/MathLinks;
+	public static final field ELEMENTS Lcom/vocaro/mathmotif/MathLinks;
+	public static final field OFF Lcom/vocaro/mathmotif/MathLinks;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/vocaro/mathmotif/MathLinks;
+	public static fun values ()[Lcom/vocaro/mathmotif/MathLinks;
 }
 
 public final class com/vocaro/mathmotif/MathMLNode {
@@ -238,6 +255,26 @@ public final class com/vocaro/mathmotif/MathScriptPosition : java/lang/Enum {
 	public static fun values ()[Lcom/vocaro/mathmotif/MathScriptPosition;
 }
 
+public final class com/vocaro/mathmotif/MathSource {
+	public static final field Companion Lcom/vocaro/mathmotif/MathSource$Companion;
+	public synthetic fun <init> (Lcom/vocaro/mathmotif/MathMLNode;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun elementRange (I)Lcom/vocaro/mathmotif/MathTextRange;
+	public final fun getNode ()Lcom/vocaro/mathmotif/MathMLNode;
+	public static final fun parse ([B)Lcom/vocaro/mathmotif/MathSource;
+	public static final fun parseLatex (Ljava/lang/String;)Lcom/vocaro/mathmotif/MathSource;
+	public final fun textRange (ILcom/vocaro/mathmotif/MathTextRange;)Lcom/vocaro/mathmotif/MathTextRange;
+}
+
+public final class com/vocaro/mathmotif/MathSource$Companion {
+	public final fun parse ([B)Lcom/vocaro/mathmotif/MathSource;
+	public final fun parseLatex (Ljava/lang/String;)Lcom/vocaro/mathmotif/MathSource;
+}
+
+public final class com/vocaro/mathmotif/MathSourceException : java/lang/Exception {
+	public final fun getError ()Lcom/vocaro/mathmotif/MathLayoutException;
+	public final fun getOffset ()Ljava/lang/Integer;
+}
+
 public final class com/vocaro/mathmotif/MathStyle {
 	public fun <init> (F)V
 	public fun <init> (FI)V
@@ -245,23 +282,39 @@ public final class com/vocaro/mathmotif/MathStyle {
 	public fun <init> (FIZLandroid/graphics/fonts/Font;)V
 	public fun <init> (FIZLandroid/graphics/fonts/Font;Lcom/vocaro/mathmotif/MathImageProvider;)V
 	public fun <init> (FIZLandroid/graphics/fonts/Font;Lcom/vocaro/mathmotif/MathImageProvider;Ljava/lang/Float;)V
-	public synthetic fun <init> (FIZLandroid/graphics/fonts/Font;Lcom/vocaro/mathmotif/MathImageProvider;Ljava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (FIZLandroid/graphics/fonts/Font;Lcom/vocaro/mathmotif/MathImageProvider;Ljava/lang/Float;Lcom/vocaro/mathmotif/MathLinks;)V
+	public synthetic fun <init> (FIZLandroid/graphics/fonts/Font;Lcom/vocaro/mathmotif/MathImageProvider;Ljava/lang/Float;Lcom/vocaro/mathmotif/MathLinks;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()F
 	public final fun component2 ()I
 	public final fun component3 ()Z
 	public final fun component4 ()Landroid/graphics/fonts/Font;
 	public final fun component5 ()Lcom/vocaro/mathmotif/MathImageProvider;
 	public final fun component6 ()Ljava/lang/Float;
-	public final fun copy (FIZLandroid/graphics/fonts/Font;Lcom/vocaro/mathmotif/MathImageProvider;Ljava/lang/Float;)Lcom/vocaro/mathmotif/MathStyle;
-	public static synthetic fun copy$default (Lcom/vocaro/mathmotif/MathStyle;FIZLandroid/graphics/fonts/Font;Lcom/vocaro/mathmotif/MathImageProvider;Ljava/lang/Float;ILjava/lang/Object;)Lcom/vocaro/mathmotif/MathStyle;
+	public final fun component7 ()Lcom/vocaro/mathmotif/MathLinks;
+	public final fun copy (FIZLandroid/graphics/fonts/Font;Lcom/vocaro/mathmotif/MathImageProvider;Ljava/lang/Float;Lcom/vocaro/mathmotif/MathLinks;)Lcom/vocaro/mathmotif/MathStyle;
+	public static synthetic fun copy$default (Lcom/vocaro/mathmotif/MathStyle;FIZLandroid/graphics/fonts/Font;Lcom/vocaro/mathmotif/MathImageProvider;Ljava/lang/Float;Lcom/vocaro/mathmotif/MathLinks;ILjava/lang/Object;)Lcom/vocaro/mathmotif/MathStyle;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getColor ()I
 	public final fun getFont ()Landroid/graphics/fonts/Font;
 	public final fun getFontSize ()F
 	public final fun getImageProvider ()Lcom/vocaro/mathmotif/MathImageProvider;
+	public final fun getLinks ()Lcom/vocaro/mathmotif/MathLinks;
 	public final fun getMathDeviceScale ()Ljava/lang/Float;
 	public fun hashCode ()I
 	public final fun isDisplay ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/vocaro/mathmotif/MathTextRange {
+	public fun <init> (II)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Lcom/vocaro/mathmotif/MathTextRange;
+	public static synthetic fun copy$default (Lcom/vocaro/mathmotif/MathTextRange;IIILjava/lang/Object;)Lcom/vocaro/mathmotif/MathTextRange;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnd ()I
+	public final fun getStart ()I
+	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 

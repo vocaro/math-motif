@@ -1,9 +1,12 @@
 //! The XML reader.
 
+use std::ops::Range;
+
 use roxmltree::{NodeType, ParsingOptions};
 
 use crate::error::Error;
 use crate::limits::{self, Limit};
+use crate::source::{Recorder, SourceError, SourceMap};
 
 use super::{GLYPH_MARKER, Node};
 
@@ -52,9 +55,45 @@ pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
 ///
 /// As [`parse`]. An encoding that the decoder returns `None` for is not known.
 pub fn parse_with_decoder(bytes: &[u8], decoder: Decoder) -> Result<Node, Error> {
-    // The bound is on the bytes of the document, in whatever encoding.
+    parse_document(&checked(bytes, decoder)?, None).map_err(|fault| fault.error)
+}
+
+/// [`parse_with_decoder`], with where in the document each element and character is. A decoder that knows no
+/// encoding is `&mut |_, _| None`.
+///
+/// ```
+/// let markup = "<math><mo>&lt;</mo><mi>é</mi></math>";
+/// let (formula, map) = math_motif::mathml::parse_with_source(markup.as_bytes(), &mut |_, _| None).unwrap();
+/// assert_eq!(formula.children[1].text, "é");
+/// assert_eq!(&markup[map.element(2).unwrap()], "<mi>é</mi>");
+/// assert_eq!(&markup[map.text(1, 0..1).unwrap()], "&lt;");
+/// ```
+///
+/// # Errors
+///
+/// As [`parse`], with the place of the fault where the parser knows it.
+pub fn parse_with_source(bytes: &[u8], decoder: Decoder) -> Result<(Node, SourceMap), SourceError> {
+    parse_in(bytes, decoder, false)
+}
+
+/// [`parse_with_source`], with places in UTF-16 units where `utf16` says so.
+pub(crate) fn parse_in(bytes: &[u8], decoder: Decoder, utf16: bool) -> Result<(Node, SourceMap), SourceError> {
+    let text = checked(bytes, decoder).map_err(|error| SourceError::new(error, None))?;
+    let mut recorder = Recorder::default();
+    match parse_document(&text, Some(&mut recorder)) {
+        Ok(root) => {
+            let map = recorder.finish();
+            let map = if utf16 { map.in_utf16(&text, &root) } else { map };
+            Ok((root, map))
+        }
+        Err(fault) => Err(if utf16 { fault.in_utf16(&text) } else { fault }),
+    }
+}
+
+/// The text of a document that is not too long. The bound is on its bytes, in whatever encoding.
+fn checked(bytes: &[u8], decoder: Decoder) -> Result<String, Error> {
     if bytes.len() > limits::MARKUP_BYTES { return Err(Error::LimitExceeded(Limit::MarkupBytes)); }
-    parse_document(&decode(bytes, decoder)?)
+    decode(bytes, decoder)
 }
 
 /// What decodes a document in an encoding that is not Unicode's, where the build leaves the tables
@@ -68,7 +107,8 @@ pub type Decoder<'a> = &'a mut dyn FnMut(&str, &[u8]) -> Option<String>;
 /// before a tree of it is built: the tree takes many times the memory of the text, and time that
 /// grows with the square of an element's attributes. A document that is not well-formed is counted
 /// as far as it is, and left to the parser to refuse.
-fn check_bounds(text: &str) -> Result<(), Error> {
+fn check_bounds(text: &str) -> Result<(), SourceError> {
+    let past = |limit: Limit, rest: &str| Err(SourceError::new(Error::LimitExceeded(limit), Some(text.len() - rest.len())));
     let (mut elements, mut attributes, mut work) = (0, 0, 0usize);
     // The namespace declarations in scope in each open element.
     let mut scopes = vec![0usize];
@@ -84,6 +124,7 @@ fn check_bounds(text: &str) -> Result<(), Error> {
         }
         if rest.starts_with("<!") { return Ok(()); }
         elements += 1;
+        let element = rest;
         let (mut own, mut declared, mut prefixed) = (0, 0, 0);
         let mut tag = &rest[1..];
         let closed = loop {
@@ -104,7 +145,7 @@ fn check_bounds(text: &str) -> Result<(), Error> {
             let Some(quote) = value.chars().next().filter(|quote| ['"', '\''].contains(quote)) else { return Ok(()) };
             let Some(end) = value[1..].find(quote) else { return Ok(()) };
             tag = &value[end + 2..];
-            if own > limits::ELEMENT_ATTRIBUTES { return Err(Error::LimitExceeded(Limit::ElementAttributes)); }
+            if own > limits::ELEMENT_ATTRIBUTES { return past(Limit::ElementAttributes, &rest[..]); }
         };
         attributes += own;
         let scope = scopes.last().unwrap() + declared;
@@ -114,26 +155,60 @@ fn check_bounds(text: &str) -> Result<(), Error> {
             (attributes, limits::ATTRIBUTES, Limit::Attributes),
             (work, limits::NAMESPACE_WORK, Limit::NamespaceWork),
         ] {
-            if count > bound { return Err(Error::LimitExceeded(limit)); }
+            if count > bound { return past(limit, element); }
         }
         if !closed { scopes.push(scope); }
     }
     Ok(())
 }
 
-fn parse_document(text: &str) -> Result<Node, Error> {
+fn parse_document(text: &str, recorder: Option<&mut Recorder>) -> Result<Node, SourceError> {
     check_bounds(text)?;
     let options = ParsingOptions {
         allow_dtd: false,
         nodes_limit: limits::MARKUP_NODES as u32,
         ..ParsingOptions::default()
     };
-    let document = roxmltree::Document::parse_with_options(text, options).map_err(|error| match error {
-        roxmltree::Error::DtdDetected => Error::InvalidMarkup("DOCTYPE".into()),
-        roxmltree::Error::NodesLimitReached => Error::LimitExceeded(Limit::MarkupNodes),
-        other => Error::InvalidMarkup(other.to_string()),
+    let document = roxmltree::Document::parse_with_options(text, options).map_err(|error| {
+        let offset = fault(text, &error);
+        let error = match error {
+            roxmltree::Error::DtdDetected => Error::InvalidMarkup("DOCTYPE".into()),
+            roxmltree::Error::NodesLimitReached => Error::LimitExceeded(Limit::MarkupNodes),
+            other => Error::InvalidMarkup(other.to_string()),
+        };
+        SourceError::new(error, offset)
     })?;
-    build(&document)
+    build(&document, recorder)
+}
+
+/// Where in `text` the XML parser found `error`.
+fn fault(text: &str, error: &roxmltree::Error) -> Option<usize> {
+    match error {
+        roxmltree::Error::DtdDetected => return doctype(text),
+        // What is missing is missing at the end.
+        roxmltree::Error::NoRootNode | roxmltree::Error::UnclosedRootNode | roxmltree::Error::UnexpectedEndOfStream => return Some(text.len()),
+        roxmltree::Error::NodesLimitReached | roxmltree::Error::AttributesLimitReached | roxmltree::Error::NamespacesLimitReached => return None,
+        _ => {}
+    }
+    let place = error.pos();
+    let (row, column) = (place.row.checked_sub(1)? as usize, place.col.checked_sub(1)? as usize);
+    let line = text.split_inclusive('\n').nth(row).unwrap_or_default();
+    let start = if row == 0 { 0 } else { text.match_indices('\n').nth(row - 1).map_or(text.len(), |(at, _)| at + 1) };
+    Some(start + line.char_indices().nth(column).map_or(line.len(), |(at, _)| at))
+}
+
+/// Where the document type declaration is, which only comments, processing instructions and white space can
+/// be before.
+fn doctype(text: &str) -> Option<usize> {
+    let mut rest = text;
+    loop {
+        rest = rest.trim_ascii_start();
+        let (open, close) = [("<!--", "-->"), ("<?", "?>")].into_iter().find(|(open, _)| rest.starts_with(open)).unwrap_or_default();
+        if open.is_empty() {
+            return rest.starts_with("<!DOCTYPE").then(|| text.len() - rest.len());
+        }
+        rest = rest[open.len()..].split_once(close)?.1;
+    }
 }
 
 /// The document's text, decoded without replacement: malformed bytes are invalid markup.
@@ -208,16 +283,19 @@ fn declared_encoding(bytes: &[u8]) -> Option<&[u8]> {
 
 /// Builds MathML from a stream of element starts, ends, and decoded text, within the bounds.
 #[derive(Default)]
-struct TreeBuilder {
+struct TreeBuilder<'a> {
     stack: Vec<Node>,
+    /// Where each element of the stack is in the document, by the index that the recorder gave it.
+    recorded: Vec<usize>,
+    recorder: Option<&'a mut Recorder>,
     root: Option<Node>,
     elements: usize,
     // Depth of elements inside a token, whose text joins the token's.
     token_depth: usize,
 }
 
-impl TreeBuilder {
-    fn open(&mut self, name: &str, attributes: impl IntoIterator<Item = (String, String)>) -> Result<(), Error> {
+impl TreeBuilder<'_> {
+    fn open(&mut self, name: &str, attributes: impl IntoIterator<Item = (String, String)>, markup: Range<usize>) -> Result<(), Error> {
         self.elements += 1;
         if self.elements > limits::NODES || self.stack.len() >= limits::DEPTH {
             return Err(Error::LimitExceeded(if self.elements > limits::NODES { Limit::Nodes } else { Limit::Depth }));
@@ -228,13 +306,18 @@ impl TreeBuilder {
         }
         let mut element = Node::new(name);
         element.attributes.extend(attributes);
+        let index = self.recorder.as_deref_mut().map(|recorder| recorder.element(markup.clone()));
         match self.stack.last_mut().filter(|parent| parent.is_token()) {
             Some(token) => {
                 if element.name == "malignmark" {
                     element.token_text_offset = Some(token.text.len());
                 }
                 if element.name == "mglyph" {
+                    let start = token.text.len();
                     token.text.push(GLYPH_MARKER);
+                    if let (Some(recorder), Some(&of)) = (self.recorder.as_deref_mut(), self.recorded.last()) {
+                        recorder.text(of, start..token.text.len(), markup, false);
+                    }
                 }
                 token.children.push(element);
                 self.token_depth = 1;
@@ -243,6 +326,7 @@ impl TreeBuilder {
                 // A `sep` parts the text of its `cn`, and markup in a `ci` may have text around it.
                 element.token_text_offset = self.stack.last().filter(|parent| parent.holds_text()).map(|parent| parent.text.len());
                 self.stack.push(element);
+                self.recorded.extend(index);
             }
         }
         Ok(())
@@ -253,6 +337,7 @@ impl TreeBuilder {
             self.token_depth -= 1;
             return Ok(());
         }
+        self.recorded.pop();
         let element = self.stack.pop().ok_or_else(|| Error::InvalidMarkup("XML".into()))?;
         match self.stack.last_mut() {
             Some(parent) => parent.children.push(element),
@@ -262,9 +347,23 @@ impl TreeBuilder {
         Ok(())
     }
 
-    fn text(&mut self, text: &str) {
-        if let Some(token) = self.stack.last_mut().filter(|parent| parent.is_token() || parent.holds_text()) {
-            token.text.extend(text.chars().filter(|&c| c != GLYPH_MARKER));
+    /// Adds `text`, which starts at `start` in `document`.
+    fn text(&mut self, text: &str, document: &str, start: usize) {
+        let Some(token) = self.stack.last_mut().filter(|parent| parent.is_token() || parent.holds_text()) else { return };
+        let before = token.text.len();
+        token.text.extend(text.chars().filter(|&c| c != GLYPH_MARKER));
+        let (Some(recorder), Some(&index)) = (self.recorder.as_deref_mut(), self.recorded.last()) else { return };
+        let written = characters(document, start);
+        if written.len() != text.chars().count() {
+            // Not read as the parser did: all of the text is from all of the markup.
+            let end = written.last().map_or(start, |(range, _)| range.end);
+            recorder.text(index, before..token.text.len(), start..end, false);
+            return;
+        }
+        let mut place = before;
+        for (c, (markup, is_verbatim)) in text.chars().zip(written).filter(|(c, _)| *c != GLYPH_MARKER) {
+            recorder.text(index, place..place + c.len_utf8(), markup, is_verbatim);
+            place += c.len_utf8();
         }
     }
 
@@ -272,6 +371,36 @@ impl TreeBuilder {
         if !self.stack.is_empty() { return Err(Error::InvalidMarkup("XML".into())); }
         self.root.ok_or_else(|| Error::InvalidMarkup("XML".into()))
     }
+}
+
+/// The markup of each character of the text at `start` in `document`, which goes on up to a tag, a comment or
+/// a processing instruction, and whether it is written as itself.
+fn characters(document: &str, start: usize) -> Vec<(Range<usize>, bool)> {
+    const OPEN: &str = "<![CDATA[";
+    const CLOSE: &str = "]]>";
+    let mut result = Vec::new();
+    let mut place = start;
+    let mut is_cdata = false;
+    while let Some(c) = document[place..].chars().next() {
+        let rest = &document[place..];
+        if is_cdata && rest.starts_with(CLOSE) {
+            (is_cdata, place) = (false, place + CLOSE.len());
+            continue;
+        }
+        if !is_cdata && c == '<' {
+            if !rest.starts_with(OPEN) { break; }
+            (is_cdata, place) = (true, place + OPEN.len());
+            continue;
+        }
+        let length = match c {
+            '&' if !is_cdata => rest.find(';').map_or(1, |end| end + 1),
+            '\r' if rest[1..].starts_with('\n') => 2,
+            _ => c.len_utf8(),
+        };
+        result.push((place..place + length, !matches!(c, '&' if !is_cdata) && c != '\r'));
+        place += length;
+    }
+    result
 }
 
 enum Edge<'a, 'input> {
@@ -296,8 +425,9 @@ fn edges<'a, 'input>(root: roxmltree::Node<'a, 'input>) -> impl Iterator<Item = 
     })
 }
 
-fn build(document: &roxmltree::Document) -> Result<Node, Error> {
-    let mut builder = TreeBuilder::default();
+fn build(document: &roxmltree::Document, recorder: Option<&mut Recorder>) -> Result<Node, SourceError> {
+    let mut builder = TreeBuilder { recorder, ..TreeBuilder::default() };
+    let at = |place: usize| move |error| SourceError::new(error, Some(place));
     for edge in edges(document.root_element()) {
         match edge {
             Edge::Open(node) if node.is_element() => {
@@ -305,12 +435,12 @@ fn build(document: &roxmltree::Document) -> Result<Node, Error> {
                     .attributes()
                     .filter(|attribute| attribute.namespace().is_none_or(|namespace| ATTRIBUTE_NAMESPACES.contains(&namespace)))
                     .map(|attribute| (attribute.name().to_string(), attribute.value().to_string()));
-                builder.open(node.tag_name().name(), attributes)?;
+                builder.open(node.tag_name().name(), attributes, node.range()).map_err(at(node.range().start))?;
             }
-            Edge::Close(node) if node.is_element() => builder.close()?,
-            Edge::Open(node) if node.node_type() == NodeType::Text => builder.text(node.text().unwrap_or_default()),
+            Edge::Close(node) if node.is_element() => builder.close().map_err(at(node.range().end))?,
+            Edge::Open(node) if node.node_type() == NodeType::Text => builder.text(node.text().unwrap_or_default(), document.input_text(), node.range().start),
             _ => {}
         }
     }
-    builder.finish()
+    builder.finish().map_err(at(document.input_text().len()))
 }

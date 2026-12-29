@@ -12,6 +12,7 @@ use std::path::PathBuf;
 pub mod drawn;
 pub mod fuzz;
 pub mod golden;
+pub mod links;
 
 const SYSTEM_DIRECTORY: &str = "/System/Library/Fonts";
 

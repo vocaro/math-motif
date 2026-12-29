@@ -395,6 +395,7 @@ impl Engine<'_> {
             ink: bounds,
             reflection_width: None,
             glyph_transform: None,
+            origins: None,
         }));
         Some(result)
     }

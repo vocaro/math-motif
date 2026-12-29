@@ -106,11 +106,17 @@ class ByteFormatTests {
         assertRect(91.0, 92.0, 93.0, 94.0, first.elements[0].frame)
         assertEquals(listOf("", "h"), listOf(first.elements[1].id, first.elements[1].href))
         assertRect(95.0, 96.0, 97.0, 98.0, first.elements[1].frame)
+        assertEquals(listOf(7L, -1L), first.elements.map { it.index })
+
+        val links = first.links.map { listOf(it.command, it.firstGlyph, it.endGlyph, it.element, it.textStart, it.textEnd) }
+        assertEquals(listOf(listOf(0, 1, 2, 5, 3, 6), listOf(1, 0, 0, 4, -1, -1)), links)
+        assertRect(111.0, 112.0, 113.0, 114.0, first.links[0].frame)
+        assertRect(115.0, 116.0, 117.0, 118.0, first.links[1].frame)
 
         val second = layout.rows[1]
         assertEquals(listOf(6.0, -7.0, 8.0, 9.0, 10.0), listOf(second.x, second.y, second.width, second.ascent, second.descent))
         assertEquals(2, second.commands.size)
-        assertTrue(second.elements.isEmpty())
+        assertTrue(second.elements.isEmpty() && second.links.isEmpty())
 
         val stroked = second.commands[0] as LayoutBytes.Path
         assertCommand(17.0, 18.0, listOf(0.5, 0.5, 0.5, 0.5), stroked)

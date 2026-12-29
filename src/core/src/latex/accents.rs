@@ -55,8 +55,10 @@ impl Parser<'_> {
     /// An accent, bar, arrow or brace command and its argument.
     pub(super) fn accent(&mut self, name: &str, depth: usize) -> Result<Node, Error> {
         let mark = mark(name).ok_or_else(|| Error::Unsupported(format!("\\{name}")))?;
+        let called = self.called.clone();
         let base = self.part(depth)?;
         let mut operator = Node::new("mo").with_text(mark.text);
+        self.placed(&mut operator, called);
         if mark.kind == Kind::Fixed {
             operator = operator.with_attribute("stretchy", "false");
         }
@@ -97,6 +99,7 @@ impl Parser<'_> {
 
     /// An arrow as long as its labels: the upper one, after an optional lower one in brackets.
     pub(super) fn labeled_arrow(&mut self, arrow: &str, depth: usize) -> Result<Node, Error> {
+        let called = self.called.clone();
         let mut under = None;
         if self.accept("[") {
             let mut label = Self::group(self.row(depth, true)?);
@@ -105,7 +108,8 @@ impl Parser<'_> {
             under = Some(label);
         }
         let over = self.part(depth)?;
-        let arrow = Node::new("mo").with_text(arrow).with_attribute("stretchy", "true");
+        let mut arrow = Node::new("mo").with_text(arrow).with_attribute("stretchy", "true");
+        self.placed(&mut arrow, called);
         // An empty label takes no room.
         let label = |node: &Node| node.name != "mrow" || !node.children.is_empty();
         Ok(stacked(arrow, under.filter(label), Some(over).filter(label)))

@@ -1191,7 +1191,7 @@ fn rendered(fonts: &[Arc<Face>], commands: &[DrawCommand]) -> Option<Rect> {
                         outlined &= !face.ink(glyph).is_some_and(|ink| ink.width != 0.0 || ink.height != 0.0);
                         continue;
                     };
-                    let mut place = Affine::scale(scale, scale).then(&run.glyph_transform.unwrap_or(Affine::IDENTITY)).then(&Affine::translation(position.x, position.y));
+                    let mut place = Affine::scale(scale, scale).then(&run.glyph_transform.as_deref().copied().unwrap_or(Affine::IDENTITY)).then(&Affine::translation(position.x, position.y));
                     if let Some(width) = run.reflection_width {
                         place = place.then(&Affine { a: -1.0, b: 0.0, c: 0.0, d: 1.0, tx: width, ty: 0.0 });
                     }
@@ -1290,6 +1290,13 @@ fn random_formulas_break_as_they_must() {
         }
         let start = std::time::Instant::now();
         let mut found = failures(&fonts, seed, shrinks);
+        if seed % 4 == 0 {
+            let case = Case::new(&fonts, seed);
+            for &(width, first) in &case.widths {
+                let place = format!("seed {seed} width {width} first {first:?}");
+                found.extend(common::links::problems(&case.root, &fonts, &case.style(), width, first).into_iter().map(|problem| format!("{place}: {problem}")));
+            }
+        }
         // Rendering is for one seed in eight, as the bitmaps of the Swift test are.
         if seed % 8 == 0 {
             found.extend(drawing_failures(&fonts, seed));

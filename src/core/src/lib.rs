@@ -30,6 +30,7 @@ pub mod limits;
 pub mod mathml;
 mod operator;
 pub mod semantics;
+pub mod source;
 pub mod speech;
 mod style;
 mod text;

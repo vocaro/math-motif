@@ -468,6 +468,20 @@ JNIEXPORT void JNICALL Java_com_vocaro_mathmotif_Native_treeSetTokenTextOffset(J
     mml_tree_set_token_text_offset_utf16((MMLTree *)(intptr_t)tree, offset);
 }
 
+// Has the elements keep their places in the app's tree: before the first is offered.
+JNIEXPORT void JNICALL Java_com_vocaro_mathmotif_Native_treeKeepPlaces(JNIEnv *env, jclass type, jlong tree) {
+    (void)env, (void)type;
+    note_stack();
+    mml_tree_keep_places((MMLTree *)(intptr_t)tree);
+}
+
+// Counts elements that are not offered. False when the rest need not be counted.
+JNIEXPORT jboolean JNICALL Java_com_vocaro_mathmotif_Native_treePassOver(JNIEnv *env, jclass type, jlong tree, jint count) {
+    (void)env, (void)type;
+    note_stack();
+    return count >= 0 && mml_tree_pass_over((MMLTree *)(intptr_t)tree, (size_t)count) ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT jboolean JNICALL Java_com_vocaro_mathmotif_Native_treeWantsChild(JNIEnv *env, jclass type, jlong tree) {
     (void)env, (void)type;
     note_stack();
@@ -538,7 +552,9 @@ static bool decode_markup(void *context, MMLString encoding, const uint8_t *data
     return call.is_decoded;
 }
 
-static jbyteArray parse_formula(JNIEnv *env, jbyteArray data, bool latex) {
+// The tree as `Tree.decode` reads it. With `places` it also gives that a source, for `sourceFree`, and the
+// place of a fault.
+static jbyteArray parse_formula(JNIEnv *env, jbyteArray data, bool latex, jlongArray places) {
     jsize length = (*env)->GetArrayLength(env, data);
     jbyte *bytes = (*env)->GetByteArrayElements(env, data, NULL);
     if (!bytes) return NULL;
@@ -546,23 +562,75 @@ static jbyteArray parse_formula(JNIEnv *env, jbyteArray data, bool latex) {
     MMLText *detail = NULL;
     Entry made;
     enter(&made);
-    MMLStatus status = latex ? mml_node_parse_latex((const uint8_t *)bytes, (size_t)length, &node, &detail)
-        : mml_node_parse_with_decoder((const uint8_t *)bytes, (size_t)length, NULL, decode_markup, &node, &detail);
+    const uint8_t *markup = (const uint8_t *)bytes;
+    MMLSource *source = NULL;
+    int64_t offset = -1;
+    MMLStatus status;
+    if (places) {
+        status = latex ? mml_node_parse_latex_with_source(markup, (size_t)length, true, &node, &source, &offset, &detail)
+            : mml_node_parse_with_source(markup, (size_t)length, NULL, decode_markup, true, &node, &source, &offset, &detail);
+    } else {
+        status = latex ? mml_node_parse_latex(markup, (size_t)length, &node, &detail)
+            : mml_node_parse_with_decoder(markup, (size_t)length, NULL, decode_markup, &node, &detail);
+    }
     bool has_failed = leave(env, &made);
     (*env)->ReleaseByteArrayElements(env, data, bytes, JNI_ABORT);
     if (has_failed) {
         mml_node_free(node);
+        mml_source_free(source);
         mml_text_free(detail);
         return NULL;
     }
     if (!node) {
+        jlong fault = offset;
+        if (places) (*env)->SetLongArrayRegion(env, places, 1, 1, &fault);
         fail(env, status, detail);
         return NULL;
     }
     Taken taken = {env, NULL};
     bool is_written = mml_tree_bytes(node, &taken, take_bytes);
     mml_node_free(node);
-    return array_from(env, is_written, &taken);
+    jbyteArray tree = array_from(env, is_written, &taken);
+    if (!tree) {
+        mml_source_free(source);
+        return NULL;
+    }
+    jlong made_source = (jlong)(intptr_t)source;
+    if (places) (*env)->SetLongArrayRegion(env, places, 0, 1, &made_source);
+    return tree;
+}
+
+JNIEXPORT void JNICALL Java_com_vocaro_mathmotif_Native_sourceFree(JNIEnv *env, jclass type, jlong source) {
+    (void)env, (void)type;
+    note_stack();
+    mml_source_free((MMLSource *)(intptr_t)source);
+}
+
+// A start and an end, or NULL for none.
+static jlongArray range_from(JNIEnv *env, bool is_found, MMLRange range) {
+    if (!is_found) return NULL;
+    jlongArray places = (*env)->NewLongArray(env, 2);
+    if (!places) return NULL;
+    jlong numbers[2] = {(jlong)range.start, (jlong)range.end};
+    (*env)->SetLongArrayRegion(env, places, 0, 2, numbers);
+    return places;
+}
+
+JNIEXPORT jlongArray JNICALL Java_com_vocaro_mathmotif_Native_sourceElement(JNIEnv *env, jclass type, jlong source, jint element) {
+    (void)type;
+    note_stack();
+    MMLRange range = {0, 0};
+    bool is_found = element >= 0 && mml_source_element((const MMLSource *)(intptr_t)source, (size_t)element, &range);
+    return range_from(env, is_found, range);
+}
+
+JNIEXPORT jlongArray JNICALL Java_com_vocaro_mathmotif_Native_sourceText(JNIEnv *env, jclass type, jlong source, jint element, jint start, jint end) {
+    (void)type;
+    note_stack();
+    MMLRange range = {0, 0};
+    bool is_found = element >= 0 && start >= 0 && end >= start
+        && mml_source_text((const MMLSource *)(intptr_t)source, (size_t)element, (size_t)start, (size_t)end, &range);
+    return range_from(env, is_found, range);
 }
 
 JNIEXPORT jint JNICALL Java_com_vocaro_mathmotif_Native_abiVersion(JNIEnv *env, jclass type) {
@@ -602,12 +670,17 @@ JNIEXPORT jint JNICALL Java_com_vocaro_mathmotif_Native_limitMarkupBytes(JNIEnv 
 
 JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmotif_Native_parse(JNIEnv *env, jclass type, jbyteArray data) {
     (void)type;
-    return parse_formula(env, data, false);
+    return parse_formula(env, data, false, NULL);
 }
 
 JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmotif_Native_parseLatex(JNIEnv *env, jclass type, jbyteArray data) {
     (void)type;
-    return parse_formula(env, data, true);
+    return parse_formula(env, data, true, NULL);
+}
+
+JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmotif_Native_parseWithSource(JNIEnv *env, jclass type, jbyteArray data, jboolean is_latex, jlongArray places) {
+    (void)type;
+    return parse_formula(env, data, is_latex, places);
 }
 
 // MARK: Fonts
@@ -785,7 +858,7 @@ JNIEXPORT void JNICALL Java_com_vocaro_mathmotif_Native_fontsFree(JNIEnv *env, j
 JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmotif_Native_layout(JNIEnv *env, jclass type, jlong tree, jlong fonts, jdouble font_size,
                                                                        jint color, jboolean is_display, jboolean has_script_forms,
                                                                        jdouble device_scale, jobjectArray sources, jdoubleArray images,
-                                                                       jdouble maximum_width, jdouble first_row_maximum_width) {
+                                                                       jdouble maximum_width, jdouble first_row_maximum_width, jint links) {
     (void)type;
     note_stack();
     enum { NUMBERS = 5 };
@@ -823,6 +896,8 @@ JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmotif_Native_layout(JNIEnv *env
     style.device_scale = device_scale;
     style.images = placed;
     style.image_count = (size_t)image_count;
+    style.links = (uint32_t)links;
+    style.links_are_utf16 = true;
 
     MMLLayout *layout = NULL;
     MMLText *detail = NULL;
@@ -1093,8 +1168,14 @@ static const JNINativeMethod natives[] = {
     NATIVE(limitMarkupBytes, "()I"),
     NATIVE(parse, "([B)[B"),
     NATIVE(parseLatex, "([B)[B"),
+    NATIVE(parseWithSource, "([BZ[J)[B"),
+    NATIVE(sourceFree, "(J)V"),
+    NATIVE(sourceElement, "(JI)[J"),
+    NATIVE(sourceText, "(JIII)[J"),
     NATIVE(treeNew, "()J"),
     NATIVE(treeFree, "(J)V"),
+    NATIVE(treeKeepPlaces, "(J)V"),
+    NATIVE(treePassOver, "(JI)Z"),
     NATIVE(treeOpen, "(JLjava/lang/String;)Z"),
     NATIVE(treeFill, "(J[Ljava/lang/String;Ljava/lang/String;)V"),
     NATIVE(treeSetTokenTextOffset, "(JJ)V"),
@@ -1107,7 +1188,7 @@ static const JNINativeMethod natives[] = {
     NATIVE(faceRelease, "(J)V"),
     NATIVE(fontsNew, "(JLjava/lang/Object;)J"),
     NATIVE(fontsFree, "(J)V"),
-    NATIVE(layout, "(JJDIZZD[Ljava/lang/String;[DDD)[B"),
+    NATIVE(layout, "(JJDIZZD[Ljava/lang/String;[DDDI)[B"),
     NATIVE(catalogNew, "([Ljava/lang/Object;[Ljava/lang/String;[Ljava/lang/String;[I[[Ljava/lang/String;)J"),
     NATIVE(catalogFree, "(J)V"),
     NATIVE(builtinVocabulary, "(Ljava/lang/String;)[Ljava/lang/String;"),

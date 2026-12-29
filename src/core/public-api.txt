@@ -94,7 +94,7 @@ impl<'a> core::marker::Unpin for math_motif::display::DrawCommand<'a>
 impl<'a> core::marker::UnsafeUnpin for math_motif::display::DrawCommand<'a>
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for math_motif::display::DrawCommand<'a>
 impl<'a> core::panic::unwind_safe::UnwindSafe for math_motif::display::DrawCommand<'a>
-pub struct math_motif::display::Frame
+#[non_exhaustive] pub struct math_motif::display::Frame
 pub math_motif::display::Frame::element: usize
 pub math_motif::display::Frame::rect: math_motif::geometry::Rect
 impl core::clone::Clone for math_motif::display::Frame
@@ -115,7 +115,7 @@ impl core::panic::unwind_safe::UnwindSafe for math_motif::display::Frame
 #[non_exhaustive] pub struct math_motif::display::GlyphRun
 pub math_motif::display::GlyphRun::color: math_motif::display::Color
 pub math_motif::display::GlyphRun::font: usize
-pub math_motif::display::GlyphRun::glyph_transform: core::option::Option<math_motif::geometry::Affine>
+pub math_motif::display::GlyphRun::glyph_transform: core::option::Option<alloc::boxed::Box<math_motif::geometry::Affine>>
 pub math_motif::display::GlyphRun::glyphs: alloc::vec::Vec<u16>
 pub math_motif::display::GlyphRun::ink: math_motif::geometry::Rect
 pub math_motif::display::GlyphRun::positions: alloc::vec::Vec<math_motif::geometry::Point>
@@ -139,10 +139,31 @@ impl core::marker::Unpin for math_motif::display::GlyphRun
 impl core::marker::UnsafeUnpin for math_motif::display::GlyphRun
 impl core::panic::unwind_safe::RefUnwindSafe for math_motif::display::GlyphRun
 impl core::panic::unwind_safe::UnwindSafe for math_motif::display::GlyphRun
+#[non_exhaustive] pub struct math_motif::display::Link
+pub math_motif::display::Link::command: usize
+pub math_motif::display::Link::element: usize
+pub math_motif::display::Link::frame: math_motif::geometry::Rect
+pub math_motif::display::Link::glyphs: core::ops::range::Range<usize>
+pub math_motif::display::Link::text: core::option::Option<core::ops::range::Range<usize>>
+impl core::clone::Clone for math_motif::display::Link
+pub fn math_motif::display::Link::clone(&self) -> math_motif::display::Link
+impl core::cmp::PartialEq for math_motif::display::Link
+pub fn math_motif::display::Link::eq(&self, &math_motif::display::Link) -> bool
+impl core::fmt::Debug for math_motif::display::Link
+pub fn math_motif::display::Link::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for math_motif::display::Link
+impl core::marker::Freeze for math_motif::display::Link
+impl core::marker::Send for math_motif::display::Link
+impl core::marker::Sync for math_motif::display::Link
+impl core::marker::Unpin for math_motif::display::Link
+impl core::marker::UnsafeUnpin for math_motif::display::Link
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::display::Link
+impl core::panic::unwind_safe::UnwindSafe for math_motif::display::Link
 #[non_exhaustive] pub struct math_motif::display::PlacedElement
 pub math_motif::display::PlacedElement::frame: math_motif::geometry::Rect
 pub math_motif::display::PlacedElement::href: core::option::Option<alloc::string::String>
 pub math_motif::display::PlacedElement::id: core::option::Option<alloc::string::String>
+pub math_motif::display::PlacedElement::index: core::option::Option<usize>
 impl core::clone::Clone for math_motif::display::PlacedElement
 pub fn math_motif::display::PlacedElement::clone(&self) -> math_motif::display::PlacedElement
 impl core::cmp::PartialEq for math_motif::display::PlacedElement
@@ -162,6 +183,7 @@ pub math_motif::display::Row::ascent: f64
 pub math_motif::display::Row::descent: f64
 pub math_motif::display::Row::elements: alloc::vec::Vec<math_motif::display::PlacedElement>
 pub math_motif::display::Row::items: alloc::sync::Arc<alloc::vec::Vec<math_motif::display::Item>>
+pub math_motif::display::Row::links: alloc::vec::Vec<math_motif::display::Link>
 pub math_motif::display::Row::origin: math_motif::geometry::Point
 pub math_motif::display::Row::width: f64
 impl math_motif::display::Row
@@ -468,7 +490,30 @@ impl core::panic::unwind_safe::RefUnwindSafe for math_motif::geometry::Rect
 impl core::panic::unwind_safe::UnwindSafe for math_motif::geometry::Rect
 pub mod math_motif::latex
 pub fn math_motif::latex::parse(&[u8]) -> core::result::Result<math_motif::mathml::Node, math_motif::error::Error>
+pub fn math_motif::latex::parse_with_source(&[u8]) -> core::result::Result<(math_motif::mathml::Node, math_motif::source::SourceMap), math_motif::source::SourceError>
 pub mod math_motif::layout
+#[non_exhaustive] pub enum math_motif::layout::Links
+pub math_motif::layout::Links::Characters
+pub math_motif::layout::Links::Elements
+pub math_motif::layout::Links::Off
+impl core::clone::Clone for math_motif::layout::Links
+pub fn math_motif::layout::Links::clone(&self) -> math_motif::layout::Links
+impl core::cmp::Eq for math_motif::layout::Links
+impl core::cmp::PartialEq for math_motif::layout::Links
+pub fn math_motif::layout::Links::eq(&self, &math_motif::layout::Links) -> bool
+impl core::default::Default for math_motif::layout::Links
+pub fn math_motif::layout::Links::default() -> math_motif::layout::Links
+impl core::fmt::Debug for math_motif::layout::Links
+pub fn math_motif::layout::Links::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_motif::layout::Links
+impl core::marker::StructuralPartialEq for math_motif::layout::Links
+impl core::marker::Freeze for math_motif::layout::Links
+impl core::marker::Send for math_motif::layout::Links
+impl core::marker::Sync for math_motif::layout::Links
+impl core::marker::Unpin for math_motif::layout::Links
+impl core::marker::UnsafeUnpin for math_motif::layout::Links
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::layout::Links
+impl core::panic::unwind_safe::UnwindSafe for math_motif::layout::Links
 pub enum math_motif::layout::StretchDirection
 pub math_motif::layout::StretchDirection::Horizontal
 pub math_motif::layout::StretchDirection::Vertical
@@ -522,6 +567,7 @@ pub math_motif::layout::Style::device_scale: core::option::Option<f64>
 pub math_motif::layout::Style::display: bool
 pub math_motif::layout::Style::font_size: f64
 pub math_motif::layout::Style::images: core::option::Option<&'a math_motif::layout::Images>
+pub math_motif::layout::Style::links: math_motif::layout::Links
 pub math_motif::layout::Style::script_forms: bool
 impl<'a> math_motif::layout::Style<'a>
 pub fn math_motif::layout::Style<'a>::new(f64) -> Self
@@ -529,6 +575,7 @@ pub fn math_motif::layout::Style<'a>::with_color(self, math_motif::display::Colo
 pub fn math_motif::layout::Style<'a>::with_device_scale(self, f64) -> Self
 pub fn math_motif::layout::Style<'a>::with_display(self, bool) -> Self
 pub fn math_motif::layout::Style<'a>::with_images(self, &'a math_motif::layout::Images) -> Self
+pub fn math_motif::layout::Style<'a>::with_links(self, math_motif::layout::Links) -> Self
 pub fn math_motif::layout::Style<'a>::with_script_forms(self, bool) -> Self
 impl<'a> core::clone::Clone for math_motif::layout::Style<'a>
 pub fn math_motif::layout::Style<'a>::clone(&self) -> math_motif::layout::Style<'a>
@@ -629,6 +676,7 @@ impl core::panic::unwind_safe::UnwindSafe for math_motif::mathml::Node
 pub const math_motif::mathml::GLYPH_MARKER: char
 pub fn math_motif::mathml::parse(&[u8]) -> core::result::Result<math_motif::mathml::Node, math_motif::error::Error>
 pub fn math_motif::mathml::parse_with_decoder(&[u8], math_motif::mathml::Decoder<'_>) -> core::result::Result<math_motif::mathml::Node, math_motif::error::Error>
+pub fn math_motif::mathml::parse_with_source(&[u8], math_motif::mathml::Decoder<'_>) -> core::result::Result<(math_motif::mathml::Node, math_motif::source::SourceMap), math_motif::source::SourceError>
 pub type math_motif::mathml::Decoder<'a> = &'a mut dyn core::ops::function::FnMut(&str, &[u8]) -> core::option::Option<alloc::string::String>
 pub mod math_motif::semantics
 pub enum math_motif::semantics::CarryLocation
@@ -709,6 +757,48 @@ pub fn math_motif::semantics::is_content_encoding(&str) -> bool
 pub fn math_motif::semantics::is_markup_annotation(&str) -> bool
 pub fn math_motif::semantics::is_presentation_encoding(&str) -> bool
 pub fn math_motif::semantics::is_silent(&str) -> bool
+pub mod math_motif::source
+#[non_exhaustive] pub struct math_motif::source::SourceError
+pub math_motif::source::SourceError::error: math_motif::error::Error
+pub math_motif::source::SourceError::offset: core::option::Option<usize>
+impl core::clone::Clone for math_motif::source::SourceError
+pub fn math_motif::source::SourceError::clone(&self) -> math_motif::source::SourceError
+impl core::cmp::Eq for math_motif::source::SourceError
+impl core::cmp::PartialEq for math_motif::source::SourceError
+pub fn math_motif::source::SourceError::eq(&self, &math_motif::source::SourceError) -> bool
+impl core::error::Error for math_motif::source::SourceError
+pub fn math_motif::source::SourceError::source(&self) -> core::option::Option<&(dyn core::error::Error + 'static)>
+impl core::fmt::Debug for math_motif::source::SourceError
+pub fn math_motif::source::SourceError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for math_motif::source::SourceError
+pub fn math_motif::source::SourceError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for math_motif::source::SourceError
+impl core::marker::Freeze for math_motif::source::SourceError
+impl core::marker::Send for math_motif::source::SourceError
+impl core::marker::Sync for math_motif::source::SourceError
+impl core::marker::Unpin for math_motif::source::SourceError
+impl core::marker::UnsafeUnpin for math_motif::source::SourceError
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::source::SourceError
+impl core::panic::unwind_safe::UnwindSafe for math_motif::source::SourceError
+pub struct math_motif::source::SourceMap
+impl math_motif::source::SourceMap
+pub fn math_motif::source::SourceMap::element(&self, usize) -> core::option::Option<core::ops::range::Range<usize>>
+pub fn math_motif::source::SourceMap::text(&self, usize, core::ops::range::Range<usize>) -> core::option::Option<core::ops::range::Range<usize>>
+impl core::clone::Clone for math_motif::source::SourceMap
+pub fn math_motif::source::SourceMap::clone(&self) -> math_motif::source::SourceMap
+impl core::cmp::Eq for math_motif::source::SourceMap
+impl core::cmp::PartialEq for math_motif::source::SourceMap
+pub fn math_motif::source::SourceMap::eq(&self, &math_motif::source::SourceMap) -> bool
+impl core::fmt::Debug for math_motif::source::SourceMap
+pub fn math_motif::source::SourceMap::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for math_motif::source::SourceMap
+impl core::marker::Freeze for math_motif::source::SourceMap
+impl core::marker::Send for math_motif::source::SourceMap
+impl core::marker::Sync for math_motif::source::SourceMap
+impl core::marker::Unpin for math_motif::source::SourceMap
+impl core::marker::UnsafeUnpin for math_motif::source::SourceMap
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::source::SourceMap
+impl core::panic::unwind_safe::UnwindSafe for math_motif::source::SourceMap
 pub mod math_motif::speech
 pub enum math_motif::speech::Accent
 pub math_motif::speech::Accent::After(math_motif::speech::Spoken)

@@ -45,20 +45,43 @@ internal sealed unsafe class Tree : IDisposable
     /// <summary>
     /// Hands <paramref name="source"/> over. The core says of each element whether it has a use for it
     /// and for its children, so a tree in which one list of children is under many parents costs no more
-    /// than the core's bounds.
+    /// than the core's bounds. With <paramref name="keepsPlaces"/> its elements keep their places in document
+    /// order in <paramref name="source"/>, those that the core has no use for counted too, up to the core's
+    /// bound on them.
     /// </summary>
-    public static Tree From(MathMLNode source)
+    public static Tree From(MathMLNode source, bool keepsPlaces = false)
     {
         MMLTree* tree = Native.mml_tree_new();
         if (tree == null) throw new MathLayoutException.Internal();
         var result = new Tree(tree);
+        if (keepsPlaces) Native.mml_tree_keep_places(tree);
         var names = new Scratch();
         var values = new Scratch();
+
+        // Has the core count the children of `node` from `first` on, which are not offered, and all in them.
+        void PassOver(MathMLNode node, int first)
+        {
+            if (!keepsPlaces || first >= node.Children.Count) return;
+            var pending = new Stack<(MathMLNode Node, int Next)>();
+            pending.Push((node, first));
+            while (pending.TryPop(out (MathMLNode Node, int Next) last))
+            {
+                if (last.Next >= last.Node.Children.Count) continue;
+                if (Native.mml_tree_pass_over(tree, 1) == 0) return;
+                pending.Push((last.Node, last.Next + 1));
+                MathMLNode child = last.Node.Children[last.Next];
+                if (child.Children.Count > 0) pending.Push((child, 0));
+            }
+        }
 
         // Whether the core now has `node` open, with what it has apart from its children.
         bool Open(MathMLNode node)
         {
-            if (Native.mml_tree_open(tree, names.Encode(node.Name)) == 0) return false;
+            if (Native.mml_tree_open(tree, names.Encode(node.Name)) == 0)
+            {
+                PassOver(node, 0);
+                return false;
+            }
             foreach (KeyValuePair<string, string> attribute in node.Attributes)
             {
                 Native.mml_tree_set_attribute(tree, names.Encode(attribute.Key), values.Encode(attribute.Value));
@@ -84,6 +107,7 @@ internal sealed unsafe class Tree : IDisposable
                 }
                 else
                 {
+                    PassOver(node, next);
                     Native.mml_tree_close(tree);
                     frames.RemoveAt(frames.Count - 1);
                 }

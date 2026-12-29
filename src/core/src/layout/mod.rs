@@ -23,6 +23,7 @@ mod enclose;
 mod fraction;
 mod image;
 mod lines;
+mod links;
 mod logical;
 mod paragraph;
 mod row;
@@ -40,7 +41,7 @@ use std::sync::Arc;
 
 use crate::defaults;
 
-use crate::display::{Color, DisplayList, Frame, Item, Items, PlacedElement, Row};
+use crate::display::{Color, DisplayList, Frame, GlyphSource, Item, Items, Role, Row};
 use crate::error::Error;
 use crate::font::{Face, FontStack, MathConstants, MathTable};
 use crate::geometry::{Point, Rect};
@@ -74,13 +75,31 @@ pub struct Style<'a> {
     /// Output pixels per point, from 1/64 through 64, to apply the MATH table's Device corrections
     /// at. `None` or any other value ignores them, and a layout fits every resolution.
     pub device_scale: Option<f64>,
+    /// How much of what is drawn is linked to the elements of the formula.
+    pub links: Links,
+}
+
+/// How much of what a layout draws leads back to the formula: to the element that draws it, and to the part
+/// of that element's text. What is drawn, and its size, are the same with each.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[non_exhaustive]
+pub enum Links {
+    /// Nothing. A row reports the elements with an `id` or an `href` alone.
+    #[default]
+    Off,
+    /// Each drawing command leads to its element, and a row reports every element that it places, with
+    /// its box, also one that draws nothing.
+    Elements,
+    /// As [`Elements`](Links::Elements), and the glyphs of each character of a token lead to its place in
+    /// the token's text.
+    Characters,
 }
 
 impl<'a> Style<'a> {
     /// Black text at `font_size` points in inline style, with script forms, no images and no
     /// device corrections.
     pub fn new(font_size: f64) -> Self {
-        Style { font_size, color: Color::BLACK, display: false, script_forms: true, images: None, device_scale: None }
+        Style { font_size, color: Color::BLACK, display: false, script_forms: true, images: None, device_scale: None, links: Links::Off }
     }
 
     /// The style with everything that has no `mathcolor` of its own in `color`.
@@ -110,6 +129,12 @@ impl<'a> Style<'a> {
     /// The style for `scale` output pixels per point.
     pub fn with_device_scale(mut self, scale: f64) -> Self {
         self.device_scale = Some(scale);
+        self
+    }
+
+    /// The style with what is drawn linked to the elements of the formula.
+    pub fn with_links(mut self, links: Links) -> Self {
+        self.links = links;
         self
     }
 }
@@ -175,7 +200,7 @@ pub(crate) struct MathBox {
     pub(crate) row: Option<Arc<BreakableRow>>,
     /// Where the box is a row of one part and no wider, or such rows in one another: how many groups, each at
     /// the origin of the one around it, the part is in. A single glyph is found there, and kerned as it is alone.
-    pub(crate) only_part_depth: usize,
+    pub(crate) only_part_depth: u32,
     /// A stretched fence's recipe, to size it to the one row its pair ends up on.
     pub(crate) fence_layout: Option<Arc<FenceLayout>>,
     /// An `mtext`'s words, which a row it is in may break between.
@@ -193,29 +218,16 @@ pub(crate) struct MathBox {
     /// The marked elements that are this box, and those within it that no item of it has, each
     /// with its box from this one's origin. They go with the box into whatever it is placed in.
     pub frames: Vec<Frame>,
+    /// With links, the elements within that draw nothing: no item has their boxes.
+    pub(crate) unseen: Option<Arc<links::Unseen>>,
 }
 
 /// The row that a host gets for `content`, a box that covers its ink, with its baseline's left end at
 /// `origin` and what it draws of the elements `marked`.
-pub(crate) fn finished_row(origin: Point, content: &MathBox, marked: &[defaults::Marked]) -> Row {
+pub(crate) fn finished_row(origin: Point, content: &MathBox, marked: &[defaults::Marked], links: Links) -> Row {
     let MathBox { width, ascent, descent, ref items, .. } = *content;
-    Row { origin, width, ascent, descent, items: items.shared(), elements: placed_elements(content, marked) }
-}
-
-/// The marked elements `content` draws, in document order, and for each every box it is drawn in.
-fn placed_elements(content: &MathBox, marked: &[defaults::Marked]) -> Vec<PlacedElement> {
-    if marked.is_empty() {
-        return Vec::new();
-    }
-    if content.phantom {
-        return Vec::new();
-    }
-    let mut found = content.frames.clone();
-    crate::display::frames(&content.items, Point::new(0.0, 0.0), &mut found);
-    // The sort keeps the boxes of one element in the order they are drawn.
-    found.sort_by_key(|frame| frame.element);
-    let placed = |frame: Frame| marked.get(frame.element).map(|element| PlacedElement { id: element.id.clone(), href: element.href.clone(), frame: frame.rect });
-    found.into_iter().filter_map(placed).collect()
+    let (elements, links) = links::report(content, marked, links);
+    Row { origin, width, ascent, descent, items: items.shared(), elements, links }
 }
 
 /// Elements' `id`s, each with its element's origin, and those of the boxes placed within. Boxes
@@ -255,8 +267,9 @@ impl MathBox {
         if let Some(anchors) = &child.anchors {
             Arc::make_mut(self.anchors.get_or_insert_default()).within.push((anchors.clone(), at));
         }
+        self.keep_unseen(child, at);
         let index = self.items.len();
-        let draws = !child.phantom && !child.items.is_empty();
+        let draws = child.draws();
         for event in &child.alignment {
             let mut event = event.clone();
             event.x += at.x;
@@ -286,6 +299,11 @@ impl MathBox {
         self.items.push(Item::Group { items: child.items.shared(), at, frames: child.frames.clone() });
     }
 
+    /// Whether anything in the box is drawn.
+    fn draws(&self) -> bool {
+        !self.phantom && !self.items.is_empty()
+    }
+
     /// The box made larger to cover what it draws: what a marked element reports. `None` when it
     /// draws nothing.
     pub(crate) fn frame(&self) -> Option<Rect> {
@@ -293,14 +311,14 @@ impl MathBox {
         Some(Rect::new(0.0, -self.descent, self.width, self.height()).union(&ink))
     }
 
-    /// Notes that the box is the marked elements `elements`.
-    pub(crate) fn mark(&mut self, elements: impl IntoIterator<Item = usize>) {
+    /// Notes that the box is the marked elements `elements`. With links, they have it also when it draws
+    /// nothing.
+    pub(crate) fn mark(&mut self, elements: impl IntoIterator<Item = (usize, Role)>) {
         let mut elements = elements.into_iter().peekable();
-        if elements.peek().is_none() {
-            return;
-        }
-        if let Some(rect) = self.frame() {
-            self.frames.extend(elements.map(|element| Frame { element, rect }));
+        let Some(&(_, role)) = elements.peek() else { return };
+        let empty = || (role != Role::Marked).then(|| Rect::new(0.0, -self.descent, self.width, self.height()));
+        if let Some(rect) = self.frame().or_else(empty) {
+            self.frames.extend(elements.map(|(element, role)| Frame::new(element, rect, role)));
         }
     }
 
@@ -412,7 +430,7 @@ pub fn layout<'a>(root: &Node, fonts: &'a FontStack, style: &Style<'a>) -> Resul
 }
 
 fn one_row<'a>(root: &Node, fonts: &'a FontStack, style: &Style<'a>) -> Result<DisplayList, Error> {
-    let resolved = defaults::resolve_marking(root);
+    let resolved = defaults::resolve_marking(root, style.links != Links::Off);
     if let Some(limit) = resolved.exceeded {
         return Err(Error::LimitExceeded(limit));
     }
@@ -424,7 +442,7 @@ fn one_row<'a>(root: &Node, fonts: &'a FontStack, style: &Style<'a>) -> Result<D
     if let Some(limit) = engine.exhausted() {
         return Err(Error::LimitExceeded(limit));
     }
-    let row = finished_row(Point::default(), &root, &resolved.marked);
+    let row = finished_row(Point::default(), &root, &resolved.marked, style.links);
     let axis_height = engine.axis_height(context.font_size);
     Ok(DisplayList {
         width: row.width,
@@ -560,6 +578,11 @@ pub(crate) struct Engine<'a> {
     alignment_sequence: usize,
     /// Whether the formula has marked elements, whose boxes are kept.
     pub(crate) marking: bool,
+    pub(crate) links: Links,
+    /// With links, what the characters of the text that is being shaped are of.
+    text_sources: Option<Arc<links::TextSources>>,
+    /// Those of the next token's text, for one that is part of an element's.
+    part_sources: Option<Vec<GlyphSource>>,
     /// The widths things wrap to, and what the passes given them find between them.
     wrap: wrap::WrapState,
     /// How many layouts apart from the formula's are under way, one in another.
@@ -584,6 +607,9 @@ impl<'a> Engine<'a> {
             text_cache: Default::default(),
             alignment_sequence: 0,
             marking: false,
+            links: style.links,
+            text_sources: None,
+            part_sources: None,
             wrap: wrap::WrapState::default(),
             apart: 0,
             repeated: 0,
@@ -671,10 +697,10 @@ impl<'a> Engine<'a> {
                 let mut row = self.row(&node.children, &context, embellishment, depth)?;
                 row.phantom = true;
                 // Nothing in it is drawn.
-                row.frames.clear();
+                row.forget_elements();
                 if let Some(shown) = row.shown.as_mut().map(Arc::make_mut) {
                     shown.phantom = true;
-                    shown.frames.clear();
+                    shown.forget_elements();
                 }
                 row
             }
@@ -704,7 +730,9 @@ impl<'a> Engine<'a> {
             // One outside a token is the `mtext` it would now be in (MathML 2 had it among the tokens).
             // That is no element of the formula, and hands no style of the `mglyph`'s down.
             "mglyph" => {
-                let mut result = self.token(&Node::new("mtext").with_children(vec![node.clone()]), outer, false)?;
+                let mut glyph = node.clone();
+                glyph.attributes.remove(defaults::ELEMENT);
+                let mut result = self.token(&Node::new("mtext").with_children(vec![glyph]), outer, false)?;
                 self.mark(&mut result, node);
                 return Ok(result);
             }
@@ -755,7 +783,7 @@ impl<'a> Engine<'a> {
         }
         // A table draws the backgrounds of its rows.
         if !matches!(node.name.as_str(), "maligngroup" | "malignmark" | "mtr" | "mlabeledtr") {
-            if let Some(color) = background(node) {
+            if let Some(fill) = self.fill(node) {
                 // A token's words are exposed before the background makes it one unit.
                 if node.name == "mtext" && result.row.is_none() {
                     if let Some(words) = result.words.clone() {
@@ -772,9 +800,9 @@ impl<'a> Engine<'a> {
                         event.path = vec![0];
                     }
                 }
-                lines::background(&mut result, color);
+                lines::background(&mut result, fill);
                 // The background follows its content onto each row.
-                self.retain_fragments(&mut result, &content, 0.0, context, FragmentKind::Background(color));
+                self.retain_fragments(&mut result, &content, 0.0, context, FragmentKind::Background(fill));
             }
         }
         // The parts of these do not share the indentation of the paragraph around them.
@@ -792,18 +820,46 @@ impl<'a> Engine<'a> {
         result
     }
 
-    /// The marked element `node` is, by its number in document order.
-    pub(crate) fn element(&self, node: &Node) -> Option<usize> {
-        if !self.marking {
+    /// The marked elements `node` is, by their numbers in document order, and with links those it is a
+    /// piece of.
+    pub(crate) fn elements<'n>(&self, node: &'n Node) -> impl Iterator<Item = (usize, Role)> + use<'n> {
+        let node = Some(node).filter(|_| self.marking);
+        let role = if self.links == Links::Off { Role::Marked } else { Role::Whole };
+        let numbers = |name| node.into_iter().flat_map(move |node| defaults::numbers(node, name));
+        numbers(defaults::ELEMENT).map(move |element| (element, role)).chain(numbers(defaults::PIECE).map(|element| (element, Role::Piece)))
+    }
+
+    /// With links, the element that draws what is drawn for `node`: itself, or the one that `node` is made
+    /// for.
+    pub(crate) fn drawer(&self, node: &Node) -> Option<usize> {
+        if self.links == Links::Off {
             return None;
         }
-        node.attributes.get(defaults::ELEMENT)?.parse().ok()
+        defaults::numbers(node, defaults::ELEMENT).next().or_else(|| defaults::numbers(node, defaults::DRAWER).next())
+    }
+
+    /// What fills the box of `node`, if it has a [`background`].
+    pub(crate) fn fill(&self, node: &Node) -> Option<Fill> {
+        background(node).map(|color| Fill { color, drawer: self.drawer(node) })
     }
 
     /// Notes that `result` is `node`, when that is a marked element and draws something.
     pub(crate) fn mark(&self, result: &mut MathBox, node: &Node) {
-        result.mark(self.element(node));
+        if !self.marking {
+            return;
+        }
+        result.mark(self.elements(node));
+        if self.links != Links::Off && !node.attributes.contains_key(defaults::ELEMENT) {
+            result.frames.extend(self.drawer(node).map(Frame::drawer));
+        }
     }
+}
+
+/// A `mathbackground`: its color, and with links the element that has it.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(crate) struct Fill {
+    pub color: Color,
+    pub drawer: Option<usize>,
 }
 
 /// The color an element's box is filled with: its `mathbackground`, or on a token without one its

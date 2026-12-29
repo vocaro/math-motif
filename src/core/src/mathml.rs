@@ -31,4 +31,6 @@ compile_error!("select latex, mathml or both");
 pub use tree::{GLYPH_MARKER, Node};
 pub(crate) use tree::PRESENTATION;
 #[cfg(feature = "mathml")]
-pub use xml::{Decoder, parse, parse_with_decoder};
+pub use xml::{Decoder, parse, parse_with_decoder, parse_with_source};
+#[cfg(feature = "mathml")]
+pub(crate) use xml::parse_in;

@@ -29,7 +29,11 @@
 //! - a count of rows, and for each:
 //!   - `MMLRow`: its origin, a point, then width, ascent and descent
 //!   - a count of commands, and each command
-//!   - a count of marked elements, and for each its id and its href, strings, and its frame, a rectangle
+//!   - a count of elements, and for each its id and its href, strings, its frame, a rectangle, and its
+//!     place in document order, 64 bits, -1 without links
+//!   - a count of links, and for each, all in 32 bits but the last: the place of its command, where its
+//!     glyphs start and end, its element, where its text starts and ends, both -1 for none, and its frame, a
+//!     rectangle
 //!
 //! A command is its `MMLCommandKind` in 32 bits, its origin, a point, its color as red, green, blue and
 //! alpha, 64-bit floats, and then what its kind has:
@@ -45,13 +49,13 @@
 use math_motif::mathml::Node;
 
 use crate::common::{MMLString, slice};
-use crate::layout::{MMLColor, MMLCommand, MMLCommandKind, MMLElement, MMLLayout, MMLMetrics, MMLPoint, MMLRect, MMLRow};
+use crate::layout::{MMLColor, MMLCommand, MMLCommandKind, MMLLayout, MMLMetrics, MMLPoint, MMLRect, RowParts};
 use crate::units;
 
 /// The version of the tree's format: `Tree.FORMAT` in the package.
 pub const TREE_FORMAT: u8 = 1;
 /// The version of the layout's format: `LayoutBytes.FORMAT` in the package.
-pub const LAYOUT_FORMAT: u8 = 1;
+pub const LAYOUT_FORMAT: u8 = 2;
 
 const OPEN: u8 = 1;
 const CLOSE: u8 = 2;
@@ -77,6 +81,10 @@ impl Writer {
             0
         });
         self.bytes.extend(count.to_le_bytes());
+    }
+
+    fn int(&mut self, value: i32) {
+        self.bytes.extend(value.to_le_bytes());
     }
 
     fn flag(&mut self, value: bool) {
@@ -211,11 +219,11 @@ pub fn tree(root: &Node) -> Option<Vec<u8>> {
 }
 
 /// A layout in bytes: its size, the pointer of each of its `faces`, and its rows, each with what to draw
-/// for it and where it draws its marked elements. `None` for one that is more than a Java array can have.
+/// for it, where its elements are and its links. `None` for one that is more than a Java array can have.
 ///
 /// # Safety
 /// The commands and the elements must be as a layout has them, with what they point to.
-pub unsafe fn layout_of(metrics: MMLMetrics, faces: &[i64], rows: &[(MMLRow, Vec<MMLCommand>, Vec<MMLElement>)]) -> Option<Vec<u8>> {
+pub unsafe fn layout_of(metrics: MMLMetrics, faces: &[i64], rows: &[RowParts]) -> Option<Vec<u8>> {
     let mut writer = Writer::new(LAYOUT_FORMAT);
     for length in [metrics.width, metrics.ascent, metrics.descent, metrics.axis_height, metrics.widest_unbreakable_width] {
         writer.float(length);
@@ -225,7 +233,7 @@ pub unsafe fn layout_of(metrics: MMLMetrics, faces: &[i64], rows: &[(MMLRow, Vec
         writer.long(face);
     }
     writer.count(rows.len());
-    for (row, commands, elements) in rows {
+    for (row, commands, elements, links) in rows {
         writer.point(row.origin);
         for length in [row.width, row.ascent, row.descent] {
             writer.float(length);
@@ -239,6 +247,21 @@ pub unsafe fn layout_of(metrics: MMLMetrics, faces: &[i64], rows: &[(MMLRow, Vec
             writer.string(unsafe { text(element.id) });
             writer.string(unsafe { text(element.href) });
             writer.rect(element.frame);
+            writer.long(element.index);
+        }
+        writer.count(links.len());
+        for link in links {
+            for number in [link.command, link.glyphs.start, link.glyphs.end, link.element] {
+                writer.count(number);
+            }
+            if link.has_text {
+                writer.count(link.text.start);
+                writer.count(link.text.end);
+            } else {
+                writer.int(-1);
+                writer.int(-1);
+            }
+            writer.rect(link.frame);
         }
     }
     writer.finish()

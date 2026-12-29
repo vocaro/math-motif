@@ -37,7 +37,7 @@ fn runs(list: &DisplayList) -> Vec<(GlyphRun, Point)> {
 /// Each glyph a formula draws, and how far it is slanted.
 fn glyphs(fonts: &FontStack, body: &str) -> Vec<(u16, f64)> {
     let slanted = |(run, _): (GlyphRun, Point)| {
-        let transform = run.glyph_transform.unwrap_or(Affine::IDENTITY);
+        let transform = run.glyph_transform.as_deref().copied().unwrap_or(Affine::IDENTITY);
         assert_eq!(Affine { c: 0.0, ..transform }, Affine::IDENTITY, "{body}");
         run.glyphs.into_iter().map(move |glyph| (glyph, transform.c))
     };
@@ -118,7 +118,7 @@ fn outlines(list: &DisplayList, (run, at): &(GlyphRun, Point)) -> Rect {
     let face = &list.fonts[run.font];
     let scale = run.size / face.units_per_em();
     let placed = run.glyphs.iter().zip(&run.positions).filter_map(|(&glyph, position)| {
-        let to = Affine::scale(scale, scale).then(&run.glyph_transform.unwrap_or(Affine::IDENTITY)).then(&Affine::translation(at.x + position.x, at.y + position.y));
+        let to = Affine::scale(scale, scale).then(&run.glyph_transform.as_deref().copied().unwrap_or(Affine::IDENTITY)).then(&Affine::translation(at.x + position.x, at.y + position.y));
         face.outline(glyph)?.transformed(&to).bounds()
     });
     placed.reduce(|left, right| left.union(&right)).unwrap()

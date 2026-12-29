@@ -10,8 +10,9 @@ use std::collections::{BTreeMap, HashMap};
 
 use super::clearance::{background_items, foreground, is_background};
 use super::image::Caret;
-use super::{Context, Engine, MathBox, items_ink, shown_index};
-use crate::display::{Frame, Item};
+use super::links::{background_drawer, drawer, drawn_by};
+use super::{Context, Engine, Fill, MathBox, items_ink, shown_index};
+use crate::display::{Frame, Item, Role};
 use crate::geometry::{Point, Rect};
 use crate::limits;
 use crate::mathml::Node;
@@ -472,12 +473,13 @@ impl MathBox {
         let mut group = 0;
         // One cursor for each box around the one being read, which keeps source order without
         // recursion; `path` is the active one's.
-        let mut pending: Vec<(&[Item], Point, usize)> = vec![(&self.items, Point::new(0.0, 0.0), 0)];
+        // Each has the element that draws what is in it, which goes with what is moved.
+        let mut pending: Vec<(&[Item], Point, usize, Option<usize>)> = vec![(&self.items, Point::new(0.0, 0.0), 0, drawer(&self.frames))];
         let mut path: Vec<usize> = Vec::new();
         // The marked elements among the boxes being read: how deep each is, its frames and where they
         // are from, and the shifts of the first and the last thing it draws.
         let mut marked: Vec<(usize, &[Frame], Point, Option<(f64, f64)>)> = Vec::new();
-        while let Some((items, origin, index)) = pending.last_mut() {
+        while let Some((items, origin, index, by)) = pending.last_mut() {
             let Some(item) = items.get(*index) else {
                 if marked.last().is_some_and(|open| open.0 == pending.len()) {
                     let (_, frames, origin, found) = marked.pop().unwrap();
@@ -486,14 +488,17 @@ impl MathBox {
                     for frame in frames {
                         let rect = frame.rect.offset(origin.x, origin.y);
                         let (from, to) = (rect.x + left, rect.max_x() + right);
-                        result.frames.push(Frame { element: frame.element, rect: Rect::new(from.min(to), rect.y, (to - from).abs(), rect.height) });
+                        let role = if frame.role == Role::Whole { Role::Part } else { frame.role };
+                        if role != Role::Drawer {
+                            result.frames.push(Frame::new(frame.element, Rect::new(from.min(to), rect.y, (to - from).abs(), rect.height), role));
+                        }
                     }
                 }
                 pending.pop();
                 path.pop();
                 continue;
             };
-            let (origin, here) = (*origin, *index);
+            let (origin, here, by) = (*origin, *index, *by);
             *index += 1;
             path.push(here);
             while group + 1 < groups.len() && groups[group + 1].path <= path {
@@ -501,7 +506,7 @@ impl MathBox {
             }
             if let Item::Group { items, at, frames } = item {
                 let origin = Point::new(origin.x + at.x, origin.y + at.y);
-                pending.push((items, origin, 0));
+                pending.push((items, origin, 0, drawer(frames).or(by)));
                 if !frames.is_empty() {
                     marked.push((pending.len(), frames, origin, None));
                 }
@@ -515,10 +520,10 @@ impl MathBox {
                     open.3 = Some((open.3.map_or(shift, |found| found.0), shift));
                 }
                 let moved = match item {
-                    Item::Rect(rect, color) if is_background(items, here) => background_items(*rect, *color).to_vec(),
+                    Item::Rect(rect, color) if is_background(items, here) => background_items(*rect, Fill { color: *color, drawer: background_drawer(items, here) }).to_vec(),
                     _ => vec![item.clone()],
                 };
-                result.items.push(Item::Group { items: std::sync::Arc::new(moved), at: Point::new(origin.x + shift, origin.y), frames: Vec::new() });
+                result.items.push(Item::Group { items: std::sync::Arc::new(moved), at: Point::new(origin.x + shift, origin.y), frames: drawn_by(by) });
                 continue;
             };
             // A background around several groups grows with them.
@@ -550,11 +555,19 @@ impl MathBox {
                     left = left.min(sections[last].0);
                 }
             }
+            let fill = Fill { color: *color, drawer: background_drawer(items, here) };
             let moved = Rect::new(0.0, rect.y, (right - left).max(0.0), rect.height);
-            result.items.push(Item::Group { items: std::sync::Arc::new(background_items(moved, *color).to_vec()), at: Point::new(left, origin.y), frames: Vec::new() });
+            result.items.push(Item::Group { items: std::sync::Arc::new(background_items(moved, fill).to_vec()), at: Point::new(left, origin.y), frames: drawn_by(by) });
         }
         // The cell itself is the whole of the new box.
-        result.mark(self.frames.iter().map(|frame| frame.element));
+        result.mark(self.frames.iter().filter(|frame| frame.role != Role::Part).map(|frame| (frame.element, frame.role)));
+        if let Some(unseen) = &self.unseen {
+            let mut frames = unseen.frames();
+            for frame in &mut frames {
+                frame.rect.x += nearest(frame.rect.x);
+            }
+            result.unseen = Some(std::sync::Arc::new(frames.into()));
+        }
         result
     }
 }

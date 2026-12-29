@@ -15,7 +15,7 @@
 //! the place of the attributes that mean the same ([`style::apply`]), which speech has no use for.
 
 use std::borrow::Cow;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
 use crate::content;
@@ -107,7 +107,27 @@ pub(crate) const FOR_FENCES: &str = " mo ";
 
 /// The attribute that numbers a marked element, one with an `id` or an `href`, in document order.
 /// Layout copies elements as it goes, and a copy keeps its number. No XML attribute name has a space.
+/// With links every element is marked, and one that stands for several has the number of each, inner
+/// first.
 pub(crate) const ELEMENT: &str = " element";
+
+/// With links, the elements that an element is a piece of, by the numbers that [`ELEMENT`] has: Content
+/// MathML may give the row it becomes to the row around it.
+pub(crate) const PIECE: &str = " piece";
+
+/// With links, the element that draws a generated one, such as a fence of an `mfenced`, likewise.
+pub(crate) const DRAWER: &str = " drawer";
+
+/// With links, on a token that has the text of its element.
+pub(crate) const TEXT: &str = " text";
+
+/// The attribute with an element's place in document order in the tree that a host gave: the root is 0
+/// and every element counts. A tree without it is counted as it is read. A host's tree with elements left
+/// out has it where the count goes on after them. The conversion of Content MathML has it on each element.
+pub(crate) const INDEX: &str = " index";
+
+/// The elements by [`INDEX`] that an element made by the conversion is a piece of.
+pub(crate) const WITHIN: &str = " within";
 
 /// What a marked element is known by.
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
@@ -116,12 +136,16 @@ pub(crate) struct Marked {
     pub id: Option<String>,
     /// Its `href`, likewise.
     pub href: Option<String>,
+    /// Its place in document order, with links.
+    pub index: Option<usize>,
+    /// How long its text is if it is an operator, which a layout may draw with lines and not with glyphs.
+    pub operator: Option<usize>,
 }
 
 impl Marked {
-    fn of(node: &Node) -> Option<Marked> {
+    fn of(node: &Node) -> Marked {
         let value = |name: &str| node.attributes.get(name).filter(|value| !value.is_empty()).cloned();
-        is_marked(node).then(|| Marked { id: value("id"), href: value("href") })
+        Marked { id: value("id"), href: value("href"), index: None, operator: None }
     }
 }
 
@@ -163,50 +187,199 @@ pub(crate) fn presentation_annotation(node: &Node) -> Option<usize> {
 /// each [`presentation_annotation`] as the `mrow` that its `semantics` shows: a copy when there are
 /// any, made without recursion, however deep a host nests its nodes.
 pub(crate) fn resolve(root: &Node) -> Resolved<'_> {
-    resolved(root, false)
+    resolved(root, false, false)
 }
 
 /// As [`resolve`], with each `style` read, each marked element numbered and the children of each `mfenced` those of the
 /// row it abbreviates: a copy when there are any. Layout then finds what is in an `mfenced` in the
-/// formula itself each time it lays it out, and can keep what it learns of it.
-pub(crate) fn resolve_marking(root: &Node) -> Resolved<'_> {
-    resolved(root, true)
+/// formula itself each time it lays it out, and can keep what it learns of it. With `links`, every
+/// element is marked, and the tree is always a copy.
+pub(crate) fn resolve_marking(root: &Node, links: bool) -> Resolved<'_> {
+    resolved(root, true, links)
 }
 
-fn resolved(root: &Node, marking: bool) -> Resolved<'_> {
+fn resolved(root: &Node, marking: bool, links: bool) -> Resolved<'_> {
+    let owned = |converted: Node, exceeded: Option<Limit>, marking: Marking| {
+        let Resolved { root, exceeded: passed, marked } = with_defaults(&converted, marking);
+        Resolved { root: Cow::Owned(root.into_owned()), exceeded: exceeded.or(passed), marked }
+    };
     let converted = content::presentation(root);
     match converted.root {
-        Cow::Borrowed(root) => with_defaults(root, marking),
-        Cow::Owned(root) => {
-            let Resolved { root, exceeded, marked } = with_defaults(&root, marking);
-            Resolved { root: Cow::Owned(root.into_owned()), exceeded: converted.exceeded.or(exceeded), marked }
+        Cow::Borrowed(root) => with_defaults(root, if links { Marking::All(None) } else if marking { Marking::Named } else { Marking::None }),
+        Cow::Owned(root) if !links => owned(root, converted.exceeded, if marking { Marking::Named } else { Marking::None }),
+        Cow::Owned(_) => {
+            // What the conversion makes of each element is told by the element's number.
+            let (numbered, elements) = numbered(root);
+            let converted = content::presentation(&numbered);
+            owned(converted.root.into_owned(), converted.exceeded, Marking::All(Some(&elements)))
         }
     }
 }
 
-fn with_defaults(root: &Node, marking: bool) -> Resolved<'_> {
+/// Which elements a copy marks.
+#[derive(Clone, Copy)]
+enum Marking<'a> {
+    None,
+    /// Those with an `id` or an `href`.
+    Named,
+    /// All, with the elements of the formula by [`INDEX`] where the tree is what the conversion of
+    /// Content MathML made of them.
+    All(Option<&'a HashMap<usize, &'a Node>>),
+}
+
+/// Counts elements in document order.
+#[derive(Default)]
+struct Counter {
+    next: usize,
+}
+
+impl Counter {
+    /// The place of `node`, the next element.
+    fn index(&mut self, node: &Node) -> usize {
+        let index = node.attributes.get(INDEX).and_then(|index| index.parse().ok()).unwrap_or(self.next);
+        self.next = index + 1;
+        index
+    }
+}
+
+/// A copy of the tree with the [`INDEX`] of every element, and the elements by it.
+fn numbered(root: &Node) -> (Node, HashMap<usize, &Node>) {
+    let mut counter = Counter::default();
+    let mut elements = HashMap::new();
+    let mut copy = |node| {
+        let index = counter.index(node);
+        elements.insert(index, node);
+        let mut result = bare_copy(node);
+        result.attributes.insert(INDEX.to_string(), index.to_string());
+        result
+    };
+    let mut open = vec![(copy(root), root.children.iter())];
+    let result = loop {
+        let (_, children) = open.last_mut().expect("the root is open until it returns");
+        if let Some(child) = children.next() {
+            open.push((copy(child), child.children.iter()));
+        } else {
+            let (done, _) = open.pop().expect("an element is open");
+            match open.last_mut() {
+                Some((parent, _)) => parent.children.push(done),
+                None => break done,
+            }
+        }
+    };
+    (result, elements)
+}
+
+/// The text of each element that has some, by the element's place in document order.
+pub(crate) fn texts(root: &Node) -> HashMap<usize, &str> {
+    let mut counter = Counter::default();
+    let mut found = HashMap::new();
+    let mut pending = vec![root];
+    while let Some(node) = pending.pop() {
+        let index = counter.index(node);
+        if !node.text.is_empty() {
+            found.insert(index, node.text.as_str());
+        }
+        pending.extend(node.children.iter().rev());
+    }
+    found
+}
+
+/// `node` without its children.
+fn bare_copy(node: &Node) -> Node {
+    let mut result = Node::new(node.name.clone()).with_text(node.text.clone());
+    result.attributes = node.attributes.clone();
+    result.token_text_offset = node.token_text_offset;
+    result
+}
+
+/// The numbers that the attribute `name` of `node` lists.
+pub(crate) fn numbers<'a>(node: &'a Node, name: &str) -> impl Iterator<Item = usize> + use<'a> {
+    node.attributes.get(name).into_iter().flat_map(|numbers| numbers.split(' ').filter_map(|number| number.parse().ok()))
+}
+
+/// Marks each element of a formula, with links.
+struct Linker<'a> {
+    elements: Option<&'a HashMap<usize, &'a Node>>,
+    counter: Counter,
+    /// Where `marked` has the elements that others are pieces of.
+    pieces: HashMap<usize, usize>,
+}
+
+impl Linker<'_> {
+    /// Marks `result`, a copy of `node`, which is in an element that `drawer` is the number of. Returns the
+    /// number of the one that draws what is generated in it.
+    fn mark(&mut self, node: &Node, result: &mut Node, marked: &mut Vec<Marked>, mut drawer: Option<usize>) -> Option<usize> {
+        let indices: Vec<usize> = match self.elements {
+            None => vec![self.counter.index(node)],
+            Some(_) => numbers(node, INDEX).collect(),
+        };
+        let own = Marked::of(node);
+        let first = marked.len();
+        for &index in &indices {
+            // An element that stands for several has the `id` and the `href` of one of them.
+            let original = self.elements.map_or(Some(node), |elements| elements.get(&index).copied());
+            let has = |name: &str, value: &Option<String>| value.clone().filter(|value| original.is_some_and(|original| original.attributes.get(name) == Some(value)));
+            marked.push(Marked { id: has("id", &own.id), href: has("href", &own.href), index: Some(index), operator: None });
+        }
+        let list = |numbers: Vec<usize>| numbers.iter().map(usize::to_string).collect::<Vec<_>>().join(" ");
+        result.attributes.remove(INDEX);
+        if !indices.is_empty() {
+            result.attributes.insert(ELEMENT.to_string(), list((first..marked.len()).collect()));
+            let original = self.elements.map_or(Some(node), |elements| elements.get(&indices[0]).copied());
+            if node.is_token() && original.is_some_and(|original| original.text == node.text) {
+                result.attributes.insert(TEXT.to_string(), String::new());
+                marked[first].operator = Some(node.text.len()).filter(|&length| node.name == "mo" && length > 0);
+            }
+        }
+        if result.attributes.remove(WITHIN).is_some() {
+            let mut places = Vec::new();
+            for index in numbers(node, WITHIN) {
+                let place = *self.pieces.entry(index).or_insert_with(|| {
+                    // Its `id` and `href` would have kept its row.
+                    marked.push(Marked { index: Some(index), ..Marked::default() });
+                    marked.len() - 1
+                });
+                places.push(place);
+            }
+            drawer = places.first().copied();
+            result.attributes.insert(PIECE.to_string(), list(places));
+        }
+        if !indices.is_empty() {
+            return Some(first);
+        }
+        if let Some(drawer) = drawer {
+            result.attributes.insert(DRAWER.to_string(), drawer.to_string());
+        }
+        drawer
+    }
+}
+
+fn with_defaults<'a>(root: &'a Node, marking: Marking) -> Resolved<'a> {
+    let mut linker = if let Marking::All(elements) = marking { Some(Linker { elements, counter: Counter::default(), pieces: HashMap::new() }) } else { None };
+    let (marking, links) = (!matches!(marking, Marking::None), linker.is_some());
     let mut pending = vec![root];
     loop {
         match pending.pop() {
             None => return Resolved { root: Cow::Borrowed(root), exceeded: None, marked: Vec::new() },
-            Some(node) if sets_defaults(node) || presentation_annotation(node).is_some() || marking && (is_marked(node) || style::is_styled(node) || node.name == "mfenced") => break,
+            Some(node) if links || sets_defaults(node) || presentation_annotation(node).is_some() || marking && (is_marked(node) || style::is_styled(node) || node.name == "mfenced") => break,
             Some(node) => pending.extend(&node.children),
         }
     }
     let mut budget = limits::MARKUP_BYTES;
     let mut exceeded = None;
     let mut marked = Vec::new();
-    let mut copy = |node: &Node, scope: &Scope| {
-        let mut result = Node::new(node.name.clone()).with_text(node.text.clone());
-        result.attributes = node.attributes.clone();
-        result.token_text_offset = node.token_text_offset;
+    let mut copy = |node: &Node, scope: &Scope, drawer: Option<usize>| {
+        let mut result = bare_copy(node);
         if marking {
             style::apply(&mut result);
         }
         // Elements are copied in document order.
-        if let Some(element) = Marked::of(node).filter(|_| marking) {
+        let mut inner = None;
+        if let Some(linker) = &mut linker {
+            inner = linker.mark(node, &mut result, &mut marked, drawer);
+        } else if marking && is_marked(node) {
             result.attributes.insert(ELEMENT.to_string(), marked.len().to_string());
-            marked.push(element);
+            marked.push(Marked::of(node));
         }
         for (&place, &value) in scope.iter() {
             let (name, elements) = PASSED_DOWN[place];
@@ -232,7 +405,7 @@ fn with_defaults(root: &Node, marking: bool) -> Resolved<'_> {
                 None => exceeded = Some(Limit::MarkupBytes),
             }
         }
-        result
+        (result, inner)
     };
     // The scope within `node`, which is its parent's own unless it sets something.
     fn within<'a>(node: &'a Node, outer: &Scope<'a>) -> Scope<'a> {
@@ -248,15 +421,16 @@ fn with_defaults(root: &Node, marking: bool) -> Resolved<'_> {
         scope
     }
     let outer = Scope::default();
-    // Each element whose children are being copied: its copy, those left, and its scope.
-    let mut open = vec![(copy(root, &outer), root.children.iter(), within(root, &outer))];
+    // Each element whose children are being copied: its copy, with the drawer of what is generated in it, those
+    // left, and its scope.
+    let mut open = vec![(copy(root, &outer, None), root.children.iter(), within(root, &outer))];
     let result = loop {
-        let (_, children, scope) = open.last_mut().expect("the root is open until it returns");
+        let ((_, drawer), children, scope) = open.last_mut().expect("the root is open until it returns");
         if let Some(child) = children.next() {
-            let entry = (copy(child, scope), child.children.iter(), within(child, scope));
+            let entry = (copy(child, scope, *drawer), child.children.iter(), within(child, scope));
             open.push(entry);
         } else {
-            let (mut done, ..) = open.pop().expect("an element is open");
+            let ((mut done, _), ..) = open.pop().expect("an element is open");
             if let Some(index) = presentation_annotation(&done) {
                 let mut shown = done.children.swap_remove(index);
                 shown.name = "mrow".to_string();
@@ -264,10 +438,10 @@ fn with_defaults(root: &Node, marking: bool) -> Resolved<'_> {
             }
             if marking && done.name == "mfenced" {
                 let children = std::mem::take(&mut done.children);
-                done.children = fenced(&done, children);
+                done.children = fenced(&done, children, links);
             }
             match open.last_mut() {
-                Some((parent, ..)) => parent.children.push(done),
+                Some(((parent, _), ..)) => parent.children.push(done),
                 None => break done,
             }
         }
@@ -275,10 +449,18 @@ fn with_defaults(root: &Node, marking: bool) -> Resolved<'_> {
     Resolved { root: Cow::Owned(result), exceeded, marked }
 }
 
-/// The row that `node`, an `mfenced`, abbreviates (MathML 3, 3.3.8), with `children` as its own.
-fn fenced(node: &Node, children: Vec<Node>) -> Vec<Node> {
+/// The row that `node`, an `mfenced`, abbreviates (MathML 3, 3.3.8), with `children` as its own. With `links`,
+/// what is made for it is drawn by the `mfenced`.
+fn fenced(node: &Node, children: Vec<Node>, links: bool) -> Vec<Node> {
     let Fences { open, close, separators: between } = Fences::of(node);
     let separators = separators(between);
+    let drawer = numbers(node, ELEMENT).next().map(|number| number.to_string()).or_else(|| node.attributes.get(DRAWER).cloned()).filter(|_| links);
+    let generated = |mut generated: Node| {
+        if let Some(drawer) = &drawer {
+            generated.attributes.insert(DRAWER.to_string(), drawer.clone());
+        }
+        generated
+    };
     // The defaults an enclosing `mstyle` sets for operators, under the generated ones' own.
     let operator = |mut operator: Node| {
         for (name, value) in &node.attributes {
@@ -286,7 +468,7 @@ fn fenced(node: &Node, children: Vec<Node>) -> Vec<Node> {
                 operator.attributes.entry(name.to_string()).or_insert_with(|| value.clone());
             }
         }
-        operator
+        generated(operator)
     };
     let mut inner = Vec::new();
     for (index, child) in children.into_iter().enumerate() {
@@ -303,7 +485,7 @@ fn fenced(node: &Node, children: Vec<Node>) -> Vec<Node> {
     if inner.len() == 1 {
         row.extend(inner);
     } else {
-        row.push(Node::new("mrow").with_children(inner));
+        row.push(generated(Node::new("mrow").with_children(inner)));
     }
     if !close.is_empty() {
         row.push(operator(Node::new("mo").with_attribute("fence", "true").with_attribute("form", "postfix").with_text(close)));
@@ -320,7 +502,7 @@ mod tests {
     fn a_formula_with_no_marked_element_is_read_and_not_copied() {
         for markup in ["<math><mi>x</mi><mo>+</mo><mn>1</mn></math>", "<math><mi id=''>x</mi><mo href=''>+</mo></math>"] {
             let root = parse(markup.as_bytes()).unwrap();
-            let resolved = resolve_marking(&root);
+            let resolved = resolve_marking(&root, false);
             assert!(matches!(resolved.root, Cow::Borrowed(_)) && resolved.marked.is_empty(), "{markup}");
         }
     }
@@ -337,15 +519,15 @@ mod tests {
             }
             text
         };
-        assert_eq!(written(&resolve_marking(&root).root), "[x,(yz))");
+        assert_eq!(written(&resolve_marking(&root, false).root), "[x,(yz))");
         assert_eq!(written(&resolve(&root).root), "xyz");
     }
 
     #[test]
     fn marked_elements_are_numbered_in_document_order() {
         let root = parse(b"<math id='m'><mfrac href='#f'><mi id='x' href='#x'>x</mi><mn>2</mn></mfrac><mo id='plus'>+</mo></math>").unwrap();
-        let resolved = resolve_marking(&root);
-        let marked = |id: Option<&str>, href: Option<&str>| Marked { id: id.map(str::to_string), href: href.map(str::to_string) };
+        let resolved = resolve_marking(&root, false);
+        let marked = |id: Option<&str>, href: Option<&str>| Marked { id: id.map(str::to_string), href: href.map(str::to_string), index: None, operator: None };
         assert_eq!(resolved.marked, [marked(Some("m"), None), marked(None, Some("#f")), marked(Some("x"), Some("#x")), marked(Some("plus"), None)]);
         let mut numbers = Vec::new();
         let mut pending = vec![&*resolved.root];

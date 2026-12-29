@@ -2,7 +2,7 @@
 
 use math_motif_c::common::{MMLStatus, MMLText, internal};
 use math_motif_c::guard;
-use math_motif_c::node::{MMLNode, parse};
+use math_motif_c::node::{MMLNode, MMLSource, internal_with_source, parse, parse_with_source};
 use windows::Win32::Foundation::{ERROR_INVALID_FLAGS, ERROR_SUCCESS, GetLastError};
 use windows::Win32::Globalization::{MB_ERR_INVALID_CHARS, MULTI_BYTE_TO_WIDE_CHAR_FLAGS, MultiByteToWideChar};
 use windows::Win32::System::Registry::{HKEY_CLASSES_ROOT, RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RegGetValueW};
@@ -14,6 +14,23 @@ use windows::core::{HSTRING, w};
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mmlw_node_parse(data: *const u8, length: usize, result: *mut *mut MMLNode, detail: *mut *mut MMLText) -> MMLStatus {
     guard!(unsafe { internal(result, detail) }, unsafe { parse(data, length, &mut unicode, result, detail) })
+}
+
+/// `mmlw_node_parse`, which also tells where in the document each element and character is, as
+/// `mml_node_parse_with_source` does.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mmlw_node_parse_with_source(
+    data: *const u8,
+    length: usize,
+    is_utf16: bool,
+    result: *mut *mut MMLNode,
+    source: *mut *mut MMLSource,
+    offset: *mut i64,
+    detail: *mut *mut MMLText,
+) -> MMLStatus {
+    guard!(unsafe { internal_with_source(result, source, offset, detail) }, unsafe {
+        parse_with_source(data, length, &mut unicode, is_utf16, result, source, offset, detail)
+    })
 }
 
 /// `markup` from the character set with this name, or `None` for a name that Windows does not know and

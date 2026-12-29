@@ -12,7 +12,7 @@ import java.nio.ByteBuffer
 internal object Native {
     /** The version of the core's C interface that this package is written for: the header's `MML_ABI_VERSION`. */
     @JvmSynthetic
-    const val INTERFACE_VERSION = 10
+    const val INTERFACE_VERSION = 11
 
     init {
         System.loadLibrary("math_motif")
@@ -65,9 +65,28 @@ internal object Native {
     @JvmSynthetic @JvmStatic external fun parse(data: ByteArray): ByteArray
     @JvmSynthetic @JvmStatic external fun parseLatex(data: ByteArray): ByteArray
 
+    /**
+     * As [parse] and [parseLatex], and gives `places` an `MMLSource` of the core's, which [sourceFree] frees, and
+     * then the place of what is at fault, -1 for none. Places are in UTF-16 units. What it throws comes with
+     * no source.
+     */
+    @JvmSynthetic @JvmStatic external fun parseWithSource(data: ByteArray, isLatex: Boolean, places: LongArray): ByteArray
+
+    @JvmSynthetic @JvmStatic external fun sourceFree(source: Long)
+
+    /** Where the element at `element`, or its text from `start` to `end`, is in the markup: a start and an end. Null for none. */
+    @JvmSynthetic @JvmStatic external fun sourceElement(source: Long, element: Int): LongArray?
+    @JvmSynthetic @JvmStatic external fun sourceText(source: Long, element: Int, start: Int, end: Int): LongArray?
+
     /** An `MMLTree` of the core's, which [Tree.handed] fills and frees. */
     @JvmSynthetic @JvmStatic external fun treeNew(): Long
     @JvmSynthetic @JvmStatic external fun treeFree(tree: Long)
+
+    /** Has the elements keep their places in the app's tree: before the first [treeOpen]. */
+    @JvmSynthetic @JvmStatic external fun treeKeepPlaces(tree: Long)
+
+    /** Counts `count` elements that are not offered. False when the rest need not be counted. */
+    @JvmSynthetic @JvmStatic external fun treePassOver(tree: Long, count: Int): Boolean
 
     /** Offers the tree the next element in document order. False when the tree needs no more of it. */
     @JvmSynthetic @JvmStatic external fun treeOpen(tree: Long, name: String): Boolean
@@ -109,7 +128,7 @@ internal object Native {
     /** The layout as [LayoutBytes] reads it. Throws a [MathLayoutException]. */
     @JvmSynthetic @JvmStatic external fun layout(
         tree: Long, fonts: Long, fontSize: Double, color: Int, isDisplay: Boolean, hasScriptForms: Boolean, deviceScale: Double,
-        sources: Array<String>, images: DoubleArray, maximumWidth: Double, firstRowMaximumWidth: Double,
+        sources: Array<String>, images: DoubleArray, maximumWidth: Double, firstRowMaximumWidth: Double, links: Int,
     ): ByteArray
 
     /** A catalog that has only weak references to `vocabularies`: hold them while [read] uses it. */

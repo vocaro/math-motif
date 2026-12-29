@@ -5,11 +5,14 @@
 //! `\mathbb`, text, accents, colors, equation labels with `\tag`, and named symbols. It is bounded
 //! as the MathML parser is.
 
+use std::ops::Range;
+
 use crate::{
     Error,
     limits::{self, Limit},
     mathml::Node,
     operator::{self, Flags, Form},
+    source::{SourceError, SourceMap},
 };
 
 mod accents;
@@ -17,6 +20,7 @@ mod constructs;
 mod decorations;
 mod dots;
 mod environments;
+mod source;
 mod symbols;
 mod text;
 
@@ -41,12 +45,57 @@ mod text;
 /// - [`Error::LimitExceeded`] for more than [`limits::MARKUP_BYTES`] bytes, for nesting deeper
 ///   than [`limits::DEPTH`] and for more than [`limits::NODES`] elements.
 pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
+    read(checked(bytes)?, false).map(|(root, _)| root).map_err(|fault| fault.error)
+}
+
+/// [`parse`], with where in the expression each element and character is written.
+///
+/// An element that the parser makes for a command, such as the parentheses of `\binom`, has the command's
+/// name or all of the command. One that nothing is written for, such as the space beside a function's name,
+/// has an empty range where it goes.
+///
+/// ```
+/// let markup = r"\sqrt{\alpha+1}";
+/// let (formula, map) = math_motif::latex::parse_with_source(markup.as_bytes()).unwrap();
+/// // math, msqrt, mrow, mi, mo, mn
+/// assert_eq!(formula.children[0].name, "msqrt");
+/// assert_eq!(&markup[map.element(3).unwrap()], r"\alpha");
+/// ```
+///
+/// # Errors
+///
+/// As [`parse`], with the place of the fault where the parser knows it.
+pub fn parse_with_source(bytes: &[u8]) -> Result<(Node, SourceMap), SourceError> {
+    parse_in(bytes, false)
+}
+
+/// [`parse_with_source`], with places in UTF-16 units where `utf16` says so.
+pub(crate) fn parse_in(bytes: &[u8], utf16: bool) -> Result<(Node, SourceMap), SourceError> {
+    let text = checked(bytes).map_err(|error| SourceError::new(error, None))?;
+    match read(text, true) {
+        Ok((root, map)) => {
+            let map = if utf16 { map.in_utf16(text, &root) } else { map };
+            Ok((root, map))
+        }
+        Err(fault) => Err(if utf16 { fault.in_utf16(text) } else { fault }),
+    }
+}
+
+fn checked(bytes: &[u8]) -> Result<&str, Error> {
     if bytes.len() > limits::MARKUP_BYTES {
         return Err(Error::LimitExceeded(Limit::MarkupBytes));
     }
-    let text = std::str::from_utf8(bytes).map_err(|_| invalid("encoding"))?;
+    std::str::from_utf8(bytes).map_err(|_| invalid("encoding"))
+}
+
+/// Reads `text`, with an empty map unless it is to be `recorded`.
+fn read(text: &str, recorded: bool) -> Result<(Node, SourceMap), SourceError> {
     limits::with_stack(|| {
         let mut parser = Parser {
+            text,
+            records: recorded.then(Vec::new),
+            called: 0..0,
+            fault: None,
             rest: text,
             work: 0,
             roman: false,
@@ -59,24 +108,27 @@ pub fn parse(bytes: &[u8]) -> Result<Node, Error> {
             continues: false,
             tag: Tag::Allowed,
         };
-        let mut children = parser.row(0, false)?;
-        if parser.peek().is_some() {
-            return Err(invalid("unexpected delimiter"));
-        }
+        let mut children = match parser.row(0, false) {
+            Ok(_) if parser.peek().is_some() => return Err(parser.failed(invalid("unexpected delimiter"))),
+            Ok(children) => children,
+            Err(error) => return Err(parser.failed(error)),
+        };
         if let Tag::Read(tag) = parser.tag {
             children = vec![environments::tagged(children, tag)];
         }
-        let root = Node::new("math").with_children(children);
+        let mut root = Node::new("math").with_children(children);
         let mut pending = vec![(&root, 1)];
         let mut count = 0;
         while let Some((node, depth)) = pending.pop() {
             count += 1;
             if depth > limits::DEPTH || count > limits::NODES {
-                return Err(Error::LimitExceeded(if depth > limits::DEPTH { Limit::Depth } else { Limit::Nodes }));
+                let limit = if depth > limits::DEPTH { Limit::Depth } else { Limit::Nodes };
+                return Err(SourceError::new(Error::LimitExceeded(limit), None));
             }
             pending.extend(node.children.iter().map(|child| (child, depth + 1)));
         }
-        Ok(root)
+        let map = source::map(&mut root, parser.records, text);
+        Ok((root, map))
     })
 }
 
@@ -147,7 +199,15 @@ enum Tag {
 }
 
 struct Parser<'a> {
+    /// The whole expression, and what is left of it.
+    text: &'a str,
     rest: &'a str,
+    /// What the elements read so far were read from, when that is wanted.
+    records: Option<Vec<source::Record>>,
+    /// The name of the command being read, with its backslash.
+    called: Range<usize>,
+    /// The place of the fault that ends the reading, where it is not the one that is reached.
+    fault: Option<usize>,
     work: usize,
     /// Inside `\mathrm`, where adjacent letters spell one identifier.
     roman: bool,
@@ -225,19 +285,22 @@ impl<'a> Parser<'a> {
                 continue;
             }
             let letter = self.peek().is_some_and(char::is_alphabetic);
+            let start = self.place();
             self.item = true;
             let mut base = self.atom(depth)?;
             // A styled number is a whole argument: `\mathbf12` has one bold digit.
             if base.name == "mn" && !base.attributes.contains_key("mathvariant") {
-                self.number(&mut base.text)?;
+                self.number(&mut base, start)?;
             }
             let before = self.before;
             let (sub, sup, stacked) = self.scripts(&mut base, depth)?;
             self.before = before;
+            let end = self.end(start);
             let joins = self.roman && letter && sub.is_none() && sup.is_none();
             if joins && letters {
                 if let Some(run) = nodes.last_mut() {
                     run.text.push_str(&base.text);
+                    self.joined(run, &base);
                     continue;
                 }
             }
@@ -254,13 +317,13 @@ impl<'a> Parser<'a> {
                     };
                 if operands && !self.roman && is_function(last) {
                     // Function application, which sets the argument apart from the name.
-                    nodes.push(Node::new("mo").with_text("\u{2061}"));
+                    nodes.push(self.placed_at(Node::new("mo").with_text("\u{2061}"), start));
                 } else if operands && !self.roman && !self.script && is_function(&base) {
                     // A thin space sets a name apart from a factor before it, but not in scripts.
-                    nodes.push(Node::new("mspace").with_attribute("width", "0.167em"));
+                    nodes.push(self.placed_at(Node::new("mspace").with_attribute("width", "0.167em"), start));
                 }
             }
-            nodes.push(match (sub, sup) {
+            let mut node = match (sub, sup) {
                 (Some(sub), Some(sup)) => Node::new(if stacked {
                     "munderover"
                 } else {
@@ -272,7 +335,9 @@ impl<'a> Parser<'a> {
                 (None, Some(sup)) => Node::new(if stacked { "mover" } else { "msup" })
                     .with_children(vec![base, sup]),
                 _ => base,
-            });
+            };
+            self.placed(&mut node, start..end);
+            nodes.push(node);
         }
         self.in_index = outer_index;
         Ok(nodes)
@@ -280,24 +345,33 @@ impl<'a> Parser<'a> {
 
     /// Adds the digits that follow to a number, with the periods between them. A period with a space
     /// or anything but a digit beside it is punctuation.
-    fn number(&mut self, digits: &mut String) -> Result<(), Error> {
+    fn number(&mut self, number: &mut Node, start: usize) -> Result<(), Error> {
+        let mut pieces = Vec::new();
         loop {
+            let period = self.place();
             if self
                 .rest
                 .strip_prefix('.')
                 .is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()))
             {
                 self.rest = &self.rest[1..];
-                digits.push('.');
+                number.text.push('.');
+                pieces.push(source::Piece::new(1, period..period + 1));
             }
             if !self.peek().is_some_and(|c| c.is_ascii_digit()) {
+                if let Some(end) = pieces.last().map(source::Piece::end) {
+                    self.lengthened(number, pieces);
+                    self.replaced(number, start..end);
+                }
                 return Ok(());
             }
             self.work += 1;
             if self.work > limits::NODES {
                 return Err(Error::LimitExceeded(Limit::Nodes));
             }
-            digits.extend(self.take());
+            let digit = self.place();
+            number.text.extend(self.take());
+            pieces.push(source::Piece::new(1, digit..digit + 1));
         }
     }
 
@@ -317,14 +391,19 @@ impl<'a> Parser<'a> {
         self.argument = !std::mem::take(&mut self.item);
         let continues = std::mem::take(&mut self.continues) || !self.argument;
         let start = self.rest;
-        let node = match self.take().ok_or_else(|| invalid("missing operand"))? {
+        self.peek();
+        let begin = self.place();
+        let mut node = match self.take().ok_or_else(|| invalid("missing operand"))? {
             '{' => {
                 self.continues = continues;
                 let nodes = limits::with_stack(|| self.row(depth + 1, false))?;
                 self.require("}")?;
                 Ok(Self::group(nodes))
             }
-            '\\' => limits::with_stack(|| self.command(depth + 1)),
+            '\\' => limits::with_stack(|| self.command(depth + 1)).map_err(|error| match error {
+                error @ Error::Unsupported(_) => self.fault(begin, error),
+                error => error,
+            }),
             '~' => Ok(Self::tie()),
             c if c.is_alphabetic() => Ok(Node::new("mi").with_text(c.to_string())),
             c if c.is_ascii_digit() => Ok(Node::new("mn").with_text(c.to_string())),
@@ -334,8 +413,10 @@ impl<'a> Parser<'a> {
             } else {
                 c.to_string()
             }))),
-            _ => Err(invalid("unexpected character")),
+            _ => Err(self.fault(begin, invalid("unexpected character"))),
         }?;
+        let end = self.end(begin);
+        self.placed(&mut node, begin..end);
         self.precede(start);
         Ok(node)
     }
@@ -368,7 +449,9 @@ impl<'a> Parser<'a> {
     }
 
     fn command(&mut self, depth: usize) -> Result<Node, Error> {
+        let start = self.place() - 1;
         let name = self.command_name()?;
+        self.called = start..self.place();
         match name {
             "frac" | "dfrac" | "tfrac" => {
                 let mut fraction =

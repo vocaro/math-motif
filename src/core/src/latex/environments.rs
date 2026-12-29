@@ -192,6 +192,8 @@ impl Parser<'_> {
                 return Ok(grid);
             }
             let mut cells = Vec::new();
+            self.peek();
+            let first = self.place();
             loop {
                 self.work += 1;
                 if self.work > limits::NODES {
@@ -200,13 +202,21 @@ impl Parser<'_> {
                 if cells.len() == most {
                     return Err(invalid("too many columns"));
                 }
-                cells.push(Node::new("mtd").with_children(self.row(depth, false)?));
+                self.peek();
+                let start = self.place();
+                let mut cell = Node::new("mtd").with_children(self.row(depth, false)?);
+                let end = self.end(start);
+                self.placed(&mut cell, start..end);
+                cells.push(cell);
                 if !self.accept("&") {
                     break;
                 }
             }
             grid.columns = grid.columns.max(cells.len());
-            grid.rows.push(Node::new("mtr").with_children(cells));
+            let mut row = Node::new("mtr").with_children(cells);
+            let end = self.end(first);
+            self.placed(&mut row, first..end);
+            grid.rows.push(row);
             grid.tags.push(match std::mem::replace(&mut self.tag, Tag::Allowed) {
                 Tag::Read(tag) => Some(tag),
                 Tag::Allowed => None,
@@ -335,6 +345,7 @@ impl Parser<'_> {
 
     /// An environment, from the name after its `\begin`.
     pub(super) fn environment(&mut self, depth: usize) -> Result<Node, Error> {
+        let start = self.called.start;
         self.require("{")?;
         let end = self
             .rest
@@ -342,6 +353,7 @@ impl Parser<'_> {
             .ok_or_else(|| invalid("missing environment name"))?;
         let name = &self.rest[..end];
         self.rest = &self.rest[end + 1..];
+        let opening = start..self.place();
         let fences = match name {
             "pmatrix" => ["(", ")"],
             "bmatrix" => ["[", "]"],
@@ -377,11 +389,19 @@ impl Parser<'_> {
         if !self.at_command("end") {
             return Err(invalid("missing environment end"));
         }
+        let start = self.place();
         self.require("\\end")?;
         self.require("{")?;
         self.require(name)?;
         self.require("}")?;
-        let [left, right] = fences.map(|fence| (!fence.is_empty()).then(|| Node::new("mo").with_text(fence)));
+        let closing = start..self.place();
+        let [left, right] = [(fences[0], opening), (fences[1], closing)].map(|(fence, markup)| {
+            (!fence.is_empty()).then(|| {
+                let mut node = Node::new("mo").with_text(fence);
+                self.placed(&mut node, markup);
+                node
+            })
+        });
         if left.is_none() && right.is_none() {
             return Ok(table);
         }

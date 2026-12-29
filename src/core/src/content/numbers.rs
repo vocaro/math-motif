@@ -3,7 +3,7 @@
 use crate::mathml::Node;
 use crate::semantics::normalized;
 
-use super::build::{Drawn, INVISIBLE_TIMES, Level, element, listed, mi, mn, mo, power, prefix, row, scripted};
+use super::build::{Drawn, INVISIBLE_TIMES, Level, element, is_plain_row, listed, mi, mn, mo, power, prefix, released, row, scripted};
 
 /// A number without its sign, and whether that is a minus.
 pub(super) struct Number {
@@ -15,11 +15,11 @@ pub(super) struct Number {
 
 impl Number {
     /// What is drawn as `drawn`, as the part of a number.
-    pub fn of(mut drawn: Drawn) -> Self {
+    pub fn of(drawn: Drawn) -> Self {
         // A negative number is a minus and the number: see `drawn`.
         let node = &drawn.node;
-        if drawn.operator == "negative" && node.name == "mrow" && node.attributes.is_empty() && node.children.len() == 2 {
-            return Number { negative: true, node: drawn.node.children.remove(1), level: Level::Product };
+        if drawn.operator == "negative" && is_plain_row(node) && node.children.len() == 2 {
+            return Number { negative: true, node: released(drawn.node).remove(1), level: Level::Product };
         }
         Number { negative: false, node: drawn.node, level: drawn.level }
     }

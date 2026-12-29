@@ -32,6 +32,24 @@ impl MMLString {
     }
 }
 
+/// From `start` up to `end`, in bytes of UTF-8 or in UTF-16 units, as the place that has it says.
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct MMLRange {
+    pub start: usize,
+    pub end: usize,
+}
+
+impl MMLRange {
+    pub(crate) const EMPTY: MMLRange = MMLRange { start: 0, end: 0 };
+}
+
+impl From<std::ops::Range<usize>> for MMLRange {
+    fn from(std::ops::Range { start, end }: std::ops::Range<usize>) -> Self {
+        MMLRange { start, end }
+    }
+}
+
 /// The name of a bound, and nothing for none.
 pub(crate) fn name(limit: Option<Limit>) -> MMLString {
     limit.map_or(MMLString::EMPTY, |limit| MMLString::lend(limit.name()))

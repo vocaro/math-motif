@@ -3,7 +3,7 @@
 //! Copyright (c) 2013 MathChat. MIT licenses and source revisions are retained in
 //! doc/licenses/THIRD_PARTY_NOTICES.md. The atom classes are mapped to MathML tokens.
 
-use super::{Parser, invalid};
+use super::{Parser, invalid, source::SOURCE};
 use crate::{Error, mathml::Node};
 
 /// Operators that need more than the operator dictionary's entry for their text. A relation's thick
@@ -106,7 +106,7 @@ impl Parser<'_> {
         self.rest = start;
         let node = self.atom(depth)?;
         // An operator with a form or spacing of its own is no plain relation.
-        let plain = node.attributes.keys().all(|name| name == "stretchy");
+        let plain = node.attributes.keys().all(|name| name == "stretchy" || name == SOURCE);
         let character = if node.name == "mo" && plain {
             negated(&node.text)
         } else {
@@ -119,6 +119,7 @@ impl Parser<'_> {
 
     /// `\pmod`, `\mod` and `\pod`: a modulus set off from the formula before it.
     pub(super) fn modulus(&mut self, name: &str, depth: usize) -> Result<Node, Error> {
+        let called = self.called.clone();
         let space = |width| Node::new("mspace").with_attribute("width", width);
         let mut children = vec![space("1em")];
         if name != "mod" {
@@ -128,9 +129,14 @@ impl Parser<'_> {
             children.push(Node::new("mi").with_text("mod"));
             children.push(space("0.333em"));
         }
+        for child in &mut children {
+            self.placed(child, called.clone());
+        }
         children.push(self.atom(depth)?);
         if name != "mod" {
-            children.push(Node::new("mo").with_text(")"));
+            let mut close = Node::new("mo").with_text(")");
+            self.placed(&mut close, called);
+            children.push(close);
         }
         Ok(Node::new("mrow").with_children(children))
     }

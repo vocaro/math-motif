@@ -78,6 +78,16 @@ const MMLFonts *mmlw_fonts_core(const struct MMLWFonts *fonts);
 // `MML_FEATURE_ENCODINGS` and with it tables of its own.
 MMLStatus mmlw_node_parse(const uint8_t *data, size_t length, MMLNode **result, MMLText **detail);
 
+// `mmlw_node_parse`, which also tells where in the document each element and character is, as
+// `mml_node_parse_with_source` does.
+MMLStatus mmlw_node_parse_with_source(const uint8_t *data,
+                                      size_t length,
+                                      bool is_utf16,
+                                      MMLNode **result,
+                                      MMLSource **source,
+                                      int64_t *offset,
+                                      MMLText **detail);
+
 // Draws every row of a layout that was made with `fonts`, each at its origin from (`x`, `y`), into
 // `render_target`, between its BeginDraw and EndDraw: a pointer to an `ID2D1RenderTarget`, or to another COM
 // interface of the same object. The first row's baseline starts at (`x`, `y`), unless that row is indented.

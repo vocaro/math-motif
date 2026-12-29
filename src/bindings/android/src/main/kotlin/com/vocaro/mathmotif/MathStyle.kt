@@ -101,6 +101,21 @@ fun interface MathImageProvider {
     fun image(source: String): MathImage?
 }
 
+/** What a layout tells of the elements that its drawing is of. A drawing is the same with each. */
+enum class MathLinks {
+    /** Where the elements with an `id` or an `href` are: [MathLayout.Row.elements]. It has no links. */
+    OFF,
+
+    /** Where every element is, and a link for each thing drawn to the element that it is drawn for. */
+    ELEMENTS,
+
+    /**
+     * Where every element is, and a link for each glyph, or for the glyphs that draw one character, to the part
+     * of an element's text that it draws. Takes more memory than [ELEMENTS].
+     */
+    CHARACTERS,
+}
+
 /**
  * What a host asks of a formula.
  *
@@ -120,6 +135,8 @@ fun interface MathImageProvider {
  * during construction and remains the same when drawn into another canvas.
  * @property imageProvider Images for `mglyph` elements with `src`; `null` uses their `alt` text.
  * Legacy font/index glyphs resolve independently of this provider.
+ * @property links What the layout tells of the elements that its drawing is of. See
+ * doc/user-guide.md#links-to-the-source.
  */
 data class MathStyle @JvmOverloads constructor(
     val fontSize: Float,
@@ -128,4 +145,5 @@ data class MathStyle @JvmOverloads constructor(
     val font: Font? = null,
     val imageProvider: MathImageProvider? = null,
     val mathDeviceScale: Float? = null,
+    val links: MathLinks = MathLinks.OFF,
 )

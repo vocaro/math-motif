@@ -620,6 +620,7 @@ The first two refuse a table that differs from its pin. To move to another revis
 - tables (`layout/table.rs`, which reads the element, with the grid, the authored column widths, the wrapping of cells, the room for the labels, the stretching of operators and the assembly of the box each in a module of `layout/table/`): `mtable`, `mtr` and `mlabeledtr` with row and column spans, `rowalign`, `columnalign`, `align`, spacing, lines, frame, labels on either side, `columnwidth`, `width`, `equalrows` and `equalcolumns`, and cells that are stretchy operators stretched to cover their row or column. A nested table is measured once in a pass, and kept by its `TableId`, which `Rows` gives only to the formula's own tables: never key what layout keeps by the address of a node that may be a copy
 - alignment groups in tables (`layout/align.rs`): `maligngroup`, `malignmark` in rows and tokens, `groupalign` on the table, its rows, cells and groups and on `mstyle`, `decimalpoint` and `alignmentscope`, with groups that break across rows aligned as broken
 - element boxes: `display::Row::elements` says where each row draws the elements with an `id` or an `href`. `defaults::resolve_marking` numbers them in document order, each box that is built for one carries a frame (`MathBox::mark`), and the frames travel with their boxes in the display list's groups. The line breaker gives a row that it flattened a frame for each line from the places of its members (`layout/paragraph/assemble.rs`), a table gives each `mtr` its band and a stack its rows, groups and carries. A formula without a marked element builds no frames
+- links to the source (`layout/links.rs`): with `Style::with_links`, `defaults` numbers every element of the tree as it was given, before anything rewrites it, and what is made for an element carries its number. Every box then has a frame, and a frame also says for whom the items of its group are drawn. `layout::links` walks a finished row once, gives each command to the innermost of those elements, and finds the characters of each glyph from the clusters of its run. With links off none of this is built. `source.rs` keeps where the parsers found each element and character. The XML and LaTeX parsers fill it only for the `parse_with_source` functions
 - elementary math (`layout/stack.rs`): `mstack` with `msgroup`, `msrow`, `mscarries`, `mscarry` and `msline`, their columns, positions, carries, crossouts and rules, and `mlongdiv` in its ten `longdivstyle`s. A number takes a column for each grapheme cluster, found with [unicode-segmentation](https://github.com/unicode-rs/unicode-segmentation)
 
 #### Line breaking in the core
@@ -695,12 +696,12 @@ A host:
 2. parses markup into an `MMLNode`, builds one, or hands a tree of its own over through an `MMLTree`;
 3. lays it out with an `MMLStyle`, to a width, into an `MMLLayout`;
 4. draws each row's `MMLCommand`s: glyphs, rectangles, paths and images, in points with y up, with the bytes, index and variation settings of the layout's own faces;
-5. finds where a row drew the elements that have an `id` or an `href` with `mml_layout_elements`, to follow a link or outline a part;
+5. finds where a row drew the elements that have an `id` or an `href` with `mml_layout_elements`, to follow a link or outline a part, and with `links` in the style what each command draws with `mml_layout_links`;
 6. reads it aloud with `mml_node_read`, in a built-in vocabulary or its own.
 
 [`examples/describe.c`](../src/capi/examples/describe.c) does all of it but the drawing.
 
-Collect `mglyph` sources from the tree and supply each image's metrics by `src` before calling layout. The Swift wrapper does this through the app's image provider. Text offsets in the C interface count UTF-8 bytes. Swift, Kotlin and C# offsets count UTF-16 units: `mml_tree_set_token_text_offset_utf16` takes those, and `mml_node_child_token_text_offsets_utf16` returns them for all the children of a token at once.
+Collect `mglyph` sources from the tree and supply each image's metrics by `src` before calling layout. The Swift wrapper does this through the app's image provider. Text offsets in the C interface count UTF-8 bytes. Swift, Kotlin and C# offsets count UTF-16 units: `mml_tree_set_token_text_offset_utf16` takes those, and `mml_node_child_token_text_offsets_utf16` returns them for all the children of a token at once. The functions that parse with a source take which of the two its places count, and `links_are_utf16` of an `MMLStyle` says it for the text of links.
 
 ### Handing a tree over
 
