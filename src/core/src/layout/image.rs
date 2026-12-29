@@ -277,7 +277,7 @@ impl Engine<'_> {
             return None;
         }
         let character = char::from_u32(digits.parse().ok()?).filter(|&character| character != '\0')?;
-        let face = self.named_face(family, context.variant)?;
+        let face = self.glyph_face(family, context.variant)?;
         let glyph = face.glyph(character)?;
         let scale = context.font_size / face.units_per_em();
         let advance = face.advance(glyph).unwrap_or(0.0) * scale;
@@ -308,7 +308,7 @@ impl Engine<'_> {
 
     /// The one installed font `fontfamily` names, in the token's variant where it has that style.
     /// Lists, generic families and escaped names are no font's name.
-    fn named_face(&mut self, family: &str, variant: Option<Variant>) -> Option<Arc<Face>> {
+    fn glyph_face(&mut self, family: &str, variant: Option<Variant>) -> Option<Arc<Face>> {
         if family.len() > 256 {
             return None;
         }
@@ -329,8 +329,7 @@ impl Engine<'_> {
             Some(Variant::BoldItalic) => (true, true),
             _ => return None,
         };
-        let stack = self.fonts.stack;
-        self.fonts.named_faces.entry((name.to_string(), bold, italic)).or_insert_with(|| stack.face_named(name, bold, italic)).clone()
+        self.named_face(name, bold, italic)
     }
 
     /// Text and attachments side by side on the baseline, each run of text shaped apart.

@@ -11,6 +11,10 @@ use std::sync::Arc;
 use std::sync::Mutex;
 
 use super::Face;
+#[cfg(feature = "system-fonts")]
+use super::{Tag, named::{FaceStyle, is_same_name, plainest, styled}};
+#[cfg(feature = "system-fonts")]
+use skrifa::string::StringId;
 
 /// A source of faces for characters a stack's own faces lack.
 pub trait Fallback: Send + Sync {
@@ -18,9 +22,9 @@ pub trait Fallback: Send + Sync {
     /// letters of an Arabic word that a stack's own faces have and cannot join.
     fn face_for(&self, character: char) -> Option<Arc<Face>>;
 
-    /// The installed font with this whole name, in upper or lower case, in the style asked for where it has one: what an
-    /// `font-family` and a `fontfamily` draw text with, and an `mglyph`'s `fontfamily` and `index` a
-    /// glyph of. Never another font in its place.
+    /// The installed font that text or an `mglyph` asks for by its whole PostScript, full or family
+    /// name, in this order and in upper or lower case. `bold` and `italic` ask for the face of its family with those styles, and
+    /// the named face is the answer where the family has none. Never another font in its place.
     fn face_named(&self, _name: &str, _bold: bool, _italic: bool) -> Option<Arc<Face>> {
         None
     }
@@ -113,6 +117,75 @@ struct SystemState {
     characters: HashMap<char, Option<Arc<Face>>>,
     /// By name, bold and italic.
     named: HashMap<(String, bool, bool), Option<Arc<Face>>>,
+    /// Every installed font by its names, read when the first name is asked for.
+    installed: Option<Arc<[Installed]>>,
+}
+
+/// An installed font and the names that it can be asked for by, in each language that it has them in.
+#[cfg(feature = "system-fonts")]
+struct Installed {
+    font: fontique::FontInfo,
+    postscript: Vec<String>,
+    full: Vec<String>,
+    /// The name that groups up to four styles, which every font has.
+    family: Vec<String>,
+    /// The name that groups all the faces, where it is another.
+    typographic_family: Vec<String>,
+}
+
+/// A face of an installed font: its style, and the variation settings that give it.
+#[cfg(feature = "system-fonts")]
+type Instance = (FaceStyle, Vec<(Tag, f64)>);
+
+#[cfg(feature = "system-fonts")]
+impl Installed {
+    fn new(font: &fontique::FontInfo) -> Option<Self> {
+        let bytes = font.load(None)?;
+        let names = |id| super::face::names(bytes.as_ref(), font.index(), id);
+        Some(Self {
+            font: font.clone(),
+            postscript: names(StringId::POSTSCRIPT_NAME),
+            full: names(StringId::FULL_NAME),
+            family: names(StringId::FAMILY_NAME),
+            typographic_family: names(StringId::TYPOGRAPHIC_FAMILY_NAME),
+        })
+    }
+
+    /// The family that its other styles are looked for in.
+    fn families(&self) -> &[String] {
+        if self.typographic_family.is_empty() { &self.family } else { &self.typographic_family }
+    }
+
+    fn axis(&self, tag: &[u8; 4]) -> Option<&fontique::AxisInfo> {
+        self.font.axes().iter().find(|axis| axis.tag.to_be_bytes() == *tag)
+    }
+
+    /// The font as it is without variation settings.
+    fn default_instance(&self) -> Instance {
+        let default = |tag, value: f32| f64::from(self.axis(tag).map_or(value, |axis| axis.default));
+        let is_italic = self.font.style() != fontique::FontStyle::Normal;
+        (FaceStyle { weight: default(b"wght", self.font.weight().value()), width: default(b"wdth", self.font.width().percentage()), is_italic }, Vec::new())
+    }
+
+    /// The font as near to a weight and a width as its axes go, and made to slant by an axis if `is_slanted`.
+    /// `None` where it slants without one, or cannot.
+    fn instance(&self, weight: f64, width: f64, is_slanted: bool) -> Option<Instance> {
+        let (mut style, mut settings) = self.default_instance();
+        for (tag, value, wanted) in [(b"wght", &mut style.weight, weight), (b"wdth", &mut style.width, width)] {
+            if let Some(axis) = self.axis(tag) {
+                *value = wanted.max(axis.min.into()).min(axis.max.into());
+                settings.push((Tag::new(tag), *value));
+            }
+        }
+        if is_slanted {
+            let italic = self.axis(b"ital").filter(|axis| axis.max >= 1.0).map(|_| (Tag::new(b"ital"), 1.0));
+            // Its angles are counterclockwise.
+            let slanted = || self.axis(b"slnt").filter(|axis| axis.min < 0.0).map(|axis| (Tag::new(b"slnt"), f64::from(axis.min.max(-14.0))));
+            settings.push(italic.or_else(slanted).filter(|_| !style.is_italic)?);
+            style.is_italic = true;
+        }
+        Some((style, settings))
+    }
 }
 
 /// The most names whose face is remembered.
@@ -131,7 +204,7 @@ impl SystemFonts {
         let collection = fontique::Collection::new(fontique::CollectionOptions { shared: false, system_fonts: true });
         let sources = fontique::SourceCache::new(Default::default());
         Self {
-            state: Mutex::new(SystemState { collection, sources, families: HashMap::new(), characters: HashMap::new(), named: HashMap::new() }),
+            state: Mutex::new(SystemState { collection, sources, families: HashMap::new(), characters: HashMap::new(), named: HashMap::new(), installed: None }),
         }
     }
 }
@@ -159,18 +232,52 @@ impl SystemState {
         face
     }
 
-    /// A family's face in a style, by the family's name in upper or lower case: fontique knows fonts by
-    /// no other.
+    /// Every installed font. fontique knows them by their families' names alone, so each is opened for the others.
+    fn installed(&mut self) -> Arc<[Installed]> {
+        if let Some(known) = &self.installed {
+            return known.clone();
+        }
+        let families: Vec<_> = self.collection.family_ids().collect();
+        let mut fonts: Vec<_> = families
+            .into_iter()
+            .filter_map(|id| self.collection.family(id))
+            .flat_map(|family| family.fonts().iter().filter_map(Installed::new).collect::<Vec<_>>())
+            .collect();
+        // Of two that are alike the first is taken, so that they have to be in the same order each time.
+        fonts.sort_by(|a, b| a.postscript.cmp(&b.postscript));
+        let fonts: Arc<[Installed]> = fonts.into();
+        self.installed = Some(fonts.clone());
+        fonts
+    }
+
+    /// The font of this name, by the rule that the C interface's `MMLFallback` has in full.
     fn named_face(&mut self, name: &str, bold: bool, italic: bool) -> Option<Arc<Face>> {
-        let family = self.collection.family_by_name(name).filter(|family| family.name().to_lowercase() == name.to_lowercase())?;
-        let weight = if bold { fontique::FontWeight::BOLD } else { fontique::FontWeight::NORMAL };
-        let style = if italic { fontique::FontStyle::Italic } else { fontique::FontStyle::Normal };
-        let width = fontique::FontWidth::NORMAL;
-        let font = family.match_font(width, style, weight, false)?;
-        let blob = font.load(Some(&mut self.sources))?;
-        let synthesis = font.synthesis(width, style, weight);
-        let variations: Vec<_> = synthesis.variation_settings().iter().map(|&(tag, value)| (super::Tag::new(&tag.into_bytes()), f64::from(value))).collect();
-        Face::from_bytes(Arc::new(blob), font.index(), &variations).ok().map(Arc::new)
+        let fonts = self.installed();
+        let is_in = |names: &[String]| names.iter().any(|known| is_same_name(known, name));
+        let with = |names: fn(&Installed) -> &[String]| -> Vec<_> { fonts.iter().filter(|font| is_in(names(font))).map(|font| (font, font.default_instance())).collect() };
+        let mut found = with(|font| &font.postscript);
+        if found.is_empty() {
+            found = with(|font| &font.full);
+        }
+        if found.is_empty() {
+            let family = fonts.iter().filter(|font| is_in(&font.family) || is_in(&font.typographic_family));
+            found = family.filter_map(|font| Some((font, font.instance(400.0, 100.0, false)?))).collect();
+        }
+        let styles = |faces: &[(&Installed, Instance)]| -> Vec<_> { faces.iter().map(|(_, (style, _))| *style).collect() };
+        let named = found.swap_remove(plainest(&styles(&found))?);
+        let style = named.1.0;
+        let weight = if bold { 700.0 } else { style.weight };
+        let mut family: Vec<_> = fonts
+            .iter()
+            .filter(|font| font.families().iter().any(|family| named.0.families().contains(family)))
+            .flat_map(|font| [false, true].into_iter().filter_map(move |is_slanted| Some((font, font.instance(weight, style.width, is_slanted)?))))
+            .collect();
+        let (font, (_, settings)) = match styled(&styles(&family), style, bold, italic) {
+            Some(index) => family.swap_remove(index),
+            None => named,
+        };
+        let blob = font.font.load(Some(&mut self.sources))?;
+        Face::from_bytes(Arc::new(blob), font.font.index(), &settings).ok().map(Arc::new)
     }
 
     fn find(&mut self, character: char) -> Option<Arc<Face>> {

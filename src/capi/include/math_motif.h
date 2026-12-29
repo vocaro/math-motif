@@ -535,9 +535,14 @@ typedef struct MMLFallback {
     void *context;
     // A face with a glyph for `character`, a Unicode scalar value.
     const struct MMLFace *(*face_for)(void *context, uint32_t character);
-    // The installed font with this PostScript, full or family name, in upper or lower case, for
-    // text in a CSS `font-family` or a `fontfamily`, and for an `mglyph` with `fontfamily` and `index`. Never
-    // another in its place. May be NULL.
+    // The installed font that markup names, for text in a CSS `font-family` or a `fontfamily` and for an
+    // `mglyph` with `fontfamily` and `index`. `name` is the whole name in upper or lower case, in any language
+    // that the font has it in. It is a PostScript name, else a full name, else a family's, which
+    // stands for the family's face of normal width that is upright and nearest to weight 400. `bold` and
+    // `italic` ask for the face of its family with those styles that is as wide, keeps a style that the
+    // named face has, and is nearest to weight 700, or to the named face's where that is bold or `bold` is
+    // false. A face is bold from weight 600. Where the family has none, it is the named face, never one with
+    // a style made up and never another font. May be NULL.
     const struct MMLFace *(*face_named)(void *context, struct MMLString name, bool bold, bool italic);
     // Called with `context` once, on any thread, when nothing uses it any more. May be NULL.
     void (*release)(void *context);

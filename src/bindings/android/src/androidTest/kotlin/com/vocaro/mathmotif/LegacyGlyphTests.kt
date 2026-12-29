@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.fonts.Font
+import android.graphics.fonts.FontStyle
 import android.graphics.text.TextRunShaper
 import com.vocaro.mathmotif.Support.math
 import com.vocaro.mathmotif.Support.render
@@ -88,6 +89,67 @@ class LegacyGlyphTests {
         }
         // A previous bold/italic lookup cannot replace the regular entry in the name cache.
         assertGlyph(regular, glyph, layout(name, index.toString()))
+    }
+
+    /** The cases that the core and the Swift package run too. */
+    @Test
+    fun sharedCasesChooseTheirFaces() {
+        val lines = Support.asset("shared-named-faces.tsv").toString(Charsets.UTF_8).trimEnd().lines()
+        assertEquals(24, lines.size)
+        for (line in lines) {
+            val (id, faces, name, asked, chosen) = line.split('\t')
+            val family = faces.split(' ').map { face ->
+                val (weight, width, slope) = face.split('/')
+                FaceStyle(weight.toFloat(), width.toFloat(), slope == "italic")
+            }
+            val named = if (name == "family") FaceStyle.plainest(family)!! else name.toInt()
+            assertEquals(id, chosen.toInt(), FaceStyle.styled(family, family[named], "bold" in asked, "italic" in asked) ?: named)
+        }
+        assertEquals(null, FaceStyle.plainest(emptyList()))
+    }
+
+    @Test
+    fun namesInAnotherCaseAreOfTheSameFont() {
+        val library = FontLibrary()
+        val names = FontTables.of(serif().first)!!.names()!!
+        for (name in listOf(names.postScript.first(), names.full.first(), names.families.first())) {
+            val (regular, bold) = listOf(false, true).map { library.faceNamed(name, it, false) }
+            assertNotEquals(0L, regular)
+            for (other in listOf(name.lowercase(), name.uppercase())) {
+                assertEquals(other, regular, library.faceNamed(other, false, false))
+                assertEquals(other, bold, library.faceNamed(other, true, false))
+            }
+        }
+    }
+
+    /** Roboto and Roboto Condensed are instances of one file with the same names, which Android lists at one weight. */
+    @Test
+    fun aVariableFontsStylesAreThoseOfItsAxes() {
+        val library = FontLibrary()
+        val pictures = ArrayList<Bitmap>()
+        for (bold in listOf(false, true)) {
+            for (italic in listOf(false, true)) {
+                val face = library.faceNamed("Roboto", bold, italic)
+                val font = library.font(face)!!
+                assertEquals(100f, font.axes.orEmpty().firstOrNull { it.tag == "wdth" }?.styleValue ?: 100f)
+                assertEquals(if (bold) 700 else 400, font.style.weight)
+                assertEquals(if (italic) FontStyle.FONT_SLANT_ITALIC else FontStyle.FONT_SLANT_UPRIGHT, font.style.slant)
+                // Android's own text in Roboto of this style is the oracle.
+                val paint = paint().apply {
+                    typeface = Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), if (bold) 700 else 400, italic)
+                }
+                val expected = Bitmap.createBitmap(80, 80, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
+                Canvas(expected).drawText("O", 20f, 40f, paint)
+                val variant = listOf("normal", "italic", "bold", "bold-italic")[(if (bold) 2 else 0) + (if (italic) 1 else 0)]
+                val layout = layout("Roboto", index.toString(), variant)
+                assertTrue(variant, expected.sameAs(render(layout, 20f, 40f, 80, 80)))
+                pictures.add(render(layout, 20f, 40f, 80, 80))
+                assertEquals("the same face again", face, library.faceNamed("Roboto", bold, italic))
+            }
+        }
+        for (first in pictures.indices) {
+            for (second in 0 until first) assertTrue("$first and $second", !pictures[first].sameAs(pictures[second]))
+        }
     }
 
     @Test

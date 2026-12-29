@@ -91,7 +91,8 @@ corner at (`left`, `top`), draws the point (x, y) at (`left` + x, `top` + `ascen
 
 With the `system-fonts` feature, `font::SystemFonts` is a `font::Fallback` that finds the
 characters a stack's faces lack in the fonts of the operating system. Pass it to
-`FontStack::with_fallback`.
+`FontStack::with_fallback`. The first font that markup names makes it
+read the names of every installed font.
 
 ## Modules
 

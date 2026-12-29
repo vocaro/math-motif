@@ -106,7 +106,7 @@ MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf
     cargo test --manifest-path src/Cargo.toml --locked
 ```
 
-`MATHML_REQUIRE_FONTS` makes a test that is missing one of those fonts fail instead. The shaping fixtures were recorded with CoreText against the fetched Noto fonts, and Liberation Sans stands in for Arial where macOS's is absent. On Linux the core needs fontconfig's headers to build (Debian's `libfontconfig-dev`), one shaping case needs an installed Chinese font to fall back to, such as `fonts-wqy-microhei`, and one test looks up Liberation Sans by its family name, which Debian's `fonts-liberation` installs. Android's own Roboto serves that test there.
+`MATHML_REQUIRE_FONTS` makes a test that is missing one of those fonts fail instead. The shaping fixtures were recorded with CoreText against the fetched Noto fonts, and Liberation Sans stands in for Arial where macOS's is absent. On Linux the core needs fontconfig's headers to build (Debian's `libfontconfig-dev`), one shaping case needs an installed Chinese font to fall back to, such as `fonts-wqy-microhei`, and one test looks up Liberation Sans by its names, which Debian's `fonts-liberation` installs. Android's own Roboto serves that test there.
 
 Queuekeeper users can run the workspace tests or the gate lane from the checkout root. Both use the pinned Rust. Arguments after `--` go to `cargo test`, as in `qk run rust -- --test layout`.
 
@@ -404,6 +404,7 @@ After the GitHub release artifact workflow succeeds, the [registry publication w
 | Work | Android |
 | --- | --- |
 | Finding the fonts to fall back to | `TextRunShaper`, which names the system's font for a character |
+| Finding the font that markup names | `SystemFonts`, and the names in each font's `name` table |
 | Reading a font's bytes | `Font.getBuffer`, the mapped file, without a copy |
 | Measuring glyphs that are pictures or layers of color | `Font.getGlyphBounds` |
 | Markup in encodings other than Unicode's | `java.nio.charset.Charset` |
@@ -441,6 +442,7 @@ On other systems the library has the C interface and, of the functions for Windo
 | --- | --- |
 | Finding the math font by name | DirectWrite's font set, by PostScript name |
 | Finding the fonts to fall back to | `IDWriteFontFallback::MapCharacters` |
+| Finding the font that markup names | DirectWrite's font set, by PostScript, full and family name, compared again by case |
 | Reading a font's bytes | The font file's own stream, where DirectWrite has it mapped, or has the copy in memory of a style's font file |
 | Measuring glyph ink | `IDWriteFontFace::GetDesignGlyphMetrics` |
 | Markup in encodings other than Unicode's | The registry's character sets and `MultiByteToWideChar` |
@@ -638,7 +640,7 @@ The first two refuse a table that differs from its pin. To move to another revis
 
 An operator in a script position after the base takes postfix form under MathML Core. Its spacing and accent flags come from the postfix entry: `^` and `_` are infix operators but postfix accents.
 
-For `mglyph`, the host fills `Style::images` with sizes and optional metrics keyed by `src`. The core places the image in the display list and the host draws it. If `src` is present but unresolved, layout falls back to `alt`. Only an element without `src` can use MathML 2's `fontfamily` and `index`. For this and for text that names a font, the core checks the font stack and `Fallback::face_named`. `SystemFonts` matches family names, while CoreText also recognizes full and PostScript names.
+For `mglyph`, the host fills `Style::images` with sizes and optional metrics keyed by `src`. The core places the image in the display list and the host draws it. If `src` is present but unresolved, layout falls back to `alt`. Only an element without `src` can use MathML 2's `fontfamily` and `index`. For this and for [text that names a font](user-guide.md#fonts-named-in-markup), the core checks the font stack and `Fallback::face_named`, which every platform answers by [one rule](user-guide.md#how-a-named-font-is-found). The platform lists its fonts and their names. The choice among a family's faces is [`font/named.rs`](../src/core/src/font/named.rs), which `SystemFonts` and the Windows library call, and which `LegacyGlyphFonts.swift` and `FaceStyle` in `Fonts.kt` repeat. The cases in `tests/fixtures/formulas/shared-named-faces.tsv` run in all three.
 
 [Image operators](user-guide.md#image-operators) stretch or grow as a unit only when their attributes request it. The Rust implementation in [`layout/image.rs`](../src/core/src/layout/image.rs) does not kern an `alt` on a background with its neighbors.
 

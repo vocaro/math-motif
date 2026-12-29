@@ -5,7 +5,7 @@ use std::ffi::c_void;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use math_motif_c::common::MMLString;
-use math_motif_c::font::{MMLFace, MMLFallback, MMLFontData, MMLVariation, mml_face_new, mml_face_release, mml_face_retain, mml_fonts_new};
+use math_motif_c::font::{FaceStyle, MMLFace, MMLFallback, MMLFontData, MMLVariation, is_same_name, mml_face_new, mml_face_release, mml_face_retain, mml_fonts_new, plainest, styled};
 use math_motif_c::guard;
 use math_motif_c::layout::{MMLPathElement, MMLPathVerb, MMLPoint, MMLRect};
 use math_motif_c::limits::MML_LIMIT_VARIATIONS;
@@ -220,10 +220,10 @@ fn varied(face: IDWriteFontFace, variations: &[MMLVariation]) -> IDWriteFontFace
     instance().unwrap_or(face)
 }
 
-/// The installed font with a property of this value: its PostScript name, for one.
-fn installed(factory: &IDWriteFactory3, property: DWRITE_FONT_PROPERTY_ID, value: &str) -> Option<IDWriteFontFace> {
-    let value = HSTRING::from(value);
-    let wanted = DWRITE_FONT_PROPERTY { propertyId: property, propertyValue: PCWSTR(value.as_ptr()), localeName: w!("") };
+/// The installed font with this PostScript name.
+fn installed(factory: &IDWriteFactory3, name: &str) -> Option<IDWriteFontFace> {
+    let value = HSTRING::from(name);
+    let wanted = DWRITE_FONT_PROPERTY { propertyId: DWRITE_FONT_PROPERTY_ID_POSTSCRIPT_NAME, propertyValue: PCWSTR(value.as_ptr()), localeName: w!("") };
     unsafe {
         let found = factory.GetSystemFontSet().ok()?.GetMatchingFonts2(&[wanted]).ok()?;
         if found.GetFontCount() == 0 {
@@ -233,17 +233,94 @@ fn installed(factory: &IDWriteFactory3, property: DWRITE_FONT_PROPERTY_ID, value
     }
 }
 
-/// The font of a family in a style, by the family's exact name.
-fn installed_in_family(factory: &IDWriteFactory3, family: &str, bold: bool, italic: bool) -> Option<IDWriteFontFace> {
-    let weight = if bold { DWRITE_FONT_WEIGHT_BOLD } else { DWRITE_FONT_WEIGHT_NORMAL };
-    let style = if italic { DWRITE_FONT_STYLE_ITALIC } else { DWRITE_FONT_STYLE_NORMAL };
-    unsafe {
-        let found = factory.GetSystemFontSet().ok()?.GetMatchingFonts(&HSTRING::from(family), weight, DWRITE_FONT_STRETCH_NORMAL, style).ok()?;
-        if found.GetFontCount() == 0 {
-            return None;
+/// A font of a set, and what tells it from the others of its family.
+struct Listed {
+    set: IDWriteFontSet,
+    index: u32,
+    style: FaceStyle,
+}
+
+impl Listed {
+    /// The font, unless DirectWrite makes up its style from another.
+    fn face(&self) -> Option<IDWriteFontFace> {
+        unsafe {
+            let font = self.set.GetFontFaceReference(self.index).ok()?;
+            if font.GetSimulations() != DWRITE_FONT_SIMULATIONS_NONE {
+                return None;
+            }
+            font.CreateFontFace().ok()?.cast().ok()
         }
-        found.GetFontFaceReference(0).ok()?.CreateFontFace().ok()?.cast().ok()
     }
+}
+
+/// What a font of a set has for a property, in each language that it has it in.
+fn values(set: &IDWriteFontSet, index: u32, property: DWRITE_FONT_PROPERTY_ID) -> Vec<String> {
+    let (mut exists, mut strings) = (BOOL(0), None);
+    let found = unsafe { set.GetPropertyValues3(index, property, &mut exists, &mut strings) };
+    let Some(strings): Option<IDWriteLocalizedStrings> = strings.filter(|_| found.is_ok() && exists.as_bool()) else { return Vec::new() };
+    let value = |index| unsafe {
+        let length = strings.GetStringLength(index).ok()? as usize;
+        let mut units = vec![0; length + 1];
+        strings.GetString(index, &mut units).ok()?;
+        String::from_utf16(&units[..length]).ok()
+    };
+    (0..unsafe { strings.GetCount() }).filter_map(value).collect()
+}
+
+/// The style of a font of a set.
+fn style(set: &IDWriteFontSet, index: u32) -> FaceStyle {
+    // DirectWrite has the numbers as decimal strings.
+    let number = |property, default: u16| values(set, index, property).first().and_then(|value| value.parse().ok()).unwrap_or(default);
+    // OpenType's width classes, from 1 to 9, in percent.
+    let widths = [100.0, 50.0, 62.5, 75.0, 87.5, 100.0, 112.5, 125.0, 150.0, 200.0];
+    FaceStyle {
+        weight: f64::from(number(DWRITE_FONT_PROPERTY_ID_WEIGHT, 400)),
+        width: widths.get(usize::from(number(DWRITE_FONT_PROPERTY_ID_STRETCH, 5))).copied().unwrap_or(100.0),
+        is_italic: number(DWRITE_FONT_PROPERTY_ID_STYLE, 0) != 0,
+    }
+}
+
+/// The fonts of a set that have this value of a property in upper or lower case, whatever else DirectWrite takes for equal.
+fn listed(set: &IDWriteFontSet, property: DWRITE_FONT_PROPERTY_ID, value: &str) -> Vec<Listed> {
+    let text = HSTRING::from(value);
+    let wanted = DWRITE_FONT_PROPERTY { propertyId: property, propertyValue: PCWSTR(text.as_ptr()), localeName: w!("") };
+    let Ok(found) = (unsafe { set.GetMatchingFonts2(&[wanted]) }) else { return Vec::new() };
+    (0..unsafe { found.GetFontCount() })
+        .filter(|&index| values(&found, index, property).iter().any(|known| is_same_name(known, value)))
+        .map(|index| Listed { set: found.clone(), index, style: style(&found, index) })
+        .collect()
+}
+
+/// The installed font that text or an `mglyph` asks for by name, by the rule of `MMLFallback.face_named`. The
+/// core chooses among the family's fonts, and not DirectWrite, so that the choice is every platform's.
+fn installed_by_name(factory: &IDWriteFactory3, name: &str, bold: bool, italic: bool) -> Option<IDWriteFontFace> {
+    let set = unsafe { factory.GetSystemFontSet() }.ok()?;
+    let styles = |fonts: &[Listed]| -> Vec<FaceStyle> { fonts.iter().map(|font| font.style).collect() };
+    let mut found = listed(&set, DWRITE_FONT_PROPERTY_ID_POSTSCRIPT_NAME, name);
+    if found.is_empty() {
+        found = listed(&set, DWRITE_FONT_PROPERTY_ID_FULL_NAME, name);
+    }
+    if found.is_empty() {
+        found = [DWRITE_FONT_PROPERTY_ID_TYPOGRAPHIC_FAMILY_NAME, DWRITE_FONT_PROPERTY_ID_WIN32_FAMILY_NAME].into_iter().flat_map(|property| listed(&set, property, name)).collect();
+    }
+    let named = found.swap_remove(plainest(&styles(&found))?);
+    if bold || italic {
+        // A font without a typographic family has only the one of up to four styles.
+        let typographic = |font: &Listed| values(&font.set, font.index, DWRITE_FONT_PROPERTY_ID_TYPOGRAPHIC_FAMILY_NAME);
+        let mut families = typographic(&named);
+        if families.is_empty() {
+            families = values(&named.set, named.index, DWRITE_FONT_PROPERTY_ID_WIN32_FAMILY_NAME);
+        }
+        let mut family = Vec::new();
+        for name in &families {
+            family.extend(listed(&set, DWRITE_FONT_PROPERTY_ID_TYPOGRAPHIC_FAMILY_NAME, name));
+            family.extend(listed(&set, DWRITE_FONT_PROPERTY_ID_WIN32_FAMILY_NAME, name).into_iter().filter(|font| typographic(font).is_empty()));
+        }
+        if let Some(face) = styled(&styles(&family), named.style, bold, italic).and_then(|index| family[index].face()) {
+            return Some(face);
+        }
+    }
+    named.face()
 }
 
 /// One character for DirectWrite to find a font for.
@@ -353,12 +430,7 @@ impl Source {
         if let Some(known) = self.state().named.get(&key) {
             return known.clone();
         }
-        let factory = &self.factory.0;
-        // A PostScript or full name is one font; a family has one for each style.
-        let font = installed(factory, DWRITE_FONT_PROPERTY_ID_POSTSCRIPT_NAME, name)
-            .or_else(|| installed(factory, DWRITE_FONT_PROPERTY_ID_FULL_NAME, name))
-            .or_else(|| installed_in_family(factory, name, bold, italic));
-        let face = font.and_then(|font| self.shared(font));
+        let face = installed_by_name(&self.factory.0, name, bold, italic).and_then(|font| self.shared(font));
         let mut state = self.state();
         if state.named.len() >= REMEMBERED_NAMES {
             state.named.clear();
@@ -448,7 +520,7 @@ pub(crate) fn installed_fonts(name: &str, variations: &[MMLVariation]) -> Option
     let factory = factory()?;
     let names = (!name.is_empty()).then_some(name).into_iter().chain(DEFAULT_NAMES).chain([FALLBACK_NAME]);
     // A font that the core cannot read is as one that is not installed.
-    names.filter_map(|name| installed(factory, DWRITE_FONT_PROPERTY_ID_POSTSCRIPT_NAME, name)).find_map(|font| fonts(factory, varied(font, variations)))
+    names.filter_map(|name| installed(factory, name)).find_map(|font| fonts(factory, varied(font, variations)))
 }
 
 /// A font file that DirectWrite has a copy of in memory. A file that it opens by its path stays open for as

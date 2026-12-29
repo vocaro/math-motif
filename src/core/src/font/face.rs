@@ -23,6 +23,7 @@ use crate::limits;
 use crate::geometry::{Extent, Point};
 
 use super::Tag;
+use super::named::is_same_name;
 use super::table::{MathTable, is_device_scale};
 use super::variation::{VariationStore, normalized_coordinates};
 
@@ -87,6 +88,13 @@ const REMEMBERED_INKS: usize = 16_384;
 const REMEMBERED_OUTLINES: usize = 64;
 /// The most shaping plans a face remembers.
 const REMEMBERED_PLANS: usize = 16;
+
+/// A font's names of one kind, in each language that it has them in. None for bytes that are no font.
+#[cfg(feature = "system-fonts")]
+pub(super) fn names(data: &[u8], index: u32, id: StringId) -> Vec<String> {
+    let Ok(font) = FontRef::from_index(data, index) else { return Vec::new() };
+    font.localized_strings(id).map(|name| name.chars().collect()).collect()
+}
 
 impl Face {
     /// Loads face `index` of a font file or collection. Settings with values that are not
@@ -210,10 +218,9 @@ impl Face {
     /// compares names.
     pub fn is_named(&self, name: &str) -> bool {
         let font = self.font();
-        let folded = |character: char| character.to_lowercase();
         [StringId::POSTSCRIPT_NAME, StringId::FULL_NAME, StringId::FAMILY_NAME, StringId::TYPOGRAPHIC_FAMILY_NAME]
             .into_iter()
-            .any(|id| font.localized_strings(id).any(|known| known.chars().flat_map(folded).eq(name.chars().flat_map(folded))))
+            .any(|id| font.localized_strings(id).any(|known| is_same_name(&known.to_string(), name)))
     }
 
     /// The design units to the em.

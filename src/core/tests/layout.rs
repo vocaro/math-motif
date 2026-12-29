@@ -3,7 +3,7 @@
 //! file cannot say of a layout.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use math_motif::Error;
 use math_motif::display::{Color, DisplayList, Item, Row, flatten};
@@ -1304,9 +1304,43 @@ fn images_are_sized_bounded_and_named() {
     assert_eq!(width("script", family), missing);
 }
 
+/// A formula asks for 64 fonts by name, installed or not, and any after them is as one that is missing.
+#[test]
+fn a_formula_names_a_bounded_number_of_fonts() {
+    fn fixture(name: &str) -> Arc<Face> {
+        let path = common::repository().join("tests/fixtures/fonts").join(name);
+        Arc::new(Face::new(Arc::from(std::fs::read(path).unwrap()), 0, &[]).unwrap())
+    }
+    #[derive(Default)]
+    struct Asked(Mutex<Vec<String>>);
+    impl Fallback for Asked {
+        fn face_for(&self, _: char) -> Option<Arc<Face>> {
+            None
+        }
+        fn face_named(&self, name: &str, _: bool, _: bool) -> Option<Arc<Face>> {
+            self.0.lock().unwrap().push(name.to_string());
+            Some(fixture("Ahem.ttf"))
+        }
+    }
+    let asked = Arc::new(Asked::default());
+    let fonts = FontStack::new(fixture("MathMLVariationTest.ttf")).with_fallback(asked.clone());
+    let glyph = |number: usize| format!("<mglyph fontfamily='F{number}' index='65' alt=''/>");
+    let width = |glyphs: String| {
+        let markup = format!("<math><mtext>{glyphs}</mtext></math>");
+        layout(&parse(markup.as_bytes()).unwrap(), &fonts, &Style::new(20.0)).unwrap().rows[0].width
+    };
+    let none = width("<mglyph alt=''/>".to_string());
+    assert!((width((0..64).map(glyph).collect()) - 64.0 * 20.0).abs() < 1e-6);
+    asked.0.lock().unwrap().clear();
+    // The names that were found are found again.
+    let more = width((0..1_000).chain(0..64).map(glyph).collect());
+    assert!((more - 128.0 * 20.0 - 936.0 * none).abs() < 1e-6, "{more} {none}");
+    assert_eq!(*asked.0.lock().unwrap(), (0..64).map(|number| format!("F{number}")).collect::<Vec<_>>());
+}
+
 #[cfg(feature = "system-fonts")]
 #[test]
-fn system_fonts_are_found_by_their_family_name() {
+fn system_fonts_are_found_by_their_names() {
     use math_motif::font::SystemFonts;
     // A family each system has that is not a MATH font, and the PostScript names of its regular and
     // bold faces: Arial on Apple systems and Windows, Roboto on Android, and Liberation Sans, from
@@ -1326,8 +1360,27 @@ fn system_fonts_are_found_by_their_family_name() {
     // The bold face is bold: its letters are wider.
     let advance = |face: &Face| face.advance(face.glyph('n').unwrap()).unwrap();
     assert!(advance(&bold_face) > advance(&regular_face));
-    let lower = fonts.face_named(&family.to_lowercase(), false, false).unwrap();
-    assert_eq!(lower.postscript_name().as_deref(), Some(regular));
+    // A PostScript or a full name is one face, whose family has the others.
+    assert!(Arc::ptr_eq(&regular_face, &fonts.face_named(family, false, false).unwrap()));
+    let found = |name: &str, bold, italic| {
+        let face = fonts.face_named(name, bold, italic).unwrap_or_else(|| panic!("{name} is not installed"));
+        (face.postscript_name().unwrap(), advance(&face))
+    };
+    assert_eq!(found(regular, false, false), (regular.to_string(), advance(&regular_face)));
+    assert_eq!(found(regular, true, false), (bold.to_string(), advance(&bold_face)));
+    if regular != bold {
+        let full = format!("{family} Bold");
+        for name in [bold, &full] {
+            assert_eq!(found(name, false, false).0, bold);
+            assert_eq!(found(name, true, false).0, bold);
+            assert!(found(name, false, true).0.contains("BoldItalic"), "the bold face's own italic");
+        }
+        assert!(found(regular, true, true).0.contains("BoldItalic"));
+    }
+    for name in [family, regular] {
+        assert_eq!(found(&name.to_lowercase(), false, false), found(name, false, false));
+        assert_eq!(found(&name.to_uppercase(), true, false), found(name, true, false));
+    }
     assert!(fonts.face_named("No Such Font", false, false).is_none());
 }
 

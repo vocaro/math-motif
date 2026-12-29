@@ -13,7 +13,8 @@ use crate::font::{Face, FontStack};
 use crate::style::{Family, emphasized, weight_and_slant};
 use crate::variant::Variant;
 
-/// Fonts that one formula may ask for by name in its text. A name after them is no installed font's.
+/// Fonts that one formula may ask for by name and style, in its text and its `mglyph`s. Each takes the platform
+/// a while to look for and to read, and a name after them is no installed font's.
 const NAMES: usize = 64;
 
 impl Engine<'_> {
@@ -37,7 +38,7 @@ impl Engine<'_> {
                     break;
                 }
                 Family::Named(name) if result.face.is_none() => {
-                    let Some(face) = self.text_face(name, bold, italic) else { continue };
+                    let Some(face) = self.named_face(name, bold, italic) else { continue };
                     if Arc::ptr_eq(&face, &self.fonts.primary) {
                         break;
                     }
@@ -53,7 +54,8 @@ impl Engine<'_> {
         result
     }
 
-    fn text_face(&mut self, name: &str, bold: bool, italic: bool) -> Option<Arc<Face>> {
+    /// The font of the stack, or an installed one, that has this name.
+    pub(crate) fn named_face(&mut self, name: &str, bold: bool, italic: bool) -> Option<Arc<Face>> {
         let stack = self.fonts.stack;
         let faces = &mut self.fonts.named_faces;
         let key = (name.to_string(), bold, italic);

@@ -84,6 +84,65 @@ import Testing
         }
     }
 
+    /// The cases that the core and the Android package run too.
+    @Test("testSharedCasesChooseTheirFaces") @MainActor func testSharedCasesChooseTheirFaces() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../fixtures/formulas/shared-named-faces.tsv").standardized
+        let lines = try String(contentsOf: file, encoding: .utf8).split(separator: "\n")
+        #expect(lines.count == 24)
+        for line in lines {
+            let fields = line.split(separator: "\t").map(String.init)
+            let faces = try fields[1].split(separator: " ").map { face in
+                let parts = face.split(separator: "/")
+                return try LegacyGlyphFonts.FaceStyle(weight: #require(Double(parts[0])), width: #require(Double(parts[1])), isItalic: parts[2] == "italic")
+            }
+            let named = try #require(fields[2] == "family" ? LegacyGlyphFonts.plainest(faces) : Int(fields[2]))
+            let styled = LegacyGlyphFonts.styled(faces, named: faces[named], bold: fields[3].contains("bold"), italic: fields[3].contains("italic"))
+            #expect(styled ?? named == Int(fields[4]), Comment(rawValue: fields[0]))
+        }
+        #expect(LegacyGlyphFonts.plainest([]) == nil)
+        for (trait, weight) in [(-1.0, 100.0), (-0.8, 100), (0, 400), (0.23, 500), (0.3, 600), (0.4, 700), (0.56, 800), (0.62, 900), (1, 900)] {
+            #expect(LegacyGlyphFonts.weight(trait) == weight)
+        }
+    }
+
+    @Test("testNamesChooseInstalledFaces") @MainActor func testNamesChooseInstalledFaces() throws {
+        func name(_ name: String, _ bold: Bool = false, _ italic: Bool = false) -> String? {
+            LegacyGlyphFonts.font(name: name, bold: bold, italic: italic).map { CTFontCopyPostScriptName($0) as String }
+        }
+        for regular in ["Helvetica Neue", "HelveticaNeue"] {
+            #expect(name(regular) == "HelveticaNeue")
+            #expect(name(regular, true) == "HelveticaNeue-Bold")
+            #expect(name(regular, false, true) == "HelveticaNeue-Italic")
+            #expect(name(regular, true, true) == "HelveticaNeue-BoldItalic")
+        }
+        // The full name of one face, whose family has the others.
+        for bold in ["Helvetica Neue Bold", "HelveticaNeue-Bold"] {
+            #expect(name(bold) == "HelveticaNeue-Bold")
+            #expect(name(bold, true) == "HelveticaNeue-Bold")
+            #expect(name(bold, false, true) == "HelveticaNeue-BoldItalic")
+        }
+        #expect(name("HelveticaNeue-Light", false, true) == "HelveticaNeue-LightItalic")
+        #expect(name("HelveticaNeue-Light", true) == "HelveticaNeue-Bold")
+        // No condensed face is italic, and the family's others are wider.
+        #expect(name("HelveticaNeue-CondensedBold", false, true) == "HelveticaNeue-CondensedBold")
+        // The family has no italic face, and an inherited style does not change the weight of the one named.
+        for face in ["PingFangSC-Thin", "PingFangSC-Light", "PingFangSC-Medium"] { #expect(name(face, false, true) == face) }
+        #expect(name("PingFang SC", true) == "PingFangSC-Semibold")
+        // A name in another language, and names in another case.
+        #expect(name("ヒラギノ角ゴシック W3") == "HiraginoSans-W3")
+        for regular in ["helvetica neue", "HELVETICANEUE"] {
+            #expect(name(regular) == "HelveticaNeue", Comment(rawValue: regular))
+            #expect(name(regular, true) == "HelveticaNeue-Bold", Comment(rawValue: regular))
+        }
+        #expect(name("helvetica neue bold") == "HelveticaNeue-Bold")
+        #expect(name("ヒラギノ角ゴシック w3") == "HiraginoSans-W3")
+        for missing in ["No Such Font", ""] {
+            #expect(name(missing) == nil, Comment(rawValue: missing))
+            #expect(name(missing, true) == nil, Comment(rawValue: missing))
+        }
+    }
+
     @Test("testInheritedStylesAndOwnAttributes") @MainActor func testInheritedStylesAndOwnAttributes() throws {
         let font = try selected(), glyph = try id(in: font)
         let own = markup(attributes: "mathsize=\"99px\" mathcolor=\"blue\" mathvariant=\"double-struck\"")
