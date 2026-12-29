@@ -6,11 +6,12 @@
 //! This file reads an `mtable` into a grid of cells, with the cells of a nested table measured once
 //! in a pass, and holds the types that the modules within share. [`grid`] places the cells and
 //! finds the widths of the columns, [`sizing`] applies the widths the author gave, [`wrapping`]
-//! narrows the table to the line, [`stretching`] stretches the operators that are cells, and
+//! narrows the table to the line, [`labels`] keeps the rows clear of their labels, [`stretching`] stretches the operators that are cells, and
 //! [`assemble`] builds the table's box.
 
 mod assemble;
 mod grid;
+mod labels;
 mod sizing;
 mod stretching;
 mod wrapping;
@@ -88,7 +89,9 @@ enum Column {
 struct Sizing {
     equal: bool,
     columns: Vec<Column>,
-    requested: Option<f64>,
+    /// The table's own width, without its labels.
+    authored: Option<f64>,
+    /// The width kept for labels beside the table.
     label_gutter: f64,
 }
 
