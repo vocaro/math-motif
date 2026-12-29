@@ -340,6 +340,12 @@ def font_record():
     return record
 
 
+def source_record():
+    """The `src` tree that Math Motif was built from, whose ID stays when a commit is rebased."""
+    git = lambda *arguments: subprocess.run(['git', '-C', str(ROOT), *arguments], check=True, capture_output=True, text=True).stdout.strip()
+    return {'sourceTree': git('rev-parse', 'HEAD:src'), 'sourceModified': bool(git('status', '--porcelain', 'src'))}
+
+
 def aligned(pictures, size):
     """The pictures on canvases that share a baseline and a leftmost ink column."""
     boxes = []

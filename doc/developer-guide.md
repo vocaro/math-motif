@@ -1054,6 +1054,7 @@ This writes `sheet.png`, or `sheet-1.png` and so on for more than 15 formulas. B
 | Firefox, Chrome | the browser in `/Applications`, run headless with a new temporary profile and kept open for all the pictures of a run |
 
 - **Missing renderers.** The tool names a renderer that it cannot run, leaves its column or pairs out, fails, and does not replace the README's pictures.
+- **Pages that make markup.** MathJax and KaTeX run in a page of a browser of its own ([`browser_page.py`](../tools/externalvalidation/browser_page.py)), as the pages of `coverage.py` and `peer_chart.py` do. That browser ends with the run, also when the run is killed. The run fails at once when the browser or the page's process ends without a result, and after 5 minutes (10 for `peer_chart.py`) when the page says nothing.
 - **Input.** The browsers get the MathML that Math Motif gets. TeX, KaTeX and SwiftMath get the LaTeX beside it, and so does MathJax, or the MathML where a formula has no LaTeX.
 - **Font and size.** Every drawing is at 20 points and four pixels to the point. All have the system's STIX Two Math, with Geeza Pro for the Arabic letters it lacks, except these, which the `--all` sheets and the report name:
   - MathJax has its own build of STIX Two, which can differ from the system's version.
@@ -1069,6 +1070,7 @@ The tests of the formulas and the sheet need no renderer:
 ```sh
 python3 tools/externalvalidation/test_contact_sheet.py
 python3 tools/externalvalidation/test_peers.py
+python3 tools/externalvalidation/test_browser_page.py
 ```
 
 ### Coverage of several renderers
@@ -1082,17 +1084,19 @@ python3 tools/externalvalidation/peers.py
 python3 tools/externalvalidation/coverage.py .build/coverage
 ```
 
-`report.json` has the scores, the versions and what each renderer never acts on. `details.json` has every check. `--only` takes a part of the suite, and `--resume` continues a run that stopped.
+`report.json` has the scores, the versions, the ID of the measured `src` tree and what each renderer never acts on. `git rev-parse COMMIT:src` prints the tree of a commit, which stays the same when the commit gets another ID on landing. `details.json` has every check. `--only` takes a part of the suite, and `--resume` continues a run that stopped.
 
 - **What it does not show.** A renderer that acts on markup can still draw it wrongly. This is not a count of tests passed, and it does not compare the look of the layouts.
 - **What is taken out.** An attribute is removed. A layout element becomes an `mrow`, and an `mi`, `mo` or `ms` becomes an `mtext`. The last need not look different, so the scores are also given without these swaps.
 - **What counts.** A check counts if the change shows in at least two renderers. MathML 3 markup that all but one ignore is therefore left out.
 - **MathML Core.** Core checks have only elements, attributes and values that Core defines. The browsers implement Core, which leaves out much of MathML 3 on purpose.
 - **Left out.** The 40 tests of `ErrorHandling`, for which no drawing is prescribed, `id`, `xref`, `class` and `href`, attributes of other namespaces, and the checks whose drawing is too large for the tool in any renderer.
-- **Same conditions.** Browsers get the markup as XML at 20 points with the system's STIX Two Math. MathJax has its own STIX Two, its own style sheet and its `mml3` extension. An `mglyph` picture is the same gray block for all.
-- **Repeatability.** The tool draws 61 formulas a second time at other places, and exits with 1 if a renderer draws one differently.
+- **Scale.** The drawings have four pixels to the point, and a shift of one pixel counts as rounding, so a shift of half a point shows. A check whose drawing is too large for a page at that scale in any renderer is drawn at two pixels to the point by all of them.
+- **Same conditions.** Browsers get the markup as XML at 20 points with the system's STIX Two Math. Math Motif and the browsers also have Noto Sans Math for the Arabic mathematical letters, which no font of macOS has; the tool fetches it as [the suite's own tests](#w3c-mathml-test-suite) do. MathJax has its own fonts, with STIX Two for the letters, its own style sheet and its `mml3` extension. An `mglyph` picture is the same gray block for all.
+- **Checks that need not show.** Taking out markup that repeats what already holds changes no drawing, so a renderer can miss such a check without a fault. In `Presentation/CSS/mprescripts/mprescripts-15`, `mathvariant="normal"` on monospace letters shows only where a renderer has italic monospace ones; Math Motif [draws them with the math font's](user-guide.md#fonts-named-in-markup), which are upright. No check is left out for this.
+- **Repeatability.** The tool draws about 60 formulas a second time at other places at each scale, and exits with 1 if a renderer draws one differently.
 
-Checks acted on, measured on December 28, 2026, with macOS 27.3.1:
+Checks acted on, measured on December 28, 2026, with macOS 27.3.1, all at two pixels to the point and without Noto Sans Math:
 
 | Renderer | All (3,298) | All without swaps (2,268) | Core (2,409) | Core without swaps (1,398) |
 | --- | ---: | ---: | ---: | ---: |

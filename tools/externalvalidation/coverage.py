@@ -15,6 +15,7 @@ import hashlib
 import html
 import io
 import json
+import os
 import re
 import subprocess
 import sys
@@ -30,11 +31,15 @@ import peers
 import w3c_suite
 
 RENDERERS = ['Math Motif', 'MathJax', 'Firefox', 'Safari', 'Chrome']
-SIZE, ZOOM = 20, 2                         # points, and pixels to the point
+SIZE = 20                                  # points
+# Pixels to the point. Half a point is two pixels, one more than `alike` takes for rounding. A check too large
+# for a page in any renderer is drawn at the coarse scale by every renderer.
+ZOOM, COARSE = 4, 2
 PAGE = (4800, 2550)                        # pixels; Chrome paints only so tall a window
-LEFT, TOP = 100, 80                        # where a formula starts in its cell
+LEFT, TOP = 50, 40                         # points; where a formula starts in its cell
+WHOLE = (1, 1)
 # Cells across and down, for formulas without and with a stated width. One that does not fit gets a page.
-GRID, WIDE, WHOLE = (4, 3), (2, 2), (1, 1)
+GRIDS = {ZOOM: ((3, 2), (1, 2)), COARSE: (WHOLE, WHOLE)}
 ATTEMPTS, PATIENCE = 3, 90                 # tries at a page, and the seconds after which a browser is taken to hang
 WORKERS = 3                                # pages that one browser draws at a time
 MARKER, BOTTOM = (0, 255, 0), (0, 255, 255)
@@ -173,37 +178,49 @@ def cells(formulas, grid):
         yield formula, index % grid[0] * width, index // grid[0] * height
 
 
-STYLE = ('html,body{margin:0;background:#fff;color:#000}body>div{position:absolute;white-space:nowrap;'
-         f'box-sizing:border-box;overflow:hidden;padding:{TOP}px 0 0 {LEFT}px}}'
-         f'div>div{{zoom:{ZOOM};font-size:{SIZE}px;line-height:normal}}'
-         'span.end{display:inline-block;width:2px;height:2px;margin-left:20px;background:#0f0}'
-         'i{display:block;width:4px;height:4px;background:#0ff}')
+def page_style(zoom):
+    return ('html,body{margin:0;background:#fff;color:#000}body>div{position:absolute;white-space:nowrap;'
+            f'box-sizing:border-box;overflow:hidden;padding:{TOP * zoom}px 0 0 {LEFT * zoom}px}}'
+            f'div>div{{zoom:{zoom};font-size:{SIZE}px;line-height:normal}}'
+            'span.end{display:inline-block;width:2px;height:2px;margin-left:20px;background:#0f0}'
+            'i{display:block;width:4px;height:4px;background:#0ff}')
+
+
+def letters(cache):
+    """The path and the pin of the font for the Arabic mathematical letters, which no font of macOS has.
+    The W3C suite's tests are drawn with it too."""
+    (name, pin), = json.loads(w3c_suite.PINS.read_text())['fonts'].items()
+    if w3c_suite.get(cache, w3c_suite.FONTS + name, pin['sha256'], pin['url'])[1] is None:
+        raise SystemExit(f'{name} is no longer served at {pin["url"]}')
+    return w3c_suite.safe(cache, w3c_suite.FONTS + name), pin
 
 
 @functools.cache
-def font_style():
-    font = base64.b64encode(compare.FONT.read_bytes()).decode()
-    return (f'@font-face{{font-family:Compared;src:url(data:font/otf;base64,{font})}}'
-            f'div>div,math{{font-family:Compared,"{compare.FALLBACK}"}}')
+def font_style(letters_font):
+    math, arabic = (base64.b64encode(font.read_bytes()).decode() for font in (compare.FONT, letters_font))
+    return (f'@font-face{{font-family:Compared;src:url(data:font/otf;base64,{math})}}'
+            # Only for these letters: the font would draw a word of plain ones without joining them.
+            f'@font-face{{font-family:Letters;src:url(data:font/ttf;base64,{arabic});unicode-range:U+1EE00-1EEFF}}'
+            f'div>div,math{{font-family:Compared,Letters,"{compare.FALLBACK}"}}')
 
 
-def web_page(formulas, grid, style):
+def web_page(formulas, grid, style, zoom):
     # XHTML, so that a browser reads the markup as the XML that the other renderers get.
     # A cell hides what leaves it, so that no formula is taken for part of its neighbor. The last mark,
     # under the formula, then shows whether all of its height is there.
     size = f'width:{PAGE[0] // grid[0]}px;height:{PAGE[1] // grid[1]}px'
     body = ''.join(f'<div style="left:{x}px;top:{y}px;{size}"><div style="{f"width:{formula["width"]}px" if formula["width"] else ""}">'
                    f'{formula["hosted"]}<span class="end"></span></div><i></i></div>' for formula, x, y in cells(formulas, grid))
-    return (f'<html xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="utf-8"/><style>{html.escape(style + STYLE, quote=False)}</style></head>'
+    return (f'<html xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="utf-8"/><style>{html.escape(style + page_style(zoom), quote=False)}</style></head>'
             f'<body>{body}</body></html>')
 
 
-def cut(whole, formulas, grid):
+def cut(whole, formulas, grid, zoom):
     """Each formula's cell with the marker of its end, or None where the formula leaves its cell."""
     width, height = PAGE[0] // grid[0], PAGE[1] // grid[1]
     for formula, x, y in cells(formulas, grid):
         cell = whole.crop((x, y, x + width, y + height))
-        yield formula, cell if fits(cell) else None
+        yield formula, cell if fits(cell, LEFT * zoom) else None
 
 
 def marks(cell, color):
@@ -212,7 +229,7 @@ def marks(cell, color):
     return ImageChops.multiply(ImageChops.multiply(parts[0], parts[1]), parts[2]).getbbox()
 
 
-def fits(cell):
+def fits(cell, left):
     """Whether a formula is whole in its cell. Takes the mark under it away, which is no part of the drawing."""
     ink = ImageChops.invert(cell).convert('L').point(lambda v: 255 if v >= 40 else 0)
     box = ink.getbbox()
@@ -221,19 +238,19 @@ def fits(cell):
     bottom = marks(cell, BOTTOM)
     if bottom is None or marks(cell, MARKER) is None:
         return False
-    ImageDraw.Draw(cell).rectangle((LEFT, bottom[3] - 4, LEFT + 3, bottom[3] - 1), fill='white')
+    ImageDraw.Draw(cell).rectangle((left, bottom[3] - 4, left + 3, bottom[3] - 1), fill='white')
     return True
 
 
-def draw_web(name, formulas, output, capture, style):
+def draw_web(name, formulas, output, capture, style, zoom):
     """Pictures by formula. One that leaves its cell is drawn again on a page of its own."""
     pictures, large = {}, []
     small, wide = [f for f in formulas if not f['width']], [f for f in formulas if f['width']]
 
     def draw_page(grid, start, batch):
-        stem = f'{name}-{grid[0]}-{start}'
+        stem = f'{name}-{grid[0]}x{grid[1]}-{start}'
         source, target = output / f'{stem}.xhtml', output / f'{stem}.png'
-        source.write_text(web_page(batch, grid, style))
+        source.write_text(web_page(batch, grid, style, zoom))
         for attempt in range(1, ATTEMPTS + 1):
             try:
                 capture(source.resolve(), target.resolve(), *PAGE)
@@ -248,10 +265,10 @@ def draw_web(name, formulas, output, capture, style):
             raise RuntimeError(f'{name} drew {whole.size} pixels, not {PAGE}')
         source.unlink()
         target.unlink()
-        return [(formula, cell and packed(cell)) for formula, cell in cut(whole, batch, grid)]
+        return [(formula, cell and packed(cell)) for formula, cell in cut(whole, batch, grid, zoom)]
 
     with concurrent.futures.ThreadPoolExecutor(WORKERS) as pool:
-        for grid, wanted in ((GRID, small), (WIDE, wide), (WHOLE, large)):
+        for grid, wanted in (*zip(GRIDS[zoom], (small, wide)), (WHOLE, large)):
             count = grid[0] * grid[1]
             pages = [pool.submit(draw_page, grid, start, wanted[start:start + count]) for start in range(0, len(wanted), count)]
             for formula, picture in (drawn for page in pages for drawn in page.result()):
@@ -272,7 +289,7 @@ def packed(image):
     return {'png': data.getvalue()}
 
 
-def draw_browser(name, formulas, output, images):
+def draw_browser(name, formulas, output, images, letters_font, zoom):
     hosted = [{**f, 'hosted': host(f['markup'], f['width'], images)} for f in formulas]
     if name == 'Safari':
         program = output / 'webkit_snapshot'
@@ -285,7 +302,7 @@ def draw_browser(name, formulas, output, images):
     else:
         def capture(*arguments):
             compare.screenshot(name.lower(), *arguments, timeout=PATIENCE)
-    return draw_web(name.lower(), hosted, output, capture, font_style())
+    return draw_web(name.lower(), hosted, output, capture, font_style(letters_font), zoom)
 
 
 MATHJAX_SCRIPT = """
@@ -321,7 +338,7 @@ def batches(formulas):
         yield batch
 
 
-def draw_mathjax(formulas, output, images):
+def draw_mathjax(formulas, output, images, zoom):
     configuration = copy.deepcopy(contact_sheet.MATHJAX)
     configuration['output'] |= {'displayOverflow': 'linebreak', 'linebreaks': {'inline': False}, 'matchFontHeight': False}
     folders = {name.rpartition('/')[2]: peers.folder(name) for name in contact_sheet.WEB['MathJax']}
@@ -342,14 +359,17 @@ def draw_mathjax(formulas, output, images):
     # Its own style sheet, but with display math where the text around it puts it, as in the other pages.
     style = own + ('mjx-container{display:inline-block!important;margin:0!important;min-width:0!important}'
                    'mjx-container>svg{overflow:visible}mjx-assistive-mml{display:none}')
-    return pictures | draw_web('mathjax', drawable, output, lambda *a: compare.screenshot('firefox', *a, timeout=PATIENCE), style)
+    return pictures | draw_web('mathjax', drawable, output, lambda *a: compare.screenshot('firefox', *a, timeout=PATIENCE), style, zoom)
 
 
-def draw_native(formulas, output, sizes, executable=None):
+def draw_native(formulas, output, sizes, font, zoom, executable=None):
     manifest, directory = output / 'manifest.json', output / 'mathmotif'
-    cases = [{'id': f['key'], 'markup': f['markup'], 'fontSize': SIZE, 'scale': ZOOM}
+    cases = [{'id': f['key'], 'markup': f['markup'], 'fontSize': SIZE, 'scale': zoom}
              | ({'maximumWidth': f['width']} if f['width'] else {}) for f in formulas]
-    manifest.write_text(json.dumps({'cases': cases, 'images': {n: {'width': w, 'height': h} for n, (w, h) in sizes.items()}}))
+    path, pin = font
+    # The renderer finds a font by its path from the manifest. CoreText then takes from it what the math font lacks.
+    fonts = [{'path': os.path.relpath(path.resolve(), output.resolve()), 'postScriptName': pin['postScriptName'], 'sha256': pin['sha256']}]
+    manifest.write_text(json.dumps({'cases': cases, 'fonts': fonts, 'images': {n: {'width': w, 'height': h} for n, (w, h) in sizes.items()}}))
     command = [executable] if executable else ['swift', 'run', '--jobs', '2', '-c', 'release', '--package-path',
                                                str(compare.HERE / 'renderer'), 'MathMLExternalRender']
     subprocess.run([*command, str(manifest), str(directory)], check=True)
@@ -361,10 +381,11 @@ def draw_native(formulas, output, sizes, executable=None):
         # The same cell as a page's: the formula's box at one corner, and the marker after its end.
         with Image.open(directory / result['image']) as image:
             picture = image.convert('RGBA')
-        end, baseline = LEFT + round((result['width'] + 20) * ZOOM), round(result['imageOrigin']['y'])
-        cell = Image.new('RGBA', (max(LEFT + picture.width, end + 8), max(picture.height, baseline) + 8), 'white')
-        cell.alpha_composite(picture, (LEFT - round(result['imageOrigin']['x']), 0))
-        ImageDraw.Draw(cell).rectangle((end, baseline - 4, end + 3, baseline - 1), fill=MARKER)
+        left, mark = LEFT * zoom, 2 * zoom
+        end, baseline = left + round((result['width'] + 20) * zoom), round(result['imageOrigin']['y'])
+        cell = Image.new('RGBA', (max(left + picture.width, end + 2 * mark), max(picture.height, baseline) + 8), 'white')
+        cell.alpha_composite(picture, (left - round(result['imageOrigin']['x']), 0))
+        ImageDraw.Draw(cell).rectangle((end, baseline - mark, end + mark - 1, baseline - 1), fill=MARKER)
         pictures[result['id']] = packed(cell.convert('RGB'))
     return pictures
 
@@ -410,6 +431,15 @@ def formulas_of(checks):
             name = key(check[side], check['width'])
             found[name] = {'key': name, 'markup': check[side], 'width': check['width']}
     return list(found.values())
+
+
+def split(checks, oversize):
+    """The checks of which both formulas fit, and the rest."""
+    fitting, rest = [], []
+    for check in checks:
+        keys = {key(check[side], check['width']) for side in ('first', 'second')}
+        (rest if oversize & keys else fitting).append(check)
+    return fitting, rest
 
 
 CONTROL = 'control-'
@@ -505,52 +535,64 @@ def main(argv=None):
         raise SystemExit('\n'.join(f'{n}: {reason}' for n, reason in absent.items()))
     arguments.output.mkdir(parents=True, exist_ok=True)
     checks, images, sizes, skipped = load_suite(arguments)
-    formulas = formulas_of(checks)
-    repeated = controls(formulas)
-    print(f'{len(checks)} checks of {len(formulas)} formulas', flush=True)
+    font = letters(arguments.cache or w3c_suite.default_cache())
 
-    def work(name):
-        folder = arguments.output / name.lower().replace(' ', '-')
-        folder.mkdir(exist_ok=True)
+    def work(name, formulas, zoom):
+        """The pictures by formula at one scale, the formulas too large for it, and the controls that differ."""
+        folder = arguments.output / name.lower().replace(' ', '-') / f'{zoom}-pixels'
+        folder.mkdir(parents=True, exist_ok=True)
+        repeated = controls(formulas)
         kept = {f['key']: {'png': file.read_bytes()} for f in formulas
                 if arguments.resume and (file := folder / f'{f["key"]}.png').is_file()}
         wanted = [f for f in formulas if f['key'] not in kept] + repeated
         if name == 'Math Motif':
-            pictures = draw_native(wanted, folder, sizes, arguments.native)
+            pictures = draw_native(wanted, folder, sizes, font, zoom, arguments.native)
         elif name == 'MathJax':
-            pictures = draw_mathjax(wanted, folder, images)
+            pictures = draw_mathjax(wanted, folder, images, zoom)
         else:
-            pictures = draw_browser(name, wanted, folder, images)
+            pictures = draw_browser(name, wanted, folder, images, font[0], zoom)
         pictures |= kept
         unsteady = [c['of'] for c in repeated if 'png' in pictures[c['of']]
-                    and not alike(pictures[c['of']]['png'], pictures[c['key']]['png'])]
+                    and not ('png' in pictures[c['key']] and alike(pictures[c['of']]['png'], pictures[c['key']]['png']))]
         for formula in formulas:
             if 'png' in pictures[formula['key']]:
                 (folder / f'{formula["key"]}.png').write_bytes(pictures[formula['key']]['png'])
-        found = verdicts(checks, pictures)
-        print(f'{name}: drawn, {len(unsteady)} of {len(repeated)} controls differ', flush=True)
-        return found, {f['key']: pictures[f['key']]['error'] for f in formulas if 'error' in pictures[f['key']]}, unsteady, \
-            {f['key'] for f in formulas if pictures[f['key']].get('oversize')}
+        print(f'{name}: drawn at {zoom} pixels, {len(unsteady)} of {len(repeated)} controls differ', flush=True)
+        return pictures, {f['key'] for f in formulas if pictures[f['key']].get('oversize')}, unsteady
 
-    with concurrent.futures.ThreadPoolExecutor(len(names)) as pool:
-        results = dict(zip(names, pool.map(work, names)))
-    # What is too large for the page of one renderer is judged for none: that is a limit of this tool.
-    oversize = set().union(*(result[3] for result in results.values()))
-    judged = [c for c in checks if not oversize & {key(c['first'], c['width']), key(c['second'], c['width'])}]
-    found = {name: {c['id']: result[0][c['id']] for c in judged} for name, result in results.items()}
+    found, errors, unsteady = {n: {} for n in names}, {n: {} for n in names}, collections.Counter()
+    remaining, drawn_at = checks, {}
+    for zoom in (ZOOM, COARSE):
+        if not remaining:
+            break
+        formulas = formulas_of(remaining)
+        print(f'{len(remaining)} checks of {len(formulas)} formulas at {zoom} pixels to the point', flush=True)
+        with concurrent.futures.ThreadPoolExecutor(len(names)) as pool:
+            results = dict(zip(names, pool.map(lambda name: work(name, formulas, zoom), names)))
+        # What is too large for the page of one renderer is judged for none at this scale.
+        oversize = set().union(*(large for _, large, _ in results.values()))
+        fitting, remaining = split(remaining, oversize)
+        drawn_at |= {c['id']: zoom for c in fitting}
+        for name, (pictures, _, differ) in results.items():
+            found[name] |= verdicts(fitting, pictures)
+            errors[name] |= {f['key']: pictures[f['key']]['error'] for f in formulas_of(fitting) if 'error' in pictures[f['key']]}
+            unsteady[name] += len(differ)
+    # What is left is too large at both scales, which is a limit of this tool.
+    judged = [c for c in checks if c['id'] in drawn_at]
     scores = suite_scores(judged, found)
-    report = {'versions': {n: version(n) for n in names},
-              'font': compare.font_record(), 'fontSize': SIZE, 'pixelsPerPoint': ZOOM, 'scores': scores, 'skipped': skipped, 'tooLarge': len(checks) - len(judged),
-              'controlsThatDiffer': {n: len(r[2]) for n, r in results.items()}}
+    report = {'versions': {n: version(n) for n in names}, **compare.source_record(),
+              'font': compare.font_record(), 'lettersFont': {'path': str(font[0]), 'sha256': font[1]['sha256']}, 'fontSize': SIZE,
+              'checksByPixelsPerPoint': dict(collections.Counter(drawn_at.values())), 'scores': scores, 'skipped': skipped,
+              'tooLarge': len(remaining), 'controlsThatDiffer': {n: unsteady[n] for n in names}}
     (arguments.output / 'report.json').write_text(json.dumps(report, indent=1, ensure_ascii=False) + '\n')
     details = {'checks': [{**c, 'first': key(c['first'], c['width']), 'second': key(c['second'], c['width']),
-                           'alike': {n: found[n][c['id']] for n in names}} for c in judged],
-               'markup': {f['key']: f['markup'] for f in formulas}, 'errors': {n: r[1] for n, r in results.items()}}
+                           'pixelsPerPoint': drawn_at[c['id']], 'alike': {n: found[n][c['id']] for n in names}} for c in judged],
+               'markup': {f['key']: f['markup'] for f in formulas_of(checks)}, 'errors': errors}
     (arguments.output / 'details.json').write_text(json.dumps(details, indent=1, ensure_ascii=False) + '\n')
     for name, groups in scores.items():
         for group in (g for g in groups if g != 'alone'):
             print(name, group, json.dumps({k: v for k, v in groups[group].items() if isinstance(v, int)}))
-    return 1 if any(r[2] for r in results.values()) else 0
+    return 1 if any(unsteady.values()) else 0
 
 
 if __name__ == '__main__':
