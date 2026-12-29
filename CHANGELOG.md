@@ -44,6 +44,7 @@
 - Speech reads a prime with its base and not as a power: `f_1'` is "f prime sub 1", where it was "f sub 1 to the power of prime". `f'^2` is "f prime squared", and `90^\circ` is "90 degrees".
 - Speech has names in every built-in language for 45 more symbols, such as ≅, ⊕, ∅, ⌊ and ℏ, for the acute, grave and ring accents, and for left and left-right arrows over a base. It tells ∥ and ⊥ as relations from the bars of a norm and from the bottom element, and names ∣, ⟶, ⟵, ⟹ and ⟺ as the characters they stand for.
 - A custom vocabulary may give those names and need not: without one, the character is read as it is written. They are new properties of `MathSymbols` and `MathAccents` in Swift, with defaults in the initializers, new values of `MathWord` in Kotlin and C# and of `Word` in C++, `MML_WORD_PARALLEL` and those after it in C, and `Vocabulary::further_symbols` and `further_accents` in Rust.
+- Reads the `index` of a legacy `mglyph` as a character code in the font that `fontfamily` names, where it was the number of a glyph. `alt` is drawn where the font has no such character.
 
 ## 2.0.1
 

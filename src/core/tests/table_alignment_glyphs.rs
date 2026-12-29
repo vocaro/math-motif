@@ -90,7 +90,7 @@ fn undecorated_fallback_uses_full_token_shaping() {
 #[test]
 fn decorated_fallback_and_legacy_glyph_use_their_box_advances() {
     let Some(setting) = Setting::stix() else { return };
-    for attributes in ["src='missing' alt='WIDE' mathbackground='red'", "fontfamily='STIXTwoMath-Regular' index='2'"] {
+    for attributes in ["src='missing' alt='WIDE' mathbackground='red'", "fontfamily='STIXTwoMath-Regular' index='65'"] {
         let mark = marked(&setting, &format!("<mtext>1<mglyph {attributes}/><malignmark/>3</mtext>")).1;
         let prefix = setting.part(&format!("<mtext>1<mglyph {attributes}/></mtext>"));
         near(mark, prefix.width, TOLERANCE, attributes);
@@ -227,7 +227,7 @@ fn rtl_token_marks_beside_images_and_fallbacks_retain_rendered_coordinates() {
     let pictured = with_images(&setting);
     const FALLBACK: &str = "src='missing' alt='WIDE' mathbackground='red'";
     for token in ["mi", "mn", "mo", "mtext", "ms"] {
-        for glyph in ["src='g'", FALLBACK, "fontfamily='STIX Two Math' index='2'"] {
+        for glyph in ["src='g'", FALLBACK, "fontfamily='STIX Two Math' index='65'"] {
             let setting = if glyph == "src='g'" { &pictured } else { &setting };
             let mark = marked_rtl(setting, &format!("<{token} lquote='' rquote=''>1<mglyph {glyph}/><malignmark/>3</{token}>")).1;
             let prefix = setting.part(&format!("<mrow dir='rtl'><{token} lquote='' rquote=''>1<mglyph {glyph}/></{token}></mrow>"));

@@ -1286,8 +1286,11 @@ fn images_are_sized_bounded_and_named() {
     let face = sans.fonts.primary().clone();
     let (family, lower) = (sans.family, sans.family.to_lowercase());
     assert!(face.is_named(family) && face.is_named(sans.regular) && !face.is_named(&lower));
-    let index = face.glyph('W').unwrap();
-    let advance = face.advance(index).unwrap() * 20.0 / face.units_per_em();
+    // The index is a character code, not the glyph's number.
+    let index = u32::from('W');
+    let glyph = face.glyph('W').unwrap();
+    assert_ne!(u32::from(glyph), index);
+    let advance = face.advance(glyph).unwrap() * 20.0 / face.units_per_em();
     let fonts = fonts.clone().with_fallback(Arc::new(Installed(face)));
     let width = |variant: &str, name: &str| {
         let markup = format!("<math><mi mathvariant='{variant}'><mglyph fontfamily='{name}' index='{index}' alt=''/></mi></math>");

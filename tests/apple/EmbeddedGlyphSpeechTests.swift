@@ -102,9 +102,7 @@ import Testing
         let image = try #require(context.makeImage())
         let font = CTFontCreateWithName("TimesNewRomanPSMT" as CFString, 20, nil)
         #expect(CTFontCopyPostScriptName(font) as String == "TimesNewRomanPSMT")
-        var character: UniChar = 65, index: CGGlyph = 0
-        #expect(CTFontGetGlyphsForCharacters(font, &character, &index, 1))
-        let body = "<mstack stackalign='left'><mn><mglyph src='image' alt='image alt'/><mglyph fontfamily='TimesNewRomanPSMT' index='\(index)' alt='font alt'/><mglyph src='missing' alt='fallback alt'/></mn></mstack>"
+        let body = "<mstack stackalign='left'><mn><mglyph src='image' alt='image alt'/><mglyph fontfamily='TimesNewRomanPSMT' index='65' alt='font alt'/><mglyph src='missing' alt='fallback alt'/></mn></mstack>"
         let parsed = try node(body)
         for provider in [MathImageProvider { $0 == "image" ? image : nil }, MathImageProvider { _ in nil }] {
             _ = try MathLayout(parsed, style: MathStyle(fontSize: 20, color: black, imageProvider: provider))

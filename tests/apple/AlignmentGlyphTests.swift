@@ -86,7 +86,7 @@ import Testing
 
     @Test("testDecoratedFallbackAndLegacyGlyphUseTheirBoxAdvances") @MainActor func testDecoratedFallbackAndLegacyGlyphUseTheirBoxAdvances() throws {
         for attributes in ["src='missing' alt='WIDE' mathbackground='red'",
-                           "fontfamily='\(CTFontCopyPostScriptName(MathFont.named(nil).base))' index='2'"] {
+                           "fontfamily='\(CTFontCopyPostScriptName(MathFont.named(nil).base))' index='65'"] {
             let mark = try marked("<mtext>1<mglyph \(attributes)/><malignmark/>3</mtext>", images: false).mark
             let prefix = try innerBox("<mtext>1<mglyph \(attributes)/></mtext>")
             #expect(abs(mark - prefix.width) <= 0.001, Comment(rawValue: attributes))
@@ -195,7 +195,7 @@ import Testing
     @Test("testRTLTokenMarksBesideImagesAndFallbacksRetainRenderedCoordinates") @MainActor func testRTLTokenMarksBesideImagesAndFallbacksRetainRenderedCoordinates() throws {
         for token in ["mi", "mn", "mo", "mtext", "ms"] {
             for glyph in ["src='g'", "src='missing' alt='WIDE' mathbackground='red'",
-                          "fontfamily='STIX Two Math' index='2'"] {
+                          "fontfamily='STIX Two Math' index='65'"] {
                 let images = glyph == "src='g'"
                 let mark = try marked("<\(token) lquote='' rquote=''>1<mglyph \(glyph)/><malignmark/>3</\(token)>", rtl: true, images: images).mark
                 let prefix = try innerBox("<mrow dir='rtl'><\(token) lquote='' rquote=''>1<mglyph \(glyph)/></\(token)></mrow>", images: images ? self.images() : nil)

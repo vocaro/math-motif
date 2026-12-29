@@ -51,7 +51,7 @@ import Testing
         var character: UniChar = 65, glyph: CGGlyph = 0
         #expect(CTFontGetGlyphsForCharacters(font, &character, &glyph, 1))
         #expect(glyph != 0)
-        return (font, glyph, "<mglyph fontfamily=\"\(name)\" index=\"\(glyph)\" alt=\"A\"/>")
+        return (font, glyph, "<mglyph fontfamily=\"\(name)\" index=\"\(character)\" alt=\"A\"/>")
     }
 
     @Test("testIntrinsicScalePrecedesWholeOperatorEnlargement") @MainActor func testIntrinsicScalePrecedesWholeOperatorEnlargement() throws {
@@ -91,7 +91,7 @@ import Testing
 
     @Test("testElementarySyntheticCellsDoNotChargeGlyphChildrenTwice") @MainActor func testElementarySyntheticCellsDoNotChargeGlyphChildrenTwice() throws {
         let legacy = try legacy()
-        let leaf = MathMLNode(name: "mglyph", attributes: ["fontfamily": "TimesNewRomanPSMT", "index": String(legacy.glyph)])
+        let leaf = MathMLNode(name: "mglyph", attributes: ["fontfamily": "TimesNewRomanPSMT", "index": "65"])
         func stack(_ count: Int) -> MathMLNode {
             MathMLNode(name: "mstack", children: [MathMLNode(name: "mn", children: Array(repeating: leaf, count: count))])
         }

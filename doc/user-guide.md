@@ -180,7 +180,7 @@ val style = MathStyle(fontSize = 56f, font = stix)
 
 A font's variation settings are those it was built with (`Font.Builder.setFontVariationSettings`). If a font was built from a caller-provided byte buffer or file, leave that font data unchanged while using it. Characters the math font lacks take the font Android itself falls back to for them. The rest of [the font guide](#fonts), on the MATH table's adjustments and `mathDeviceScale`, applies as written.
 
-A legacy `mglyph` with `fontfamily` and `index` accepts an installed font's exact PostScript, full or family name. Inherited bold and italic select an available face within that family. If the requested traits are unavailable the named face is used. A missing font or invalid glyph index uses `alt`.
+A legacy `mglyph` with `fontfamily` and `index` accepts an installed font's exact PostScript, full or family name. Inherited bold and italic select an available face within that family. If the requested traits are unavailable the named face is used. The `index` is a decimal character code, not the number of a glyph. A missing font, or one without that character, uses `alt`.
 
 ### Android images
 
@@ -1115,6 +1115,7 @@ Kotlin writes the names in capitals (`TEXT_LENGTH`), C++ in lowercase (`text_len
 
 ### Limitations
 
+- **Legacy glyph index.** MathML 2 calls the `index` of an `mglyph` the position of a glyph in the font. It is read as a character code in the font that `fontfamily` names, as W3C's MathML test suite uses it: `<mglyph fontfamily="Arial" index="99" alt="c"/>` draws Arial's c. A number that counts a font's glyphs would draw another character in each font, and in each version of one.
 - **Wrapping and widths.** Numeric tokens and script annotations remain atomic; no breaks occur between adjacent identifiers or inside numbers. Under/over operator bases, movable limits and bases without a breakable row remain atomic. Opposite-direction rows resolve their breaks internally and remain atomic to the enclosing paragraph. Unrecoverable simple-text fast-path segment origins remain atomic. A smaller authored `maxwidth` must be removed/enlarged when retrying at `widestUnbreakableWidth`. `overflow` remains a host concern.
 - **Indentation.** Independently wrapped paragraphs export targets to subsequent host output lines; references from their own lines back out to another receiving frame remain unresolved. Fraction/radical arguments, table cells, elementary stacks and under/over arguments retain separate frames. Other formulas and unselected content provide no coordinates. Phantoms do retain their would-be placed geometry. Absent, duplicate, same-line, later-line and otherwise inadmissible targets fall back to `auto`. Unbounded/internal center/right alignment uses a common frame chosen before ID placement; an ID continuation can extend the returned width beyond that frame.
 - **Direction and elementary math.** Elementary grids, numeric text and division frames retain their LTR policy under surrounding RTL direction. `decimalpoint` names one character. A number's `mglyph` occupies one column; its `alt` supplies neither a decimal separator nor several digit columns. Division frames are drawn, not font glyphs. The remaining per-schema restrictions and direction-changing scope policies are in [Directionality](#directionality).
