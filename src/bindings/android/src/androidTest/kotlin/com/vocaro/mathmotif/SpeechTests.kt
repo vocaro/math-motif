@@ -90,7 +90,7 @@ class SpeechTests {
                 count++
             }
         }
-        assertEquals(6 * 846, count)
+        assertEquals(6 * 864, count)
     }
 
     /** A vocabulary whose words are their names, and whose phrases show what they were given. */
@@ -133,7 +133,7 @@ class SpeechTests {
         }
         val catalog = MathVocabularyCatalog(listOf(without, acuteBefore))
         val formula = math("<math><mi>A</mi><mo>⊕</mo><mover accent='true'><mi>x</mi><mo>´</mo></mover><mover accent='true'><mi>x</mi><mo>`</mo></mover></math>")
-        assertEquals(MathReading("A ⊕ over(x, ´; 0; false) over(x, `; 0; false)", "tlh"), formula.accessibilityDescription(Locale.forLanguageTag("tlh"), catalog))
+        assertEquals(MathReading("A ⊕ with_above(x, ´; 0; false) with_above(x, `; 0; false)", "tlh"), formula.accessibilityDescription(Locale.forLanguageTag("tlh"), catalog))
         assertEquals(
             MathReading("A circled_plus accent(accent_acute, x; 0; true) accent(accent_grave, x; 0; false)", "vo"),
             formula.accessibilityDescription(Locale.forLanguageTag("vo"), catalog),
@@ -162,6 +162,15 @@ class SpeechTests {
         assertEquals(
             MathReading("row(; 1; false) open_paren fraction(n, k; 0; true) close_paren , 1 row(; 2; false) x , fraction(n, k; 0; true)", "vo"),
             formula.accessibilityDescription(Locale.forLanguageTag("vo"), catalog),
+        )
+        val cases = math("<math><mrow><mo>{</mo><mtable columnalign='left'><mtr><mtd><menclose notation='box'><mi>x</mi></menclose></mtd><mtd><mi>y</mi></mtd></mtr></mtable></mrow><munderover><mrow><mi>x</mi><mi>y</mi></mrow><mi>k</mi><mi>n</mi></munderover><munder><mi>max</mi><mtable><mtr><mtd><mi>x</mi></mtd></mtr><mtr><mtd><mi>y</mi></mtd></mtr></mtable></munder></math>")
+        assertEquals(
+            MathReading("cases(case_line(; 1; false) boxed(x; 0; true) , y; 1; false) with_above(with_below(quantity(x y; 0; false), k; 0; false), n; 0; false) under(max, conditions(x , y; 0; false); 0; false)", "tlh"),
+            cases.accessibilityDescription(Locale.forLanguageTag("tlh"), catalog),
+        )
+        assertEquals(
+            MathReading("open_brace table(; 1; false) row(; 1; false) x , y over(under(x y, k; 0; false), n; 0; false) under(max, x , y; 0; false)", "vo"),
+            cases.accessibilityDescription(Locale.forLanguageTag("vo"), catalog),
         )
     }
 

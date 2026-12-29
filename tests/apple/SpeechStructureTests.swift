@@ -29,13 +29,13 @@ import Testing
             }
             #expect(try read("<munder><mi>x</mi><mo>⏟</mo></munder>", language) == words.accents.underbrace.reading(on: "x"))
         }
-        #expect(try read("<munder accentunder='false'><mi>x</mi><mo>_</mo></munder>") == "x under _")
-        #expect(try read("<mover accent='false'><mi>x</mi><mo>^</mo></mover>") == "x over ^")
+        #expect(try read("<munder accentunder='false'><mi>x</mi><mo>_</mo></munder>") == "x with _ below")
+        #expect(try read("<mover accent='false'><mi>x</mi><mo>^</mo></mover>") == "x with ^ above")
         #expect(try read("<munderover><mi>x</mi><mo>_</mo><mo>^</mo></munderover>") == "x underbar hat")
-        #expect(try read("<munder><mi>x</mi><mo>˙</mo></munder>") == "x under dot")
-        #expect(try read("<munder><mi>x</mi><mo accent='false'>_</mo></munder>") == "x under _")
+        #expect(try read("<munder><mi>x</mi><mo>˙</mo></munder>") == "x with dot below")
+        #expect(try read("<munder><mi>x</mi><mo accent='false'>_</mo></munder>") == "x with _ below")
         #expect(try read("<munder accentunder='true'><mi>x</mi><mo accent='false'>_</mo></munder>") == "x underbar")
-        #expect(try read("<mover><mi>x</mi><mrow><mo>^</mo><mi>a</mi></mrow></mover>") == "x over ^ a")
+        #expect(try read("<mover><mi>x</mi><mrow><mo>^</mo><mi>a</mi></mrow></mover>") == "x with ^ a above")
     }
 
     @Test("testRepeatedPrimesAreNeverReadAsAnExponent") @MainActor func testRepeatedPrimesAreNeverReadAsAnExponent() throws {

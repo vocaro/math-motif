@@ -189,8 +189,12 @@ public final class com/vocaro/mathmotif/MathPhrase : java/lang/Enum {
 	public static final field ACCENT Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field ALIGNMENT Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field BINOMIAL Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field BOXED Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field CARRIES Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field CASES Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field CASE_LINE Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field COLUMN Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field CONDITIONS Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field CROSSED_OUT Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field CUBED Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field CUBE_ROOT Lcom/vocaro/mathmotif/MathPhrase;
@@ -206,6 +210,7 @@ public final class com/vocaro/mathmotif/MathPhrase : java/lang/Enum {
 	public static final field OVER Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field POWER Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field PRIMED Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field QUANTITY Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field RESULT Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field ROOT Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field ROW Lcom/vocaro/mathmotif/MathPhrase;
@@ -217,6 +222,8 @@ public final class com/vocaro/mathmotif/MathPhrase : java/lang/Enum {
 	public static final field SUBSCRIPTED Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field TABLE Lcom/vocaro/mathmotif/MathPhrase;
 	public static final field UNDER Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field WITH_ABOVE Lcom/vocaro/mathmotif/MathPhrase;
+	public static final field WITH_BELOW Lcom/vocaro/mathmotif/MathPhrase;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/vocaro/mathmotif/MathPhrase;
 	public static fun values ()[Lcom/vocaro/mathmotif/MathPhrase;
@@ -430,6 +437,7 @@ public final class com/vocaro/mathmotif/MathWord : java/lang/Enum {
 	public static final field END_STACK Lcom/vocaro/mathmotif/MathWord;
 	public static final field EQUALS Lcom/vocaro/mathmotif/MathWord;
 	public static final field EQUIVALENT Lcom/vocaro/mathmotif/MathWord;
+	public static final field EXCLAMATION_MARK Lcom/vocaro/mathmotif/MathWord;
 	public static final field EXISTS Lcom/vocaro/mathmotif/MathWord;
 	public static final field FACTORIAL Lcom/vocaro/mathmotif/MathWord;
 	public static final field FOR_ALL Lcom/vocaro/mathmotif/MathWord;

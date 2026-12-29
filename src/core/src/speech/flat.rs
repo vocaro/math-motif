@@ -156,6 +156,7 @@ word_numbers! {
         RightFloor: right_floor, LeftCeiling: left_ceiling, RightCeiling: right_ceiling, Proves: proves,
         Models: models, Therefore: therefore, Because: because, Dagger: dagger, Precedes: precedes,
         Succeeds: succeeds, VerticalEllipsis: vertical_ellipsis, DiagonalEllipsis: diagonal_ellipsis,
+        ExclamationMark: exclamation_mark,
     }
     further_accents {
         AccentAcute: acute, AccentGrave: grave, AccentRing: ring, AccentLeftArrow: left_arrow,
@@ -373,7 +374,7 @@ phrases! {
     Dividend = dividend(dividend),
     /// The result.
     Result = result(result),
-    /// No parts. `number`: which line of several equations, from 1, where any has a label.
+    /// No parts. `number`: which line of several equations, from 1.
     EquationLine = equation_line(; number number: usize; or equation_line),
     /// The label of an equation, without the parentheses around it.
     Label = label(label; or label),
@@ -384,6 +385,21 @@ phrases! {
     Above = above(upper, lower; flag simple; or above),
     /// What is struck out. `flag`: it is a single token, and nothing follows that could be heard as part of it.
     Struck = struck(content; flag simple; or struck),
+    /// What has a box around it. `flag`: as for [`Phrase::Struck`].
+    Boxed = boxed(content; flag simple; or boxed),
+    /// The cases of a definition by cases, joined, each after its [`Phrase::CaseLine`], without the brace before them.
+    /// `number`: how many. `flag`: nothing follows them in the formula.
+    Cases = cases(cases; number count: usize; flag last; or cases),
+    /// No parts. `number`: which case, from 1.
+    CaseLine = case_line(; number number: usize; or case_line),
+    /// Two or more conditions under an operator, with a comma between each.
+    Conditions = conditions(conditions; or conditions),
+    /// A base of more than one part that a brace, or what is over or under it, belongs to.
+    Quantity = quantity(base; or quantity),
+    /// The base and the script over it, which is neither a limit nor an accent.
+    WithAbove = with_above(base, script; or with_above),
+    /// The base and the script under it, likewise.
+    WithBelow = with_below(base, script; or with_below),
 }
 
 /// [`Phrase::Join`], of any number of parts.

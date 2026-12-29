@@ -54,6 +54,7 @@ static FURTHER_SYMBOLS: FurtherSymbols = words!(FurtherSymbols {
     left_ceiling: "linke Aufrundungsklammer", right_ceiling: "rechte Aufrundungsklammer", proves: "ergibt",
     models: "ist Modell von", therefore: "folglich", because: "weil", dagger: "Dolch", precedes: "Vorgänger von",
     succeeds: "Nachfolger von", vertical_ellipsis: "vertikale Ellipsis", diagonal_ellipsis: "diagonale Ellipsis",
+    exclamation_mark: "Ausrufezeichen",
 });
 
 static FURTHER_ACCENTS: FurtherAccents = FurtherAccents {
@@ -253,5 +254,27 @@ impl Vocabulary for German {
     }
     fn struck(&self, content: &str, simple: bool) -> String {
         self.phrase(&["durchgestrichen", content, if simple { "" } else { "Ende durchgestrichen" }])
+    }
+    fn boxed(&self, content: &str, simple: bool) -> String {
+        self.phrase(&["eingerahmt", content, if simple { "" } else { "Ende eingerahmt" }])
+    }
+    fn cases(&self, cases: &str, count: usize, last: bool) -> String {
+        let opening = format!("{count} {}", if count == 1 { "Fall" } else { "Fälle" });
+        self.phrase(&[&opening, cases, if last { "" } else { "Ende der Fälle" }])
+    }
+    fn case_line(&self, number: usize) -> String {
+        format!("Fall {number}:")
+    }
+    fn conditions(&self, conditions: &str) -> String {
+        self.phrase(&["Bedingungen", conditions, "Ende der Bedingungen"])
+    }
+    fn quantity(&self, base: &str) -> String {
+        self.phrase(&["Größe", base, "Ende Größe"])
+    }
+    fn with_above(&self, base: &str, script: &str) -> String {
+        self.phrase(&[base, "mit", script, "darüber"])
+    }
+    fn with_below(&self, base: &str, script: &str) -> String {
+        self.phrase(&[base, "mit", script, "darunter"])
     }
 }

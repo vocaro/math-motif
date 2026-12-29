@@ -55,6 +55,7 @@ static FURTHER_SYMBOLS: FurtherSymbols = words!(FurtherSymbols {
     right_ceiling: "techo derecho", proves: "demuestra", models: "modela", therefore: "por lo tanto",
     because: "porque", dagger: "daga", precedes: "precede a", succeeds: "sigue a",
     vertical_ellipsis: "puntos suspensivos verticales", diagonal_ellipsis: "puntos suspensivos diagonales",
+    exclamation_mark: "signo de exclamación",
 });
 
 static FURTHER_ACCENTS: FurtherAccents = FurtherAccents {
@@ -249,5 +250,27 @@ impl Vocabulary for Spanish {
     }
     fn struck(&self, content: &str, simple: bool) -> String {
         self.phrase(&["tachado", content, if simple { "" } else { "fin de tachado" }])
+    }
+    fn boxed(&self, content: &str, simple: bool) -> String {
+        self.phrase(&["recuadrado", content, if simple { "" } else { "fin de recuadrado" }])
+    }
+    fn cases(&self, cases: &str, count: usize, last: bool) -> String {
+        let opening = format!("{count} {}", if count == 1 { "caso" } else { "casos" });
+        self.phrase(&[&opening, cases, if last { "" } else { "fin de los casos" }])
+    }
+    fn case_line(&self, number: usize) -> String {
+        format!("caso {number}:")
+    }
+    fn conditions(&self, conditions: &str) -> String {
+        self.phrase(&["condiciones", conditions, "fin de las condiciones"])
+    }
+    fn quantity(&self, base: &str) -> String {
+        self.phrase(&["cantidad", base, "fin de cantidad"])
+    }
+    fn with_above(&self, base: &str, script: &str) -> String {
+        self.phrase(&[base, "con", script, "encima"])
+    }
+    fn with_below(&self, base: &str, script: &str) -> String {
+        self.phrase(&[base, "con", script, "debajo"])
     }
 }

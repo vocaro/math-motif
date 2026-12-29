@@ -187,6 +187,7 @@ pub enum MMLWord {
     Succeeds,
     VerticalEllipsis,
     DiagonalEllipsis,
+    ExclamationMark,
     /// More accents, over a base. Each may be empty: the accent is then read as any other script over the base is.
     AccentAcute,
     AccentGrave,
@@ -250,7 +251,7 @@ pub enum MMLPhrase {
     Divisor,
     Dividend,
     Result,
-    /// `number`: which line of several equations, from 1, where any has a label.
+    /// `number`: which line of several equations, from 1.
     EquationLine,
     /// The label of an equation, without the parentheses around it.
     Label,
@@ -261,6 +262,21 @@ pub enum MMLPhrase {
     Above,
     /// What is struck out. `flag`: it is a single token, and nothing follows that could be heard as part of it.
     Struck,
+    /// What has a box around it. `flag`: as for struck content.
+    Boxed,
+    /// The cases of a definition by cases, joined, each after its `MML_PHRASE_CASE_LINE`, without the brace before
+    /// them. `number`: how many. `flag`: nothing follows them in the formula.
+    Cases,
+    /// `number`: which case, from 1.
+    CaseLine,
+    /// Two or more conditions under an operator, with a comma between each.
+    Conditions,
+    /// A base of more than one part that a brace, or what is over or under it, belongs to.
+    Quantity,
+    /// The base and the script over it, which is neither a limit nor an accent.
+    WithAbove,
+    /// The base and the script under it, likewise.
+    WithBelow,
 }
 
 // The core's words, one for one: `tests/interface.rs` holds each name to the number that the core gives it.
@@ -292,7 +308,8 @@ macro_rules! phrases {
 
 phrases!(
     Join, Accent, Column, Alignment, OrdinalRoot, Fraction, Squared, Cubed, Primed, Power, Subscripted, SquareRoot, CubeRoot, Root, Under, Over, Limits, Script, Table, Row, Stack, Carries,
-    CrossedOut, LongDivision, Divisor, Dividend, Result, EquationLine, Label, Binomial, Above, Struck
+    CrossedOut, LongDivision, Divisor, Dividend, Result, EquationLine, Label, Binomial, Above, Struck, Boxed, Cases,
+    CaseLine, Conditions, Quantity, WithAbove, WithBelow
 );
 
 /// The corner of an `mmultiscripts` base that a script is at.
@@ -330,7 +347,9 @@ pub struct MMLVocabulary {
     /// Appends a phrase to `result`, as long in proportion as its parts. May be called by any
     /// thread, by several at once. It may leave `result` empty for a phrase from `MML_PHRASE_EQUATION_LINE` on:
     /// a line of equations is then read as `MML_PHRASE_ROW`, a binomial as `MML_PHRASE_FRACTION` in
-    /// parentheses, a stack as `MML_PHRASE_FRACTION`, and a label or struck content alone.
+    /// parentheses, a stack as `MML_PHRASE_FRACTION`, cases as `MML_PHRASE_TABLE` after
+    /// the brace, each as `MML_PHRASE_ROW`, a script as `MML_PHRASE_OVER` or `MML_PHRASE_UNDER`, and a label, content
+    /// that is struck or boxed, conditions or a base alone.
     pub compose: Option<
         unsafe extern "C" fn(context: *mut c_void, phrase: MMLPhrase, parts: *const MMLString, part_count: usize, number: i64, flag: bool, result: *mut MMLText),
     >,

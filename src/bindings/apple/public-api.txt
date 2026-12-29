@@ -100,10 +100,18 @@ MathBuiltInVocabulary.binomial(_:_:simple:): defaultImplementationOf MathVocabul
 MathBuiltInVocabulary.binomial(_:_:simple:): public static func binomial(_ upper: String, _ lower: String, simple: Bool) -> String
 MathBuiltInVocabulary.blank: defaultImplementationOf MathVocabulary.blank
 MathBuiltInVocabulary.blank: public static var blank: String { get }
+MathBuiltInVocabulary.boxed(_:simple:): defaultImplementationOf MathVocabulary.boxed(_:simple:)
+MathBuiltInVocabulary.boxed(_:simple:): public static func boxed(_ content: String, simple: Bool) -> String
 MathBuiltInVocabulary.carries(_:): defaultImplementationOf MathVocabulary.carries(_:)
 MathBuiltInVocabulary.carries(_:): public static func carries(_ carries: String) -> String
+MathBuiltInVocabulary.caseLine(_:): defaultImplementationOf MathVocabulary.caseLine(_:)
+MathBuiltInVocabulary.caseLine(_:): public static func caseLine(_ number: Int) -> String
+MathBuiltInVocabulary.cases(_:count:last:): defaultImplementationOf MathVocabulary.cases(_:count:last:)
+MathBuiltInVocabulary.cases(_:count:last:): public static func cases(_ cases: String, count: Int, last: Bool) -> String
 MathBuiltInVocabulary.column(_:): defaultImplementationOf MathVocabulary.column(_:)
 MathBuiltInVocabulary.column(_:): public static func column(_ number: Int) -> String
+MathBuiltInVocabulary.conditions(_:): defaultImplementationOf MathVocabulary.conditions(_:)
+MathBuiltInVocabulary.conditions(_:): public static func conditions(_ conditions: String) -> String
 MathBuiltInVocabulary.crossedOut(_:): defaultImplementationOf MathVocabulary.crossedOut(_:)
 MathBuiltInVocabulary.crossedOut(_:): public static func crossedOut(_ carry: String) -> String
 MathBuiltInVocabulary.cubeRoot(_:): defaultImplementationOf MathVocabulary.cubeRoot(_:)
@@ -142,6 +150,8 @@ MathBuiltInVocabulary.power(_:_:simple:): defaultImplementationOf MathVocabulary
 MathBuiltInVocabulary.power(_:_:simple:): public static func power(_ base: String, _ exponent: String, simple: Bool) -> String
 MathBuiltInVocabulary.primed(_:count:): defaultImplementationOf MathVocabulary.primed(_:count:)
 MathBuiltInVocabulary.primed(_:count:): public static func primed(_ base: String, count: Int) -> String
+MathBuiltInVocabulary.quantity(_:): defaultImplementationOf MathVocabulary.quantity(_:)
+MathBuiltInVocabulary.quantity(_:): public static func quantity(_ base: String) -> String
 MathBuiltInVocabulary.result(_:): defaultImplementationOf MathVocabulary.result(_:)
 MathBuiltInVocabulary.result(_:): public static func result(_ result: String) -> String
 MathBuiltInVocabulary.root(_:index:): defaultImplementationOf MathVocabulary.root(_:index:)
@@ -168,6 +178,10 @@ MathBuiltInVocabulary.table(rows:): defaultImplementationOf MathVocabulary.table
 MathBuiltInVocabulary.table(rows:): public static func table(rows: Int) -> String
 MathBuiltInVocabulary.under(_:_:): defaultImplementationOf MathVocabulary.under(_:_:)
 MathBuiltInVocabulary.under(_:_:): public static func under(_ base: String, _ script: String) -> String
+MathBuiltInVocabulary.withAbove(_:_:): defaultImplementationOf MathVocabulary.withAbove(_:_:)
+MathBuiltInVocabulary.withAbove(_:_:): public static func withAbove(_ base: String, _ script: String) -> String
+MathBuiltInVocabulary.withBelow(_:_:): defaultImplementationOf MathVocabulary.withBelow(_:_:)
+MathBuiltInVocabulary.withBelow(_:_:): public static func withBelow(_ base: String, _ script: String) -> String
 MathBuiltInVocabulary: conformsTo MathVocabulary
 MathBuiltInVocabulary: conformsTo Swift.Sendable
 MathBuiltInVocabulary: conformsTo Swift.SendableMetatype
@@ -326,10 +340,18 @@ MathRegionalVocabulary.binomial(_:_:simple:): defaultImplementationOf MathVocabu
 MathRegionalVocabulary.binomial(_:_:simple:): public static func binomial(_ upper: String, _ lower: String, simple: Bool) -> String
 MathRegionalVocabulary.blank: defaultImplementationOf MathVocabulary.blank
 MathRegionalVocabulary.blank: public static var blank: String { get }
+MathRegionalVocabulary.boxed(_:simple:): defaultImplementationOf MathVocabulary.boxed(_:simple:)
+MathRegionalVocabulary.boxed(_:simple:): public static func boxed(_ content: String, simple: Bool) -> String
 MathRegionalVocabulary.carries(_:): defaultImplementationOf MathVocabulary.carries(_:)
 MathRegionalVocabulary.carries(_:): public static func carries(_ carries: String) -> String
+MathRegionalVocabulary.caseLine(_:): defaultImplementationOf MathVocabulary.caseLine(_:)
+MathRegionalVocabulary.caseLine(_:): public static func caseLine(_ number: Int) -> String
+MathRegionalVocabulary.cases(_:count:last:): defaultImplementationOf MathVocabulary.cases(_:count:last:)
+MathRegionalVocabulary.cases(_:count:last:): public static func cases(_ cases: String, count: Int, last: Bool) -> String
 MathRegionalVocabulary.column(_:): defaultImplementationOf MathVocabulary.column(_:)
 MathRegionalVocabulary.column(_:): public static func column(_ number: Int) -> String
+MathRegionalVocabulary.conditions(_:): defaultImplementationOf MathVocabulary.conditions(_:)
+MathRegionalVocabulary.conditions(_:): public static func conditions(_ conditions: String) -> String
 MathRegionalVocabulary.crossedOut(_:): defaultImplementationOf MathVocabulary.crossedOut(_:)
 MathRegionalVocabulary.crossedOut(_:): public static func crossedOut(_ carry: String) -> String
 MathRegionalVocabulary.cubeRoot(_:): defaultImplementationOf MathVocabulary.cubeRoot(_:)
@@ -368,6 +390,8 @@ MathRegionalVocabulary.power(_:_:simple:): defaultImplementationOf MathVocabular
 MathRegionalVocabulary.power(_:_:simple:): public static func power(_ base: String, _ exponent: String, simple: Bool) -> String
 MathRegionalVocabulary.primed(_:count:): defaultImplementationOf MathVocabulary.primed(_:count:)
 MathRegionalVocabulary.primed(_:count:): public static func primed(_ base: String, count: Int) -> String
+MathRegionalVocabulary.quantity(_:): defaultImplementationOf MathVocabulary.quantity(_:)
+MathRegionalVocabulary.quantity(_:): public static func quantity(_ base: String) -> String
 MathRegionalVocabulary.result(_:): defaultImplementationOf MathVocabulary.result(_:)
 MathRegionalVocabulary.result(_:): public static func result(_ result: String) -> String
 MathRegionalVocabulary.root(_:index:): defaultImplementationOf MathVocabulary.root(_:index:)
@@ -394,6 +418,10 @@ MathRegionalVocabulary.table(rows:): defaultImplementationOf MathVocabulary.tabl
 MathRegionalVocabulary.table(rows:): public static func table(rows: Int) -> String
 MathRegionalVocabulary.under(_:_:): defaultImplementationOf MathVocabulary.under(_:_:)
 MathRegionalVocabulary.under(_:_:): public static func under(_ base: String, _ script: String) -> String
+MathRegionalVocabulary.withAbove(_:_:): defaultImplementationOf MathVocabulary.withAbove(_:_:)
+MathRegionalVocabulary.withAbove(_:_:): public static func withAbove(_ base: String, _ script: String) -> String
+MathRegionalVocabulary.withBelow(_:_:): defaultImplementationOf MathVocabulary.withBelow(_:_:)
+MathRegionalVocabulary.withBelow(_:_:): public static func withBelow(_ base: String, _ script: String) -> String
 MathRegionalVocabulary: conformsTo MathVocabulary
 MathRegionalVocabulary: conformsTo Swift.Sendable
 MathRegionalVocabulary: conformsTo Swift.SendableMetatype
@@ -500,6 +528,7 @@ MathSymbols.ellipsis: public var ellipsis: String
 MathSymbols.emptySet: public var emptySet: String
 MathSymbols.equals: public var equals: String
 MathSymbols.equivalent: public var equivalent: String
+MathSymbols.exclamationMark: public var exclamationMark: String
 MathSymbols.exists: public var exists: String
 MathSymbols.factorial: public var factorial: String
 MathSymbols.forAll: public var forAll: String
@@ -510,7 +539,7 @@ MathSymbols.ifAndOnlyIf: public var ifAndOnlyIf: String
 MathSymbols.imaginaryPart: public var imaginaryPart: String
 MathSymbols.implies: public var implies: String
 MathSymbols.infinity: public var infinity: String
-MathSymbols.init(plus:minus:plusOrMinus:minusOrPlus:times:dividedBy:slash:equals:notEqual:less:greater:lessOrEqual:greaterOrEqual:approximately:equivalent:similar:proportional:rightArrow:leftArrow:implies:ifAndOnlyIf:element:notElement:subset:subsetOrEqual:union:intersection:sum:product:integral:contourIntegral:partial:nabla:squareRoot:prime:doublePrime:factorial:percent:degrees:infinity:openParen:closeParen:openBracket:closeBracket:openBrace:closeBrace:verticalBar:doubleVerticalBar:openAngle:closeAngle:ellipsis:forAll:exists:not:and:or:parallel:perpendicular:bottom:top:congruent:asymptoticallyEqual:muchLess:muchGreater:mapsTo:leftRightArrow:upArrow:downArrow:emptySet:setMinus:superset:supersetOrEqual:properSubset:circledPlus:circledTimes:composed:bigUnion:bigIntersection:directSum:coproduct:doubleIntegral:tripleIntegral:hBar:scriptL:realPart:imaginaryPart:aleph:angle:leftFloor:rightFloor:leftCeiling:rightCeiling:proves:models:therefore:because:dagger:precedes:succeeds:verticalEllipsis:diagonalEllipsis:): public init(plus: String, minus: String, plusOrMinus: String, minusOrPlus: String, times: String, dividedBy: String, slash: String, equals: String, notEqual: String, less: String, greater: String, lessOrEqual: String, greaterOrEqual: String, approximately: String, equivalent: String, similar: String, proportional: String, rightArrow: String, leftArrow: String, implies: String, ifAndOnlyIf: String, element: String, notElement: String, subset: String, subsetOrEqual: String, union: String, intersection: String, sum: String, product: String, integral: String, contourIntegral: String, partial: String, nabla: String, squareRoot: String, prime: String, doublePrime: String, factorial: String, percent: String, degrees: String, infinity: String, openParen: String, closeParen: String, openBracket: String, closeBracket: String, openBrace: String, closeBrace: String, verticalBar: String, doubleVerticalBar: String, openAngle: String, closeAngle: String, ellipsis: String, forAll: String, exists: String, not: String, and: String, or: String, parallel: String = "", perpendicular: String = "", bottom: String = "", top: String = "", congruent: String = "", asymptoticallyEqual: String = "", muchLess: String = "", muchGreater: String = "", mapsTo: String = "", leftRightArrow: String = "", upArrow: String = "", downArrow: String = "", emptySet: String = "", setMinus: String = "", superset: String = "", supersetOrEqual: String = "", properSubset: String = "", circledPlus: String = "", circledTimes: String = "", composed: String = "", bigUnion: String = "", bigIntersection: String = "", directSum: String = "", coproduct: String = "", doubleIntegral: String = "", tripleIntegral: String = "", hBar: String = "", scriptL: String = "", realPart: String = "", imaginaryPart: String = "", aleph: String = "", angle: String = "", leftFloor: String = "", rightFloor: String = "", leftCeiling: String = "", rightCeiling: String = "", proves: String = "", models: String = "", therefore: String = "", because: String = "", dagger: String = "", precedes: String = "", succeeds: String = "", verticalEllipsis: String = "", diagonalEllipsis: String = "")
+MathSymbols.init(plus:minus:plusOrMinus:minusOrPlus:times:dividedBy:slash:equals:notEqual:less:greater:lessOrEqual:greaterOrEqual:approximately:equivalent:similar:proportional:rightArrow:leftArrow:implies:ifAndOnlyIf:element:notElement:subset:subsetOrEqual:union:intersection:sum:product:integral:contourIntegral:partial:nabla:squareRoot:prime:doublePrime:factorial:percent:degrees:infinity:openParen:closeParen:openBracket:closeBracket:openBrace:closeBrace:verticalBar:doubleVerticalBar:openAngle:closeAngle:ellipsis:forAll:exists:not:and:or:parallel:perpendicular:bottom:top:congruent:asymptoticallyEqual:muchLess:muchGreater:mapsTo:leftRightArrow:upArrow:downArrow:emptySet:setMinus:superset:supersetOrEqual:properSubset:circledPlus:circledTimes:composed:bigUnion:bigIntersection:directSum:coproduct:doubleIntegral:tripleIntegral:hBar:scriptL:realPart:imaginaryPart:aleph:angle:leftFloor:rightFloor:leftCeiling:rightCeiling:proves:models:therefore:because:dagger:precedes:succeeds:verticalEllipsis:diagonalEllipsis:exclamationMark:): public init(plus: String, minus: String, plusOrMinus: String, minusOrPlus: String, times: String, dividedBy: String, slash: String, equals: String, notEqual: String, less: String, greater: String, lessOrEqual: String, greaterOrEqual: String, approximately: String, equivalent: String, similar: String, proportional: String, rightArrow: String, leftArrow: String, implies: String, ifAndOnlyIf: String, element: String, notElement: String, subset: String, subsetOrEqual: String, union: String, intersection: String, sum: String, product: String, integral: String, contourIntegral: String, partial: String, nabla: String, squareRoot: String, prime: String, doublePrime: String, factorial: String, percent: String, degrees: String, infinity: String, openParen: String, closeParen: String, openBracket: String, closeBracket: String, openBrace: String, closeBrace: String, verticalBar: String, doubleVerticalBar: String, openAngle: String, closeAngle: String, ellipsis: String, forAll: String, exists: String, not: String, and: String, or: String, parallel: String = "", perpendicular: String = "", bottom: String = "", top: String = "", congruent: String = "", asymptoticallyEqual: String = "", muchLess: String = "", muchGreater: String = "", mapsTo: String = "", leftRightArrow: String = "", upArrow: String = "", downArrow: String = "", emptySet: String = "", setMinus: String = "", superset: String = "", supersetOrEqual: String = "", properSubset: String = "", circledPlus: String = "", circledTimes: String = "", composed: String = "", bigUnion: String = "", bigIntersection: String = "", directSum: String = "", coproduct: String = "", doubleIntegral: String = "", tripleIntegral: String = "", hBar: String = "", scriptL: String = "", realPart: String = "", imaginaryPart: String = "", aleph: String = "", angle: String = "", leftFloor: String = "", rightFloor: String = "", leftCeiling: String = "", rightCeiling: String = "", proves: String = "", models: String = "", therefore: String = "", because: String = "", dagger: String = "", precedes: String = "", succeeds: String = "", verticalEllipsis: String = "", diagonalEllipsis: String = "", exclamationMark: String = "")
 MathSymbols.integral: public var integral: String
 MathSymbols.intersection: public var intersection: String
 MathSymbols.leftArrow: public var leftArrow: String
@@ -589,11 +618,23 @@ MathVocabulary.binomial(_:_:simple:): public static func binomial(_ upper: Strin
 MathVocabulary.binomial(_:_:simple:): requirementOf MathVocabulary
 MathVocabulary.blank: public static var blank: String { get }
 MathVocabulary.blank: requirementOf MathVocabulary
+MathVocabulary.boxed(_:simple:): defaultImplementationOf MathVocabulary.boxed(_:simple:)
+MathVocabulary.boxed(_:simple:): public static func boxed(_ content: String, simple: Bool) -> String
+MathVocabulary.boxed(_:simple:): requirementOf MathVocabulary
 MathVocabulary.carries(_:): public static func carries(_ carries: String) -> String
 MathVocabulary.carries(_:): requirementOf MathVocabulary
+MathVocabulary.caseLine(_:): defaultImplementationOf MathVocabulary.caseLine(_:)
+MathVocabulary.caseLine(_:): public static func caseLine(_ number: Int) -> String
+MathVocabulary.caseLine(_:): requirementOf MathVocabulary
+MathVocabulary.cases(_:count:last:): defaultImplementationOf MathVocabulary.cases(_:count:last:)
+MathVocabulary.cases(_:count:last:): public static func cases(_ cases: String, count: Int, last: Bool) -> String
+MathVocabulary.cases(_:count:last:): requirementOf MathVocabulary
 MathVocabulary.column(_:): defaultImplementationOf MathVocabulary.column(_:)
 MathVocabulary.column(_:): public static func column(_ number: Int) -> String
 MathVocabulary.column(_:): requirementOf MathVocabulary
+MathVocabulary.conditions(_:): defaultImplementationOf MathVocabulary.conditions(_:)
+MathVocabulary.conditions(_:): public static func conditions(_ conditions: String) -> String
+MathVocabulary.conditions(_:): requirementOf MathVocabulary
 MathVocabulary.crossedOut(_:): public static func crossedOut(_ carry: String) -> String
 MathVocabulary.crossedOut(_:): requirementOf MathVocabulary
 MathVocabulary.cubeRoot(_:): public static func cubeRoot(_ radicand: String) -> String
@@ -639,6 +680,9 @@ MathVocabulary.power(_:_:simple:): requirementOf MathVocabulary
 MathVocabulary.primed(_:): public static func primed(_ base: String) -> String
 MathVocabulary.primed(_:count:): public static func primed(_ base: String, count: Int) -> String
 MathVocabulary.primed(_:count:): requirementOf MathVocabulary
+MathVocabulary.quantity(_:): defaultImplementationOf MathVocabulary.quantity(_:)
+MathVocabulary.quantity(_:): public static func quantity(_ base: String) -> String
+MathVocabulary.quantity(_:): requirementOf MathVocabulary
 MathVocabulary.result(_:): public static func result(_ result: String) -> String
 MathVocabulary.result(_:): requirementOf MathVocabulary
 MathVocabulary.root(_:index:): public static func root(_ radicand: String, index: String) -> String
@@ -666,6 +710,12 @@ MathVocabulary.table(rows:): public static func table(rows: Int) -> String
 MathVocabulary.table(rows:): requirementOf MathVocabulary
 MathVocabulary.under(_:_:): public static func under(_ base: String, _ script: String) -> String
 MathVocabulary.under(_:_:): requirementOf MathVocabulary
+MathVocabulary.withAbove(_:_:): defaultImplementationOf MathVocabulary.withAbove(_:_:)
+MathVocabulary.withAbove(_:_:): public static func withAbove(_ base: String, _ script: String) -> String
+MathVocabulary.withAbove(_:_:): requirementOf MathVocabulary
+MathVocabulary.withBelow(_:_:): defaultImplementationOf MathVocabulary.withBelow(_:_:)
+MathVocabulary.withBelow(_:_:): public static func withBelow(_ base: String, _ script: String) -> String
+MathVocabulary.withBelow(_:_:): requirementOf MathVocabulary
 MathVocabulary: conformsTo Swift.Sendable
 MathVocabulary: conformsTo Swift.SendableMetatype
 MathVocabulary: public protocol MathVocabulary : Sendable

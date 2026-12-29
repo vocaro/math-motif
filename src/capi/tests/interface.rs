@@ -417,7 +417,7 @@ fn words_and_phrases_are_numbered_as_the_core_has_them() {
         let ours: MMLWord = unsafe { std::mem::transmute(number as u32) };
         assert_eq!((format!("{ours:?}"), ours as usize), (format!("{word:?}"), word as usize));
     }
-    assert_eq!(Phrase::ALL.len(), MMLPhrase::Struck as usize + 1);
+    assert_eq!(Phrase::ALL.len(), MMLPhrase::WithBelow as usize + 1);
     for (number, &phrase) in Phrase::ALL.iter().enumerate() {
         let ours = MMLPhrase::numbered(number as u32).unwrap();
         assert_eq!((format!("{ours:?}"), MMLPhrase::from(phrase), Phrase::from(ours), phrase as usize), (format!("{phrase:?}"), ours, phrase, number));
@@ -490,6 +490,13 @@ fn english(phrase: MMLPhrase, parts: &[String], number: i64, flag: bool) -> Stri
         MMLPhrase::Binomial => words.binomial(part(0), part(1), flag),
         MMLPhrase::Above => words.above(part(0), part(1), flag),
         MMLPhrase::Struck => words.struck(part(0), flag),
+        MMLPhrase::Boxed => words.boxed(part(0), flag),
+        MMLPhrase::Cases => words.cases(part(0), count, flag),
+        MMLPhrase::CaseLine => words.case_line(count),
+        MMLPhrase::Conditions => words.conditions(part(0)),
+        MMLPhrase::Quantity => words.quantity(part(0)),
+        MMLPhrase::WithAbove => words.with_above(part(0), part(1)),
+        MMLPhrase::WithBelow => words.with_below(part(0), part(1)),
     }
 }
 
@@ -613,7 +620,7 @@ fn a_vocabulary_need_not_have_the_further_words() {
     unsafe {
         let catalog = mml_catalog_new(hosts.as_ptr(), hosts.len());
         let node = built(&formula);
-        for (language, expected) in [("eo", "A ⊕ x over ´ x over `"), ("is", "A circled plus acute x x grave")] {
+        for (language, expected) in [("eo", "A ⊕ x with ´ above x with ` above"), ("is", "A circled plus acute x x grave")] {
             let mut tag = null_mut();
             assert_eq!(taken(mml_node_read(node, string(language), catalog, &mut tag, null_mut())), expected);
             assert_eq!(taken(tag), language);
@@ -694,23 +701,23 @@ fn a_number_that_is_no_phrase_composes_nothing() {
     let parts = ["a", "b", "c"].map(String::from);
     let strings: Vec<MMLString> = parts.iter().map(|part| string(part)).collect();
     let compose = |phrase: u32, count: usize| unsafe { mml_builtin_compose(string("en"), phrase, strings.as_ptr(), count, 1, false) };
-    for number in [MMLPhrase::Struck as u32 + 1, 0xFF, 0x7FFF_FFFF, 0x8000_0000, u32::MAX] {
+    for number in [MMLPhrase::WithBelow as u32 + 1, 0xFF, 0x7FFF_FFFF, 0x8000_0000, u32::MAX] {
         assert_eq!(MMLPhrase::numbered(number), None);
         assert!(compose(number, 3).is_null(), "{number}");
     }
     // Every number up to the last is the phrase that has it, and says what the phrase says of as many parts as it takes.
     let mut said = 0;
-    for number in 0..=MMLPhrase::Struck as u32 {
+    for number in 0..=MMLPhrase::WithBelow as u32 {
         let phrase = MMLPhrase::numbered(number).unwrap();
         assert_eq!(phrase as u32, number);
         for count in 0..=3 {
             let composed = taken(compose(number, count));
             let takes = match phrase {
                 MMLPhrase::Join => count,
-                MMLPhrase::Column | MMLPhrase::Table | MMLPhrase::Row | MMLPhrase::Stack | MMLPhrase::LongDivision | MMLPhrase::EquationLine => 0,
+                MMLPhrase::Column | MMLPhrase::Table | MMLPhrase::Row | MMLPhrase::Stack | MMLPhrase::LongDivision | MMLPhrase::EquationLine | MMLPhrase::CaseLine => 0,
                 MMLPhrase::Limits => 3,
                 MMLPhrase::Accent | MMLPhrase::OrdinalRoot | MMLPhrase::Fraction | MMLPhrase::Power | MMLPhrase::Subscripted => 2,
-                MMLPhrase::Root | MMLPhrase::Under | MMLPhrase::Over | MMLPhrase::Binomial | MMLPhrase::Above => 2,
+                MMLPhrase::Root | MMLPhrase::Under | MMLPhrase::Over | MMLPhrase::Binomial | MMLPhrase::Above | MMLPhrase::WithAbove | MMLPhrase::WithBelow => 2,
                 _ => 1,
             };
             assert_eq!(composed.is_empty(), count != takes || count == 0 && phrase == MMLPhrase::Join, "{phrase:?} of {count}: {composed}");
@@ -721,7 +728,7 @@ fn a_number_that_is_no_phrase_composes_nothing() {
             }
         }
     }
-    assert_eq!(said, MMLPhrase::Struck as usize + 3, "each phrase but one, and a row of any number of parts");
+    assert_eq!(said, MMLPhrase::WithBelow as usize + 3, "each phrase but one, and a row of any number of parts");
 }
 
 #[test]

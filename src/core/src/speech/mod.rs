@@ -41,7 +41,7 @@ use crate::defaults;
 use crate::length::Length;
 use crate::limits::{self, Limit, TEXT_LENGTH};
 use crate::mathml::{GLYPH_MARKER, Node};
-use crate::operator::{self, Flags, Form};
+use crate::operator::{self, BreakClass, Flags, Form};
 use crate::semantics::{
     CarryLocation, Crossout, Fences, LongDivision, StackAlignment, blank_id, boolean, columns, decimal_point, glyph_alt, has_glyph, is_decimal_point, is_invisible_operator, is_silent, keep_markers, keyword, normalized,
     separators, shown_index, unmarked,
@@ -94,7 +94,7 @@ pub fn read_with_blanks(node: &Node, locale: &str, catalog: &Catalog, blanks: &B
     let (language, words) = catalog.vocabulary(locale);
     // Speech leaves out what is past a bound rather than failing.
     let resolved = defaults::resolve(node, language);
-    let mut reader = Reader { words, blanks, count: 0, text_length: 0, decimal_point: None, binomial: None, closed: None, exceeded: resolved.exceeded };
+    let mut reader = Reader { words, blanks, count: 0, text_length: 0, decimal_point: None, binomial: None, closed: None, arranged: None, is_followed: false, exceeded: resolved.exceeded };
     Reading { text: reader.element(&resolved.root, 0), language: language.to_string(), exceeded_limit: reader.exceeded }
 }
 
@@ -112,8 +112,23 @@ struct Reader<'a> {
     binomial: Option<&'a Node>,
     /// The stack or struck content that says where it ends though it is of single tokens.
     closed: Option<&'a Node>,
+    /// The table that is read next as what its place makes it.
+    arranged: Option<(&'a Node, Arrangement)>,
+    /// Whether something is said after what is read now, or may be.
+    is_followed: bool,
     /// The first bound that left something out.
     exceeded: Option<Limit>,
+}
+
+/// What a table is, other than rows of cells.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Arrangement {
+    /// The cases of a definition by cases: values and when each applies, after a brace that nothing closes.
+    Cases,
+    /// Equations or other relations, one in each row.
+    Equations,
+    /// The conditions under an operator, one in each row.
+    Conditions,
 }
 
 /// A line of a stack, and the depth it is read at.
@@ -228,6 +243,117 @@ const STRIKES: [&str; 4] = ["updiagonalstrike", "downdiagonalstrike", "verticals
 /// Whether `node` is struck out, whatever else is drawn around it.
 fn is_struck(node: &Node) -> bool {
     node.name == "menclose" && node.attributes.get("notation").is_some_and(|notation| notation.split_whitespace().any(|name| STRIKES.contains(&name)))
+}
+
+/// Whether `node` has a box around it, with square corners or round ones.
+fn is_boxed(node: &Node) -> bool {
+    node.name == "menclose" && node.attributes.get("notation").is_some_and(|notation| notation.split_whitespace().any(|name| matches!(name, "box" | "roundedbox")))
+}
+
+/// Whether what is under and over `node` are its limits: a large operator, one that moves its limits, or a name of
+/// several letters, such as "lim".
+fn takes_limits(node: &Node) -> bool {
+    is_limit_operator(node)
+        || simple_token(node).is_some_and(|token| {
+            let is_name = matches!(token.name.as_str(), "mi" | "mo" | "mtext") && token.text.trim().chars().nth(1).is_some();
+            token.name == "mo" && boolean(token, "movablelimits") == Some(true) || is_name && token.text.trim().chars().all(|character| character.is_alphabetic() || character.is_whitespace())
+        })
+}
+
+/// Whether `table` has lines drawn in it or around it, as tables of data have.
+fn is_ruled(table: &Node) -> bool {
+    ["frame", "rowlines", "columnlines"].iter().any(|name| keyword(table, name).is_some_and(|lines| lines.split_whitespace().any(|line| line != "none")))
+}
+
+/// Whether an operator in one of the cells of `table` relates what is around it, as "=" does. Tables in the cells are
+/// not looked into, so that no element is looked at for more than one table.
+fn has_relation(table: &Node) -> bool {
+    let mut nodes: Vec<&Node> = table.children.iter().flat_map(|row| &row.children).flat_map(|cell| &cell.children).collect();
+    while let Some(node) = nodes.pop() {
+        match node.name.as_str() {
+            "mrow" | "mstyle" | "mpadded" => nodes.extend(&node.children),
+            // What is over or under a relation or beside it does not change what it is.
+            "munder" | "mover" | "munderover" | "msub" | "msup" | "msubsup" => nodes.extend(node.children.first()),
+            "mo" if !has_glyph(node) => {
+                let text = normalized(&node.text, true);
+                if operator::listed_form(&text, Form::Infix) == Some(Form::Infix) && operator::entry(&text, Form::Infix).break_class == BreakClass::Relation {
+                    return true;
+                }
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+/// Whether `table` is lines of equations by its own attributes, as LaTeX's `aligned`, `align*`, `split` and `gathered`
+/// and their converters write them. A table that only may be is none: a matrix has to keep its rows and columns.
+fn is_equations(table: &Node) -> bool {
+    if is_ruled(table) {
+        return false;
+    }
+    let is_displayed = boolean(table, "displaystyle") == Some(true);
+    let columns = table.children.iter().map(|row| row.children.len()).max().unwrap_or(0);
+    if columns < 2 {
+        return is_displayed && has_relation(table);
+    }
+    // The sides of an equation meet: the first column ends where the second begins.
+    let meet = keyword(table, "columnspacing").and_then(|spacing| Length::parse(spacing.split_whitespace().next()?)).is_some_and(|space| space.value == 0.0);
+    let alternate = keyword(table, "columnalign").is_some_and(|columnalign| {
+        let mut sides = columnalign.split_whitespace();
+        (0..columns).all(|column| sides.next() == Some(if column % 2 == 0 { "right" } else { "left" }))
+    });
+    // KaTeX sets the style in each cell.
+    let is_cell_displayed = || {
+        let cell = table.children.iter().flat_map(|row| &row.children).flat_map(|cell| &cell.children).next();
+        cell.is_some_and(|content| content.name == "mstyle" && boolean(content, "displaystyle") == Some(true))
+    };
+    meet && alternate && (is_displayed || is_cell_displayed())
+}
+
+/// What `table` is after a brace that nothing closes: cases if a second column says when each applies, equations if
+/// it has none or goes on with the first, and `None` if the markup does not tell.
+fn braced(table: &Node) -> Option<Arrangement> {
+    let is_left = keyword(table, "columnalign").is_some_and(|columnalign| !columnalign.is_empty() && columnalign.split_whitespace().all(|side| side == "left"));
+    if !is_left || is_ruled(table) || table.children.iter().any(|row| row.children.len() > 2) {
+        return None;
+    }
+    let mut second = table.children.iter().filter_map(|row| row.children.get(1)).filter(|cell| !cell.children.iter().all(is_blank));
+    match second.any(|cell| !starts_with_infix(cell)) {
+        true => Some(Arrangement::Cases),
+        false => has_relation(table).then_some(Arrangement::Equations),
+    }
+}
+
+/// The places in `nodes` of each "{" that no "}" after it closes, in order.
+fn open_braces(nodes: &[Node]) -> Vec<usize> {
+    let mut open = Vec::new();
+    for (index, node) in nodes.iter().enumerate() {
+        if is_operator(node, "{") {
+            open.push(index);
+        } else if is_operator(node, "}") {
+            open.pop();
+        }
+    }
+    open
+}
+
+/// The part of `node` that says where it ends when something is said after it, where there is one: a stack, or
+/// content that is struck out or boxed.
+fn closed_part(node: &Node) -> Option<&Node> {
+    let node = unwrapped(node);
+    match node.name.as_str() {
+        "mfenced" => fenced_binomial(node),
+        _ if is_stack(node) || is_struck(node) || is_boxed(node) => Some(node),
+        _ if node.children.len() == 3 => binomial(&node.children, 1),
+        _ => None,
+    }
+}
+
+/// Whether a listener cannot hear where `base` starts once something is said of it. What is over or under an inner
+/// base is said of that one already.
+fn is_open_base(base: &Node) -> bool {
+    !is_simple(base) && closed_part(base).is_none() && !matches!(unwrapped(base).name.as_str(), "munder" | "mover" | "munderover")
 }
 
 /// Whether `node` is the operator `text` and nothing else.
@@ -512,6 +638,9 @@ impl<'a> Reader<'a> {
         if matches!(node.name.as_str(), "math" | "mstyle" | "mstack" | "mlongdiv") {
             self.decimal_point = decimal_point(node).or(outer);
         }
+        let is_followed = self.is_followed;
+        // What is in anything but a row may have more said after it, such as the end of a fraction.
+        self.is_followed |= !matches!(node.name.as_str(), "math" | "mrow" | "mstyle" | "mpadded" | "merror" | "semantics" | "maction" | "mfenced");
         let reading = limits::with_stack(|| match node.name.as_str() {
             "mi" | "mo" => self.token(node, depth, true),
             "mn" | "mtext" | "ms" => self.token(node, depth, false),
@@ -519,7 +648,7 @@ impl<'a> Reader<'a> {
             "mfrac" => self.fraction(node, depth),
             "msup" => self.superscript(node, depth),
             "msub" => {
-                let (base, script) = (self.closed(node, 0, depth), self.script(node, 1, depth));
+                let (base, script) = (self.closed(node, 0, depth), self.lower(node, depth));
                 self.words.subscripted(&base, &script)
             }
             "msubsup" => self.sub_superscript(node, depth),
@@ -532,13 +661,13 @@ impl<'a> Reader<'a> {
             "munder" | "mover" => self.under_or_over(node, depth),
             "munderover" => self.under_over(node, depth),
             "mmultiscripts" => self.multiscripts(node, depth),
-            "mtable" => self.table(node, depth),
+            "mtable" => self.table(node, depth, is_followed),
             // One outside a table.
             "mlabeledtr" => {
                 let parts = self.equation(node, depth);
                 self.phrase(&parts)
             }
-            "menclose" if is_struck(node) => self.struck(node, depth),
+            "menclose" if is_struck(node) || is_boxed(node) => self.enclosed(node, depth),
             "mfenced" => self.fenced(node, depth),
             "mstack" => self.stack(node, depth),
             "mlongdiv" => self.long_division(node, depth),
@@ -549,6 +678,7 @@ impl<'a> Reader<'a> {
             _ => self.row(&node.children, depth + 1),
         });
         self.decimal_point = outer;
+        self.is_followed = is_followed;
         reading
     }
 
@@ -565,12 +695,7 @@ impl<'a> Reader<'a> {
     /// The child of `node` at `index`, which something is said after: a base, or an upper part. A stack or struck
     /// content that is all of it says where it ends, or what follows would be heard as part of it.
     fn closed(&mut self, node: &'a Node, index: usize, depth: usize) -> String {
-        self.closed = node.children.get(index).map(unwrapped).and_then(|child| match child.name.as_str() {
-            "mfenced" => fenced_binomial(child),
-            _ if is_stack(child) || is_struck(child) => Some(child),
-            _ if child.children.len() == 3 => binomial(&child.children, 1),
-            _ => None,
-        });
+        self.closed = node.children.get(index).and_then(closed_part);
         self.child(node, index, depth)
     }
 
@@ -587,18 +712,35 @@ impl<'a> Reader<'a> {
         })
     }
 
+    /// The child of `node` after its base, which is a script below it. Under an operator with limits, the lines of a
+    /// column are conditions.
+    fn lower(&mut self, node: &'a Node, depth: usize) -> String {
+        if let [base, script, ..] = &node.children[..] {
+            let table = unwrapped(script);
+            if table.name == "mtable" && takes_limits(base) && !is_ruled(table) && table.children.iter().all(|row| row.name == "mtr" && row.children.len() < 2) {
+                self.arranged = Some((table, Arrangement::Conditions));
+            }
+        }
+        self.script(node, 1, depth)
+    }
+
     /// What `script`, read as `reading`, says alone in its place. A "∥" or "⊥" there is the relation, as in the
-    /// component of a vector parallel to a line, and a "∘" composes nothing.
+    /// component of a vector parallel to a line, a "∘" composes nothing, and a "!" has nothing to be the factorial of.
     fn alone(&self, script: &Node, reading: String) -> String {
         if reading.is_empty() || script.name == "mi" || script.name == "mn" {
             return reading;
         }
         let Some(token) = simple_operator(script) else { return reading };
-        if token.text.contains('∘') && normalized(&token.text, true) == "∘" { "∘".to_string() } else { self.relation(token).unwrap_or(reading) }
+        match token.text.trim() {
+            "∘" => "∘".to_string(),
+            "!" => named(Some(&self.words.further_symbols().exclamation_mark), "!".to_string()),
+            _ => self.relation(token).unwrap_or(reading),
+        }
     }
 
     /// The nodes of a row one after the other. A "⊥" between two operands is a relation, and so is a "∥" that
-    /// is the only one of its row: two enclose a norm. The parentheses of a binomial coefficient are not said.
+    /// is the only one of its row: two enclose a norm. The parentheses of a binomial coefficient are not said, nor is
+    /// the brace of cases.
     fn row(&mut self, nodes: &'a [Node], depth: usize) -> String {
         let mut parts = Vec::new();
         // The last node that says something, the relation that waits for its right operand, and the "∥"s.
@@ -606,9 +748,20 @@ impl<'a> Reader<'a> {
         let mut waiting: Option<(usize, String)> = None;
         let (mut bars, mut parallel) = (0, None);
         let mut closes_binomial = false;
+        let mut braces = None;
+        let is_followed = self.is_followed;
+        let end = nodes.iter().rposition(|node| !is_blank(node)).unwrap_or(0);
         for (index, node) in nodes.iter().enumerate() {
             if self.are_nodes_spent() {
                 break;
+            }
+            self.is_followed = is_followed || index < end;
+            let table = unwrapped(node);
+            let mut has_cases = false;
+            if table.name == "mtable" && index > 0 && is_operator(&nodes[index - 1], "{") {
+                let is_open = braces.get_or_insert_with(|| open_braces(nodes)).binary_search(&(index - 1)).is_ok();
+                self.arranged = braced(table).filter(|_| is_open).map(|arrangement| (table, arrangement));
+                has_cases = self.arranged.is_some_and(|(_, arrangement)| arrangement == Arrangement::Cases);
             }
             let binomial = binomial(nodes, index);
             if binomial.is_some() {
@@ -632,11 +785,12 @@ impl<'a> Reader<'a> {
                 last = Some(node);
             }
             let is_said = !std::mem::replace(&mut closes_binomial, binomial.is_some() && !reading.is_empty());
-            if closes_binomial {
+            if closes_binomial || has_cases && !reading.is_empty() {
                 parts[index - 1] = String::new();
             }
             parts.push(if is_said { reading } else { String::new() });
         }
+        self.is_followed = is_followed;
         if let Some((index, relation)) = parallel.filter(|_| bars == 1) {
             parts[index] = relation;
         }
@@ -675,11 +829,17 @@ impl<'a> Reader<'a> {
         }
     }
 
-    /// The content of an `menclose` that strikes it out. What else is drawn around it is not said.
-    fn struck(&mut self, node: &'a Node, depth: usize) -> String {
+    /// The content of an `menclose` that strikes it out, puts a box around it, or both. What else is drawn is not said.
+    fn enclosed(&mut self, node: &'a Node, depth: usize) -> String {
         let simple = node.children.len() == 1 && is_simple(&node.children[0]) && !self.is_closed(node);
-        let content = self.row(&node.children, depth + 1);
-        if content.is_empty() { content } else { self.words.struck(&content, simple) }
+        let mut content = self.row(&node.children, depth + 1);
+        if content.is_empty() {
+            return content;
+        }
+        if is_struck(node) {
+            content = self.words.struck(&content, simple);
+        }
+        if is_boxed(node) { self.words.boxed(&content, simple) } else { content }
     }
 
     /// What the child at `index` says over a base: its primes, which are no power, apart from what follows them.
@@ -731,7 +891,7 @@ impl<'a> Reader<'a> {
         // A base with a subscript is read here, for the primes to go between the two.
         let (base, lower) = match node.children.first() {
             Some(base) if base.name == "msub" => match self.takes(depth + 1) {
-                true => (self.closed(base, 0, depth + 1), Some(self.script(base, 1, depth + 1))),
+                true => (self.closed(base, 0, depth + 1), Some(self.lower(base, depth + 1))),
                 false => (String::new(), None),
             },
             _ => (self.closed(node, 0, depth), None),
@@ -757,7 +917,7 @@ impl<'a> Reader<'a> {
     }
 
     fn sub_superscript(&mut self, node: &'a Node, depth: usize) -> String {
-        let (base, lower) = (self.closed(node, 0, depth), self.script(node, 1, depth));
+        let (base, lower) = (self.closed(node, 0, depth), self.lower(node, depth));
         let exponent = self.exponent(node, 2, depth);
         if exponent.primes > 0 && exponent.rest.is_empty() {
             return self.primed(base, exponent.primes, Some(&lower));
@@ -801,8 +961,22 @@ impl<'a> Reader<'a> {
             "⏟" => accents.underbrace.clone(),
             // Their names say that they are above.
             "←" | "↔" | "\u{20D6}" | "\u{20E1}" => return None,
-            _ => Accent::After(self.words.under("", &self.words.accent(accent, "")).into()),
+            _ => Accent::After(self.words.with_below("", &self.words.accent(accent, "")).into()),
         })
+    }
+
+    /// The accent that the child of `node` at `index` is, under its base or over it.
+    fn script_accent(&self, node: &Node, index: usize, under: bool) -> Option<Accent> {
+        self.accent(node.children.get(index)?, under, boolean(node, if under { "accentunder" } else { "accent" }))
+    }
+
+    /// `base`, the base of `node` as it is read, between words that say where it starts and ends if they are needed
+    /// for what the script at `index` says of it. An accent other than a brace is on what is next to it.
+    fn delimited(&self, node: &Node, base: String, index: usize, under: bool) -> String {
+        let is_brace = |script: &Node| simple_operator(script).is_some_and(|token| matches!(token.text.trim(), "⏞" | "⏟"));
+        let Some(script) = node.children.get(index) else { return base };
+        let is_accent = !is_brace(script) && self.script_accent(node, index, under).is_some();
+        if is_accent || base.is_empty() || !is_open_base(&node.children[0]) { base } else { self.words.quantity(&base) }
     }
 
     /// `base` with the script at `index`, read as `script`, over or under it.
@@ -810,11 +984,11 @@ impl<'a> Reader<'a> {
         if script.is_empty() {
             return base;
         }
-        let explicit = boolean(node, if under { "accentunder" } else { "accent" });
-        match self.accent(&node.children[index], under, explicit) {
+        match self.script_accent(node, index, under) {
             Some(accent) => self.words.accent(&accent, &base),
-            None if under => self.words.under(&base, script),
-            None => self.words.over(&base, script),
+            None if !under => self.words.with_above(&base, script),
+            None if takes_limits(&node.children[0]) => self.words.under(&base, script),
+            None => self.words.with_below(&base, script),
         }
     }
 
@@ -824,16 +998,18 @@ impl<'a> Reader<'a> {
             let exponent = self.exponent(node, 1, depth);
             if exponent.primes > 0 {
                 let base = self.primed(base, exponent.primes, None);
-                return if exponent.rest.is_empty() { base } else { self.words.over(&base, &exponent.rest) };
+                return if exponent.rest.is_empty() { base } else { self.words.with_above(&base, &exponent.rest) };
             }
             return self.with_script(node, base, 1, &exponent.rest, false);
         }
-        let script = self.script(node, 1, depth);
-        self.with_script(node, base, 1, &script, node.name == "munder")
+        let under = node.name == "munder";
+        let script = if under { self.lower(node, depth) } else { self.script(node, 1, depth) };
+        let base = if script.is_empty() { base } else { self.delimited(node, base, 1, under) };
+        self.with_script(node, base, 1, &script, under)
     }
 
     fn under_over(&mut self, node: &'a Node, depth: usize) -> String {
-        let (base, lower) = (self.closed(node, 0, depth), self.script(node, 1, depth));
+        let (base, lower) = (self.closed(node, 0, depth), self.lower(node, depth));
         let upper = if node.children.first().is_some_and(is_limit_operator) {
             let exponent = self.exponent(node, 2, depth);
             if exponent.primes > 0 {
@@ -845,11 +1021,14 @@ impl<'a> Reader<'a> {
         } else {
             self.script(node, 2, depth)
         };
-        let is_accent = |index: usize, under: bool, name: &str| node.children.get(index).is_some_and(|script| self.accent(script, under, boolean(node, name)).is_some());
-        if !is_accent(1, true, "accentunder") && !is_accent(2, false, "accent") {
+        let has_accent = self.script_accent(node, 1, true).is_some() || self.script_accent(node, 2, false).is_some();
+        if node.children.first().is_some_and(takes_limits) && !has_accent {
             return self.words.limits(&base, &lower, &upper);
         }
-        let base = self.with_script(node, base, 1, &lower, true);
+        // Said once, before the first script that needs it.
+        let marked = if lower.is_empty() { base.clone() } else { self.delimited(node, base.clone(), 1, true) };
+        let marked = if marked == base && !upper.is_empty() { self.delimited(node, base, 2, false) } else { marked };
+        let base = self.with_script(node, marked, 1, &lower, true);
         self.with_script(node, base, 2, &upper, false)
     }
 
@@ -888,9 +1067,18 @@ impl<'a> Reader<'a> {
         self.phrase(&parts)
     }
 
-    fn table(&mut self, node: &'a Node, depth: usize) -> String {
+    /// `is_followed`: whether something is said after the table, or may be.
+    fn table(&mut self, node: &'a Node, depth: usize, is_followed: bool) -> String {
+        let arrangement = self.arranged.filter(|(table, _)| std::ptr::eq(*table, node)).map(|(_, arrangement)| arrangement);
         if node.children.iter().any(|row| row.name == "mlabeledtr") {
             return self.equations(&node.children, depth);
+        }
+        match arrangement {
+            Some(Arrangement::Cases) => return self.cases(&node.children, depth, is_followed),
+            Some(Arrangement::Conditions) => return self.conditions(&node.children, depth),
+            Some(Arrangement::Equations) => return self.equations(&node.children, depth),
+            None if is_equations(node) => return self.equations(&node.children, depth),
+            None => {}
         }
         let mut parts = vec![self.words.table(node.children.len())];
         for (index, row) in node.children.iter().enumerate() {
@@ -905,8 +1093,45 @@ impl<'a> Reader<'a> {
         self.phrase(&parts)
     }
 
-    /// The rows of a table that has labels, which are equations and no table: each is a line, and a single one is
-    /// not numbered.
+    /// The rows of the table that a brace stands before, each a case.
+    fn cases(&mut self, rows: &'a [Node], depth: usize, is_followed: bool) -> String {
+        let mut parts = Vec::new();
+        for (index, row) in rows.iter().enumerate() {
+            if self.are_nodes_spent() {
+                break;
+            }
+            // Counted here, as a row of a table is.
+            self.count += 1;
+            parts.push(self.words.case_line(index + 1));
+            parts.extend(self.equation(row, depth + 1));
+        }
+        self.words.cases(&self.phrase(&parts), rows.len(), !is_followed)
+    }
+
+    /// The rows of a table of one column under an operator, each a condition. A single one is read as if it were in
+    /// no table.
+    fn conditions(&mut self, rows: &'a [Node], depth: usize) -> String {
+        let mut parts = Vec::new();
+        for row in rows {
+            if self.are_nodes_spent() {
+                break;
+            }
+            // Counted here, as a row of a table is.
+            self.count += 1;
+            let condition = self.equation(row, depth + 1);
+            if condition.is_empty() {
+                continue;
+            }
+            if !parts.is_empty() {
+                parts.push(",".to_string());
+            }
+            parts.push(self.phrase(&condition));
+        }
+        let conditions = self.phrase(&parts);
+        if parts.len() < 2 { conditions } else { self.words.conditions(&conditions) }
+    }
+
+    /// The rows of a table that are equations: each is a line, and a single one is not numbered.
     fn equations(&mut self, rows: &'a [Node], depth: usize) -> String {
         let mut parts = Vec::new();
         for (index, row) in rows.iter().enumerate() {
@@ -940,7 +1165,8 @@ impl<'a> Reader<'a> {
             if reading.is_empty() {
                 continue;
             }
-            if !parts.is_empty() && !starts_with_infix(cell) {
+            let follows_comma = parts.last().is_some_and(|part: &String| part.ends_with(','));
+            if !parts.is_empty() && !follows_comma && !starts_with_infix(cell) {
                 parts.push(",".to_string());
             }
             parts.push(reading);
@@ -999,6 +1225,14 @@ impl<'a> Reader<'a> {
         if binomial.is_some() {
             self.binomial = binomial;
         }
+        let is_followed = self.is_followed;
+        self.is_followed |= node.children.len() > 1 || !fences.close.trim().is_empty();
+        let mut has_cases = false;
+        if let ([only], "{", "") = (&node.children[..], fences.open.trim(), fences.close.trim()) {
+            let table = unwrapped(only);
+            self.arranged = Some(table).filter(|table| table.name == "mtable").and_then(braced).map(|arrangement| (table, arrangement));
+            has_cases = self.arranged.is_some_and(|(_, arrangement)| arrangement == Arrangement::Cases);
+        }
         let mut parts = vec![self.fence(fences.open)];
         let text = self.said(fences.separators.to_string());
         let separators = separators(&text);
@@ -1013,8 +1247,12 @@ impl<'a> Reader<'a> {
             if index > 0 && !separators.is_empty() {
                 parts.push(self.symbol(separators[(index - 1).min(separators.len() - 1)].to_string()));
             }
+            if has_cases {
+                parts[0] = String::new();
+            }
             parts.push(reading);
         }
+        self.is_followed = is_followed;
         parts.push(self.fence(fences.close));
         match (binomial, &mut parts[..]) {
             // The parentheses of a binomial coefficient are not said.

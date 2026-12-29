@@ -90,6 +90,13 @@ public extension MathBuiltInVocabulary {
     static func binomial(_ upper: String, _ lower: String, simple: Bool) -> String { compose(MML_PHRASE_BINOMIAL, [upper, lower], flag: simple) }
     static func above(_ upper: String, _ lower: String, simple: Bool) -> String { compose(MML_PHRASE_ABOVE, [upper, lower], flag: simple) }
     static func struck(_ content: String, simple: Bool) -> String { compose(MML_PHRASE_STRUCK, [content], flag: simple) }
+    static func boxed(_ content: String, simple: Bool) -> String { compose(MML_PHRASE_BOXED, [content], flag: simple) }
+    static func cases(_ cases: String, count: Int, last: Bool) -> String { compose(MML_PHRASE_CASES, [cases], number: count, flag: last) }
+    static func caseLine(_ number: Int) -> String { compose(MML_PHRASE_CASE_LINE, number: number) }
+    static func conditions(_ conditions: String) -> String { compose(MML_PHRASE_CONDITIONS, [conditions]) }
+    static func quantity(_ base: String) -> String { compose(MML_PHRASE_QUANTITY, [base]) }
+    static func withAbove(_ base: String, _ script: String) -> String { compose(MML_PHRASE_WITH_ABOVE, [base, script]) }
+    static func withBelow(_ base: String, _ script: String) -> String { compose(MML_PHRASE_WITH_BELOW, [base, script]) }
 }
 
 extension MathBuiltInVocabulary {

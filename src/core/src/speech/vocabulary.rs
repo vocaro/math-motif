@@ -137,9 +137,9 @@ pub trait Vocabulary: Send + Sync {
     fn cube_root(&self, radicand: &str) -> String;
     /// A root whose `index` is read as it is: "the root with index k of x end root".
     fn root(&self, radicand: &str, index: &str) -> String;
-    /// `base` with `script` under it: "x under y".
+    /// An operator with only a lower limit: "the sum under i".
     fn under(&self, base: &str, script: &str) -> String;
-    /// `base` with `script` over it: "x over y".
+    /// `base` with `script` over it: "x over y". Read only where [`Vocabulary::with_above`] is not written.
     fn over(&self, base: &str, script: &str) -> String;
     /// A large operator with its limits: "the sum from i equals 1 to n".
     fn limits(&self, base: &str, lower: &str, upper: &str) -> String;
@@ -175,7 +175,7 @@ pub trait Vocabulary: Send + Sync {
     /// Closes an `mlongdiv`: "end long division".
     fn end_long_division(&self) -> &str;
 
-    /// Introduces line `number`, from 1, of several equations of which any has a label: "line 1:". The default
+    /// Introduces line `number`, from 1, of several equations: "line 1:". The default
     /// is what the vocabulary says of a [`Vocabulary::row`].
     fn equation_line(&self, number: usize) -> String {
         fallback::equation_line(self, number)
@@ -199,6 +199,41 @@ pub trait Vocabulary: Send + Sync {
     /// could be heard as part of it. The default is the content alone.
     fn struck(&self, content: &str, simple: bool) -> String {
         fallback::struck(self, content, simple)
+    }
+    /// Content with a box around it: "boxed x". `simple` as for [`Vocabulary::struck`]. The default is the content
+    /// alone.
+    fn boxed(&self, content: &str, simple: bool) -> String {
+        fallback::boxed(self, content, simple)
+    }
+    /// The `count` cases of a definition by cases, each introduced by [`Vocabulary::case_line`], without the brace
+    /// before them: "2 cases case 1: ...". `last` when nothing follows them in the formula, so that speech need
+    /// not say where they end. The default is a [`Vocabulary::table`] after the name of the brace.
+    fn cases(&self, cases: &str, count: usize, last: bool) -> String {
+        fallback::cases(self, cases, count, last)
+    }
+    /// Introduces case `number`, from 1: "case 1:". The default is what the vocabulary says of a
+    /// [`Vocabulary::row`].
+    fn case_line(&self, number: usize) -> String {
+        fallback::case_line(self, number)
+    }
+    /// Two or more conditions under an operator, with a comma between each: "conditions ... end conditions". What
+    /// follows is the operand, so say where they end. The default is the conditions alone.
+    fn conditions(&self, conditions: &str) -> String {
+        fallback::conditions(self, conditions)
+    }
+    /// A base of more than one part that a brace, or what is over or under it, belongs to: "quantity a plus b end
+    /// quantity". The default is the base alone.
+    fn quantity(&self, base: &str) -> String {
+        fallback::quantity(self, base)
+    }
+    /// `base` with `script` over it, where neither is a limit nor an accent: "goes to with f above". The default is
+    /// [`Vocabulary::over`].
+    fn with_above(&self, base: &str, script: &str) -> String {
+        fallback::with_above(self, base, script)
+    }
+    /// `base` with `script` under it, likewise: "goes to with f below". The default is [`Vocabulary::under`].
+    fn with_below(&self, base: &str, script: &str) -> String {
+        fallback::with_below(self, base, script)
     }
 
     /// The vocabulary's word for `word`: a name of its [`Vocabulary::symbols`],
@@ -242,6 +277,34 @@ pub(super) mod fallback {
 
     pub(in crate::speech) fn struck<V: Vocabulary + ?Sized>(_: &V, content: &str, _: bool) -> String {
         content.to_string()
+    }
+
+    pub(in crate::speech) fn boxed<V: Vocabulary + ?Sized>(_: &V, content: &str, _: bool) -> String {
+        content.to_string()
+    }
+
+    pub(in crate::speech) fn cases<V: Vocabulary + ?Sized>(words: &V, cases: &str, count: usize, _: bool) -> String {
+        words.phrase(&[&words.symbols().open_brace, &words.table(count), cases])
+    }
+
+    pub(in crate::speech) fn case_line<V: Vocabulary + ?Sized>(words: &V, number: usize) -> String {
+        words.row(number)
+    }
+
+    pub(in crate::speech) fn conditions<V: Vocabulary + ?Sized>(_: &V, conditions: &str) -> String {
+        conditions.to_string()
+    }
+
+    pub(in crate::speech) fn quantity<V: Vocabulary + ?Sized>(_: &V, base: &str) -> String {
+        base.to_string()
+    }
+
+    pub(in crate::speech) fn with_above<V: Vocabulary + ?Sized>(words: &V, base: &str, script: &str) -> String {
+        words.over(base, script)
+    }
+
+    pub(in crate::speech) fn with_below<V: Vocabulary + ?Sized>(words: &V, base: &str, script: &str) -> String {
+        words.under(base, script)
     }
 }
 
@@ -328,7 +391,7 @@ names! {
     h_bar: 'ℏ' | 'ħ', script_l: 'ℓ', real_part: 'ℜ', imaginary_part: 'ℑ', aleph: 'ℵ', angle: '∠',
     left_floor: '⌊', right_floor: '⌋', left_ceiling: '⌈', right_ceiling: '⌉', proves: '⊢', models: '⊧' | '⊨',
     therefore: '∴', because: '∵', dagger: '†', precedes: '≺', succeeds: '≻', vertical_ellipsis: '⋮',
-    diagonal_ellipsis: '⋱',
+    diagonal_ellipsis: '⋱', exclamation_mark: '!',
 }
 
 names! {

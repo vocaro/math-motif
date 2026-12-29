@@ -92,7 +92,7 @@ public sealed class SpeechTests
                 count++;
             }
         }
-        Check.Equal(6 * 846, count);
+        Check.Equal(6 * 864, count);
     }
 
     /// <summary>A vocabulary whose words are their names, and whose phrases show what they were given.</summary>
@@ -155,7 +155,7 @@ public sealed class SpeechTests
     {
         var catalog = new MathVocabularyCatalog(new IMathVocabulary[] { new UpTo("tlh", MathWord.EndLongDivision, MathWord.AccentVector), new UpTo("vo", MathWord.AccentLeftRightArrow, MathWord.AccentAcute) });
         MathMLNode formula = Formula("<math><mi>A</mi><mo>⊕</mo><mover accent='true'><mi>x</mi><mo>´</mo></mover><mover accent='true'><mi>x</mi><mo>`</mo></mover></math>");
-        Check.Equal(new MathReading("A ⊕ over(x, ´; 0; false) over(x, `; 0; false)", "tlh"), formula.GetAccessibilityDescription("tlh", catalog));
+        Check.Equal(new MathReading("A ⊕ with_above(x, ´; 0; false) with_above(x, `; 0; false)", "tlh"), formula.GetAccessibilityDescription("tlh", catalog));
         Check.Equal(new MathReading("A circled_plus accent(accent_acute, x; 0; true) accent(accent_grave, x; 0; false)", "vo"), formula.GetAccessibilityDescription("vo", catalog));
         // The built-in ones have every word.
         foreach (string locale in MathReading.SupportedLocales)
@@ -180,6 +180,9 @@ public sealed class SpeechTests
         MathMLNode formula = Formula("<math><mtable><mlabeledtr><mtd><mtext>(1)</mtext></mtd><mtd><mo>(</mo><mfrac linethickness='0'><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></mtd></mlabeledtr><mtr><mtd><menclose notation='updiagonalstrike'><mi>x</mi></menclose></mtd><mtd><mfrac linethickness='0'><mi>n</mi><mi>k</mi></mfrac></mtd></mtr></mtable></math>");
         Check.Equal(new MathReading("equation_line(; 1; false) binomial(n, k; 0; true) , label(1; 0; false) equation_line(; 2; false) struck(x; 0; true) , above(n, k; 0; true)", "tlh"), formula.GetAccessibilityDescription("tlh", catalog));
         Check.Equal(new MathReading("row(; 1; false) open_paren fraction(n, k; 0; true) close_paren , 1 row(; 2; false) x , fraction(n, k; 0; true)", "vo"), formula.GetAccessibilityDescription("vo", catalog));
+        MathMLNode cases = Formula("<math><mrow><mo>{</mo><mtable columnalign='left'><mtr><mtd><menclose notation='box'><mi>x</mi></menclose></mtd><mtd><mi>y</mi></mtd></mtr></mtable></mrow><munderover><mrow><mi>x</mi><mi>y</mi></mrow><mi>k</mi><mi>n</mi></munderover><munder><mi>max</mi><mtable><mtr><mtd><mi>x</mi></mtd></mtr><mtr><mtd><mi>y</mi></mtd></mtr></mtable></munder></math>");
+        Check.Equal(new MathReading("cases(case_line(; 1; false) boxed(x; 0; true) , y; 1; false) with_above(with_below(quantity(x y; 0; false), k; 0; false), n; 0; false) under(max, conditions(x , y; 0; false); 0; false)", "tlh"), cases.GetAccessibilityDescription("tlh", catalog));
+        Check.Equal(new MathReading("open_brace table(; 1; false) row(; 1; false) x , y over(under(x y, k; 0; false), n; 0; false) under(max, x , y; 0; false)", "vo"), cases.GetAccessibilityDescription("vo", catalog));
     }
 
     private sealed class RegionalTestVocabulary() : MathRegionalVocabulary("en-AU", new MathBuiltInVocabulary("en-GB"),

@@ -105,7 +105,7 @@ enum class MathPhrase {
     // A vocabulary need not have those from here on. Where it returns an empty text for one, the reading says it
     // in the vocabulary's other phrases.
 
-    /** `number`: which line of several equations, from 1, where any has a label. If empty, [ROW] is read. */
+    /** `number`: which line of several equations, from 1. If empty, [ROW] is read. */
     EQUATION_LINE,
 
     /** The label of an equation, without the parentheses around it. If empty, the label alone is read. */
@@ -125,6 +125,30 @@ enum class MathPhrase {
      * empty, the content alone is read.
      */
     STRUCK,
+
+    /** What has a box around it. `flag`: as for [STRUCK]. If empty, the content alone is read. */
+    BOXED,
+
+    /**
+     * The cases of a definition by cases, joined, each after its [CASE_LINE], without the brace before them.
+     * `number`: how many. `flag`: nothing follows them in the formula. If empty, a [TABLE] after the brace is read.
+     */
+    CASES,
+
+    /** `number`: which case, from 1. If empty, [ROW] is read. */
+    CASE_LINE,
+
+    /** Two or more conditions under an operator, with a comma between each. If empty, the conditions alone are read. */
+    CONDITIONS,
+
+    /** A base of more than one part that a brace, or what is over or under it, belongs to. If empty, the base alone is read. */
+    QUANTITY,
+
+    /** The base and the script over it, which is neither a limit nor an accent. If empty, [OVER] is read. */
+    WITH_ABOVE,
+
+    /** The base and the script under it, likewise. If empty, [UNDER] is read. */
+    WITH_BELOW,
 }
 
 /** The words a vocabulary has one by one. */
@@ -177,6 +201,9 @@ enum class MathWord {
     REAL_PART, IMAGINARY_PART, ALEPH, ANGLE, LEFT_FLOOR, RIGHT_FLOOR, LEFT_CEILING, RIGHT_CEILING,
     PROVES, MODELS, THEREFORE, BECAUSE, DAGGER, PRECEDES, SUCCEEDS, VERTICAL_ELLIPSIS,
     DIAGONAL_ELLIPSIS,
+
+    /** What "!" is over, under or beside a base, where it is no [FACTORIAL]. */
+    EXCLAMATION_MARK,
 
     // More accents, over a base. A vocabulary may leave out any of these: the accent is then read as any other
     // script over the base is.

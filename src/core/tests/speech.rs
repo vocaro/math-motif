@@ -130,6 +130,9 @@ fn the_words_of_a_piecewise_are_in_the_language_of_the_reading() {
             for word in [condition, otherwise] {
                 assert_eq!(format!(" {reading} ").matches(&format!(" {word} ")).count(), 1, "{word} in {reading:?}");
             }
+            if locale == "en" {
+                assert_eq!(reading.split_whitespace().collect::<Vec<_>>().join(" "), "2 cases case 1: 0 , if x case 2: 1 , otherwise");
+            }
         }
     }
 }
@@ -368,7 +371,7 @@ fn flat(words: &dyn Vocabulary, compose: impl Fn(Phrase, &[&str], i64, bool) -> 
 /// word's number is that of one place and of no other.
 #[test]
 fn each_word_has_a_number_and_a_place() {
-    assert_eq!(Word::ALL.len(), 166);
+    assert_eq!(Word::ALL.len(), 167);
     assert!(Word::ALL.iter().enumerate().all(|(number, &word)| word as usize == number));
     let named = FlatVocabulary::new("qaa", |word| format!("{word:?}").into(), |accent| accent == Word::AccentVector, Vec::new(), |_, _, _, _| String::new());
     let camel = |name: &str| name.split('_').map(|part| part[..1].to_uppercase() + &part[1..]).collect::<String>();
@@ -441,7 +444,7 @@ fn each_word_has_a_number_and_a_place() {
 fn a_vocabulary_composes_each_phrase_from_its_parts_number_and_flag() {
     use Phrase::*;
     let words = English::General;
-    let said: [(Phrase, &[&str], i64, bool, &str); 42] = [
+    let said: [(Phrase, &[&str], i64, bool, &str); 53] = [
         (Join, &["a", "", "b"], 0, false, "a b"),
         (Accent, &["hat", "x"], 0, false, "x hat"),
         (Accent, &["vecteur", "x"], 0, true, "vecteur x"),
@@ -483,6 +486,17 @@ fn a_vocabulary_composes_each_phrase_from_its_parts_number_and_flag() {
         (Above, &["n", "k"], 0, false, "start stack n above k end stack"),
         (Struck, &["x"], 0, true, "crossed out x"),
         (Struck, &["x"], 0, false, "crossed out x end crossout"),
+        (Boxed, &["x"], 0, true, "boxed x"),
+        (Boxed, &["x"], 0, false, "boxed x end box"),
+        (Cases, &["x"], 1, true, "1 case x"),
+        (Cases, &["x"], 2, false, "2 cases x end cases"),
+        (CaseLine, &[], 2, false, "case 2:"),
+        (Conditions, &["x"], 0, false, "conditions x end conditions"),
+        (Quantity, &["x"], 0, false, "quantity x end quantity"),
+        (WithAbove, &["x", "y"], 0, false, "x with y above"),
+        (WithBelow, &["x", "y"], 0, false, "x with y below"),
+        (WithBelow, &["", "y"], 0, false, "with y below"),
+        (Cases, &["x"], -1, true, "0 cases x"),
         (Join, &[], 0, false, ""),
     ];
     for (phrase, parts, number, flag, expected) in said {
@@ -554,6 +568,13 @@ fn a_flat_vocabulary_asks_its_function_for_each_phrase() {
         (words.binomial("n", "k", true), "Binomial(n|k;0;true)"),
         (words.above("n", "k", true), "Above(n|k;0;true)"),
         (words.struck("x", true), "Struck(x;0;true)"),
+        (words.boxed("x", true), "Boxed(x;0;true)"),
+        (words.cases("x", 2, true), "Cases(x;2;true)"),
+        (words.case_line(2), "CaseLine(;2;false)"),
+        (words.conditions("x"), "Conditions(x;0;false)"),
+        (words.quantity("x"), "Quantity(x;0;false)"),
+        (words.with_above("x", "y"), "WithAbove(x|y;0;false)"),
+        (words.with_below("x", "y"), "WithBelow(x|y;0;false)"),
     ];
     for (said, expected) in &asked {
         assert_eq!(said, expected);
@@ -589,7 +610,8 @@ fn a_vocabulary_in_flat_form_reads_as_itself() {
             assert_eq!(read(tree, language, &catalog), read(tree, language, Catalog::standard()), "{language}: {tree:?}");
         }
         for (phrase, count) in Phrase::ALL.iter().zip(asked.iter()) {
-            assert!(count.load(Ordering::Relaxed) > 0, "{language}: no reading asked for {phrase:?}");
+            // `Over` is for a vocabulary without `WithAbove`.
+            assert_eq!(count.load(Ordering::Relaxed) > 0, *phrase != Phrase::Over, "{language}: whether a reading asked for {phrase:?}");
         }
     }
 }
@@ -701,7 +723,7 @@ fn a_vocabulary_need_not_have_the_further_words() {
 #[test]
 fn a_vocabulary_need_not_have_the_last_phrases() {
     let silent = flat(&Marked::new("qab"), |phrase, parts, number, flag| match phrase {
-        Phrase::EquationLine | Phrase::Label | Phrase::Binomial | Phrase::Above | Phrase::Struck => String::new(),
+        phrase if phrase as usize >= Phrase::EquationLine as usize => String::new(),
         _ => Marked::new("qab").compose(phrase, parts, number, flag),
     });
     let catalog = Catalog::new([Arc::new(Marked::new("qaa")) as Arc<dyn Vocabulary>, Arc::new(silent)]);
@@ -714,6 +736,10 @@ fn a_vocabulary_need_not_have_the_last_phrases() {
         (format!("<mfenced>{stack}</mfenced>"), "open paren|fraction[n;k;true]|close paren"),
         (stack.to_string(), "fraction[n;k;true]"),
         ("<menclose notation='updiagonalstrike'><mi>x</mi></menclose>".to_string(), "x"),
+        ("<menclose notation='box'><mi>x</mi></menclose>".to_string(), "x"),
+        ("<mo>{</mo><mtable columnalign='left'><mtr><mtd><mi>x</mi></mtd><mtd><mi>y</mi></mtd></mtr></mtable>".to_string(), "open brace|table[1]|row[1]|x|,|y"),
+        ("<munder><mo>∑</mo><mtable><mtr><mtd><mi>x</mi></mtd></mtr><mtr><mtd><mi>y</mi></mtd></mtr></mtable></munder>".to_string(), "under[the sum;x|,|y]"),
+        ("<munderover><mrow><mi>x</mi><mi>y</mi></mrow><mi>k</mi><mo>!</mo></munderover>".to_string(), "over[under[x|y;k];!]"),
     ] {
         for language in ["qaa", "qab"] {
             let reading_of = read(&parse(format!("<math>{body}</math>").as_bytes()).unwrap(), language, &catalog);
@@ -729,7 +755,7 @@ fn a_vocabulary_may_have_some_of_the_further_words() {
     let words = FlatVocabulary::new("qaa", some, |accent| accent == Word::AccentGrave, Vec::new(), |phrase, parts, number, flag| English::General.compose(phrase, parts, number, flag));
     let catalog = Catalog::new([Arc::new(words) as Arc<dyn Vocabulary>]);
     let body = "<math><mo>⨁</mo><mo>⊕</mo><mover><mi>x</mi><mo>`</mo></mover><mover><mi>x</mi><mo>´</mo></mover></math>";
-    assert_eq!(read(&parse(body.as_bytes()).unwrap(), "qaa", &catalog).text, "DirectSum ⊕ AccentGrave x x over ´");
+    assert_eq!(read(&parse(body.as_bytes()).unwrap(), "qaa", &catalog).text, "DirectSum ⊕ AccentGrave x x with ´ above");
 }
 
 /// No built-in vocabulary leaves a word out.
@@ -792,8 +818,8 @@ fn a_character_is_read_by_its_place() {
         ("<msup><mn>90</mn><mo>∘</mo></msup>", "90 degrees"),
         ("<msup><mn>90</mn><mrow><mo>°</mo></mrow></msup>", "90 degrees"),
         ("<msup><mi>K</mi><mo>∘</mo></msup>", "K to the power of ∘"),
-        ("<munder><mrow><mi>A</mi><mi>B</mi></mrow><mo>←</mo></munder>", "A B under left arrow"),
-        ("<mover accent='false'><mi>x</mi><mo>´</mo></mover>", "x over ´"),
+        ("<munder><mrow><mi>A</mi><mi>B</mi></mrow><mo>←</mo></munder>", "quantity A B end quantity with left arrow below"),
+        ("<mover accent='false'><mi>x</mi><mo>´</mo></mover>", "x with ´ above"),
     ] {
         assert_eq!(speak(body, "en"), reading, "{body}");
     }

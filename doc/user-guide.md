@@ -1167,15 +1167,45 @@ Square and cube roots retain their special names. Indices 1 and 4–10 use sourc
 | `\cancel{x}` | crossed out x |
 | `\cancel{x+1}` | crossed out x plus 1 end crossout |
 
-**Labels.** A table with an `mlabeledtr` is read as equations and not as a table. Each row is a numbered line, unless there is only one, and its label comes after it. The parentheses around a whole label are not said. A cell that begins with an operator between two operands goes on with the cell before it, and any other cell follows a comma. A table without a label is read by its rows, as other tables are.
+**Labels.** A table with an `mlabeledtr` is read as equations and not as a table. Each row is a numbered line, unless there is only one, and its label comes after it. The parentheses around a whole label are not said. A cell that begins with an operator between two operands goes on with the cell before it, and any other cell follows a comma. [Aligned equations](#equations-cases-boxes-and-what-is-over-a-base) without a label are read in the same way.
 
 **Binomials and stacks.** An `mfrac` whose `linethickness` is zero is a binomial coefficient where "(" and ")" are directly around it, as operators or as the fences of an `mfenced`. The parentheses are then not said. Anywhere else, in brackets for example, one part is above the other. The markup does not say what a stack in parentheses means, so a column vector or a Legendre symbol that is written that way is read as a binomial coefficient too: give such a formula an `alttext`.
 
-**Strikes.** An `menclose` whose `notation` has a diagonal, vertical or horizontal strike is crossed out, whichever strikes it has and however many. Its other notations, such as a box, are not said. The arrow `updiagonalarrow` is no strike.
+**Strikes.** An `menclose` whose `notation` has a diagonal, vertical or horizontal strike is crossed out, whichever strikes it has and however many. A [box](#equations-cases-boxes-and-what-is-over-a-base) is said too, and its other notations are not. The arrow `updiagonalarrow` is no strike.
 
 The short form has no ending, so it is used only where both parts, or the struck content, are single tokens. It is not used for a base with a script, a numerator, or a part of another binomial or stack: what follows would be heard as part of it.
 
 The [wording audit](speech-wording-audit.md#labels-binomials-and-strikes) has the readings in the other languages.
+
+### Equations, cases, boxes and what is over a base
+
+| LaTeX | English reading |
+| --- | --- |
+| `\begin{aligned}a&=b\\c&=d\end{aligned}` | line 1: a equals b line 2: c equals d |
+| `\begin{cases}x&x>0\\0&\text{otherwise}\end{cases}` | 2 cases case 1: x , x is greater than 0 case 2: 0 , otherwise |
+| `\sum_{\substack{i<n\\j<n}}a` | the sum under conditions i is less than n , j is less than n end conditions a |
+| `\boxed{x}` | boxed x |
+| `\boxed{x+1}` | boxed x plus 1 end box |
+| `\overset{!}{=}` | equals with exclamation mark above |
+| `\xrightarrow[g]{f}` | goes to with g below with f above |
+| `\overbrace{a+b}^{n}` | quantity a plus b end quantity top brace with n above |
+
+**Equations.** MathML has no element for equations, so a table without a label is read as equations only where its attributes are those of aligned ones: `aligned`, `align*`, `split`, `gathered`, `gather*` and similar markup. That is one of these, without rules or a frame:
+
+- columns aligned `right left`, in pairs, with a `columnspacing` of zero inside the first pair, and `displaystyle="true"` on the table or on an `mstyle` in its cells
+- one column, with `displaystyle="true"` on the table and a relation such as "=" in a cell
+
+Any other table is read by its rows. A table that does not say it is equations stays a table, because the same markup may be a matrix or a table of data.
+
+**Cases.** A table after a "{" that is not closed is cases if it has one or two columns, all aligned `left`, without rules, and its second column does not begin with an operator between two operands. In one column, or where the second begins with such an operator, it is a system of equations if it has a relation: the brace is said, and then the lines. The brace of cases is not said. "end cases" comes only where something follows them.
+
+**Conditions.** A table of one column and more than one row, in the lower script of an operator that takes limits, such as "∑" or "max", is a list of conditions. This is what `\substack` makes.
+
+**Boxes.** An `menclose` whose `notation` has `box` or `roundedbox` is boxed. As with a strike, the short form is for a single token with nothing after it that could be heard as inside. With a strike as well, the box is said first: "boxed crossed out x".
+
+**Over and under.** A script over or under a base is "with … above" or "with … below", unless it is an accent with a name or the base takes limits. A base of more than one part is a "quantity", with an end. An operator that takes limits is read "from … to …" and "the sum under …", and with an upper limit alone "the sum with n above". An "!" that is a whole script is an exclamation mark, not a factorial.
+
+The [wording audit](speech-wording-audit.md#equations-cases-boxes-and-what-is-over-a-base) has the readings in the other languages.
 
 ### Elementary math and columns
 
@@ -1248,11 +1278,11 @@ Composers are trusted application code. They must return finite output proportio
 
 ### Names that may be left out
 
-A vocabulary need not name the 45 [further symbols](speech-wording-audit.md#further-symbols-and-accents), such as ≅ and ⊕, nor the acute, grave and ring accents and the left and left-right arrows over a base. Without a name, or with an empty one, the symbol is read as it is written, and the accent as a script over or under its base. The built-in vocabularies have them all, and a regional vocabulary inherits those of its base.
+A vocabulary need not name the 45 [further symbols](speech-wording-audit.md#further-symbols-and-accents), such as ≅ and ⊕, nor an "!" that is no factorial, nor the acute, grave and ring accents and the left and left-right arrows over a base. Without a name, or with an empty one, the symbol is read as it is written, and the accent as a script over or under its base. The built-in vocabularies have them all, and a regional vocabulary inherits those of its base.
 
 | Binding | The names | Left out by |
 | --- | --- | --- |
-| Swift | `parallel` to `diagonalEllipsis` of `MathSymbols`; `acute`, `grave`, `ring`, `leftArrow` and `leftRightArrow` of `MathAccents` | Not passing them to the initializer |
+| Swift | `parallel` to `exclamationMark` of `MathSymbols`; `acute`, `grave`, `ring`, `leftArrow` and `leftRightArrow` of `MathAccents` | Not passing them to the initializer |
 | Kotlin | `MathWord.PARALLEL` and the values after it | Not putting them in `words` |
 | C# | `MathWord.Parallel` and the values after it | Not putting them in `Words` |
 | C++ | `Word::parallel` and the values after it | Not putting them in `words` |
@@ -1261,7 +1291,7 @@ A vocabulary need not name the 45 [further symbols](speech-wording-audit.md#furt
 
 ### Phrases that may be left out
 
-A vocabulary need not have the phrases for [labels, binomials and strikes](#labels-binomials-and-strikes). What they are for is then read in the vocabulary's other phrases:
+A vocabulary need not have the phrases for [labels, binomials and strikes](#labels-binomials-and-strikes), nor those for [equations, cases, boxes and what is over a base](#equations-cases-boxes-and-what-is-over-a-base). What they are for is then read in the vocabulary's other phrases:
 
 | Phrase | Read without it as |
 | --- | --- |
@@ -1270,8 +1300,14 @@ A vocabulary need not have the phrases for [labels, binomials and strikes](#labe
 | A binomial coefficient | A fraction between the names of the parentheses |
 | A stack without a line | A fraction |
 | Struck content | The content alone |
+| Boxed content | The content alone |
+| Cases | An opening brace and a table |
+| The number of a case | A row of a table |
+| Conditions | The conditions alone, with commas between them |
+| A quantity | The content alone |
+| A base with a script above or below | A script over or under a base |
 
-In Swift these are `equationLine(_:)`, `label(_:)`, `binomial(_:_:simple:)`, `above(_:_:simple:)` and `struck(_:simple:)` of `MathVocabulary`, which have defaults, and in Rust the functions of `Vocabulary` with the same names. In Kotlin they are `MathPhrase.EQUATION_LINE` and the values after it, in C# `MathPhrase.EquationLine`, in C++ `Phrase::equation_line` and in C `MML_PHRASE_EQUATION_LINE`: a `compose` leaves one out by returning an empty text. The built-in vocabularies have them all, and a regional vocabulary inherits those of its base.
+In Swift these are `equationLine(_:)`, `label(_:)`, `binomial(_:_:simple:)`, `above(_:_:simple:)`, `struck(_:simple:)`, `boxed(_:simple:)`, `cases(_:count:last:)`, `caseLine(_:)`, `conditions(_:)`, `quantity(_:)`, `withAbove(_:_:)` and `withBelow(_:_:)` of `MathVocabulary`, which have defaults, and in Rust the functions of `Vocabulary` with the same names, such as `case_line`. In Kotlin they are `MathPhrase.EQUATION_LINE` and the values after it, in C# `MathPhrase.EquationLine`, in C++ `Phrase::equation_line` and in C `MML_PHRASE_EQUATION_LINE`: a `compose` leaves one out by returning an empty text. The built-in vocabularies have them all, and a regional vocabulary inherits those of its base.
 
 ### Where a vocabulary runs
 
