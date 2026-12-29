@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use super::grid::{GroupSides, group_sides, span_width};
+use super::labels::{Labels, Tracks};
 use super::{Cell, Grid, Sizing, Source, sum};
 use crate::error::Error;
 use crate::layout::align::{AlignmentGroup, Scope, scope};
@@ -149,12 +150,15 @@ impl Engine<'_> {
     /// linebreaking, and each entry in an mtable is linewrapped as needed" (MathML 3, 3.1.7.1).
     /// Columns narrower than an equal share keep their width and the rest share what is left,
     /// none below its widest unbreakable unit. A cell with a forced break is stacked whatever the
-    /// width. `fixed` is the width of everything but the columns. Labels that may overlap the rows
-    /// go beside the table where the budget has room for it whole and for `overlap_gutter`, which
-    /// `sizing` then has. Returns the columns' widths and the least the table can be, which is its
-    /// width without that gutter.
+    /// width. `alone` is the width of everything but the columns and the labels. Labels that may
+    /// overlap the rows go beside them where the budget has room for the table whole and for them.
+    ///
+    /// A table of a set width needs no gutter for its labels where they fit in the space beside its
+    /// cells, which are then where they are without labels, or moved as far as the labels need. So
+    /// a row without a label may be as wide as the line.
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn wrap_cells(&mut self, grid: &mut Grid, sources: &[Vec<Source>], column_align: &[String], gaps: &[f64], mut fixed: f64, overlap_gutter: Option<f64>, scopes: &[String], right_to_left: bool, sizing: &mut Sizing, depth: usize) -> Result<(Vec<f64>, f64), Error> {
+    pub(super) fn wrap_cells(&mut self, grid: &mut Grid, sources: &[Vec<Source>], column_align: &[String], gaps: &[f64], alone: f64, labels: &Labels, scopes: &[String], right_to_left: bool, sizing: &mut Sizing, depth: usize) -> Result<Tracks, Error> {
+        let mut fixed = alone + sizing.label_gutter;
         let part = self.pass.wrapped.parts.len();
         let budget = self.next_wrap_width();
         self.pass.wrapped.parts.push(WrapPart { natural: 0.0, width: 0.0, minimum: 0.0 });
@@ -189,13 +193,29 @@ impl Engine<'_> {
         let unaligned_rows = grid.rows.clone();
         grid.align_columns(scopes, right_to_left)?;
         let mut natural = grid.widths(sizing.equal, gaps);
-        let natural_rows = std::mem::replace(&mut grid.rows, unaligned_rows);
+        let mut natural_rows = std::mem::replace(&mut grid.rows, unaligned_rows);
         let without_gutter = fixed;
-        if let Some(gutter) = overlap_gutter {
-            let table = (sum(&sizing.minimum(&natural)) + fixed).max(sizing.requested.unwrap_or(0.0));
+        let gutter = labels.gutter();
+        // Labels in the space beside the cells of a table of a set width.
+        let within = sizing.fills() && !labels.is_empty() && !labels.outlined && grid.columns > 0;
+        let reaches = |engine: &Self, grid: &Grid| labels.reaches(grid, column_align, right_to_left, |row, index| engine.covers_columns(&sources[row][index]));
+        // The least the table can be with its cells whole, the labels in the space beside them.
+        let whole = (within && sizing.has_plain_columns()).then(|| {
+            std::mem::swap(&mut grid.rows, &mut natural_rows);
+            let whole = reaches(self, grid).total(&natural, gaps).max(sum(&natural) + alone);
+            std::mem::swap(&mut grid.rows, &mut natural_rows);
+            whole
+        });
+        let mut beside = !labels.may_overlap || labels.is_empty();
+        if labels.may_overlap {
+            let table = sum(&sizing.minimum(&natural)) + fixed;
+            let table = if within { table } else { table.max(sizing.requested().unwrap_or(0.0)) };
             if table + gutter <= budget + SLOP {
                 fixed += gutter;
-                sizing.reserve(gutter);
+                sizing.label_gutter += gutter;
+                beside = true;
+            } else {
+                beside = beside || whole.is_some_and(|whole| whole <= budget + SLOP);
             }
         }
         let mut width = sum(&natural) + fixed;
@@ -291,17 +311,29 @@ impl Engine<'_> {
             least = sizing.minimum(&least);
             minimum = sum(&least) + without_gutter;
             if least.is_empty() {
-                if let Some(desired) = sizing.requested {
+                if let Some(desired) = sizing.requested() {
                     width = fixed.max(desired.min(budget));
                     if width > minimum + SLOP {
                         self.loose(width);
                     }
                     self.pass.wrapped.parts[part] = WrapPart { natural: width, width, minimum };
                     self.note(width, minimum, true);
-                    return Ok((vec![(width - fixed).max(0.0)], minimum));
+                    return Ok(Tracks { widths: vec![(width - fixed).max(0.0)], minimum, beside, margin: sizing.label_gutter });
                 }
             }
-            let shares = sizing.allocate(&natural, &least, budget, fixed);
+            // Without room for the gutter, the cells may still be whole beside the labels.
+            let mut room = budget;
+            let mut gutterless = beside && sizing.label_gutter < gutter;
+            if let Some(whole) = whole.filter(|_| !labels.may_overlap) {
+                if sum(&natural) + fixed > budget + SLOP && whole <= budget.max(minimum) + SLOP {
+                    gutterless = true;
+                    sizing.label_gutter = 0.0;
+                    fixed = alone;
+                    room = budget.max(whole);
+                }
+                minimum = minimum.min(whole);
+            }
+            let shares = sizing.allocate(&natural, &least, room, fixed);
             wrap_to(self, grid, &shares)?;
             grid.align_columns(scopes, right_to_left)?;
             let mut measured = grid.widths(sizing.equal, gaps);
@@ -314,14 +346,27 @@ impl Engine<'_> {
             if sizing.equal {
                 tracks = vec![tracks.iter().copied().fold(0.0, f64::max); tracks.len()];
             }
-            width = sum(&tracks) + fixed;
+            let mut margin = if beside { sizing.label_gutter } else { 0.0 };
+            let table = sum(&tracks) + alone;
+            // The labels take from the width the table was given, or are within it.
+            if within && beside && (gutterless || table + SLOP < sizing.authored.unwrap_or(f64::INFINITY)) {
+                let total = if gutterless { (table + gutter).min(room.max(table)) } else { table + gutter };
+                let narrowest = if gutterless { sum(&measured) + alone } else { table };
+                let widest = sizing.authored.unwrap_or(f64::INFINITY).min(total).max(table);
+                if let Some(placed) = sizing.place(&measured, &least, alone, gaps, &reaches(self, grid), (narrowest, widest), total) {
+                    tracks = placed;
+                }
+                margin = total - alone - sum(&tracks);
+            }
+            width = sum(&tracks) + alone + margin;
             if width > minimum + SLOP {
                 self.loose(width);
             }
             self.pass.wrapped.parts[part] = WrapPart { natural: width.max(sum(&natural) + fixed), width, minimum };
             self.note(width, minimum, true);
-            return Ok((tracks, minimum));
+            return Ok(Tracks { widths: tracks, minimum, beside, margin });
         }
+        let margin = if beside { sizing.label_gutter } else { 0.0 };
         // Nested minima are found even without a finite budget: the containing table needs them.
         let line = self.wrap.line_width;
         if !(line.is_finite() && width > budget.min(line / 2.0)) {
@@ -330,14 +375,14 @@ impl Engine<'_> {
                 self.loose(width);
             }
             self.pass.wrapped.parts[part].minimum = minimum;
-            return Ok((natural, minimum));
+            return Ok(Tracks { widths: natural, minimum, beside, margin });
         }
         if budget <= minimum + SLOP {
             if let Some(rows) = minimum_rows {
                 grid.rows = rows;
                 self.pass.wrapped.parts[part].width = minimum;
                 self.pass.wrapped.parts[part].minimum = minimum;
-                return Ok((least, minimum));
+                return Ok(Tracks { widths: least, minimum, beside, margin });
             }
         }
         if width > budget + SLOP {
@@ -369,6 +414,6 @@ impl Engine<'_> {
         self.pass.wrapped.parts[part].width = width;
         self.pass.wrapped.parts[part].minimum = minimum;
         self.note(width, minimum, true);
-        Ok((grid.widths(sizing.equal, gaps), minimum))
+        Ok(Tracks { widths: grid.widths(sizing.equal, gaps), minimum, beside, margin })
     }
 }

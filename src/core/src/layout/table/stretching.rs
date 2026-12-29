@@ -44,6 +44,11 @@ fn replacing_core(source: &Node, path: &[usize], core: Node) -> Node {
 }
 
 impl Engine<'_> {
+    /// Whether a cell is an operator that stretches to cover its columns.
+    pub(super) fn covers_columns(&self, source: &Source) -> bool {
+        table_operator_core(&self.rows, source.node).is_some_and(|(core, _)| is_stretchy_core(&core, None) && self.is_horizontal(&core))
+    }
+
     /// MathML 3, 3.2.5.8: a cell that is an embellished operator stretches to cover its row or
     /// column. A spanning neighbor counts only when its whole span is within the operator's.
     /// Every target is measured before any cell is laid out again.

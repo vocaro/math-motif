@@ -4,10 +4,12 @@
 use std::collections::BTreeMap;
 
 use super::grid::span_width;
+use super::labels::{Labels, Tracks};
 use super::{Cell, Grid, Source, list, pick, sum};
 use crate::display::{Frame, Item};
 use crate::error::Error;
 use crate::geometry::{Path, Point, Rect};
+use crate::layout::paragraph::SLOP;
 use crate::layout::{Context, Engine, MathBox, background};
 use crate::length::flag;
 use crate::mathml::Node;
@@ -40,16 +42,23 @@ impl Engine<'_> {
         let table_align = list(attributes.get("columnalign"));
         let label_gap = self.length(attributes.get("minlabelspacing"), context, Some(em)).unwrap_or(0.8 * em).max(0.0);
         let side = attributes.get("side").map_or("right".to_string(), |value| value.trim().to_lowercase());
-        let may_overlap = side == "leftoverlap" || side == "rightoverlap";
-        let label_gutter = labels.iter().flatten().map(|label| label.contents.width).reduce(f64::max).map_or(0.0, |width| width + label_gap);
-        let mut sizing = self.sizing(attributes, context, columns, if may_overlap { 0.0 } else { label_gutter });
-        let fixed = sum(&column_gaps) + 2.0 * frame_x + sizing.label_gutter;
+        let labels_left = side.starts_with("left");
+        let labels = &labels[..];
+        let placing = Labels {
+            cells: labels,
+            gap: label_gap,
+            widest: labels.iter().flatten().map(|label| label.contents.width).fold(0.0, f64::max),
+            left: labels_left,
+            may_overlap: side == "leftoverlap" || side == "rightoverlap",
+            outlined: frame != "none" || (0..row_gaps.len()).any(|index| pick(&row_lines, index).is_some_and(|style| style != "none")),
+        };
+        let mut sizing = self.sizing(attributes, context, columns, if placing.may_overlap { 0.0 } else { placing.gutter() });
+        let alone = sum(&column_gaps) + 2.0 * frame_x;
         // Cells too wide for their columns wrap, as narrow as the line asks.
         let scopes = list(attributes.get("alignmentscope"));
         let rtl = context.right_to_left;
-        let (mut widths, minimum) = self.wrap_cells(&mut grid, sources, &table_align, &column_gaps, fixed, may_overlap.then_some(label_gutter), &scopes, rtl, &mut sizing, depth)?;
-        let label_width = sizing.label_gutter;
-        let overlaps = label_width < label_gutter;
+        let Tracks { mut widths, minimum, beside, mut margin } = self.wrap_cells(&mut grid, sources, &table_align, &column_gaps, alone, &placing, &scopes, rtl, &mut sizing, depth)?;
+        let overlaps = !beside;
         let allocated = if sizing.is_active() { widths.clone() } else { Vec::new() };
         self.stretch_cells(&mut grid, sources, &row_gaps, &column_gaps, &widths, &allocated, depth)?;
         grid.align_columns(&scopes, rtl)?;
@@ -59,6 +68,14 @@ impl Engine<'_> {
         }
         if sizing.equal {
             widths = vec![widths.iter().copied().fold(0.0, f64::max); widths.len()];
+        }
+        if beside && margin < placing.gutter() {
+            // Stretching may have widened a cell.
+            let reaches = placing.reaches(&grid, &table_align, rtl, |_, _| false);
+            let short = reaches.total(&widths, &column_gaps) - sum(&widths) - alone - margin;
+            if short > SLOP {
+                margin += short;
+            }
         }
 
         let with_label = |row: &[Cell], index: usize| -> Vec<Cell> {
@@ -147,8 +164,7 @@ impl Engine<'_> {
             },
         };
         let mut result = MathBox::default();
-        let labels_left = side.starts_with("left");
-        let grid_x = if labels_left { label_width } else { 0.0 };
+        let grid_x = if labels_left { margin } else { 0.0 };
         let mut column_starts = Vec::with_capacity(columns);
         let mut column_ends = Vec::with_capacity(columns);
         let mut x = grid_x + frame_x;
@@ -184,7 +200,7 @@ impl Engine<'_> {
         let band = |index: usize| {
             let (mut left, mut right) = (grid_x + frame_x, grid_x + frame_x + grid_width);
             if labels[index].is_some() && !overlaps {
-                if labels_left { left = 0.0 } else { right += frame_x + label_width }
+                if labels_left { left = 0.0 } else { right += frame_x + margin }
             }
             Rect::new(left, top - baselines[index] - descents[index], right - left, ascents[index] + descents[index])
         };
@@ -219,18 +235,12 @@ impl Engine<'_> {
                 result.add(&cell.contents, at);
             }
             if let Some(label) = &labels[index] {
-                // Beside the table, labels are aligned with each other.
-                let slack = label_width - label_gap - label.contents.width;
-                let indent = match label.align.as_deref() {
-                    Some("right") => slack,
-                    Some("center") => slack / 2.0,
-                    _ => 0.0,
-                };
+                let indent = placing.indent(label);
                 let label_x = match (overlaps, labels_left) {
                     (true, true) => grid_x,
                     (true, false) => grid_x + grid_width + 2.0 * frame_x - label.contents.width,
                     (false, true) => indent,
-                    (false, false) => grid_x + grid_width + 2.0 * frame_x + label_gap + indent,
+                    (false, false) => grid_x + grid_width + 2.0 * frame_x + (margin - placing.gutter()) + label_gap + indent,
                 };
                 let label_y = if !overlaps {
                     cell_baseline(label, index)
@@ -347,7 +357,7 @@ impl Engine<'_> {
         if !dashed.is_empty() {
             result.items.push(Item::Dashes { path: dashed, line_width: stroke, color: context.color, lengths: vec![stroke * 4.0, stroke * 3.0] });
         }
-        result.width = grid_width + 2.0 * frame_x + label_width;
+        result.width = grid_width + 2.0 * frame_x + margin;
         result.ascent = top;
         result.descent = height - top;
         if overlaps {
@@ -366,8 +376,7 @@ impl Engine<'_> {
                 }
             }
         }
-        let widest_label = labels.iter().flatten().map(|label| label.contents.width).fold(0.0, f64::max);
-        result.table_minimum_width = Some(if may_overlap { minimum.max(widest_label) } else { minimum });
+        result.table_minimum_width = Some(if placing.may_overlap { minimum.max(placing.widest) } else { minimum });
         Ok(result)
     }
 }

@@ -146,9 +146,10 @@ fn labels_overlap_rows_only_without_room_beside_them() {
                 // As for a table whose cells could wrap, this is of the layout chosen, not of the narrowest one.
                 near(overlapping.widest_unbreakable_width, plain.widest_unbreakable_width, &format!("{overlap} at {width}"));
             }
-            // The table fits; the labels beside it do not.
-            let narrow = table(&overlap, full.width - 1.0);
-            assert!(narrow.width <= full.width - 1.0 + 1e-6, "{overlap}");
+            // The table fits; the labels beside it do not, nor in the em that it has beside its rows.
+            let line = full.width - if extra == " width='6em'" { 21.0 } else { 1.0 };
+            let narrow = table(&overlap, line);
+            assert!(narrow.width <= line + 1e-6, "{overlap}");
             assert!(narrow.descent > full.descent + 10.0, "{overlap}: the last label is below its row");
         }
     }

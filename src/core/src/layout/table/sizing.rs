@@ -8,14 +8,13 @@ use crate::layout::{Context, Engine};
 use crate::length::{Length, Unit, flag};
 
 impl Sizing {
-    /// Makes room for labels beside the table.
-    pub(super) fn reserve(&mut self, gutter: f64) {
-        self.label_gutter += gutter;
-        self.requested = self.requested.map(|width| width + gutter);
+    /// The width of the table with its labels, where it is given one.
+    pub(super) fn requested(&self) -> Option<f64> {
+        self.authored.map(|width| width + self.label_gutter)
     }
 
     pub(super) fn is_active(&self) -> bool {
-        self.equal || self.requested.is_some() || self.columns.iter().any(|column| *column != Column::Auto)
+        self.equal || self.authored.is_some() || self.columns.iter().any(|column| *column != Column::Auto)
     }
 
     pub(super) fn minimum(&self, content: &[f64]) -> Vec<f64> {
@@ -49,7 +48,7 @@ impl Sizing {
             .sum::<f64>()
             + fixed;
         let fit = self.columns.contains(&Column::Fit);
-        let desired = self.requested.unwrap_or(if fit { budget } else { preferred });
+        let desired = self.requested().unwrap_or(if fit { budget } else { preferred });
         let target = (sum(minimum) + fixed).max(desired.min(budget));
         let room = (target - fixed).max(0.0);
         if self.equal {
@@ -112,18 +111,18 @@ impl Engine<'_> {
         let widths = list(attributes.get("columnwidth"));
         // A relative table width is relative to the line, when there is one.
         let line = self.wrap.line_width;
-        let requested = match parse(attributes.get("width").map(|value| value.trim().to_lowercase()).as_deref()) {
-            Column::Fixed(width) => Some(width + label_gutter),
-            Column::Fraction(fraction) if line.is_finite() => Some((fraction * line).min(1000.0 * context.font_size) + label_gutter),
+        let authored = match parse(attributes.get("width").map(|value| value.trim().to_lowercase()).as_deref()) {
+            Column::Fixed(width) => Some(width),
+            Column::Fraction(fraction) if line.is_finite() => Some((fraction * line).min(1000.0 * context.font_size)),
             _ => None,
         };
         // "fit" shares what is left of a width (MathML 3, 3.5.1.2). With none there is nothing to share.
-        let has_width = requested.is_some() || self.next_wrap_width().is_finite();
+        let has_width = authored.is_some() || self.next_wrap_width().is_finite();
         let column = |index: usize| Some(parse(pick(&widths, index))).filter(|&column| has_width || column != Column::Fit).unwrap_or(Column::Auto);
         Sizing {
             equal: flag(attributes.get("equalcolumns").map(String::as_str)) == Some(true),
             columns: (0..columns).map(column).collect(),
-            requested,
+            authored,
             label_gutter,
         }
     }
