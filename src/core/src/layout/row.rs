@@ -374,6 +374,10 @@ impl Engine<'_> {
         if let [only] = boxes.as_slice() {
             result.italic_correction = only.italic_correction;
             result.top_accent_attachment = only.top_accent_attachment;
+            // An operator's own space beside it makes the row more than the operator.
+            if offsets[0] == 0.0 && result.width == only.width {
+                result.only_part_depth = only.only_part_depth + 1;
+            }
         }
         if let Some(core) = core {
             result.op = boxes[core].op.clone();

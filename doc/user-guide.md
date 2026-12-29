@@ -826,7 +826,7 @@ The letters of a word such as `جتا` or `نها` join. Where the math font has
 
 ### Kerning of scripts
 
-For single-glyph bases and scripts, MathKernInfo supplies height-dependent corner spacing after vertical placement. Both glyphs contribute, at their own sizes; negative values tuck scripts closer. Compound expressions and fallback-font glyphs retain zero corner kerning.
+For single-glyph bases and scripts, MathKernInfo supplies height-dependent corner spacing after vertical placement. Both glyphs contribute, at their own sizes; negative values tuck scripts closer. A letter that is alone in an `mrow`, an `mstyle` or several of them is kerned as the letter without them, with the glyph and the size that an `mstyle` gives it. Compound expressions and fallback-font glyphs retain zero corner kerning.
 
 ### MATH value adjustments
 
