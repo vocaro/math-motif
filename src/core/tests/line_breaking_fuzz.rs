@@ -719,6 +719,8 @@ fn is_subsequence(part: &[Mark], whole: &[Mark]) -> bool {
 struct Facts {
     /// A `linebreak="newline"` somewhere: the formula may be rows at any width.
     forces: bool,
+    /// A table wraps to the full line even where the first row has less room.
+    table: bool,
     /// An indentation attribute somewhere: a row may start away from the edge.
     indents: bool,
     /// `linebreakstyle="duplicate"` or `linebreakmultchar` somewhere: breaking may draw more.
@@ -731,6 +733,7 @@ struct Facts {
 impl Facts {
     fn of(node: &Node) -> Facts {
         let mut facts = Facts::default();
+        facts.table = node.name == "mtable";
         if node.name == "mtext" {
             let ranges = [0x0590..=0x08FF, 0x202A..=0x202E, 0x2066..=0x2069, 0xFB1D..=0xFDFF, 0xFE70..=0xFEFF, 0x10800..=0x10FFF, 0x1E800..=0x1EFFF];
             facts.bidi_text = node.text.chars().any(|scalar| ranges.iter().any(|range| range.contains(&u32::from(scalar))));
@@ -744,6 +747,7 @@ impl Facts {
         for child in &node.children {
             let inner = Facts::of(child);
             facts.forces |= inner.forces;
+            facts.table |= inner.table;
             facts.indents |= inner.indents;
             facts.adds |= inner.adds;
             facts.bidi_text |= inner.bidi_text;
@@ -922,7 +926,9 @@ fn violations(fonts: &FontStack, input: &Node, style: &Style, width: f64, first:
             if origin.x > 1e-6 {
                 found.push(format!("row {index} overflows {room} indented by {}", origin.x));
             }
-            if content.width > layout.widest_unbreakable_width + 0.01 {
+            // A table on a short first row may fit the full line and still have room to wrap.
+            let fits_full_line = index == 0 && facts.table && content.width <= limit + 0.01;
+            if !fits_full_line && content.width > layout.widest_unbreakable_width + 0.01 {
                 found.push(format!("row {index} is {} wide in {room}, wider than the widest unbreakable {}", content.width, layout.widest_unbreakable_width));
             }
         }
