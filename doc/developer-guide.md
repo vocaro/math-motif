@@ -1233,11 +1233,11 @@ Corpus tests verify each markup hash and check finite/bounded dimensions, determ
 Fetch the files, measure every formula, and compare the measurements with the record:
 
 ```sh
-python3 -I tools/externalvalidation/w3c_suite.py fetch
+python3 -I tools/externalvalidation/w3c_suite.py fetch --measure
 MATHML_REQUIRE_W3C_SUITE=1 swift test --jobs 2 --filter W3CSuiteTests
 ```
 
-`fetch --markup-only` leaves out the pictures, which only the gallery needs. w3.org can serve a picture recompressed, and it then fails its hash.
+`fetch --measure` writes `cases.json` and downloads the fonts and images used by formulas, omitting the gallery samples. `fetch --markup-only` downloads just the markup for coverage comparisons and leaves the Presentation MathML measurement manifest untouched. w3.org can serve a picture recompressed, and it then fails its hash.
 
 The files go to `~/Library/Caches/MathMotif/w3c-mathml-suite`; `--cache` and `MATHML_W3C_SUITE` name another directory. A first fetch makes one request every three seconds. w3.org refuses clients that it takes for bots: the command then stops, keeps what it has, and can be run again later.
 
@@ -1245,7 +1245,7 @@ Two tests, `Topics/BiDi/LTR/mathvariant1` and its RTL counterpart, need Arabic m
 
 The regular `swift test` run always checks that each pinned test has an outcome. It measures the formulas only where a fetched copy exists, so it needs no network. A test fails when a formula's width, ascent, descent or error changes by more than 0.5 points, and, on the OS version of the record, when its bitmap changes.
 
-To compare the pictures by eye, render the cases and write a page that shows each sample rendering beside Math Motif's picture and recorded outcome:
+For the gallery, run `python3 -I tools/externalvalidation/w3c_suite.py fetch` to download the sample pictures. To compare the pictures by eye, render the cases and write a page that shows each sample rendering beside Math Motif's picture and recorded outcome:
 
 ```sh
 python3 -I tools/externalvalidation/w3c_suite.py manifest w3c-cases.json

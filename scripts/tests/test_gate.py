@@ -40,6 +40,10 @@ class SuiteJudgmentTests(unittest.TestCase):
     def test_a_full_suite_with_nothing_skipped_passes(self):
         self.assertEqual(gate.swift_tests(0, xctest_log(814)), "814 tests passed, none skipped")
 
+    def test_missing_w3c_measurements_reach_the_gate_summary(self):
+        notice = "W3C MathML test suite (presentation) not fetched at /cache: no formula was measured"
+        self.assertIn(notice, gate.swift_tests(0, notice + "\n" + xctest_log(814)))
+
     def test_a_failed_test_fails_the_suite(self):
         with self.assertRaisesRegex(gate.Failed, "1 of 814 tests failed"):
             gate.swift_tests(1, xctest_log(814, failures=1, outcome="failed"))

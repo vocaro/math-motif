@@ -66,6 +66,29 @@ class PinnedFontTests(unittest.TestCase):
             w3c_suite.fetch(self.cache, markup_only=True)
         download.assert_not_called()
 
+    def test_measure_fetches_formula_images_and_fonts_but_no_gallery_sample(self):
+        image = b'GIF89a\x17\x00\x1b\x00'
+        markup = '<math><mglyph src="source.gif"/></math>'
+        (self.cache / 'with.mml').write_text(markup)
+        self.pins['files']['with.mml'] = hashlib.sha256(markup.encode()).hexdigest()
+        self.pins['files']['source.gif'] = hashlib.sha256(image).hexdigest()
+        self.pins['files']['with.png'] = 'unused'
+        w3c_suite.PINS.write_text(json.dumps(self.pins))
+        with mock.patch.object(w3c_suite, 'download', side_effect=[image, FONT]):
+            w3c_suite.fetch(self.cache, measure=True)
+        manifest = json.loads((self.cache / 'cases.json').read_text())
+        self.assertEqual(manifest['images']['source.gif'], {'width': 23, 'height': 27})
+        self.assertEqual(len(manifest['cases']), 2)
+        self.assertFalse((self.cache / 'with.png').exists())
+
+    def test_fetch_rejects_only_before_downloading(self):
+        with mock.patch.object(sys, 'argv', ['w3c_suite.py', 'fetch', '--only', 'with']), \
+                mock.patch.object(w3c_suite, 'fetch') as fetch, contextlib.redirect_stderr(io.StringIO()), \
+                self.assertRaises(SystemExit) as error:
+            w3c_suite.main()
+        self.assertEqual(error.exception.code, 2)
+        fetch.assert_not_called()
+
     def test_the_pinned_fonts_are_for_tests_of_the_suite(self):
         pins = json.loads((HERE / 'w3c-suite-pins.json').read_text())
         for name, font in pins['fonts'].items():
