@@ -5,8 +5,7 @@ sooner when one holds more than `MEMORY`. A run of thousands of pictures otherwi
 
 The browser runs without a window and with a new temporary profile, never the user's. Chrome is
 driven over a pipe and Firefox through Marionette, its automation interface, on a loopback port that
-Firefox picks. A shell in the browser's process group stops the group when this process ends, however
-it ends.
+Firefox picks. It ends with this process, however this process ends (`keep`).
 """
 import atexit
 import base64
@@ -31,8 +30,36 @@ FIRST = ('<!doctype html><meta charset="utf-8"><math style="font-family:STIX Two
 # Asked of the new page once the browser has gone to it, whether or not it has loaded by then.
 READY = ("new Promise(done => document.readyState === 'complete' ? done() : addEventListener('load', done))"
          ".then(() => document.fonts.ready).then(() => true)")
-# Runs the browser given after two descriptors for its pipe, and waits for the end of standard input.
-KEEPER = 'i=$1 o=$2; shift 2; eval \'"$@" 3<&\'$i\' 4>&\'$o\' &\'; eval "exec $i<&- $o>&-"; read _; kill -9 0'
+# Runs a command, whose output goes to the log, writes its status to standard output when it ends, and
+# stops its whole process group at the end of standard input. `taken` gives the command its descriptors
+# and `dropped` closes the shells' own, so that a pipe ends with the command.
+KEEPER = '{{ "$@"{taken} >&2 & exec{dropped}; wait $!; echo $?; }} & exec{dropped} >&-; read _; kill -9 0'
+
+
+def keep(command, log, descriptors=()):
+    """Starts a command that ends with this process, however this process ends: a shell in the command's
+    process group stops the group. The command has `descriptors` as its 3, 4 and so on. The process
+    returned is the shell's, and its `stdout` gives the command's status once the command has ended."""
+    script = KEEPER.format(taken=''.join(f' {number}<&{given}' for number, given in enumerate(descriptors, 3)),
+                           dropped=''.join(f' {given}<&-' for given in descriptors))
+    return subprocess.Popen(['/bin/sh', '-c', script, 'browser', *command], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=log, start_new_session=True, pass_fds=descriptors)
+
+
+def end(process):
+    """Stops all that `keep` started."""
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):  # The second is macOS's answer for a group that has ended.
+        pass
+    process.wait()
+    process.stdin.close()
+
+
+def output(log):
+    """The end of what a browser wrote."""
+    log.seek(0)
+    return log.read().decode(errors='replace')[-2000:]
 
 
 class Browser:
@@ -45,7 +72,6 @@ class Browser:
         self.log = tempfile.TemporaryFile()
         theirs, self.output = os.pipe()
         self.input, answers = os.pipe()
-        environment = dict(os.environ)
         if renderer == 'firefox':
             # Marionette takes a free port and writes it to the profile. No setting of its own changes a drawing.
             (self.profile / 'user.js').write_text('user_pref("marionette.port", 0);\nuser_pref("remote.prefs.recommended", false);\n')
@@ -56,9 +82,7 @@ class Browser:
                          '--force-color-profile=srgb', f'--user-data-dir={self.profile}', '--remote-debugging-pipe', 'about:blank']
         executable = str(APPLICATIONS[renderer] / EXECUTABLES[renderer])
         try:
-            self.process = subprocess.Popen(['/bin/sh', '-c', KEEPER, 'browser', str(theirs), str(answers), executable, *arguments],
-                                            stdin=subprocess.PIPE, stdout=self.log, stderr=self.log, env=environment,
-                                            start_new_session=True, pass_fds=(theirs, answers))
+            self.process = keep([executable, *arguments], self.log, (theirs, answers))
         finally:
             os.close(theirs)
             os.close(answers)
@@ -76,7 +100,8 @@ class Browser:
         port = self.profile / 'MarionetteActivePort'
         while not (port.exists() and port.read_text().strip()):
             self.remaining()
-            time.sleep(0.05)
+            if select.select([self.process.stdout], [], [], 0.05)[0]:
+                raise self.ended()
         self.socket = socket.create_connection(('127.0.0.1', int(port.read_text())), timeout=self.remaining())
         self.message()  # The greeting.
         self.command('WebDriver:NewSession', {'capabilities': {'alwaysMatch': {'pageLoadStrategy': 'normal'}}})
@@ -94,14 +119,16 @@ class Browser:
             raise subprocess.TimeoutExpired(self.renderer, self.timeout)
         return left
 
+    def ended(self):
+        return RuntimeError(f'{self.renderer} ended:\n{output(self.log)}')
+
     def read(self):
         source = self.socket or self.input
         if not select.select([source], [], [], self.remaining())[0]:
             raise subprocess.TimeoutExpired(self.renderer, self.timeout)
         data = self.socket.recv(1 << 20) if self.socket else os.read(self.input, 1 << 20)
         if not data:
-            self.log.seek(0)
-            raise RuntimeError(f'{self.renderer} ended:\n{self.log.read().decode(errors="replace")[-2000:]}')
+            raise self.ended()
         return data
 
     def message(self):
@@ -179,12 +206,8 @@ class Browser:
 
     def close(self):
         """Stops this browser's own processes and removes its profile."""
-        try:
-            os.killpg(self.process.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        self.process.wait()
-        self.process.stdin.close()
+        end(self.process)
+        self.process.stdout.close()
         if self.socket:
             self.socket.close()
         os.close(self.input)
