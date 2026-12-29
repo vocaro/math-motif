@@ -556,6 +556,24 @@ fn repeated_operators_in_many_backgrounds_take_little_time() {
     }
 }
 
+/// The width of a table that still has room to wrap is not its minimum.
+#[test]
+fn wrapped_tables_report_their_narrowest_width() {
+    let Some(fonts) = stix() else { return };
+    let golden: Value = serde_json::from_str(&common::golden::read("layout.json")).unwrap();
+    for id in ["wrap-table", "wrap-table-aligned", "wrap-table-fit", "wrap-table-nested"] {
+        let case = golden["cases"].as_array().unwrap().iter().find(|case| case["id"] == id).unwrap();
+        let markup = case["markup"].as_str().unwrap();
+        let wrapped = lay_out_lines(&fonts, markup, case["maximumWidth"].as_f64().unwrap()).unwrap();
+        let minimum = lay_out_lines(&fonts, markup, 0.0).unwrap().width;
+        let reported = wrapped.widest_unbreakable_width;
+        assert!(minimum < lay_out_lines(&fonts, markup, f64::INFINITY).unwrap().width, "{id}");
+        assert!((reported - minimum).abs() < 0.002, "{id}: reported {reported}, minimum {minimum}");
+        let exact = lay_out_lines(&fonts, markup, reported).unwrap();
+        assert!(exact.width <= reported + 0.002, "{id}: {} at {reported}", exact.width);
+    }
+}
+
 /// A row has the width that breaking counted for it, where the sign with what is around it takes the place
 /// of what is around the operator alone.
 #[test]

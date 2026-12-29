@@ -98,6 +98,15 @@ fn broken_lines<'a>(
     // Before the search below, so that a formula that takes too much work is refused at once.
     let (rows, width, ascent, descent) = engine.measured(&paragraph, limit, first)?;
     let rows = rows.iter().map(|row| crate::layout::finished_row(row.origin, &row.content, &resolved.marked, style.links)).collect();
+    // A table is one unit to the outer row, but its cells may still wrap. Measure the
+    // stretch with the cells fully wrapped before checking that it fits at that width.
+    let can_wrap_table = paragraph.units.iter().any(|unit| {
+        unit.content.table_minimum_width.is_some_and(|width| width + SLOP < unit.content.width)
+    });
+    if limit > 0.0 && can_wrap_table {
+        let narrow = engine.fitted(root, style, 0.0, 0.0, &mut passes)?;
+        needed = needed.min(narrow.widest(&mut engine));
+    }
     // The width of a stretch in this layout need not reproduce the same layout: wrapping changes
     // height, ink and negative spacing, and indentation and a duplicated operator widen rows. Find
     // the narrowest width that fits by laying the formula out at it.
