@@ -84,6 +84,14 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(counts('testsActedOnInFull'), [[0, 1, 1], [0, 0, 0], [0, 0, 1]])
         self.assertEqual(scores['Two']['alone'], ['c'])
 
+    def test_a_page_converts_a_limited_length_of_markup(self):
+        long = coverage.MATHJAX_MARKUP
+        formulas = [{'key': n, 'markup': 'x' * size} for n, size in enumerate([1, long - 1, 1, 2 * long, 5])]
+        self.assertEqual([[f['key'] for f in batch] for batch in coverage.batches(formulas)], [[0, 1], [2], [3], [4]])
+        short = [{'key': n, 'markup': 'x'} for n in range(coverage.MATHJAX_BATCH + 1)]
+        self.assertEqual([len(batch) for batch in coverage.batches(short)], [coverage.MATHJAX_BATCH, 1])
+        self.assertEqual(list(coverage.batches([])), [])
+
     def test_a_token_turned_into_text_is_counted_apart(self):
         checks = [{'id': i, 'test': 't', 'feature': f, 'core': True} for i, f in [('a', ('mo', '')), ('b', ('mo', 'form')), ('c', ('mfrac', ''))]]
         seen = {'a': False, 'b': False, 'c': False}
