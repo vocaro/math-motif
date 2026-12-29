@@ -488,6 +488,11 @@ struct Style {
 
   /// What the layout tells of the elements that its drawing is of. See doc/user-guide.md#links-to-the-source.
   Links links = Links::off;
+
+  /// The language of the words that Content MathML's `piecewise` is drawn with, such as "if": a BCP 47 tag
+  /// or a POSIX or ICU identifier, as `read` takes one. The nearest `xml:lang` or `lang` in the markup counts
+  /// before it. Empty, and a language without words, is English. See doc/user-guide.md#the-words-of-piecewise.
+  std::string locale;
 };
 
 /// A part of a text, from `start` up to `end`, in bytes of UTF-8.
@@ -884,6 +889,7 @@ class Layout {
     native.images = placed.data();
     native.image_count = placed.size();
     native.links = static_cast<std::uint32_t>(style.links);
+    native.locale = detail::view(style.locale);
 
     MMLText *message = nullptr;
     const MMLStatus status = mml_layout_new(mml_tree_node(tree.get()), mmlw_fonts_core(state->fonts.get()), &native, static_cast<double>(maximum_width),

@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.fonts.Font
 import android.util.SizeF
+import java.util.Locale
 
 /** A renderer-specific image operator stretch axis; it does not itself enable stretching. */
 enum class MathImageStretchDirection { HORIZONTAL, VERTICAL }
@@ -137,6 +138,9 @@ enum class MathLinks {
  * Legacy font/index glyphs resolve independently of this provider.
  * @property links What the layout tells of the elements that its drawing is of. See
  * doc/user-guide.md#links-to-the-source.
+ * @property locale The language of the words that Content MathML's `piecewise` is drawn with, such as
+ * "if". The nearest `xml:lang` or `lang` in the markup counts before it. `null`, and a language without
+ * words, is English. See doc/user-guide.md#the-words-of-piecewise.
  */
 data class MathStyle @JvmOverloads constructor(
     val fontSize: Float,
@@ -146,4 +150,5 @@ data class MathStyle @JvmOverloads constructor(
     val imageProvider: MathImageProvider? = null,
     val mathDeviceScale: Float? = null,
     val links: MathLinks = MathLinks.OFF,
+    val locale: Locale? = null,
 )

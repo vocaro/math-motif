@@ -243,7 +243,7 @@ class OwnershipTests {
             val fonts = Native.fontsNew(face, fallback)
             try {
                 Tree.handed(math(markup)) {
-                    Native.layout(it, fonts, 20.0, Color.BLACK, false, true, 0.0, emptyArray(), DoubleArray(0), Double.POSITIVE_INFINITY, Double.NaN, 0, null)
+                    Native.layout(it, fonts, 20.0, Color.BLACK, false, true, 0.0, emptyArray(), DoubleArray(0), Double.POSITIVE_INFINITY, Double.NaN, 0, null, null)
                 }
             } finally {
                 Native.fontsFree(fonts)

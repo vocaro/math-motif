@@ -86,6 +86,7 @@ internal unsafe struct MMLStyle
     public nuint ImageCount;
     public uint Links;
     public byte LinksAreUtf16;
+    public MMLString Locale;
 }
 
 [StructLayout(LayoutKind.Sequential)]

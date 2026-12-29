@@ -224,13 +224,17 @@ public struct MathStyle: Equatable, Sendable {
     public var imageProvider: MathImageProvider?
     /// What the layout tells of the elements that its drawing is of. See `doc/user-guide.md#links-to-the-source`.
     public var links: MathLinks
+    /// The language of the words that Content MathML's `piecewise` is drawn with, such as "if". The nearest
+    /// `xml:lang` or `lang` in the markup counts before it. nil, and a language without words, is English.
+    /// See `doc/user-guide.md#the-words-of-piecewise`.
+    public var locale: Locale?
     public init(fontSize: CGFloat, color: CGColor, isDisplay: Bool = false, fontName: String? = nil,
                 imageProvider: MathImageProvider? = nil, fontVariations: [UInt32: CGFloat] = [:],
-                mathDeviceScale: CGFloat? = nil, links: MathLinks = .off) {
+                mathDeviceScale: CGFloat? = nil, links: MathLinks = .off, locale: Locale? = nil) {
         self.fontSize = fontSize; self.color = color; self.isDisplay = isDisplay; self.fontName = fontName
         self.imageProvider = imageProvider
         self.fontVariations = fontVariations; self.mathDeviceScale = mathDeviceScale
-        self.links = links
+        self.links = links; self.locale = locale
     }
 }
 

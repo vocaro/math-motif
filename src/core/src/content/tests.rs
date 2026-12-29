@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use super::presentation;
+use super::{Language, presentation};
 use crate::limits::{self, Limit};
 use crate::mathml::{Node, parse};
 
@@ -78,7 +78,7 @@ fn markup(text: &str) -> String {
 
 fn converted(content: &str) -> Node {
     let root = parse(format!("<math>{content}</math>").as_bytes()).unwrap_or_else(|error| panic!("{error:?}: {content}"));
-    let result = presentation(&root);
+    let result = presentation(&root, Language::Drawn(None));
     assert_eq!(result.exceeded, None, "{content}");
     result.root.into_owned()
 }
@@ -557,23 +557,23 @@ fn untrusted_markup_is_bounded() {
     // Each level draws the one before it twice.
     let doubled: String = (1..40).map(|n| format!("<apply id='n{n}'><plus/><share href='#n{0}'/><share href='#n{0}'/></apply>", n - 1)).collect();
     let root = parse(format!("<math><ci id='n0'>x</ci>{doubled}</math>").as_bytes()).unwrap();
-    let result = presentation(&root);
+    let result = presentation(&root, Language::Drawn(None));
     assert_eq!(result.exceeded, Some(Limit::Nodes));
     assert!(count(&result.root) < 40 * limits::NODES, "{}", count(&result.root));
     // As much text again and again.
     let long = "x".repeat(limits::TEXT_LENGTH);
     let root = parse(format!("<math><ci id='t'>{long}</ci>{}</math>", "<share href='#t'/>".repeat(1000)).as_bytes()).unwrap();
-    assert_eq!(presentation(&root).exceeded, Some(Limit::MarkupBytes));
+    assert_eq!(presentation(&root, Language::Drawn(None)).exceeded, Some(Limit::MarkupBytes));
     // Many names in many sets.
     let many = |name: &str, count: usize| (0..count).map(|_| Node::new(name).with_children(vec![Node::new("ci").with_text("x")])).collect::<Vec<_>>();
     let product = [vec![Node::new("sum")], many("bvar", 4_000), many("domainofapplication", 4_000)].concat();
-    assert_eq!(presentation(&Node::new("apply").with_children(product)).exceeded, Some(Limit::Nodes));
+    assert_eq!(presentation(&Node::new("apply").with_children(product), Language::Drawn(None)).exceeded, Some(Limit::Nodes));
     // Deep markup, and as wide as is allowed.
     let nested = |levels: usize| (0..levels).fold(Node::new("ci").with_text("x"), |inner, _| Node::new("apply").with_children(vec![Node::new("minus"), inner]));
-    assert_eq!(presentation(&nested(limits::DEPTH / 2)).exceeded, None);
-    assert_eq!(presentation(&nested(100_000)).exceeded, Some(Limit::Depth));
+    assert_eq!(presentation(&nested(limits::DEPTH / 2), Language::Drawn(None)).exceeded, None);
+    assert_eq!(presentation(&nested(100_000), Language::Drawn(None)).exceeded, Some(Limit::Depth));
     let wide = Node::new("apply").with_children(std::iter::once(Node::new("plus")).chain((2..limits::NODES).map(|_| Node::new("ci").with_text("x"))).collect());
-    assert_eq!(presentation(&wide).exceeded, None);
+    assert_eq!(presentation(&wide, Language::Drawn(None)).exceeded, None);
 }
 
 /// Any operator with any children, in any place, becomes a tree and nothing worse.
@@ -587,7 +587,7 @@ fn every_element_takes_anything() {
         for (column, second) in names.iter().enumerate() {
             let turn = row + column;
             let (third, outer) = (thirds[turn % 5], ["apply", "bind", "cn", first][turn % 4]);
-            presentation(&Node::new(outer).with_children(vec![Node::new(*first), part(second), part(third)]));
+            presentation(&Node::new(outer).with_children(vec![Node::new(*first), part(second), part(third)]), Language::Drawn(None));
         }
     }
 }
@@ -601,6 +601,27 @@ fn a_tree_without_content_is_lent_back() {
         "<foo/>",
     ] {
         let root = parse(format!("<math>{body}</math>").as_bytes()).unwrap();
-        assert!(matches!(presentation(&root).root, Cow::Borrowed(_)), "{body}");
+        assert!(matches!(presentation(&root, Language::Drawn(None)).root, Cow::Borrowed(_)), "{body}");
+    }
+}
+
+/// What says the language of a case: the elements around it where it is written, through wrappers and in a `share`.
+#[test]
+fn the_nearest_language_counts_for_each_case() {
+    let case = "<otherwise>1</otherwise>";
+    for (content, locale, expected) in [
+        (format!("<piecewise>{case}</piecewise>"), None, "{[1, otherwise]"),
+        (format!("<piecewise>{case}</piecewise>"), Some("fr_CA"), "{[1, sinon]"),
+        (format!("<piecewise><semantics xml:lang='it'>{case}</semantics>{case}</piecewise>"), Some("fr"), "{[1, altrimenti; 1, sinon]"),
+        (format!("<apply xml:lang='de'><plus/><ci>x</ci><piecewise>{case}</piecewise></apply>"), None, "x+{[1, sonst]"),
+        (format!("<apply><eq/><piecewise id='p' xml:lang='es'>{case}</piecewise><share href='#p' xml:lang='de'/></apply>"), None, "({[1, en caso contrario])={[1, en caso contrario]"),
+        ("<mrow xml:lang='fr'><otherwise xml:lang='it'>1</otherwise><otherwise>1</otherwise></mrow>".into(), None, "1altrimenti1sinon"),
+        (format!("<set><condition xml:lang='fr'><piecewise>{case}</piecewise></condition></set>"), None, "{{[1, sinon]}"),
+    ] {
+        let markup = markup(&content);
+        let root = parse(format!("<math>{markup}</math>").as_bytes()).unwrap();
+        assert_eq!(written(&presentation(&root, Language::Drawn(locale)).root), expected, "{content}");
+        // A reading is in one language.
+        assert!(!written(&presentation(&root, Language::Spoken("en")).root).contains("sinon"), "{content}");
     }
 }

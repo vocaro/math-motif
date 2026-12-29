@@ -49,7 +49,7 @@ structures! {
     MMLFallback: 32, 8 { context: 0, face_for: 8, face_named: 16, release: 24 }
     MMLImage: 56, 8 { source: 0, width: 16, height: 24, stretch: 32, italic_correction: 40, top_accent_attachment: 48 }
     MMLColor: 32, 8 { red: 0, green: 8, blue: 16, alpha: 24 }
-    MMLStyle: 80, 8 { font_size: 0, color: 8, display: 40, script_forms: 41, device_scale: 48, images: 56, image_count: 64, links: 72, links_are_utf16: 76 }
+    MMLStyle: 96, 8 { font_size: 0, color: 8, display: 40, script_forms: 41, device_scale: 48, images: 56, image_count: 64, links: 72, links_are_utf16: 76, locale: 80 }
     MMLMetrics: 40, 8 { width: 0, ascent: 8, descent: 16, axis_height: 24, widest_unbreakable_width: 32 }
     MMLRow: 40, 8 { origin: 0, width: 16, ascent: 24, descent: 32 }
     MMLTransform: 48, 8 { a: 0, b: 8, c: 16, d: 24, tx: 32, ty: 40 }

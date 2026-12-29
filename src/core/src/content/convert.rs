@@ -11,7 +11,8 @@ use super::build::{
     APPLY_FUNCTION, Drawn, INVISIBLE_TIMES, Level, apart, call, element, fenced, identify, is_plain_row, listed, mi, mn, mo, parenthesized, postfix, power,
     prefix, row, scripted, separator, spread, table, text, times,
 };
-use super::is_content;
+use super::words::{Vocabulary, Words};
+use super::{Language, is_content};
 use super::numbers::{self, Number};
 use super::operators::{self, Kind, Operator};
 
@@ -26,14 +27,17 @@ const CARRIED: [&str; 4] = ["id", "href", "mathcolor", "mathbackground"];
 const WORK: usize = 4 * limits::NODES;
 
 /// `root` as Presentation MathML, and the bound that what is left out of it is past.
-pub(super) fn convert(root: &Node) -> (Node, Option<Limit>) {
-    let mut converter = Converter { root, elements: None, work: 0, bytes: 0, exceeded: None, open: Vec::new(), shared: 0, ids: HashSet::new() };
+pub(super) fn convert(root: &Node, language: Language) -> (Node, Option<Limit>) {
+    let mut converter = Converter { root, language, vocabulary: None, elements: None, work: 0, bytes: 0, exceeded: None, open: Vec::new(), shared: 0, ids: HashSet::new() };
     let drawn = converter.draw(root, 0);
     (drawn.node, converter.exceeded)
 }
 
 struct Converter<'a> {
     root: &'a Node,
+    language: Language<'a>,
+    /// The words of its cases, once there is one.
+    vocabulary: Option<Vocabulary>,
     /// The elements by `id`, once a `share` has asked for one.
     elements: Option<HashMap<&'a str, &'a Node>>,
     /// What was spent of [`WORK`], and of [`limits::MARKUP_BYTES`] on text and attributes.
@@ -636,7 +640,9 @@ impl<'a> Converter<'a> {
             Kind::MatrixRow => Some(Drawn::atom(parenthesized(table(vec![self.draw_each(&parts.arguments, depth)])))),
             Kind::Piecewise => Some(self.piecewise(&parts, depth)),
             Kind::Piece | Kind::Otherwise => {
-                let cells = self.piece(operator.kind, &parts.arguments, depth);
+                // A case that is in no `piecewise` is the element being drawn.
+                let words = self.words(self.open.last().copied().unwrap_or(self.root));
+                let cells = self.piece(operator.kind, words, &parts.arguments, depth);
                 Some(Drawn::new(element("mrow", cells), Level::Open))
             }
             // Over a domain there is only the general form of what is left.
@@ -1344,7 +1350,8 @@ impl<'a> Converter<'a> {
                     if !self.spend(argument) {
                         break;
                     }
-                    self.piece(operator.kind, &cells.iter().collect::<Vec<_>>(), depth + 1)
+                    let words = self.words(unwrapped(argument));
+                    self.piece(operator.kind, words, &cells.iter().collect::<Vec<_>>(), depth + 1)
                 }
                 _ => vec![self.draw(argument, depth).node],
             };
@@ -1355,14 +1362,20 @@ impl<'a> Converter<'a> {
         Drawn::new(element("mrow", vec![brace, cases]), Level::Open)
     }
 
+    /// The words that `case` is drawn with.
+    fn words(&mut self, case: &Node) -> &'static Words {
+        let (root, language) = (self.root, self.language);
+        self.vocabulary.get_or_insert_with(|| Vocabulary::new(root, language)).words(case)
+    }
+
     /// One case: its value, and when it is that.
-    fn piece(&mut self, kind: Kind, arguments: &[&'a Node], depth: usize) -> Vec<Node> {
+    fn piece(&mut self, kind: Kind, words: &Words, arguments: &[&'a Node], depth: usize) -> Vec<Node> {
         let mut cells = self.draw_each(arguments, depth);
         match kind {
-            Kind::Otherwise => cells.push(text("otherwise")),
+            Kind::Otherwise => cells.push(text(words.otherwise)),
             _ if cells.len() > 1 => {
                 let conditions = listed(cells.split_off(1));
-                cells.push(element("mrow", vec![text("if\u{A0}"), conditions]));
+                cells.push(element("mrow", vec![text(format!("{}\u{A0}", words.condition)), conditions]));
             }
             _ => {}
         }

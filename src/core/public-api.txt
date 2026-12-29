@@ -589,6 +589,7 @@ pub math_motif::layout::Style::display: bool
 pub math_motif::layout::Style::font_size: f64
 pub math_motif::layout::Style::images: core::option::Option<&'a math_motif::layout::Images>
 pub math_motif::layout::Style::links: math_motif::layout::Links
+pub math_motif::layout::Style::locale: core::option::Option<&'a str>
 pub math_motif::layout::Style::script_forms: bool
 impl<'a> math_motif::layout::Style<'a>
 pub fn math_motif::layout::Style<'a>::new(f64) -> Self
@@ -597,6 +598,7 @@ pub fn math_motif::layout::Style<'a>::with_device_scale(self, f64) -> Self
 pub fn math_motif::layout::Style<'a>::with_display(self, bool) -> Self
 pub fn math_motif::layout::Style<'a>::with_images(self, &'a math_motif::layout::Images) -> Self
 pub fn math_motif::layout::Style<'a>::with_links(self, math_motif::layout::Links) -> Self
+pub fn math_motif::layout::Style<'a>::with_locale(self, &'a str) -> Self
 pub fn math_motif::layout::Style<'a>::with_script_forms(self, bool) -> Self
 impl<'a> core::clone::Clone for math_motif::layout::Style<'a>
 pub fn math_motif::layout::Style<'a>::clone(&self) -> math_motif::layout::Style<'a>

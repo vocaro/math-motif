@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Drawing;
+using System.Globalization;
 
 namespace MathMotif;
 
@@ -246,4 +247,11 @@ public sealed record MathStyle(float FontSize)
     /// What the layout tells of the elements that its drawing is of. See doc/user-guide.md#links-to-the-source.
     /// </summary>
     public MathLinks Links { get; init; }
+
+    /// <summary>
+    /// The language of the words that Content MathML's <c>piecewise</c> is drawn with, such as "if". The nearest
+    /// <c>xml:lang</c> or <c>lang</c> in the markup counts before it. <c>null</c>, and a language without words, is
+    /// English. See doc/user-guide.md#the-words-of-piecewise.
+    /// </summary>
+    public CultureInfo? Locale { get; init; }
 }

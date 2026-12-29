@@ -6,12 +6,13 @@
 //! kinds of markup: the empty elements of MathML 3's pragmatic markup, and the symbols of the content
 //! dictionaries that Strict Content MathML uses. [`convert`] has the constructions, [`numbers`] has
 //! `cn`, and [`build`] has the markup they are made of and the precedence that decides where
-//! parentheses go.
+//! parentheses go. [`words`] has the words of a `piecewise` in each language.
 
 mod build;
 mod convert;
 mod numbers;
 mod operators;
+mod words;
 #[cfg(all(test, feature = "mathml"))]
 mod tests;
 
@@ -84,11 +85,21 @@ pub(crate) struct Converted<'a> {
     pub exceeded: Option<Limit>,
 }
 
+/// The language of the words that the conversion writes, as a tag that [`Catalog`](crate::speech::Catalog) would
+/// find a vocabulary for. What has no words is English.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Language<'a> {
+    /// That of the nearest `xml:lang` or `lang` in the markup, else this one.
+    Drawn(Option<&'a str>),
+    /// This one, whatever the markup says: a reading is in one language.
+    Spoken(&'a str),
+}
+
 /// `root` with Presentation MathML in the place of its Content MathML: a copy when there is any.
-pub(crate) fn presentation(root: &Node) -> Converted<'_> {
+pub(crate) fn presentation<'a>(root: &'a Node, language: Language) -> Converted<'a> {
     if !has_content(root) {
         return Converted { root: Cow::Borrowed(root), exceeded: None };
     }
-    let (root, exceeded) = convert::convert(root);
+    let (root, exceeded) = convert::convert(root, language);
     Converted { root: Cow::Owned(root), exceeded }
 }

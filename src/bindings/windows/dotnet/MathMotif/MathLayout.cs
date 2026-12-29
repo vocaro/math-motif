@@ -267,6 +267,7 @@ public sealed unsafe class MathLayout : IDisposable
         native.ImageCount = (nuint)images.Length;
         native.Links = (uint)style.Links;
         native.LinksAreUtf16 = 1;
+        native.Locale = arena.Add(style.Locale?.Name ?? "");
 
         MMLLayout* made = null;
         MMLText* detail = null;

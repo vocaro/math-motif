@@ -615,6 +615,10 @@ typedef struct MMLStyle {
     uint32_t links;
     // Whether the text ranges of links are in UTF-16 units, and not in bytes of UTF-8.
     bool links_are_utf16;
+    // The language of the words that Content MathML's `piecewise` is drawn with, such as "if", as
+    // `mml_node_read` takes one. The nearest `xml:lang` or `lang` in the markup counts before it. Empty,
+    // and a language without words, is English.
+    struct MMLString locale;
 } MMLStyle;
 
 // The size of a layout, from the left end of its first row's baseline.

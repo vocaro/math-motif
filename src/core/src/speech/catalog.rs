@@ -58,6 +58,13 @@ impl Catalog {
     }
 }
 
+/// The language alone of `locale`, a tag that is read as [`Catalog::vocabulary`] reads it, `None` for a malformed one.
+pub(crate) fn base_language(locale: &str) -> Option<String> {
+    let mut tag = canonical(without_extensions(locale))?;
+    tag.truncate(tag.find('-').unwrap_or(tag.len()));
+    Some(tag)
+}
+
 /// Whether nothing that `words` must name is empty: its further symbols and accents may be. An index of a root may have no ordinal, and is then said
 /// itself. One whose ordinal is empty would be said by nothing, and the root would lose it.
 fn is_complete(words: &dyn Vocabulary) -> bool {

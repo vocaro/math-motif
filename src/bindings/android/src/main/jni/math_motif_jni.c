@@ -854,12 +854,13 @@ JNIEXPORT void JNICALL Java_com_vocaro_mathmotif_Native_fontsFree(JNIEnv *env, j
 
 // Lays the `MMLTree` at `tree` out. `sources` names the images that `mglyph`s have, and `images` has five
 // numbers for each: its width, its height, an `MMLStretch`, and its italic correction and its
-// accent's place, NaN for none. `color` is Android's: alpha, red, green and blue, a byte each. `boxes`
-// gets the layout's `MMLElementBoxes`, for `elementBoxesFree`, once nothing can fail any more.
+// accent's place, NaN for none. `color` is Android's: alpha, red, green and blue, a byte each. `locale`
+// may be NULL. `boxes` gets the layout's `MMLElementBoxes`, for `elementBoxesFree`, once nothing can fail
+// any more.
 JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmotif_Native_layout(JNIEnv *env, jclass type, jlong tree, jlong fonts, jdouble font_size,
                                                                        jint color, jboolean is_display, jboolean has_script_forms,
                                                                        jdouble device_scale, jobjectArray sources, jdoubleArray images,
-                                                                       jdouble maximum_width, jdouble first_row_maximum_width, jint links,
+                                                                       jdouble maximum_width, jdouble first_row_maximum_width, jint links, jstring locale,
                                                                        jlongArray boxes) {
     (void)type;
     note_stack();
@@ -900,6 +901,8 @@ JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmotif_Native_layout(JNIEnv *env
     style.image_count = (size_t)image_count;
     style.links = (uint32_t)links;
     style.links_are_utf16 = true;
+    char *owned_locale;
+    style.locale = utf8_from(env, locale, &owned_locale);
 
     MMLLayout *layout = NULL;
     MMLText *detail = NULL;
@@ -910,6 +913,7 @@ JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmotif_Native_layout(JNIEnv *env
     for (jsize index = 0; index < image_count; index++) free(names[index]);
     free(names);
     free(placed);
+    free(owned_locale);
     if (has_failed) {
         mml_layout_free(layout);
         mml_text_free(detail);
@@ -1246,7 +1250,7 @@ static const JNINativeMethod natives[] = {
     NATIVE(faceRelease, "(J)V"),
     NATIVE(fontsNew, "(JLjava/lang/Object;)J"),
     NATIVE(fontsFree, "(J)V"),
-    NATIVE(layout, "(JJDIZZD[Ljava/lang/String;[DDDI[J)[B"),
+    NATIVE(layout, "(JJDIZZD[Ljava/lang/String;[DDDILjava/lang/String;[J)[B"),
     NATIVE(elementBoxesFree, "(J)V"),
     NATIVE(elementsAt, "(JDDDI)[D"),
     NATIVE(catalogNew, "([Ljava/lang/Object;[Ljava/lang/String;[Ljava/lang/String;[I[[Ljava/lang/String;)J"),

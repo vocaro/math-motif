@@ -54,7 +54,10 @@ extension RustCore {
         let status = with(images) { images in
             request.images = images.baseAddress
             request.image_count = images.count
-            return mml_layout_new(tree.node, fonts.fonts, &request, maximumWidth, firstRowMaximumWidth.map(Double.init) ?? .nan, &layout, &detail)
+            return with(style.locale?.identifier ?? "") { locale in
+                request.locale = locale
+                return mml_layout_new(tree.node, fonts.fonts, &request, maximumWidth, firstRowMaximumWidth.map(Double.init) ?? .nan, &layout, &detail)
+            }
         }
         defer { mml_layout_free(layout) }
         guard let layout else { throw error(status, detail) }

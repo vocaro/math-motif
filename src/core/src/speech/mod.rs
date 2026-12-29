@@ -26,6 +26,7 @@ mod spanish;
 mod vocabulary;
 
 pub use catalog::Catalog;
+pub(crate) use catalog::base_language;
 pub use english::English;
 pub use flat::{FlatVocabulary, Phrase, Word};
 pub use french::French;
@@ -92,7 +93,7 @@ pub fn read(node: &Node, locale: &str, catalog: &Catalog) -> Reading {
 pub fn read_with_blanks(node: &Node, locale: &str, catalog: &Catalog, blanks: &BTreeMap<String, String>) -> Reading {
     let (language, words) = catalog.vocabulary(locale);
     // Speech leaves out what is past a bound rather than failing.
-    let resolved = defaults::resolve(node);
+    let resolved = defaults::resolve(node, language);
     let mut reader = Reader { words, blanks, count: 0, text_length: 0, decimal_point: None, binomial: None, closed: None, exceeded: resolved.exceeded };
     Reading { text: reader.element(&resolved.root, 0), language: language.to_string(), exceeded_limit: reader.exceeded }
 }

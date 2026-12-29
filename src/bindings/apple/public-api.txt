@@ -458,9 +458,10 @@ MathStyle.fontName: public var fontName: String?
 MathStyle.fontSize: public var fontSize: CGFloat
 MathStyle.fontVariations: public var fontVariations: [UInt32 : CGFloat]
 MathStyle.imageProvider: public var imageProvider: MathImageProvider?
-MathStyle.init(fontSize:color:isDisplay:fontName:imageProvider:fontVariations:mathDeviceScale:links:): public init(fontSize: CGFloat, color: CGColor, isDisplay: Bool = false, fontName: String? = nil, imageProvider: MathImageProvider? = nil, fontVariations: [UInt32 : CGFloat] = [:], mathDeviceScale: CGFloat? = nil, links: MathLinks = .off)
+MathStyle.init(fontSize:color:isDisplay:fontName:imageProvider:fontVariations:mathDeviceScale:links:locale:): public init(fontSize: CGFloat, color: CGColor, isDisplay: Bool = false, fontName: String? = nil, imageProvider: MathImageProvider? = nil, fontVariations: [UInt32 : CGFloat] = [:], mathDeviceScale: CGFloat? = nil, links: MathLinks = .off, locale: Locale? = nil)
 MathStyle.isDisplay: public var isDisplay: Bool
 MathStyle.links: public var links: MathLinks
+MathStyle.locale: public var locale: Locale?
 MathStyle.mathDeviceScale: public var mathDeviceScale: CGFloat?
 MathStyle: conformsTo Swift.Equatable
 MathStyle: conformsTo Swift.Sendable

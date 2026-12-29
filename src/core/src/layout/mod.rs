@@ -77,6 +77,10 @@ pub struct Style<'a> {
     pub device_scale: Option<f64>,
     /// How much of what is drawn is linked to the elements of the formula.
     pub links: Links,
+    /// The language of the words that Content MathML's `piecewise` is drawn with, such as "if": a BCP 47 tag
+    /// or a POSIX or ICU identifier, as [`speech::read`](crate::speech::read) takes one. The nearest `xml:lang`
+    /// or `lang` in the markup counts before it. `None`, and a language without words, is English.
+    pub locale: Option<&'a str>,
 }
 
 /// How much of what a layout draws leads back to the formula: to the element that draws it, and to the part
@@ -99,7 +103,7 @@ impl<'a> Style<'a> {
     /// Black text at `font_size` points in inline style, with script forms, no images and no
     /// device corrections.
     pub fn new(font_size: f64) -> Self {
-        Style { font_size, color: Color::BLACK, display: false, script_forms: true, images: None, device_scale: None, links: Links::Off }
+        Style { font_size, color: Color::BLACK, display: false, script_forms: true, images: None, device_scale: None, links: Links::Off, locale: None }
     }
 
     /// The style with everything that has no `mathcolor` of its own in `color`.
@@ -135,6 +139,12 @@ impl<'a> Style<'a> {
     /// The style with what is drawn linked to the elements of the formula.
     pub fn with_links(mut self, links: Links) -> Self {
         self.links = links;
+        self
+    }
+
+    /// The style for formulas in the language of `locale`, where their markup does not say another.
+    pub fn with_locale(mut self, locale: &'a str) -> Self {
+        self.locale = Some(locale);
         self
     }
 }
@@ -431,7 +441,7 @@ pub fn layout<'a>(root: &Node, fonts: &'a FontStack, style: &Style<'a>) -> Resul
 }
 
 fn one_row<'a>(root: &Node, fonts: &'a FontStack, style: &Style<'a>) -> Result<DisplayList, Error> {
-    let resolved = defaults::resolve_marking(root, style.links != Links::Off);
+    let resolved = defaults::resolve_marking(root, style.links != Links::Off, style.locale);
     if let Some(limit) = resolved.exceeded {
         return Err(Error::LimitExceeded(limit));
     }

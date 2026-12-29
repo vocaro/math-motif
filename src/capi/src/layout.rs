@@ -154,6 +154,10 @@ pub struct MMLStyle {
     pub links: u32,
     /// Whether the text ranges of links are in UTF-16 units, and not in bytes of UTF-8.
     pub links_are_utf16: bool,
+    /// The language of the words that Content MathML's `piecewise` is drawn with, such as "if", as
+    /// `mml_node_read` takes one. The nearest `xml:lang` or `lang` in the markup counts before it. Empty,
+    /// and a language without words, is English.
+    pub locale: MMLString,
 }
 
 const NO_STYLE: MMLStyle = MMLStyle {
@@ -166,6 +170,7 @@ const NO_STYLE: MMLStyle = MMLStyle {
     image_count: 0,
     links: MMLLinks::Off as u32,
     links_are_utf16: false,
+    locale: MMLString::EMPTY,
 };
 
 /// Black inline math at `font_size` points, with script forms, without images.
@@ -399,6 +404,7 @@ pub unsafe extern "C" fn mml_layout_new(
                 let images: Images = slice(style.images, style.image_count).iter().map(|image| (image.source.text().into_owned(), core_image(image))).collect();
                 let MMLColor { red, green, blue, alpha } = style.color;
                 let is_utf16 = style.links_are_utf16 && MMLLinks::numbered(style.links) == Some(MMLLinks::Characters);
+                let locale = style.locale.text();
                 let style = Style::new(style.font_size)
                     .with_color(Color { red, green, blue, alpha })
                     .with_display(style.display)
@@ -409,7 +415,8 @@ pub unsafe extern "C" fn mml_layout_new(
                         Some(MMLLinks::Elements) => Links::Elements,
                         Some(MMLLinks::Characters) => Links::Characters,
                         Some(MMLLinks::Off) | None => Links::Off,
-                    });
+                    })
+                    .with_locale(&locale);
                 let first = (!first_row_maximum_width.is_nan()).then_some(first_row_maximum_width);
                 lines(root, &fonts.0, &style, maximum_width, first).map(|layout| MMLLayout::new(layout, is_utf16.then_some(root)))
             })
