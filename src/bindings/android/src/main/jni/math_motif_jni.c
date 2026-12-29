@@ -854,11 +854,13 @@ JNIEXPORT void JNICALL Java_com_vocaro_mathmotif_Native_fontsFree(JNIEnv *env, j
 
 // Lays the `MMLTree` at `tree` out. `sources` names the images that `mglyph`s have, and `images` has five
 // numbers for each: its width, its height, an `MMLStretch`, and its italic correction and its
-// accent's place, NaN for none. `color` is Android's: alpha, red, green and blue, a byte each.
+// accent's place, NaN for none. `color` is Android's: alpha, red, green and blue, a byte each. `boxes`
+// gets the layout's `MMLElementBoxes`, for `elementBoxesFree`, once nothing can fail any more.
 JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmotif_Native_layout(JNIEnv *env, jclass type, jlong tree, jlong fonts, jdouble font_size,
                                                                        jint color, jboolean is_display, jboolean has_script_forms,
                                                                        jdouble device_scale, jobjectArray sources, jdoubleArray images,
-                                                                       jdouble maximum_width, jdouble first_row_maximum_width, jint links) {
+                                                                       jdouble maximum_width, jdouble first_row_maximum_width, jint links,
+                                                                       jlongArray boxes) {
     (void)type;
     note_stack();
     enum { NUMBERS = 5 };
@@ -919,8 +921,42 @@ JNIEXPORT jbyteArray JNICALL Java_com_vocaro_mathmotif_Native_layout(JNIEnv *env
     }
     Taken taken = {env, NULL};
     bool is_written = mml_layout_bytes(layout, &taken, take_bytes);
+    jlong places = 0;
+    jbyteArray result = array_from(env, is_written, &taken);
+    if (result && boxes) {
+        places = (jlong)(intptr_t)mml_layout_element_boxes(layout);
+        (*env)->SetLongArrayRegion(env, boxes, 0, 1, &places);
+    }
     mml_layout_free(layout);
-    return array_from(env, is_written, &taken);
+    return result;
+}
+
+JNIEXPORT void JNICALL Java_com_vocaro_mathmotif_Native_elementBoxesFree(JNIEnv *env, jclass type, jlong boxes) {
+    (void)env, (void)type;
+    note_stack();
+    mml_element_boxes_free((MMLElementBoxes *)(intptr_t)boxes);
+}
+
+// Three numbers for each element that is found: its row, its place in the row and its distance.
+JNIEXPORT jdoubleArray JNICALL Java_com_vocaro_mathmotif_Native_elementsAt(JNIEnv *env, jclass type, jlong boxes, jdouble x, jdouble y,
+                                                                           jdouble distance, jint count) {
+    (void)type;
+    note_stack();
+    if (count <= 0) return NULL;
+    MMLFoundElement *found = malloc((size_t)count * sizeof *found);
+    if (!found) {
+        throw_out_of_memory(env, "the elements at a point");
+        return NULL;
+    }
+    size_t length = mml_element_boxes_at((const MMLElementBoxes *)(intptr_t)boxes, (MMLPoint){x, y}, distance, found, (size_t)count);
+    if (length > (size_t)count) length = (size_t)count;
+    jdoubleArray result = (*env)->NewDoubleArray(env, (jsize)(3 * length));
+    for (size_t index = 0; result && index < length; index++) {
+        jdouble numbers[3] = {(jdouble)found[index].row, (jdouble)found[index].place, found[index].distance};
+        (*env)->SetDoubleArrayRegion(env, result, (jsize)(3 * index), 3, numbers);
+    }
+    free(found);
+    return result;
 }
 
 // MARK: Speech
@@ -1188,7 +1224,9 @@ static const JNINativeMethod natives[] = {
     NATIVE(faceRelease, "(J)V"),
     NATIVE(fontsNew, "(JLjava/lang/Object;)J"),
     NATIVE(fontsFree, "(J)V"),
-    NATIVE(layout, "(JJDIZZD[Ljava/lang/String;[DDDI)[B"),
+    NATIVE(layout, "(JJDIZZD[Ljava/lang/String;[DDDI[J)[B"),
+    NATIVE(elementBoxesFree, "(J)V"),
+    NATIVE(elementsAt, "(JDDDI)[D"),
     NATIVE(catalogNew, "([Ljava/lang/Object;[Ljava/lang/String;[Ljava/lang/String;[I[[Ljava/lang/String;)J"),
     NATIVE(catalogFree, "(J)V"),
     NATIVE(builtinVocabulary, "(Ljava/lang/String;)[Ljava/lang/String;"),

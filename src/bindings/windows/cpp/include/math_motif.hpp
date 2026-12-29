@@ -828,6 +828,18 @@ class Layout {
     std::vector<Link> links;
   };
 
+  /// An element at a point of a layout, or near it: see `elements_at`.
+  struct FoundElement {
+    /// Which of the layout's `rows` has the box that was found.
+    std::size_t row;
+
+    /// The element, with that box: its `frame` is from the left end of that row's baseline.
+    Element element;
+
+    /// How far the point is from the box: 0 in it and on its edges.
+    float distance;
+  };
+
   /// Lays out `root`, usually a `math` element (whose `display="block"` also selects display style).
   /// @throws Unsupported for elements outside presentation MathML's common subset.
   /// @throws LimitExceeded, InvalidMarkup
@@ -879,6 +891,7 @@ class Layout {
                                             &state->layout, &message);
     if (!state->layout) detail::fail(status, message);
     mml_text_free(message);
+    state->boxes = mml_layout_element_boxes(state->layout);
 
     const MMLMetrics metrics = mml_layout_metrics(state->layout);
     width_ = static_cast<float>(metrics.width);
@@ -961,6 +974,33 @@ class Layout {
   /// `math maxwidth` requires one.
   const std::vector<Row> &rows() const noexcept { return rows_; }
 
+  /// The elements whose boxes are no farther than `distance` from the point (`x`, `y`), in a drawing whose
+  /// first row's baseline starts at (`origin_x`, `origin_y`): the `x` and the `y` that `draw` takes. A finger
+  /// needs a `distance`, as a script is smaller than it.
+  ///
+  /// The closest is first. Of those that are as close, the one that comes later in the document is first,
+  /// so that an element is before those that hold it. For the link to follow, take the first with an
+  /// `href`. An element with several boxes, as one that breaks over rows has, is there once, with its
+  /// closest.
+  ///
+  /// These are the elements of `rows()`: those with an `id` or an `href`, or with `Style::links` every one.
+  /// Nothing is found for a point that is not finite, and for a `distance` that is negative or not a number.
+  /// An infinite `distance` finds them all. See doc/user-guide.md#elements-at-a-point.
+  std::vector<FoundElement> elements_at(float x, float y, float distance = 0, float origin_x = 0, float origin_y = 0) const {
+    std::size_t count = 0;
+    for (const Row &row : rows_) count += row.elements.size();
+    std::vector<MMLFoundElement> places(count);
+    // The core's y is up.
+    const MMLPoint point{static_cast<double>(x) - static_cast<double>(origin_x), static_cast<double>(origin_y) - static_cast<double>(y)};
+    places.resize((std::min)(count, mml_element_boxes_at(state_->boxes, point, static_cast<double>(distance), places.data(), count)));
+    std::vector<FoundElement> found;
+    found.reserve(places.size());
+    for (const MMLFoundElement &place : places) {
+      found.push_back(FoundElement{place.row, rows_[place.row].elements[place.place], static_cast<float>(place.distance)});
+    }
+    return found;
+  }
+
   /// Draws every row at its origin from (`x`, `y`), the left end of the first row's baseline unless
   /// that row is indented, into `target`, between its BeginDraw and EndDraw. One thread draws to a
   /// target at a time. The target's transform and other state are as they were afterward.
@@ -995,11 +1035,15 @@ class Layout {
 
  private:
   struct State {
-    ~State() { mml_layout_free(layout); }
+    ~State() {
+      mml_element_boxes_free(boxes);
+      mml_layout_free(layout);
+    }
 
     // The fonts are in use until the layout is freed.
     detail::FontsHandle fonts;
     MMLLayout *layout = nullptr;
+    MMLElementBoxes *boxes = nullptr;
     std::vector<std::pair<std::string, Image>> images;
     std::vector<MMLWPicture> pictures;
   };

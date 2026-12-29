@@ -95,6 +95,15 @@ tab-separated row has a case ID, the faces of the family, the face that is named
 weight, its width in percent and its slope. `src/core/tests/named_faces.rs` and the tests of the Swift and
 Kotlin packages run the cases, and each has their number. The Windows library uses the core's choice.
 
+`shared-elements-at-point.tsv` has which elements a layout finds at a point, with Ahem at 20 units. Each
+tab-separated row has a case ID, `off` or `elements` for the style's links, MathML, an anchor, a place, a
+distance and what is found. The anchor is a row and an element of it, as `0:over`, and the place is a part
+of that element's width from its left edge and of its height from its top, so that `0.5,0.5` is its middle
+and `0.5,1.1` below it. Without an anchor (`-`), the place is from the baseline origin, y downward. What is
+found is in order: the row, the element and its distance, or `-` for nothing. An element is named by its
+`id`, or as `#0` by its index. `src/core/tests/elements_at_point.rs`, `src/capi/tests/links.rs` and the
+tests of the four bindings run the cases, and each has their number.
+
 `src/core/tests/shared_fixtures.rs` runs `shared-layout.tsv` and `shared-adversarial.tsv` in the
 core's own tests. The core draws no pixels, so that test checks the ink of the drawing commands
 instead. `src/capi/tests/tree.rs` runs `shared-trees.tsv` through the C interface, where a host's

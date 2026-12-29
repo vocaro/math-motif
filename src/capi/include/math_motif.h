@@ -48,7 +48,7 @@
 
 // The number of the interface that this header declares. It differs between any two versions of the
 // interface whose declarations differ, in this header or in math_motif_windows.h.
-#define MML_ABI_VERSION 11
+#define MML_ABI_VERSION 12
 
 // How many elements deep a formula may be. `mml_node_parse` and `mml_layout_new` refuse a deeper
 // one with `MML_STATUS_LIMIT_EXCEEDED`, and a reading leaves out what is deeper.
@@ -432,6 +432,10 @@ typedef enum MMLWord {
 // The vocabularies a reading may choose from.
 typedef struct MMLCatalog MMLCatalog;
 
+// The boxes of the elements of a layout, to look up by a point. It never changes, and does not need the
+// layout that it is made from.
+typedef struct MMLElementBoxes MMLElementBoxes;
+
 // One instance of a font: its bytes, its index in them and its variation settings. Counted
 // references share it.
 typedef struct MMLFace MMLFace;
@@ -712,6 +716,16 @@ typedef struct MMLElement {
     // Its place in document order, where the root is 0 and every element counts, or -1 without links.
     int64_t index;
 } MMLElement;
+
+// An element at a point of a layout, or near it.
+typedef struct MMLFoundElement {
+    // The row that has the box that was found.
+    size_t row;
+    // Its place among that row's elements, those of `mml_layout_elements`.
+    size_t place;
+    // How far the point is from the box: 0 in it and on its edges.
+    double distance;
+} MMLFoundElement;
 
 // What a command, or some of its glyphs, is drawn for.
 typedef struct MMLLink {
@@ -1089,6 +1103,27 @@ const struct MMLCommand *mml_layout_commands(const struct MMLLayout *layout,
 const struct MMLElement *mml_layout_elements(const struct MMLLayout *layout,
                                              size_t index,
                                              size_t *count);
+
+// The boxes that `mml_layout_elements` has of every row, for `mml_element_boxes_at`, to free with
+// `mml_element_boxes_free`. NULL where there is none: without links, for a formula of which no element has
+// an `id` or an `href`.
+struct MMLElementBoxes *mml_layout_element_boxes(const struct MMLLayout *layout);
+
+void mml_element_boxes_free(struct MMLElementBoxes *boxes);
+
+// The elements no farther than `distance` from `point`, which is from the left end of the first row's
+// baseline, y up. Writes the first `capacity` of them to `found`, and returns how many there are: never
+// more than the layout has boxes.
+//
+// The closest is first, and of those that are as close the one later in the document, so that an element
+// is before those that hold it. One with several boxes, as one that breaks over rows has, is there once,
+// with its closest. There are none for a point that is not finite, a distance that is negative or not a
+// number, and `boxes` that are NULL. An infinite distance finds every element.
+size_t mml_element_boxes_at(const struct MMLElementBoxes *boxes,
+                            struct MMLPoint point,
+                            double distance,
+                            struct MMLFoundElement *found,
+                            size_t capacity);
 
 // What the commands of the row at `index` are drawn for, in their order, and in `*count` how many links
 // there are: none without `MMLStyle.links`, one for each command with `MML_LINKS_ELEMENTS`, and with

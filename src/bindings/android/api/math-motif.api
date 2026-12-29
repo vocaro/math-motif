@@ -45,6 +45,11 @@ public final class com/vocaro/mathmotif/MathLayout {
 	public fun <init> (Lcom/vocaro/mathmotif/MathMLNode;Lcom/vocaro/mathmotif/MathStyle;FLjava/lang/Float;)V
 	public synthetic fun <init> (Lcom/vocaro/mathmotif/MathMLNode;Lcom/vocaro/mathmotif/MathStyle;FLjava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun draw (Landroid/graphics/Canvas;FF)V
+	public final fun elementsAt (FF)Ljava/util/List;
+	public final fun elementsAt (FFF)Ljava/util/List;
+	public final fun elementsAt (FFFF)Ljava/util/List;
+	public final fun elementsAt (FFFFF)Ljava/util/List;
+	public static synthetic fun elementsAt$default (Lcom/vocaro/mathmotif/MathLayout;FFFFFILjava/lang/Object;)Ljava/util/List;
 	public static final fun emptyFontCache ()V
 	public final fun getAscent ()F
 	public final fun getAxisHeight ()F
@@ -63,6 +68,12 @@ public final class com/vocaro/mathmotif/MathLayout$Element {
 	public final fun getHref ()Ljava/lang/String;
 	public final fun getId ()Ljava/lang/String;
 	public final fun getIndex ()Ljava/lang/Integer;
+}
+
+public final class com/vocaro/mathmotif/MathLayout$FoundElement {
+	public final fun getDistance ()F
+	public final fun getElement ()Lcom/vocaro/mathmotif/MathLayout$Element;
+	public final fun getRow ()I
 }
 
 public final class com/vocaro/mathmotif/MathLayout$Link {

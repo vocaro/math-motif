@@ -10,6 +10,7 @@ namespace MathMotif;
 internal sealed unsafe class LayoutHandle : SafeHandle
 {
     private Fonts? fonts;
+    private MMLElementBoxes* boxes;
 
     public LayoutHandle() : base(IntPtr.Zero, true)
     {
@@ -21,6 +22,9 @@ internal sealed unsafe class LayoutHandle : SafeHandle
 
     public MMLWFonts* Fonts => fonts!.Pointer;
 
+    /// <summary>The boxes of the layout's elements, null without any.</summary>
+    public MMLElementBoxes* Boxes => boxes;
+
     /// <summary>Takes <paramref name="layout"/>, and a reference to its fonts that lasts as long.</summary>
     public void Take(MMLLayout* layout, Fonts fonts)
     {
@@ -28,10 +32,12 @@ internal sealed unsafe class LayoutHandle : SafeHandle
         fonts.DangerousAddRef(ref isHeld);
         this.fonts = fonts;
         SetHandle((IntPtr)layout);
+        boxes = Native.mml_layout_element_boxes(layout);
     }
 
     protected override bool ReleaseHandle()
     {
+        Native.mml_element_boxes_free(boxes);
         Native.mml_layout_free((MMLLayout*)handle);
         fonts!.DangerousRelease();
         return true;
@@ -118,6 +124,16 @@ public sealed unsafe class MathLayout : IDisposable
     /// </param>
     /// <param name="Frame">Its box from the left end of its row's baseline, y downward: for a glyph, its ink.</param>
     public readonly record struct Link(int Element, Range? Text, RectangleF Frame);
+
+    /// <summary>
+    /// An element at a point of a layout, or near it: see <see cref="ElementsAt"/>.
+    /// </summary>
+    /// <param name="Row">Which of the layout's <see cref="Rows"/> has the box that was found.</param>
+    /// <param name="Element">
+    /// The element, with that box: its <see cref="Element.Frame"/> is from the left end of that row's baseline.
+    /// </param>
+    /// <param name="Distance">How far the point is from the box: 0 in it and on its edges.</param>
+    public readonly record struct FoundElement(int Row, Element Element, float Distance);
 
     /// <summary>
     /// One line of a formula. Metrics and elements remain valid after disposal of the owner; drawing requires it to be open.
@@ -313,6 +329,56 @@ public sealed unsafe class MathLayout : IDisposable
     /// such cache, which the C++ package shares. Any thread may call this, also while others lay out.
     /// </remarks>
     public static void EmptyFontCache() => Native.mmlw_fonts_empty_cache();
+
+    /// <summary>
+    /// The elements whose boxes are no farther than <paramref name="distance"/> from the point
+    /// (<paramref name="x"/>, <paramref name="y"/>), in a drawing whose first row's baseline starts at
+    /// (<paramref name="originX"/>, <paramref name="originY"/>): the <c>x</c> and the <c>y</c> that
+    /// <see cref="Draw"/> takes. A finger needs a <paramref name="distance"/>, as a script is smaller than it.
+    /// </summary>
+    /// <remarks>
+    /// The closest is first. Of those that are as close, the one that comes later in the document is first,
+    /// so that an element is before those that hold it. For the link to follow, take the first with an
+    /// <c>href</c>. An element with several boxes, as one that breaks over rows has, is there once, with its
+    /// closest.
+    ///
+    /// These are the elements of <see cref="Rows"/>: those with an <c>id</c> or an <c>href</c>, or with
+    /// <see cref="MathStyle.Links"/> every one. Nothing is found for a point that is not finite, and for a
+    /// <paramref name="distance"/> that is negative or not a number. An infinite <paramref name="distance"/>
+    /// finds them all. See doc/user-guide.md#elements-at-a-point. Every platform has it, unlike drawing.
+    /// </remarks>
+    /// <exception cref="ObjectDisposedException">The layout is disposed.</exception>
+    public IReadOnlyList<FoundElement> ElementsAt(float x, float y, float distance = 0, float originX = 0, float originY = 0)
+    {
+        ThrowIfDisposed();
+        int count = 0;
+        foreach (Row row in Rows) count = checked(count + row.Elements.Count);
+        if (count == 0) return Array.Empty<FoundElement>();
+        var places = new MMLFoundElement[count];
+        int length;
+        bool isHeld = false;
+        layout.DangerousAddRef(ref isHeld);
+        try
+        {
+            // The core's y is up.
+            var point = new MMLPoint { X = (double)x - originX, Y = (double)originY - y };
+            fixed (MMLFoundElement* found = places)
+            {
+                length = Math.Min(count, checked((int)Native.mml_element_boxes_at(layout.Boxes, point, distance, found, (nuint)count)));
+            }
+        }
+        finally
+        {
+            if (isHeld) layout.DangerousRelease();
+        }
+        var elements = new FoundElement[length];
+        for (int index = 0; index < length; index++)
+        {
+            int row = (int)places[index].Row;
+            elements[index] = new FoundElement(row, Rows[row].Elements[(int)places[index].Place], (float)places[index].Distance);
+        }
+        return Array.AsReadOnly(elements);
+    }
 
     /// <summary>
     /// Draws every row at its origin from (<paramref name="x"/>, <paramref name="y"/>), the left end of

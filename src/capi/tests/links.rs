@@ -179,6 +179,49 @@ fn a_layout_has_the_links_of_the_core_in_the_unit_that_is_asked_for() {
     }
 }
 
+/// The cases that every binding's tests share.
+#[test]
+fn the_elements_at_a_point_are_those_of_the_core() {
+    let cases = common::at_point::cases();
+    assert_eq!(cases.len(), common::at_point::CASES);
+    let bytes = std::fs::read(common::repository().join("tests/fixtures/fonts/Ahem.ttf")).unwrap();
+    let data = MMLFontData { bytes: bytes.as_ptr(), length: bytes.len(), release: None, ink: None, outline: None, context: null_mut() };
+    let face = unsafe { mml_face_new(data, 0, null(), 0) };
+    let fonts = unsafe { mml_fonts_new(&face, 1, null()) };
+    let stack = FontStack::new(Face::new(bytes.clone().into(), 0, &[]).unwrap().into());
+    let empty = MMLFoundElement { row: 7, place: 7, distance: 7.0 };
+    for case in &cases {
+        let parsed = read(case.markup.as_bytes(), false, false).unwrap();
+        let own = lines(&parse(case.markup.as_bytes()).unwrap(), &stack, &Style::new(20.0).with_script_forms(true).with_links(case.links), f64::INFINITY, None).unwrap();
+        let links = if case.links == Links::Off { MMLLinks::Off } else { MMLLinks::Elements };
+        let layout = laid_out(parsed.node, fonts, links as u32, false);
+        let boxes = unsafe { mml_layout_element_boxes(layout) };
+        assert_eq!(boxes.is_null(), own.rows.iter().all(|row| row.elements.is_empty()), "{}", case.id);
+        // They do not need the layout.
+        unsafe { mml_layout_free(layout) };
+        let point = case.point(&own);
+        let at = |found: &mut [MMLFoundElement]| unsafe { mml_element_boxes_at(boxes, MMLPoint { x: point.x, y: point.y }, case.distance, found.as_mut_ptr(), found.len()) };
+        let mut found = vec![empty; 20];
+        let count = at(&mut found);
+        assert!(found[count..].iter().all(|&rest| rest == empty), "{}", case.id);
+        case.compare(&own, found[..count].iter().map(|found| (found.row, found.place, found.distance))).unwrap();
+        // Room for fewer has the first of them, and the count is of all.
+        for room in 0..count {
+            let mut fewer = vec![empty; room];
+            assert_eq!((at(&mut fewer), &fewer[..]), (count, &found[..room]));
+        }
+        assert_eq!(unsafe { mml_element_boxes_at(boxes, MMLPoint { x: point.x, y: point.y }, case.distance, null_mut(), 5) }, count);
+        unsafe { mml_element_boxes_free(boxes) };
+    }
+    unsafe {
+        assert!(mml_layout_element_boxes(null()).is_null());
+        assert_eq!(mml_element_boxes_at(null(), MMLPoint { x: 0.0, y: 0.0 }, f64::INFINITY, null_mut(), 0), 0);
+        mml_element_boxes_free(null_mut());
+        mml_fonts_free(fonts);
+        mml_face_release(face);
+    }
+}
+
 #[test]
 fn a_source_has_the_places_of_the_core() {
     let latex_markup = ["é𝔸+\\frac{𝔸b}{\\alpha}", "\\text{𝔸é c}^{2}"];

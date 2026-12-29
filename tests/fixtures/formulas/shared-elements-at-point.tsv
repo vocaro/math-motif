@@ -1,0 +1,42 @@
+fraction-over	elements	<math><mfrac id="whole"><mn id="over">1</mn><mn id="under">22</mn></mfrac></math>	0:over	0.5,0.5	0	0:over:0.00 0:whole:0.00 0:#0:0.00
+fraction-under	elements	<math><mfrac id="whole"><mn id="over">1</mn><mn id="under">22</mn></mfrac></math>	0:under	0.25,0.5	0	0:under:0.00 0:whole:0.00 0:#0:0.00
+fraction-bar	elements	<math><mfrac id="whole"><mn id="over">1</mn><mn id="under">22</mn></mfrac></math>	0:over	0.5,1.1	0	0:whole:0.00 0:#0:0.00
+fraction-beside-over	elements	<math><mfrac id="whole"><mn id="over">1</mn><mn id="under">22</mn></mfrac></math>	0:whole	0.05,0.1	0	0:whole:0.00 0:#0:0.00
+root-radicand	elements	<math><mroot id="root"><mn id="radicand">1</mn><mn id="index">3</mn></mroot></math>	0:radicand	0.5,0.5	0	0:radicand:0.00 0:root:0.00 0:#0:0.00
+root-index	elements	<math><mroot id="root"><mn id="radicand">1</mn><mn id="index">3</mn></mroot></math>	0:index	0.5,0.5	0	0:index:0.00 0:root:0.00 0:#0:0.00
+root-sign	elements	<math><mroot id="root"><mn id="radicand">1</mn><mn id="index">3</mn></mroot></math>	0:root	0.02,0.95	0	0:root:0.00 0:#0:0.00
+scripts-base	elements	<math><msubsup id="scripts"><mn id="base">1</mn><mn id="sub">2</mn><mn id="super">3</mn></msubsup></math>	0:base	0.5,0.5	0	0:base:0.00 0:scripts:0.00 0:#0:0.00
+scripts-sub	elements	<math><msubsup id="scripts"><mn id="base">1</mn><mn id="sub">2</mn><mn id="super">3</mn></msubsup></math>	0:sub	0.5,0.9	0	0:sub:0.00 0:scripts:0.00 0:#0:0.00
+scripts-super	elements	<math><msubsup id="scripts"><mn id="base">1</mn><mn id="sub">2</mn><mn id="super">3</mn></msubsup></math>	0:super	0.5,0.1	0	0:super:0.00 0:scripts:0.00 0:#0:0.00
+table-token	elements	<math><mtable id="table"><mtr id="first"><mtd id="a"><mn id="one">1</mn></mtd><mtd id="b"><mn id="two">2222</mn></mtd></mtr><mtr id="second"><mtd id="c"><mn id="three">3333</mn></mtd><mtd id="d"><mn id="four">4</mn></mtd></mtr></mtable></math>	0:three	0.5,0.5	0	0:three:0.00 0:c:0.00 0:second:0.00 0:table:0.00 0:#0:0.00
+table-cell	elements	<math><mtable id="table"><mtr id="first"><mtd id="a"><mn id="one">1</mn></mtd><mtd id="b"><mn id="two">2222</mn></mtd></mtr><mtr id="second"><mtd id="c"><mn id="three">3333</mn></mtd><mtd id="d"><mn id="four">4</mn></mtd></mtr></mtable></math>	0:d	0.5,0.5	0	0:four:0.00 0:d:0.00 0:second:0.00 0:table:0.00 0:#0:0.00
+table-cell-beside-token	elements	<math><mtable id="table"><mtr id="first"><mtd id="a"><mn id="one">1</mn></mtd><mtd id="b"><mn id="two">2222</mn></mtd></mtr><mtr id="second"><mtd id="c"><mn id="three">3333</mn></mtd><mtd id="d"><mn id="four">4</mn></mtd></mtr></mtable></math>	0:four	1.5,0.5	0	0:second:0.00 0:table:0.00 0:#0:0.00
+table-between-columns	elements	<math><mtable id="table"><mtr id="first"><mtd id="a"><mn id="one">1</mn></mtd><mtd id="b"><mn id="two">2222</mn></mtd></mtr><mtr id="second"><mtd id="c"><mn id="three">3333</mn></mtd><mtd id="d"><mn id="four">4</mn></mtd></mtr></mtable></math>	0:c	1.05,0.5	0	0:second:0.00 0:table:0.00 0:#0:0.00
+table-between-rows	elements	<math><mtable id="table"><mtr id="first"><mtd id="a"><mn id="one">1</mn></mtd><mtd id="b"><mn id="two">2222</mn></mtd></mtr><mtr id="second"><mtd id="c"><mn id="three">3333</mn></mtd><mtd id="d"><mn id="four">4</mn></mtd></mtr></mtable></math>	0:c	0.5,-0.1	0	0:table:0.00 0:#0:0.00
+broken-first-row	off	<math><mn id="one">1</mn><mrow id="sum" href="#sum"><mn id="two">2</mn><mo id="plus" linebreak="newline">+</mo><mn id="three">3</mn></mrow></math>	0:two	0.5,0.5	0	0:two:0.00 0:sum:0.00
+broken-second-row	off	<math><mn id="one">1</mn><mrow id="sum" href="#sum"><mn id="two">2</mn><mo id="plus" linebreak="newline">+</mo><mn id="three">3</mn></mrow></math>	1:three	0.5,0.5	0	1:three:0.00 1:sum:0.00
+broken-second-row-every-element	elements	<math><mn id="one">1</mn><mrow id="sum" href="#sum"><mn id="two">2</mn><mo id="plus" linebreak="newline">+</mo><mn id="three">3</mn></mrow></math>	1:three	0.5,0.5	0	1:three:0.00 1:sum:0.00 1:#0:0.00
+broken-element-once	off	<math><mn id="one">1</mn><mrow id="sum" href="#sum"><mn id="two">2</mn><mo id="plus" linebreak="newline">+</mo><mn id="three">3</mn></mrow></math>	1:three	0.5,0.5	Infinity	1:three:0.00 1:sum:0.00 0:two:13.08 1:plus:14.44 0:one:19.49
+repeated-operator-first-row	off	<math><mn id="one">1</mn><mo id="plus" linebreak="newline" linebreakstyle="duplicate">+</mo><mn id="two">2</mn></math>	0:plus	0.5,0.5	30	0:plus:0.00 1:two:13.08 0:one:14.44
+repeated-operator-second-row	off	<math><mn id="one">1</mn><mo id="plus" linebreak="newline" linebreakstyle="duplicate">+</mo><mn id="two">2</mn></math>	1:plus	0.5,0.5	30	1:plus:0.00 0:one:13.08 1:two:14.44
+rtl-start	elements	<math dir="rtl"><mn id="one">1</mn><mo id="plus">+</mo><mfrac id="half" href="#half"><mn id="over">2</mn><mn id="under">3</mn></mfrac></math>	0:#0	0.95,0.5	0	0:one:0.00 0:#0:0.00
+rtl-end	elements	<math dir="rtl"><mn id="one">1</mn><mo id="plus">+</mo><mfrac id="half" href="#half"><mn id="over">2</mn><mn id="under">3</mn></mfrac></math>	0:half	0.5,0.1	0	0:over:0.00 0:half:0.00 0:#0:0.00
+rtl-marked-order	off	<math dir="rtl"><mn id="one">1</mn><mo id="plus">+</mo><mfrac id="half" href="#half"><mn id="over">2</mn><mn id="under">3</mn></mfrac></math>	0:half	0.5,0.1	0	0:over:0.00 0:half:0.00
+overlap-later-first	off	<math><mn id="one">1</mn><mspace width="-10px"/><mn id="two">2</mn></math>	0:two	0.25,0.5	0	0:two:0.00 0:one:0.00
+marked-link-around-text	off	<math><mrow id="sum" href="#sum"><mn>1</mn><mo>+</mo><msup><mn>2</mn><mn id="power" href="#power">3</mn></msup></mrow></math>	0:power	-2,1.5	0	0:sum:0.00
+marked-near-script	off	<math><mrow id="sum" href="#sum"><mn>1</mn><mo>+</mo><msup><mn>2</mn><mn id="power" href="#power">3</mn></msup></mrow></math>	0:power	1.2,0.5	5	0:sum:1.68 0:power:2.80
+near-script-inside-whole	elements	<math><msubsup id="scripts"><mn id="base">1</mn><mn id="sub">2</mn><mn id="super">3</mn></msubsup></math>	0:super	-0.2,0.2	6	0:scripts:0.00 0:#0:0.00 0:super:2.80 0:base:3.40
+near-two-closest-first	elements	<math><mfrac id="whole"><mn id="over">1</mn><mn id="under">22</mn></mfrac></math>	0:under	0.5,-0.2	30	0:over:0.00 0:whole:0.00 0:#0:0.00 0:under:2.80
+nested-as-far	elements	<math><mrow id="sum"><mn id="one">1</mn><mo>+</mo><mn id="two">2</mn></mrow></math>	0:one	-0.25,0.5	10	0:one:5.00 0:sum:5.00 0:#0:5.00
+nested-too-far	elements	<math><mrow id="sum"><mn id="one">1</mn><mo>+</mo><mn id="two">2</mn></mrow></math>	0:one	-0.25,0.5	4.9	-
+corner	off	<math><mn id="one">1</mn><mphantom id="hidden"><mn id="inside">2</mn></mphantom></math>	0:one	-0.15,-0.2	5.01	0:one:5.00
+corner-too-far	off	<math><mn id="one">1</mn><mphantom id="hidden"><mn id="inside">2</mn></mphantom></math>	0:one	-0.15,-0.2	4.99	-
+phantom	elements	<math><mn id="one">1</mn><mphantom id="hidden"><mn id="inside">2</mn></mphantom></math>	0:hidden	0.5,0.5	0	0:hidden:0.00 0:#0:0.00
+phantom-unmarked	off	<math><mn id="one">1</mn><mphantom id="hidden"><mn id="inside">2</mn></mphantom></math>	0:one	1.5,0.5	0	-
+outside	elements	<math><mfrac id="whole"><mn id="over">1</mn><mn id="under">22</mn></mfrac></math>	0:whole	3,0.5	0	-
+distance-negative	elements	<math><mfrac id="whole"><mn id="over">1</mn><mn id="under">22</mn></mfrac></math>	0:over	0.5,0.5	-1	-
+distance-nan	elements	<math><mfrac id="whole"><mn id="over">1</mn><mn id="under">22</mn></mfrac></math>	0:over	0.5,0.5	NaN	-
+distance-infinite	elements	<math><mfrac id="whole"><mn id="over">1</mn><mn id="under">22</mn></mfrac></math>	0:over	0.5,0.5	Infinity	0:over:0.00 0:whole:0.00 0:#0:0.00 0:under:9.40
+point-nan	elements	<math><mfrac id="whole"><mn id="over">1</mn><mn id="under">22</mn></mfrac></math>	0:over	NaN,0.5	Infinity	-
+point-infinite	elements	<math><mfrac id="whole"><mn id="over">1</mn><mn id="under">22</mn></mfrac></math>	0:over	0.5,-Infinity	Infinity	-
+nothing-marked	off	<math><mn>1</mn></math>	-	0,0	Infinity	-

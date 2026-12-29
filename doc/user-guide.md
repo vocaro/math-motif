@@ -648,23 +648,7 @@ Wrapper fragmentation is local to each selected host row. Nested wrappers rebuil
 
 ## Element boxes
 
-Each row reports where it draws the elements that the markup marks: those with an `id` or an `href` that is not empty. [MathML 3 §6.4.4](https://www.w3.org/TR/MathML3/chapter6.html#interf.link) makes any element with an `href` a link, so an app follows a click by finding the box that the point is in. The same boxes let an app outline a part of a formula, as assistive technology does for its cursor.
-
-```swift
-let layout = try MathLayout(formula, style: style, maximumWidth: 320)
-
-/// The link at `point`, which is from the layout's baseline origin.
-func link(at point: CGPoint) -> String? {
-    for row in layout.rows {
-        let local = CGPoint(x: point.x - row.origin.x, y: point.y - row.origin.y)
-        // A parent comes before what it contains, so the last match is the innermost.
-        if let element = row.elements.last(where: { $0.href != nil && $0.frame.contains(local) }) {
-            return element.href
-        }
-    }
-    return nil
-}
-```
+Each row reports where it draws the elements that the markup marks: those with an `id` or an `href` that is not empty. [MathML 3 §6.4.4](https://www.w3.org/TR/MathML3/chapter6.html#interf.link) makes any element with an `href` a link, so an app follows a click by [finding the elements at the point](#elements-at-a-point). The same boxes let an app outline a part of a formula, as assistive technology does for its cursor.
 
 `row.elements` lists the row's marked elements in document order, a parent before what it contains. Each has the element's `id`, its `href` and its `frame`. A missing or empty attribute is `nil`, and `href` is the text of the attribute as written. [The parser](#supported-markup) reads `xml:id` as `id` and `xlink:href` as `href`. Ids that repeat are each reported.
 
@@ -685,6 +669,42 @@ A frame is from the left end of its row's baseline, as the row's own box is. It 
 - **No box.** An element has no box in a row that draws nothing of it: content of an `mphantom`, a child of `maction` that is not selected, an annotation, an invisible operator, and an `mspace` or an empty `mrow` without a background. An `mglyph` inside a token has no box of its own: mark the token.
 
 Marking changes neither the layout nor what is drawn, and a formula without a marked element has no `elements`. To have the boxes of every element, see [links to the source](#links-to-the-source).
+
+### Elements at a point
+
+A layout finds the elements at a point, over all its rows. It takes the origin that the formula is drawn at, in the coordinates that the binding draws in, and a distance that the point may be from a box: a script is smaller than a finger.
+
+```swift
+let layout = try MathLayout(formula, style: style, maximumWidth: 320)
+layout.draw(in: context, baselineOrigin: baseline)
+
+/// The link at `point`, which is in the coordinates of `context`.
+func link(at point: CGPoint) -> String? {
+    layout.elements(at: point, within: 12, baselineOrigin: baseline).lazy.compactMap(\.element.href).first
+}
+```
+
+| Binding | Lookup | y |
+| --- | --- | --- |
+| Swift | `layout.elements(at:within:baselineOrigin:)` | Up |
+| Kotlin | `layout.elementsAt(x, y, distance, originX, originY)` | Down |
+| C++ | `layout.elements_at(x, y, distance, origin_x, origin_y)` | Down |
+| C# | `layout.ElementsAt(x, y, distance, originX, originY)` | Down |
+| C | `mml_element_boxes_at`, with the boxes of `mml_layout_element_boxes` | Up, from the baseline origin |
+| Rust | `DisplayList::elements_at` | Up, from the baseline origin |
+
+Without a distance only the boxes that hold the point count, and without an origin the point is from the layout's baseline origin. Each result has the element, the row whose box was found, by its place in `rows`, and how far the point is from that box: 0 in it and on its edges.
+
+- **Order.** The closest is first. Of boxes that are as close, that of the element later in the document is first. An element is so before those that hold it, and where the boxes of neighbors overlap, the later neighbor is first.
+- **Near a small part.** A box that holds the point is closer than one beside it. With the boxes of every element, a point beside an exponent therefore finds the `msup` and the `math` around it first, and then the exponent. An app that wants the smallest part takes the first element of the kind it looks for, such as one with an `href` or a token.
+- **Which elements.** Those that `row.elements` lists: the ones with an `id` or an `href`, and every element when the style has [links](#links-to-the-source). A formula with neither finds nothing.
+- **Table cells.** The box of an `mtd` is that of its content. A point in the empty part of a cell finds the `mtr` and the `mtable`.
+- **Several boxes.** An element that breaks over rows, or that is repeated where a line breaks, is in the result once, with its closest box.
+- **Right-to-left formulas.** A point is a place in the drawing, whatever the direction of the formula. The order is that of the document.
+- **Numbers that are no place.** A point that is not finite finds nothing, and so does a distance that is negative or not a number. An infinite distance finds every element, the closest first.
+- **Ink outside a box.** A lookup knows the boxes and not the ink. The `crossout` of a carry is drawn over the digit below it, outside the box of its `mscarry` or `mscarries`, and a `mathbackground` in a cell with `maligngroup` can be wider than the box of its element. A point there does not find that element.
+
+A lookup goes through the boxes once and sorts those that it finds. It can run on any thread. In C#, it throws `ObjectDisposedException` once the layout is disposed.
 
 ## Links to the source
 

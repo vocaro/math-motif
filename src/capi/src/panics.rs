@@ -217,6 +217,11 @@ fn every_function_returns_from_a_panic() {
         assert!(tripped!(mml_layout_links(layout, 0, &mut count)).is_null() && count == 0);
         assert!(tripped!(mml_layout_links(layout, 0, null_mut())).is_null());
         assert!(tripped!(mml_layout_commands(layout, 0, null_mut())).is_null() && tripped!(mml_layout_elements(layout, 0, null_mut())).is_null());
+        assert!(tripped!(mml_layout_element_boxes(layout)).is_null());
+        let boxes = mml_layout_element_boxes(layout);
+        tripped!(mml_element_boxes_free(boxes));
+        let mut found = MMLFoundElement { row: 7, place: 7, distance: 7.0 };
+        assert_eq!((tripped!(mml_element_boxes_at(boxes, MMLPoint { x: 0.0, y: 0.0 }, f64::INFINITY, &mut found, 1)), found.row), (0, 7));
         assert_eq!(tripped!(mml_layout_face_count(layout)), 0);
         assert!(tripped!(mml_layout_face(layout, 0)).is_null());
 
@@ -251,6 +256,8 @@ fn every_function_returns_from_a_panic() {
             mml_text_free(text);
         }
         mml_catalog_free(catalog);
+        assert_eq!((mml_element_boxes_at(boxes, MMLPoint { x: 0.0, y: 0.0 }, f64::INFINITY, &mut found, 1), found.row), (1, 0));
+        mml_element_boxes_free(boxes);
         mml_layout_free(layout);
         mml_fonts_free(fonts);
         mml_face_release(face);

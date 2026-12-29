@@ -140,6 +140,19 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
         val frame: RectF get() = RectF(box)
     }
 
+    /**
+     * An element at a point of a layout, or near it: see [elementsAt].
+     *
+     * @property row Which of the layout's [rows] has the box that was found.
+     * @property element The element, with that box: its [Element.frame] is from the left end of that row's
+     * baseline.
+     * @property distance How far the point is from the box: 0 in it and on its edges.
+     */
+    class FoundElement internal constructor(val row: Int, val element: Element, val distance: Float)
+
+    /** The core's `MMLElementBoxes`, zero without elements. */
+    private val boxes: Long
+
     companion object {
         /**
          * Lets go of the fonts that the package keeps for the next layout: the 16 math fonts that were used last,
@@ -155,6 +168,7 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
         // A font that the core cannot read is as one that is not there.
         val fonts = style.font?.let(Fonts::with) ?: Fonts.with(null) ?: throw MathLayoutException.FontUnavailable()
         val images = LinkedHashMap<String, MathImage>()
+        val made = longArrayOf(0)
         val bytes = Tree.handed(root, style.links != MathLinks.OFF) { tree ->
             Native.limit(Native.treeExceeded(tree))?.let { throw MathLayoutException.LimitExceeded(it) }
             style.imageProvider?.let { provider ->
@@ -178,8 +192,12 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
                 images.keys.toTypedArray(), numbers, maximumWidth.toDouble(), firstRowMaximumWidth?.toDouble() ?: Double.NaN,
                 // The numbers of `MMLLinks`.
                 style.links.ordinal,
+                made,
             )
         }
+        val pointer = made[0]
+        boxes = pointer
+        if (pointer != 0L) Owned.by(this) { Native.elementBoxesFree(pointer) }
         val layout = LayoutBytes.read(bytes)
         width = layout.width.toFloat()
         ascent = layout.ascent.toFloat()
@@ -189,6 +207,35 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
         rows = Collections.unmodifiableList(Drawing(layout, fonts, images).rows())
         // The core's fonts are in use until here.
         Reference.reachabilityFence(fonts)
+    }
+
+    /**
+     * The elements whose boxes are no farther than `distance` from the point (`x`, `y`), in a drawing whose
+     * first row's baseline starts at (`originX`, `originY`), y downward: the `x` and the `y` that [draw]
+     * takes. A finger needs a `distance`, as a script is smaller than it.
+     *
+     * The closest is first. Of those that are as close, the one that comes later in the document is first,
+     * so that an element is before those that hold it. For the link to follow, take the first with an
+     * `href`. An element with several boxes, as one that breaks over rows has, is there once, with its
+     * closest.
+     *
+     * These are the elements of [rows]: those with an `id` or an `href`, or with [MathStyle.links] every
+     * one. Nothing is found for a point that is not finite, and for a `distance` that is negative or not a
+     * number. An infinite `distance` finds them all. See doc/user-guide.md#elements-at-a-point.
+     */
+    @JvmOverloads
+    fun elementsAt(x: Float, y: Float, distance: Float = 0f, originX: Float = 0f, originY: Float = 0f): List<FoundElement> {
+        if (boxes == 0L) return emptyList()
+        val found = try {
+            // The core's y is upward.
+            Native.elementsAt(boxes, x.toDouble() - originX, originY.toDouble() - y, distance.toDouble(), rows.sumOf { it.elements.size })
+        } finally {
+            Reference.reachabilityFence(this)
+        } ?: return emptyList()
+        return List(found.size / 3) {
+            val row = found[3 * it].toInt()
+            FoundElement(row, rows[row].elements[found[3 * it + 1].toInt()], found[3 * it + 2].toFloat())
+        }
     }
 
     /**

@@ -18,6 +18,8 @@ struct MathLines {
     var descent: CGFloat = 0
     var widestUnbreakable: CGFloat
     var axisHeight: CGFloat
+    /// The boxes of the elements, to look up by a point; nil without elements.
+    var boxes: RustElementBoxes?
 }
 
 public enum MathStackAlignment: String, CaseIterable, Sendable {
