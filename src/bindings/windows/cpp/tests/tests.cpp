@@ -440,6 +440,17 @@ TEST(a_glyph_of_a_font_that_is_not_installed_is_its_text) {
   CHECK_NEAR(layout.width(), 40, 0.01);
 }
 
+#ifdef _WIN32
+TEST(a_font_is_found_by_its_name_in_upper_or_lower_case) {
+  const auto width = [](const std::string &name) {
+    return Layout(math("<math><mtext fontfamily=\"" + name + "\">WWii</mtext></math>"), style()).width();
+  };
+  const auto installed = width("Courier New");
+  CHECK(std::abs(installed - width("No Such Font")) > 1);
+  for (const char *name : {"courier new", "COURIER NEW", "couriernewpsmt"}) CHECK_NEAR(width(name), installed, 0.01);
+}
+#endif
+
 // MARK: Images
 
 std::shared_ptr<const std::vector<std::uint8_t>> solid(std::size_t count, std::uint8_t value) {
