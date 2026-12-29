@@ -284,6 +284,7 @@ MathLinks: public enum MathLinks
 MathMLNode.==(_:_:): public static func == (lhs: MathMLNode, rhs: MathMLNode) -> Bool
 MathMLNode.accessibilityDescription(locale:): public func accessibilityDescription(locale: Locale) -> MathReading
 MathMLNode.accessibilityDescription(locale:vocabularies:): public func accessibilityDescription(locale: Locale, vocabularies: MathVocabularyCatalog) -> MathReading
+MathMLNode.accessibilityDescription(locale:vocabularies:blanks:): public func accessibilityDescription(locale: Locale, vocabularies: MathVocabularyCatalog = .standard, blanks: [String : String]) -> MathReading
 MathMLNode.accessibilityDescription: public var accessibilityDescription: String { get }
 MathMLNode.attributes: public var attributes: [String : String]
 MathMLNode.children: public var children: [MathMLNode] { get set }

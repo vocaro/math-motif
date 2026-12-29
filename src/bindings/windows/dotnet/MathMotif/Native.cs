@@ -143,6 +143,13 @@ internal struct MMLOrdinal
 }
 
 [StructLayout(LayoutKind.Sequential)]
+internal struct MMLBlank
+{
+    public MMLString Id;
+    public MMLString Words;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 internal unsafe struct MMLVocabulary
 {
     public MMLString Language;
@@ -362,7 +369,7 @@ internal static unsafe class Native
     public static extern MMLString mml_catalog_language(MMLCatalog* catalog, nuint index);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    public static extern MMLText* mml_node_read(MMLNode* node, MMLString locale, MMLCatalog* catalog, MMLText** language, MMLString* exceeded);
+    public static extern MMLText* mml_node_read_with_blanks(MMLNode* node, MMLString locale, MMLCatalog* catalog, MMLBlank* blanks, nuint blank_count, MMLText** language, MMLString* exceeded);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern MMLWFonts* mmlw_fonts_new(MMLString name, MMLVariation* variations, nuint variationCount);

@@ -26,6 +26,24 @@ public sealed class SpeechTests
     }
 
     [Test]
+    public void ABlankHasItsPlaceAndTheWordsOfTheApp()
+    {
+        static string Blank(string id) => $"<mpadded id='{id}' width='2em' height='1em' depth='0.25em'><mi/></mpadded>";
+        MathMLNode formula = Formula($"<math><mn>3</mn><mo>+</mo>{Blank("a")}<mo>=</mo>{Blank("b")}</math>");
+        Check.Equal("3 plus blank equals blank", formula.AccessibilityDescription);
+        var words = new Dictionary<string, string> { ["a"] = "première réponse", ["b"] = "", ["c"] = "none" };
+        Check.Equal("3 plus première réponse equals blank", formula.GetAccessibilityDescription("en", blanks: words).Text);
+        Check.Equal("3 plus première réponse equals blank", formula.GetAccessibilityDescription(new CultureInfo("en"), blanks: words).Text);
+        using var layout = new MathLayout(formula, Style());
+        MathLayout.Element[] elements = layout.Rows.Single().Elements.ToArray();
+        Check.SequenceEqual(new[] { "a", "b" }, elements.Select(element => element.Id));
+        foreach (MathLayout.Element element in elements)
+        {
+            Check.True(Math.Abs(element.Frame.Top + 20) < 0.01 && Math.Abs(element.Frame.Width - 40) < 0.01 && Math.Abs(element.Frame.Height - 25) < 0.01, element.ToString());
+        }
+    }
+
+    [Test]
     public void TheBuiltInLanguagesAreListed()
     {
         Check.SequenceEqual(new[] { "en", "fr", "de", "es", "it" }, MathReading.Languages);

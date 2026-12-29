@@ -5,7 +5,7 @@
 use std::ffi::c_void;
 use std::sync::Arc;
 
-use math_motif::speech::{Catalog, FlatVocabulary, Phrase, Spoken, Vocabulary, Word, read};
+use math_motif::speech::{Catalog, FlatVocabulary, Phrase, Spoken, Vocabulary, Word, read_with_blanks};
 
 use crate::common::{Context, MMLString, MMLText, free, give, name, numbered, own, slice};
 use crate::guard;
@@ -432,6 +432,16 @@ pub unsafe extern "C" fn mml_catalog_language(catalog: *const MMLCatalog, index:
     guard!(MMLString::EMPTY, unsafe { self::catalog(catalog) }.languages().nth(index).map_or(MMLString::EMPTY, MMLString::lend))
 }
 
+/// A host's words for a blank, an `mpadded` with an `id`, a `width`, a `height` and a `depth` around an empty `mi`.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MMLBlank {
+    /// The `id` of the blank.
+    pub id: MMLString,
+    /// What is read for it. Empty for the vocabulary's own `MML_WORD_BLANK`.
+    pub words: MMLString,
+}
+
 /// Reads a formula aloud in the vocabulary for `locale`, a BCP 47 tag or a POSIX or ICU identifier:
 /// that of its exact language, script, region and variants, else of its language, else English.
 /// `catalog` may be NULL for the built-in vocabularies. `*language`, unless `language` is NULL, is the
@@ -439,17 +449,40 @@ pub unsafe extern "C" fn mml_catalog_language(catalog: *const MMLCatalog, index:
 /// untrusted input is left out, and `*exceeded`, unless `exceeded` is NULL, is the name of the first
 /// such bound, as `MML_STATUS_LIMIT_EXCEEDED` has it: empty for a reading of all of `node`, and static.
 /// A tree that is itself without some of the host's says so by `mml_tree_exceeded` alone.
+/// A blank is read as the vocabulary's `MML_WORD_BLANK`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_node_read(node: *const MMLNode, locale: MMLString, catalog: *const MMLCatalog, language: *mut *mut MMLText, exceeded: *mut MMLString) -> *mut MMLText {
-    guard!(unsafe { none(language, exceeded) }, {
-        let Some(root) = (unsafe { self::node(node) }) else { return unsafe { none(language, exceeded) } };
-        let reading = read(root, &unsafe { locale.text() }, unsafe { self::catalog(catalog) });
-        unsafe { give(language, Some(MMLText(reading.language))) };
-        if !exceeded.is_null() {
-            unsafe { exceeded.write(name(reading.exceeded_limit)) };
-        }
-        own(Some(MMLText(reading.text)))
-    })
+    guard!(unsafe { none(language, exceeded) }, unsafe { reading(node, locale, catalog, &[], language, exceeded) })
+}
+
+/// Reads as `mml_node_read` does, with the host's words for the blanks of the formula. The strings are only read
+/// during the call. The first entry for an `id` counts, and an entry for no blank of the formula does nothing.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_node_read_with_blanks(
+    node: *const MMLNode,
+    locale: MMLString,
+    catalog: *const MMLCatalog,
+    blanks: *const MMLBlank,
+    blank_count: usize,
+    language: *mut *mut MMLText,
+    exceeded: *mut MMLString,
+) -> *mut MMLText {
+    guard!(unsafe { none(language, exceeded) }, unsafe { reading(node, locale, catalog, slice(blanks, blank_count), language, exceeded) })
+}
+
+/// # Safety
+/// As `mml_node_read` describes, and the strings of `blanks` as `MMLString` does.
+unsafe fn reading(node: *const MMLNode, locale: MMLString, catalog: *const MMLCatalog, blanks: &[MMLBlank], language: *mut *mut MMLText, exceeded: *mut MMLString) -> *mut MMLText {
+    let Some(root) = (unsafe { self::node(node) }) else { return unsafe { none(language, exceeded) } };
+    let text = |string: MMLString| unsafe { string.text() }.into_owned();
+    // From the last, so that the first for an `id` is the one that stays.
+    let blanks = blanks.iter().rev().map(|blank| (text(blank.id), text(blank.words))).collect();
+    let reading = read_with_blanks(root, &unsafe { locale.text() }, unsafe { self::catalog(catalog) }, &blanks);
+    unsafe { give(language, Some(MMLText(reading.language))) };
+    if !exceeded.is_null() {
+        unsafe { exceeded.write(name(reading.exceeded_limit)) };
+    }
+    own(Some(MMLText(reading.text)))
 }
 
 /// No reading, and no language and no bound in `*language` and `*exceeded` unless those are NULL.

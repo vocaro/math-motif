@@ -91,6 +91,10 @@ pub(super) fn report(content: &MathBox, marked: &[Marked], links: Links) -> (Vec
     let mut found = content.frames.clone();
     if links == Links::Off {
         crate::display::frames(&content.items, Point::default(), &mut found);
+        let mut blanks = content.unseen.as_ref().map(|unseen| unseen.frames()).unwrap_or_default();
+        blanks.sort_by_key(|frame| frame.element);
+        blanks.dedup();
+        found.extend(blanks);
         // The sort keeps the boxes of one element in the order they are drawn.
         found.sort_by_key(|frame| frame.element);
         return (found.into_iter().filter_map(placed).collect(), Vec::new());

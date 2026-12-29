@@ -778,6 +778,14 @@ typedef struct MMLVocabulary {
     void (*release)(void *context);
 } MMLVocabulary;
 
+// A host's words for a blank, an `mpadded` with an `id`, a `width`, a `height` and a `depth` around an empty `mi`.
+typedef struct MMLBlank {
+    // The `id` of the blank.
+    struct MMLString id;
+    // What is read for it. Empty for the vocabulary's own `MML_WORD_BLANK`.
+    struct MMLString words;
+} MMLBlank;
+
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
@@ -1171,11 +1179,22 @@ struct MMLString mml_catalog_language(const struct MMLCatalog *catalog, size_t i
 // untrusted input is left out, and `*exceeded`, unless `exceeded` is NULL, is the name of the first
 // such bound, as `MML_STATUS_LIMIT_EXCEEDED` has it: empty for a reading of all of `node`, and static.
 // A tree that is itself without some of the host's says so by `mml_tree_exceeded` alone.
+// A blank is read as the vocabulary's `MML_WORD_BLANK`.
 struct MMLText *mml_node_read(const struct MMLNode *node,
                               struct MMLString locale,
                               const struct MMLCatalog *catalog,
                               struct MMLText **language,
                               struct MMLString *exceeded);
+
+// Reads as `mml_node_read` does, with the host's words for the blanks of the formula. The strings are only read
+// during the call. The first entry for an `id` counts, and an entry for no blank of the formula does nothing.
+struct MMLText *mml_node_read_with_blanks(const struct MMLNode *node,
+                                          struct MMLString locale,
+                                          const struct MMLCatalog *catalog,
+                                          const struct MMLBlank *blanks,
+                                          size_t blank_count,
+                                          struct MMLText **language,
+                                          struct MMLString *exceeded);
 
 // Supplies the words of an exact built-in language tag, with accent placement. The returned
 // strings are borrowed from the built-in vocabulary. `words` has room for MML_WORD_COUNT

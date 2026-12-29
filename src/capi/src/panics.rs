@@ -244,6 +244,7 @@ fn every_function_returns_from_a_panic() {
         let (mut language, mut exceeded) = (dangling_mut(), string("depth"));
         assert!(tripped!(mml_node_read(node, string("en"), catalog, &mut language, &mut exceeded)).is_null() && language.is_null() && is_empty(exceeded));
         assert!(tripped!(mml_node_read(node, string("en"), catalog, null_mut(), null_mut())).is_null());
+        assert!(tripped!(mml_node_read_with_blanks(node, string("en"), catalog, null(), 0, &mut language, &mut exceeded)).is_null() && language.is_null() && is_empty(exceeded));
 
         // Every object is as it was: what was not freed above is used, and freed now.
         let mut count = 0;

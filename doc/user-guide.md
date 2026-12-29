@@ -363,6 +363,8 @@ After a relation or a closing parenthesis, a comma decides by what follows it: `
 
 The `amsmath` package of LaTeX goes by the token after the dots alone. It differs mainly at the end of a formula or group, where it always puts them on the baseline, after a comma, where it centers them before a relation, and beside parentheses, where it puts them on the baseline.
 
+`\mathblank{id}{width}{height}{depth}` makes a [blank](#blanks), room that the app fills in itself. It is an extension: LaTeX has no such command. The `id` is any text without white space and without the characters that are special in LaTeX, and `_` is allowed. Each length is a number that is not negative with the unit `em`, `ex`, `pt`, `pc`, `in`, `cm` or `mm`.
+
 Both parsers are included by default. When building your own library, set `MATH_MOTIF_INPUT_FORMATS=mathml` or `latex` to include a single format. A request for an omitted parser or an unknown LaTeX command produces the existing unsupported error. Malformed math produces an invalid markup error, and expressions past the parsing bounds produce a limit exceeded error.
 
 ## Supported markup
@@ -666,7 +668,7 @@ A frame is from the left end of its row's baseline, as the row's own box is. It 
 - **Table rows.** An `mtr` or `mlabeledtr` has the band of its row across the table, made larger to cover its cells and its label.
 - **Repeated operators.** An operator with `linebreakstyle="duplicate"` that breaks a line is in both rows, with a box in each. So is every element that holds it, though nothing else of the element may be in the second row. An invisible times that a break shows as its `linebreakmultchar` has the box of that sign.
 - **Elementary math.** `msrow`, `msgroup`, `mscarries`, `mscarry`, `msline` and the numbers of a stack have the boxes of their digits and rules.
-- **No box.** An element has no box in a row that draws nothing of it: content of an `mphantom`, a child of `maction` that is not selected, an annotation, an invisible operator, and an `mspace` or an empty `mrow` without a background. An `mglyph` inside a token has no box of its own: mark the token.
+- **No box.** An element has no box in a row that draws nothing of it: content of an `mphantom`, a child of `maction` that is not selected, an annotation, an invisible operator, and an `mspace` or an empty `mrow` without a background. A [blank](#blanks) has one. An `mglyph` inside a token has no box of its own: mark the token.
 
 Marking changes neither the layout nor what is drawn, and a formula without a marked element has no `elements`. To have the boxes of every element, see [links to the source](#links-to-the-source).
 
@@ -705,6 +707,26 @@ Without a distance only the boxes that hold the point count, and without an orig
 - **Ink outside a box.** A lookup knows the boxes and not the ink. The `crossout` of a carry is drawn over the digit below it, outside the box of its `mscarry` or `mscarries`, and a `mathbackground` in a cell with `maligngroup` can be wider than the box of its element. A point there does not find that element.
 
 A lookup goes through the boxes once and sorts those that it finds. It can run on any thread. In C#, it throws `ObjectDisposedException` once the layout is disposed.
+
+## Blanks
+
+A blank is room in a formula for something that the app puts there itself, such as a text field for an answer. It is an `mpadded` with an `id`, a `width`, a `height` and a `depth` around an empty `mi`:
+
+```xml
+<math>
+  <mn>3</mn><mo>+</mo>
+  <mpadded id="addend" width="2em" height="0.8em" depth="0.3em"><mi/></mpadded>
+  <mo>=</mo><mn>7</mn>
+</math>
+```
+
+In LaTeX the same formula is `3+\mathblank{addend}{2em}{0.8em}{0.3em}=7`. [LaTeX input](#latex-input) describes the command.
+
+- **Size.** `height` is the part over the baseline and `depth` the part under it. The formula makes room for the whole box as it does for something drawn there: parentheses around the blank grow with it, and a line breaks before a blank that does not fit. A length in `em` follows the size of the text where the blank is and is smaller in a script. A length in `pt` is the same everywhere.
+- **Place.** [`elements`](#element-boxes) of a row has the blank with its `id` and its frame, though nothing is drawn there. The frame is where the app puts its own view. It goes with the blank when the formula breaks over rows, and into fractions, scripts, roots and table cells.
+- **What is none.** An `mpadded` that lacks any of the four attributes, or whose child is anything but one empty `mi`, is not a blank, and neither is one that is not shown, as in an `mphantom`. It has no box if it draws nothing.
+
+[Blanks.swift](examples/Blanks.swift) is a SwiftUI view with a text field in each blank. A blank is [read](#blanks-in-a-reading) in words that the app chooses.
 
 ## Links to the source
 
@@ -750,7 +772,7 @@ The names are of the tree that was laid out, not of what the layout makes of it:
 - **Rules and signs** have no text and lead to the element that they are part of: a fraction bar to the `mfrac`, a radical sign and its bar to the `msqrt` or `mroot`, lines and a frame to the `mtable`, strikes to the `menclose`, a carry's crossout to the `mscarry` or `mscarries`, a background to the element that has it.
 - **An `mglyph`** has its image, and with `characters` the glyphs of its `alt`.
 - **An element that breaks over rows** has a box in each. An operator that is repeated where a line breaks has a link in each row to the same text. A sign that is shown only there, for `linebreakmultchar`, leads to its `mo` without text.
-- **What draws nothing** has a box where it takes a place in the layout, and no links: an `mphantom`, an `mspace`, and an `mpadded` with a size around an empty `mi`, which is a way to reserve room for a part that is filled in later. What is inside an `mphantom` has no boxes. Neither has an empty `mrow`, `none`, or an operator of Content MathML that has no sign.
+- **What draws nothing** has a box where it takes a place in the layout, and no links: an `mphantom`, an `mspace`, and an `mpadded` with a size around an empty `mi`, which is a [blank](#blanks) if it has an `id`. What is inside an `mphantom` has no boxes. Neither has an empty `mrow`, `none`, or an operator of Content MathML that has no sign.
 
 There are never more links than drawing commands with `elements`, and never more than glyphs and commands together with `characters`.
 
@@ -1041,6 +1063,21 @@ See [Speech.swift](examples/Speech.swift) for the complete Swift example.
 A reading is bounded as layout is, but a formula past a [bound](#bounds) is read as far as the bound. `MathReading.exceededLimit` then names the bound, the first that was met, and it is `nil` for a reading of the whole formula. In C++ it is `Reading::exceeded_limit`, and in C the last parameter of `mml_node_read`. A program can say that the formula goes on, or read the `alttext` instead. Bounds that only layout has, such as those on width and on the work for tables, do not apply to a reading.
 
 A reading that stops for an exception of a host's vocabulary is not an incomplete one: see [where a vocabulary runs](#where-a-vocabulary-runs).
+
+### Blanks in a reading
+
+A [blank](#blanks) is read as "blank", or as the word of the vocabulary for an empty cell: its `blank` term. An app can say something else for it by its `id`, such as what the learner has filled in:
+
+| Binding | Words for blanks |
+| --- | --- |
+| Swift | `formula.accessibilityDescription(locale: locale, blanks: ["addend": "first answer"])` |
+| Kotlin | `formula.accessibilityDescription(locale, blanks = mapOf("addend" to "first answer"))` |
+| C++ | `read(formula, "en", VocabularyCatalog::standard(), {{"addend", "first answer"}})` |
+| C# | `formula.GetAccessibilityDescription(culture, blanks: words)` |
+| C | `mml_node_read_with_blanks` with an `MMLBlank` for each |
+| Rust | `speech::read_with_blanks` |
+
+The words are read as they are, in place of the blank, and are not translated. A blank without words, or with empty ones, is read as the vocabulary's term. The words count toward the bound on a formula's text.
 
 ### Adding vocabularies and regional overrides
 

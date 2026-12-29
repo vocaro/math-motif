@@ -1503,7 +1503,7 @@ inline void release_callback(void *context) noexcept {
 }  // namespace detail
 
 class VocabularyCatalog;
-Reading read(const Node &node, std::string_view locale, const VocabularyCatalog &catalog);
+Reading read(const Node &node, std::string_view locale, const VocabularyCatalog &catalog, const std::map<std::string, std::string> &blanks);
 
 /// Immutable, per-call vocabulary selection. Custom entries precede the built-ins; the first complete
 /// entry for a canonical tag wins. There is no mutable process-wide registration. Vocabularies are
@@ -1589,7 +1589,7 @@ class VocabularyCatalog {
   }
 
  private:
-  friend Reading read(const Node &node, std::string_view locale, const VocabularyCatalog &catalog);
+  friend Reading read(const Node &node, std::string_view locale, const VocabularyCatalog &catalog, const std::map<std::string, std::string> &blanks);
 
   /// The core's catalog, null for the built-in vocabularies alone. It lasts as long as this does.
   const MMLCatalog *native() const noexcept { return catalog_.get(); }
@@ -1608,14 +1608,22 @@ inline std::vector<std::string> supported_locales() { return VocabularyCatalog::
 /// and missing terminology never inserts another language into the reading. Bounded like layout:
 /// content past the bounds is left out, which `Reading::exceeded_limit` says. An exception from a
 /// vocabulary of a host's ends the reading and is thrown here.
-inline Reading read(const Node &node, std::string_view locale = "en", const VocabularyCatalog &catalog = VocabularyCatalog::standard()) {
+///
+/// `blanks` has the host's words for blanks, by the `id` of the blank: an `mpadded` with an `id`, a `width`,
+/// a `height` and a `depth` around an empty `mi`. A blank without words there, or with empty ones, is read as the
+/// vocabulary's `Word::blank`.
+inline Reading read(const Node &node, std::string_view locale = "en", const VocabularyCatalog &catalog = VocabularyCatalog::standard(),
+                    const std::map<std::string, std::string> &blanks = {}) {
   detail::check_library();
   const detail::TreeHandle tree = detail::hand(node);
   MMLText *language = nullptr;
   MMLString exceeded{nullptr, 0};
+  std::vector<MMLBlank> words;
+  for (const auto &[id, said] : blanks) words.push_back(MMLBlank{detail::view(id), detail::view(said)});
   detail::Entry entry;
   const std::unique_ptr<MMLText, decltype(&mml_text_free)> text(
-      mml_node_read(mml_tree_node(tree.get()), detail::view(locale), catalog.native(), &language, &exceeded), &mml_text_free);
+      mml_node_read_with_blanks(mml_tree_node(tree.get()), detail::view(locale), catalog.native(), words.data(), words.size(), &language, &exceeded),
+      &mml_text_free);
   const std::unique_ptr<MMLText, decltype(&mml_text_free)> tag(language, &mml_text_free);
   if (entry.failure) std::rethrow_exception(entry.failure);
   Reading reading;

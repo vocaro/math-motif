@@ -173,6 +173,18 @@ pub(crate) fn glyph_alt(glyph: &Node) -> String {
     normalized(&unmarked(glyph.attributes.get("alt").map_or("", String::as_str)), true)
 }
 
+/// The `id` of a blank, a box that a host fills in itself: an `mpadded` with an `id`, a `width`, a `height` and
+/// a `depth` around one `mi` with nothing in it. `None` for any other element. Layout reports the place of a
+/// blank though nothing is drawn in it, and speech reads it.
+pub(crate) fn blank_id(node: &Node) -> Option<&str> {
+    let [content] = &node.children[..] else { return None };
+    let is_empty = content.name == "mi" && content.children.is_empty() && normalized(&content.text, true).is_empty();
+    if node.name != "mpadded" || !is_empty || !["width", "height", "depth"].iter().all(|name| node.attributes.contains_key(*name)) {
+        return None;
+    }
+    node.attributes.get("id").map(String::as_str).filter(|id| !id.is_empty())
+}
+
 /// Whether a cell's text is the decimal point: the `decimalpoint` in effect, else "." (the
 /// default) or U+066B, which is nothing but a decimal separator.
 pub(crate) fn is_decimal_point(text: &str, point: Option<&str>) -> bool {

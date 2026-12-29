@@ -96,20 +96,27 @@ public sealed class MathMLNode : IEquatable<MathMLNode>
     /// adds complete vocabularies or regional overrides of a host's; selection happens once before
     /// traversal, and missing terminology never inserts another language into the reading.
     /// </summary>
-    public MathReading GetAccessibilityDescription(CultureInfo locale, MathVocabularyCatalog? vocabularies = null)
+    /// <param name="locale">The culture to read for.</param>
+    /// <param name="vocabularies">The vocabularies to choose from, or <c>null</c> for the built-in ones.</param>
+    /// <param name="blanks">
+    /// The app's words for blanks, by the <c>id</c> of the blank: an <c>mpadded</c> with an <c>id</c>, a <c>width</c>,
+    /// a <c>height</c> and a <c>depth</c> around an empty <c>mi</c>. A blank without words there, or with empty ones,
+    /// is read as the vocabulary's <see cref="MathWord.Blank"/>.
+    /// </param>
+    public MathReading GetAccessibilityDescription(CultureInfo locale, MathVocabularyCatalog? vocabularies = null, IReadOnlyDictionary<string, string>? blanks = null)
     {
         ArgumentNullException.ThrowIfNull(locale);
-        return MathSpeech.Read(this, locale.Name, vocabularies ?? MathVocabularyCatalog.Standard);
+        return MathSpeech.Read(this, locale.Name, vocabularies ?? MathVocabularyCatalog.Standard, blanks);
     }
 
     /// <summary>
     /// As the overload with a culture, for a BCP 47 tag, which a host's own vocabulary may have though
     /// the system knows no such culture.
     /// </summary>
-    public MathReading GetAccessibilityDescription(string localeTag, MathVocabularyCatalog? vocabularies = null)
+    public MathReading GetAccessibilityDescription(string localeTag, MathVocabularyCatalog? vocabularies = null, IReadOnlyDictionary<string, string>? blanks = null)
     {
         ArgumentNullException.ThrowIfNull(localeTag);
-        return MathSpeech.Read(this, localeTag, vocabularies ?? MathVocabularyCatalog.Standard);
+        return MathSpeech.Read(this, localeTag, vocabularies ?? MathVocabularyCatalog.Standard, blanks);
     }
 
     public bool Equals(MathMLNode? other) => other is not null && Same(this, other);

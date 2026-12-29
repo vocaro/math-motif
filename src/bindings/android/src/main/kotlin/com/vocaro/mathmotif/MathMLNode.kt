@@ -64,10 +64,17 @@ class MathMLNode @JvmOverloads constructor(
      * used, so a host can select a matching voice. `vocabularies` adds complete vocabularies or
      * regional overrides of a host's; selection happens once before traversal, and missing
      * terminology never inserts another language into the reading.
+     *
+     * `blanks` has the app's words for blanks, by the `id` of the blank: an `mpadded` with an `id`, a `width`,
+     * a `height` and a `depth` around an empty `mi`. A blank without words there, or with empty ones, is read as
+     * the vocabulary's [MathWord.BLANK].
      */
     @JvmOverloads
-    fun accessibilityDescription(locale: Locale, vocabularies: MathVocabularyCatalog = MathVocabularyCatalog.standard): MathReading =
-        MathSpeech.read(this, locale.toLanguageTag(), vocabularies)
+    fun accessibilityDescription(
+        locale: Locale,
+        vocabularies: MathVocabularyCatalog = MathVocabularyCatalog.standard,
+        blanks: Map<String, String> = emptyMap(),
+    ): MathReading = MathSpeech.read(this, locale.toLanguageTag(), vocabularies, blanks)
 
     /** Compares in a loop, so that a tree thousands of levels deep compares, and skips what both trees share. */
     override fun equals(other: Any?): Boolean {
