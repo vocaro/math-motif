@@ -329,7 +329,15 @@ impl Engine<'_> {
     /// comes down the context; one on the stack, or on an `mstyle` in a row, takes its place.
     fn stack_style(&mut self, node: &Node, context: &Context) -> StackStyle {
         let em = context.font_size;
-        let zero = self.text_box("0", context).0.width;
+        // The columns are as wide as the digits that are drawn, which may be bold.
+        let digits = context.for_text();
+        let measured = |text: &str| {
+            digits
+                .variant
+                .map_or_else(|| text.to_string(), |variant| self.styled(text, variant))
+        };
+        let (zero, all) = (measured("0"), measured("0123456789"));
+        let zero = self.text_box(&zero, &digits).0.width;
         // What `charspacing`'s keywords mean is this engine's choice: digits that touch, a tenth or a quarter
         // of an em apart, each widened by what the widest carry needs. A length is used as is.
         let fixed = |value: &String| self.length(Some(value), context, Some(zero)).map(|length| length.max(0.0));
@@ -353,7 +361,7 @@ impl Engine<'_> {
             fits_carries,
             decimal_point: decimal_point(node).map(str::to_string).or_else(|| context.decimal_point.clone()),
             zero_width: zero,
-            digit_ascent: self.text_box("0123456789", context).0.ascent / em,
+            digit_ascent: self.text_box(&all, &digits).0.ascent / em,
         }
     }
 

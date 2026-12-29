@@ -604,6 +604,7 @@ The first two refuse a table that differs from its pin. To move to another revis
 `layout::layout(node, fonts, style)` lays a `mathml::Node` tree out as one row. The engine builds nested boxes, each a `MathBox`, which is private to the crate: it has what an enclosing element or the line breaker still needs of the box. `layout::finished_row` takes from a row's box what a host gets, a `display::Row`, and shares the box's items with it. The layout modules handle the following elements and attributes.
 
 - tokens (`mi`, `mn`, `mo`, `mtext`, `ms`) and `mspace`
+- the CSS of a `style` attribute (`style.rs`), which `defaults::resolve_marking` puts on its element as attributes before layout reads the tree
 - rows (`math`, `mrow`, `mstyle`, `mphantom`, `mfenced`, `semantics`, `maction`). `defaults::resolve_marking` gives each `mfenced` the row it abbreviates as its children, so that layout meets the formula's own nodes there and not copies
 - inherited attributes: `displaystyle`, `scriptlevel`, `mathsize`, `mathcolor`, `mathvariant`, `dir`
 - operator forms and spacing, TeX's rule for unary operators, and the thin space after a function name

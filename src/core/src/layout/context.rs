@@ -8,11 +8,12 @@ use crate::display::Color;
 use crate::length::Length;
 use crate::mathml::Node;
 use crate::semantics::{boolean, decimal_point, script_size_multiplier};
+use crate::style::{self, emphasized};
 use crate::text::BaseDirection;
 use crate::variant::Variant;
 
 /// MathML's `displaystyle`, `scriptlevel`, `math-shift` (cramped), `mathvariant`, `mathcolor`,
-/// `dir` and the font size they produce.
+/// `dir` and the font size they produce, and the weight and slant of a `style`.
 #[derive(Clone, PartialEq, Debug)]
 pub(crate) struct Context {
     /// Points.
@@ -37,6 +38,10 @@ pub(crate) struct Context {
     pub cramped: bool,
     /// An inherited `mathvariant`; `None` leaves each token its default.
     pub variant: Option<Variant>,
+    /// `font-weight: bold` of a `style`, which any `variant` is drawn with.
+    pub bold: bool,
+    /// `font-style: italic` of a `style`, likewise.
+    pub italic: bool,
     /// `mathcolor`: what glyphs and rules are drawn in.
     pub color: Color,
     /// The text paragraph direction, apart from the direction rows progress in.
@@ -65,6 +70,16 @@ const LEAST_SCRIPT_SIZE: f64 = 8.0;
 /// `scriptsizemultiplier` or `scriptminsize` is given.
 const LEGIBLE_SCRIPT_SCALE: f64 = 0.6;
 
+impl Context {
+    /// The context of a token's text, whose variant has the weight and the slant of a `style` too.
+    pub(crate) fn for_text(&self) -> Context {
+        Context {
+            variant: emphasized(self.variant, self.bold, self.italic),
+            ..self.clone()
+        }
+    }
+}
+
 impl Engine<'_> {
     /// The host's style, before the root applies its own attributes.
     pub(crate) fn root_context(&self, root: &Node, style: &Style) -> Context {
@@ -83,6 +98,8 @@ impl Engine<'_> {
             display: style.display || block,
             cramped: false,
             variant: None,
+            bold: false,
+            italic: false,
             color: style.color,
             direction: BaseDirection::Natural,
             right_to_left: false,
@@ -229,6 +246,23 @@ impl Engine<'_> {
                 (false, true) => Variant::Italic,
                 (false, false) => Variant::Normal,
             });
+            // They are the attributes of these properties, and theirs is the nearer element.
+            context.bold &= !attributes.contains_key("fontweight");
+            context.italic &= !attributes.contains_key("fontstyle");
+        }
+        // A weight or a slant draws whatever variant is within it so. `normal` takes away what is in
+        // effect at the element, its own `mathvariant` included, and not what is set within it.
+        if let Some(weight) = attributes.get(style::WEIGHT) {
+            context.bold = weight == "bold";
+            if !context.bold {
+                context.variant = context.variant.map(style::unweighted);
+            }
+        }
+        if let Some(slant) = attributes.get(style::SLANT) {
+            context.italic = slant == "italic";
+            if !context.italic {
+                context.variant = context.variant.map(style::upright);
+            }
         }
         self.inherit_line_style(node, &mut context);
         context

@@ -4,15 +4,15 @@ This lists the elements and attributes of [MathML 3, chapter 3](https://www.w3.o
 
 ## `math`
 
-As the specification expects: `scriptsizemultiplier`, `scriptminsize`, `infixlinebreakstyle`, `decimalpoint`, `dir`, `displaystyle`, `display`, `mode`, `mathcolor`, `mathbackground`.
+As the specification expects: `scriptsizemultiplier`, `scriptminsize`, `infixlinebreakstyle`, `decimalpoint`, `dir`, `displaystyle`, `display`, `mode`, `mathcolor`, `mathbackground`, `style`.
 
 ## `mi`
 
-As the specification expects: the element, `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `dir`, `fontsize`, `color`, `background`, `fontstyle`.
+As the specification expects: the element, `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `dir`, `fontsize`, `color`, `background`, `fontstyle`, `style`.
 
 ## `mn`
 
-As the specification expects: the element, `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `background`, `fontweight`, `fontstyle`.
+As the specification expects: the element, `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `background`, `fontweight`, `fontstyle`, `style`.
 
 Not drawn as the specification expects:
 
@@ -20,11 +20,11 @@ Not drawn as the specification expects:
 
 ## `mo`
 
-As the specification expects: the element, `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `dir`, `form`, `lspace`, `rspace`, `stretchy`, `symmetric`, `maxsize`, `minsize`, `largeop`, `movablelimits`, `accent`, `linebreak`, `linebreakstyle`, `lineleading`, `linebreakmultchar`, `indentalign`, `indentshift`, `indenttarget`, `indentalignfirst`, `indentshiftfirst`, `indentalignlast`, `indentshiftlast`.
+As the specification expects: the element, `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `dir`, `form`, `lspace`, `rspace`, `stretchy`, `symmetric`, `maxsize`, `minsize`, `largeop`, `movablelimits`, `accent`, `linebreak`, `linebreakstyle`, `lineleading`, `linebreakmultchar`, `indentalign`, `indentshift`, `indenttarget`, `indentalignfirst`, `indentshiftfirst`, `indentalignlast`, `indentshiftlast`, `style`.
 
 ## `mtext`
 
-As the specification expects: `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `dir`.
+As the specification expects: `mathvariant`, `mathsize`, `mathcolor`, `mathbackground`, `dir`, `style`.
 
 Not drawn as the specification expects:
 
@@ -32,7 +32,7 @@ Not drawn as the specification expects:
 
 ## `mspace`
 
-As the specification expects: the element, `width`, `height`, `depth`, `mathbackground`, `background`, `linebreak`, `indentalign`, `indentshift`, `indentalignfirst`, `indentshiftfirst`, `indentalignlast`, `indentshiftlast`, `mathcolor`.
+As the specification expects: the element, `width`, `height`, `depth`, `mathbackground`, `background`, `linebreak`, `indentalign`, `indentshift`, `indentalignfirst`, `indentshiftfirst`, `indentalignlast`, `indentshiftlast`, `mathcolor`, `style`.
 
 ## `ms`
 
@@ -40,11 +40,11 @@ As the specification expects: the element, `lquote`, `mathvariant`, `mathsize`, 
 
 ## `mglyph`
 
-As the specification expects: `src`, `width`, `height`, `valign`, `alt`, `index`, `fontfamily`, `mathbackground`, `mathcolor`.
+As the specification expects: `src`, `width`, `height`, `valign`, `alt`, `index`, `mathbackground`, `mathcolor`.
 
 ## `mrow`
 
-As the specification expects: the element, `dir`, `mathcolor`, `mathbackground`.
+As the specification expects: the element, `dir`, `mathcolor`, `mathbackground`, `style`.
 
 ## `mfrac`
 
@@ -52,7 +52,7 @@ As the specification expects: the element, `linethickness`, `numalign`, `denomal
 
 ## `msqrt`
 
-As the specification expects: the element, `mathcolor`, `mathbackground`.
+As the specification expects: the element, `mathcolor`, `mathbackground`, `style`.
 
 ## `mroot`
 
@@ -60,7 +60,7 @@ As the specification expects: the element, `mathcolor`, `mathbackground`.
 
 ## `mstyle`
 
-As the specification expects: `indentalign`, `indentshift`, the element, `scriptlevel`, `displaystyle`, `scriptsizemultiplier`, `scriptminsize`, `infixlinebreakstyle`, `decimalpoint`, `veryverythinmathspace`, `verythinmathspace`, `thinmathspace`, `mediummathspace`, `thickmathspace`, `verythickmathspace`, `veryverythickmathspace`, `mathbackground`, `mathcolor`, `dir`.
+As the specification expects: `indentalign`, `indentshift`, the element, `scriptlevel`, `displaystyle`, `scriptsizemultiplier`, `scriptminsize`, `infixlinebreakstyle`, `decimalpoint`, `veryverythinmathspace`, `verythinmathspace`, `thinmathspace`, `mediummathspace`, `thickmathspace`, `verythickmathspace`, `veryverythickmathspace`, `mathbackground`, `mathcolor`, `dir`, `style`.
 
 ## `merror`
 
@@ -185,8 +185,8 @@ As the specification expects: the element, `mathcolor`, `mathbackground`.
 | mo | fence | Says what the operator is, with no prescribed drawing (3.2.5.2). |
 | mo | separator | Says what the operator is, with no prescribed drawing (3.2.5.2). |
 | mi, mn, mo, mtext, ms | mathvariant: initial, tailed, looped, stretched | Needs a font with the [Arabic mathematical letters](user-guide.md#arabic-mathematical-letters), which the font of these formulas lacks; `arabic_variants.rs` covers them with a font of its own. |
-| mi, mn, mo, mtext, ms | fontfamily | Deprecated; what it draws depends on the fonts of the host. |
+| mi, mn, mo, mtext, ms, mstyle | fontfamily | Deprecated, and ignored so that a formula looks the same on every device; `css_styles.rs` covers it. |
 | math | maxwidth, overflow | Defined in chapter 2. |
 | math | altimg, altimg-width, altimg-height, altimg-valign, alttext, cdgroup | Defined in chapter 2; for renderers that do not draw MathML. |
-| any | id, class, style, href, xref | Defined in chapter 2; `id` is tested as what `indenttarget` names. |
+| any | id, class, href, xref | Defined in chapter 2; `id` is tested as what `indenttarget` names. |
 | annotation, annotation-xml | encoding, cd, name, src | Defined in chapter 5; `annotation-xml`'s encoding is tested under `semantics`. |

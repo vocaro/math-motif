@@ -31,6 +31,7 @@ pub mod mathml;
 mod operator;
 pub mod semantics;
 pub mod speech;
+mod style;
 mod text;
 mod variant;
 

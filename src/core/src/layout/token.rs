@@ -15,6 +15,7 @@ use crate::limits::Limit;
 use crate::mathml::{GLYPH_MARKER, Node};
 use crate::operator::{self, BreakClass, Flags, Form};
 use crate::semantics::{boolean, is_invisible_operator, normalized, unmarked};
+use crate::style::emphasized;
 use crate::text::{BaseDirection, Inline, ShapedLine, ShapedRun};
 use crate::variant::Variant;
 
@@ -199,7 +200,9 @@ impl Engine<'_> {
     /// says otherwise, and its width includes its italic correction (TeX's rule 17). An `mglyph`
     /// is no character: an `mi` of one is upright even when its `alt` is drawn.
     pub(crate) fn token(&mut self, node: &Node, context: &Context, counting_glyphs: bool) -> Result<MathBox, Error> {
-        let mut context = context.clone();
+        // The letter of an `mi` is italic without being asked to be, and digits are not.
+        let is_automatic = context.variant.is_none();
+        let mut context = context.for_text();
         // Digits keep their order in a right-to-left paragraph.
         if node.name == "mn" {
             context.direction = BaseDirection::LeftToRight;
@@ -220,8 +223,8 @@ impl Engine<'_> {
         }
         self.count_text(&text)?;
         let mut variant = context.variant;
-        if node.name == "mi" && variant.is_none() && text.chars().count() == 1 && !has_glyph(node) {
-            variant = Some(Variant::Italic);
+        if node.name == "mi" && is_automatic && text.chars().count() == 1 && !has_glyph(node) {
+            variant = emphasized(Some(Variant::Italic), context.bold, context.italic);
         }
         if let Some(variant) = variant {
             text = self.styled(&text, variant);
@@ -428,6 +431,7 @@ impl Engine<'_> {
     pub(crate) fn operator(&mut self, node: &Node, context: &Context, embellishment: Embellishment) -> Result<MathBox, Error> {
         self.count_nodes(node.children.iter().filter(|child| child.name == "malignmark").count())?;
         let properties = self.properties(node, embellishment.form, context);
+        let context = &context.for_text();
         let TokenContent { mut text, attachments, mark } = self.token_content(node, true, true, context)?;
         self.count_text(&text)?;
         if has_glyph(node) {
