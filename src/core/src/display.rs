@@ -12,6 +12,7 @@
 use std::ops::Range;
 use std::sync::Arc;
 
+use crate::color;
 use crate::font::Face;
 use crate::geometry::{Affine, Path, Point, Rect};
 
@@ -61,9 +62,13 @@ impl Color {
     ];
 
     /// The color a MathML attribute names, or `None` when it names none: `#rgb`, `#rgba`,
-    /// `#rrggbb`, `#rrggbbaa`, `transparent`, the HTML 4 color keywords, and `grey`, `magenta`,
-    /// `cyan` and `orange`. Case and the white space around it are ignored.
+    /// `#rrggbb`, `#rrggbbaa`, `transparent`, the HTML 4 color keywords, `grey`, `magenta`, `cyan`
+    /// and `orange`, and `rgb()` and `rgba()` as CSS Color 4 has them. Case and the white space
+    /// around it are ignored. More than 256 bytes name no color.
     pub fn parse(value: &str) -> Option<Color> {
+        if value.len() > color::LENGTH {
+            return None;
+        }
         let text = value.trim().to_ascii_lowercase();
         if text == "transparent" {
             return Some(Color { red: 0.0, green: 0.0, blue: 0.0, alpha: 0.0 });
@@ -71,7 +76,7 @@ impl Color {
         if let Some(&(_, rgb)) = Color::NAMES.iter().find(|&&(name, _)| name == text) {
             return Some(Color::rgba(rgb << 8 | 0xFF));
         }
-        let digits = text.strip_prefix('#')?;
+        let Some(digits) = text.strip_prefix('#') else { return color::rgb(&text) };
         if digits.is_empty() || !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
             return None;
         }
