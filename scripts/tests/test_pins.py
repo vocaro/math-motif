@@ -351,11 +351,10 @@ class RunnerTests(unittest.TestCase):
     def test_no_lane_runs_the_cargo_in_path(self):
         """rustup finds the toolchain file only from src/ or below, and another Rust may come first in PATH."""
         lanes = json.loads(sources()["queuekeeper.json"])["lanes"]
-        self.assertEqual(lanes["rust"]["command"], ["scripts/build-rust-core.sh", "--test"])
         self.assertEqual([name for name, lane in lanes.items()
                           if re.search(r"(?<![\w/-])(?:cargo|rustc)(?![\w-])", " ".join(lane.get("command", ())))], [])
 
-    def test_the_rust_lanes_script_runs_the_pinned_cargo_with_the_lanes_arguments(self):
+    def test_the_rust_core_script_runs_the_pinned_cargo_with_the_given_arguments(self):
         with tempfile.TemporaryDirectory() as directory:
             # A rustup that answers `which --toolchain VERSION NAME` with a program of that version's folder.
             pinned = Path(directory) / pins.RUST

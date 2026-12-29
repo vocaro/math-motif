@@ -83,7 +83,7 @@ STEP_RUNS = {
 }
 # The same for the lanes whose commands are not the gate's.
 LANE_RUNS = {
-    "docs": set(), "rust": {"Rust"}, "gate-platform": {"Kotlin", "C#", "C++", "Rust"},
+    "docs": set(), "gate-platform": {"Kotlin", "C#", "C++", "Rust"},
     "external-debug": {"Swift"}, "external-release": {"Swift"},
 }
 # A file that a Rust source takes in when it is compiled.
@@ -322,13 +322,12 @@ class LaneTests(unittest.TestCase):
         self.assertEqual({Path(path).stem for path in self.skip if path.startswith(ANDROID_TESTS)}, left_out)
         self.assertTrue(left_out)
 
-    def test_the_rust_lanes_select_the_workspace(self):
+    def test_the_rust_core_lane_selects_the_workspace(self):
         workspace = tomllib.loads((ROOT / "src/Cargo.toml").read_text())["workspace"]
         # `cargo test` with no package named tests the default members.
         self.assertEqual(workspace["default-members"], workspace["members"])
         members = sorted(f"src/{member}/" for member in workspace["members"])
-        for lane in ("rust", "gate-rust-core"):
-            self.assertEqual(sorted(self.selects[lane]), members, lane)
+        self.assertEqual(sorted(self.selects["gate-rust-core"]), members)
         # The platform gate runs them on its Android emulator, beside the tests of the bindings.
         self.assertEqual([member for member in members if not under(member, self.selects["gate-platform"])], [])
         self.assertEqual([path for path in self.tests["Rust"] if not under(path, members)], [])
