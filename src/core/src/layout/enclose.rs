@@ -32,11 +32,11 @@ const PHASOR_RUN: f64 = 0.75;
 const STRIKE_THICKNESS: f64 = 0.046;
 const STRIKE_REACH: f64 = 0.2;
 
-/// Whether the content is one character: a token of one, alone in any `mrow` and `mstyle` around it.
+/// Whether the content is one character: a token of one, alone in any `mrow`, `mstyle` and `mphantom` around it.
 fn is_character(mut nodes: &[Node]) -> bool {
     while let [node] = nodes {
         match node.name.as_str() {
-            "mrow" | "mstyle" => nodes = &node.children,
+            "mrow" | "mstyle" | "mphantom" => nodes = &node.children,
             "mi" | "mn" | "mo" | "mtext" => return node.children.is_empty() && graphemes(node.text.trim()).take(2).count() == 1,
             _ => return false,
         }

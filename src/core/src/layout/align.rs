@@ -8,7 +8,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use super::clearance::foreground;
+use super::clearance::{background_items, foreground, is_background};
 use super::image::Caret;
 use super::{Context, Engine, MathBox, items_ink, shown_index};
 use crate::display::{Frame, Item};
@@ -514,7 +514,11 @@ impl MathBox {
                 for open in &mut marked {
                     open.3 = Some((open.3.map_or(shift, |found| found.0), shift));
                 }
-                result.items.push(Item::Group { items: std::sync::Arc::new(vec![item.clone()]), at: Point::new(origin.x + shift, origin.y), frames: Vec::new() });
+                let moved = match item {
+                    Item::Rect(rect, color) if is_background(items, here) => background_items(*rect, *color).to_vec(),
+                    _ => vec![item.clone()],
+                };
+                result.items.push(Item::Group { items: std::sync::Arc::new(moved), at: Point::new(origin.x + shift, origin.y), frames: Vec::new() });
                 continue;
             };
             // A background around several groups grows with them.
@@ -547,7 +551,7 @@ impl MathBox {
                 }
             }
             let moved = Rect::new(0.0, rect.y, (right - left).max(0.0), rect.height);
-            result.items.push(Item::Group { items: std::sync::Arc::new(vec![Item::Rect(moved, *color)]), at: Point::new(left, origin.y), frames: Vec::new() });
+            result.items.push(Item::Group { items: std::sync::Arc::new(background_items(moved, *color).to_vec()), at: Point::new(left, origin.y), frames: Vec::new() });
         }
         // The cell itself is the whole of the new box.
         result.mark(self.frames.iter().map(|frame| frame.element));

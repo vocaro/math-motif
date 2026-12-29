@@ -147,10 +147,6 @@ fn a_phantom_moves_nothing_in_the_recorded_formulas() {
                     if fixed || ["none", "mprescripts", "annotation", "annotation-xml", "mtr", "mlabeledtr", "mtd"].contains(&child.name.as_str()) {
                         continue;
                     }
-                    // The slope of a strike goes by the elements it is around, not by what they draw.
-                    if node.name == "menclose" && node.children.len() == 1 {
-                        continue;
-                    }
                     let mut lay_out = |part: Node| {
                         at(&mut root, &path).children[index] = part;
                         lines(&root, &fonts, &Style::new(20.0).with_images(&images), width, None)

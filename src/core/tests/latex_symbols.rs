@@ -277,7 +277,7 @@ fn dots_before_malformed_and_long_input() {
     }
     assert_eq!(parse(br"\dots\unknown"), unsupported(r"\unknown"));
     for repeated in [r"\dots", r"\dots\boldsymbol", r"\dots\boldsymbol{", r"+\dots\,"] {
-        assert_eq!(parse(repeated.repeat(100_000).as_bytes()), Err(Error::LimitExceeded), "{repeated}");
+        assert!(matches!(parse(repeated.repeat(100_000).as_bytes()), Err(Error::LimitExceeded(_))), "{repeated}");
     }
     assert_eq!(dots(&format!(r"\dots{}+b", " ".repeat(1_000_000))), "⋯");
 }

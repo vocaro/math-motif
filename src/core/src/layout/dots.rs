@@ -2,9 +2,10 @@
 //! boxes beside them do not see to that: a subscript has a space after it, a 1 stands clear of its own
 //! edge, and a T or an f leans over the first dot.
 
+use super::clearance::foreground_ink;
 use super::row::is_row;
 use super::token::operator_text;
-use super::{Context, Engine, MathBox, items_ink};
+use super::{Context, Engine, MathBox};
 use crate::geometry::{Point, Rect};
 use crate::limits;
 use crate::mathml::Node;
@@ -21,7 +22,7 @@ impl Engine<'_> {
         let mut last: Option<(usize, Option<Rect>)> = None;
         let mut ink = |index: usize| match last {
             Some((known, ink)) if known == index => ink,
-            _ => last.insert((index, items_ink(&boxes[index].items))).1,
+            _ => last.insert((index, foreground_ink(boxes[index].clearance_items()))).1,
         };
         for index in 1..children.len().saturating_sub(1) {
             if !self.is_dots(&children[index], &boxes[index]) {
