@@ -185,6 +185,25 @@ fn a_weight_combines_with_the_variant() {
 }
 
 #[test]
+fn a_color_function_is_read_wherever_a_color_is() {
+    let Some(fixture) = Fixture::new() else { return };
+    let table = |attribute: &str| format!("<mtable><mtr {attribute}><mtd><mi>x</mi></mtd></mtr></mtable>");
+    for (name, blue) in [("mathcolor", "mathcolor"), ("color", "mathcolor"), ("mathbackground", "mathbackground"), ("background", "mathbackground")] {
+        for value in ["rgb(0,0,255)", "rgba(0% 0% 100% / 1)"] {
+            fixture.assert_same(&format!("<mi {name}='{value}'>x</mi><mi>y</mi>"), &format!("<mi {blue}='blue'>x</mi><mi>y</mi>"));
+        }
+    }
+    for value in ["rgb(0, 0, 255)", "rgb(0 0 255)", "RGBA(0%,0%,100%,100%)"] {
+        fixture.assert_same(&format!("<mrow style='color:{value};background:{value}'><mi>x</mi></mrow>"), "<mrow mathcolor='blue' mathbackground='blue'><mi>x</mi></mrow>");
+        fixture.assert_same(&table(&format!("style='background-color:{value}'")), &table("mathbackground='blue'"));
+    }
+    // A malformed one leaves the color around it.
+    for value in ["rgb(0,0%,255)", "rgb(0,0,255", "rgb(0 0 255 1)"] {
+        fixture.assert_same(&format!("<mrow mathcolor='red'><mi mathcolor='{value}'>x</mi><mi style='color:{value}'>y</mi></mrow>"), "<mrow mathcolor='red'><mi>x</mi><mi>y</mi></mrow>");
+    }
+}
+
+#[test]
 fn a_background_stays_on_its_element() {
     let Some(fixture) = Fixture::new() else { return };
     let yellow = Color::parse("yellow").unwrap();

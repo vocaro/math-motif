@@ -315,6 +315,7 @@ mod tests {
         check("font-style:italic;background:yellow", &[(SLANT, "italic"), ("mathbackground", "yellow")]);
         check("background-color:red", &[("mathbackground", "red")]);
         check("font-size:larger", &[("mathsize", "big")]);
+        check("color:RGB(0, 0, 255) !important;background:rgba(255 0 0 / 50%)", &[("mathbackground", "rgba(255 0 0 / 50%)"), ("mathcolor", "rgb(0, 0, 255)")]);
         // What is unknown or malformed takes nothing else with it.
         check("width:40%;color:red;;:;color;x:y:z;font-size:;", &[("mathcolor", "red")]);
         check("content:';color:blue';color:red", &[("mathcolor", "red")]);
@@ -326,7 +327,7 @@ mod tests {
     #[test]
     fn values_that_are_not_read_are_ignored() {
         for style in [
-            "color:nocolor", "color:red blue", "color:inherit", "background:url(x) red", "background-color:none", "font-size:2", "font-size:0", "font-size:-1em",
+            "color:nocolor", "color:red blue", "color:inherit", "color:rgb(0,0)", "color:rgb(0,0,0", "background:rgb(0,0,0) red", "background:url(x) red", "background-color:none", "font-size:2", "font-size:0", "font-size:-1em",
             "font-size:thickmathspace", "font-size:2width", "font-size:2 em", "font-size:medium", "font-size:calc(1em)", "font-weight:heavy", "font-style:slanted",
             "font-family:inherit", "font-family:a,,b", "font-family:'a", "font-family:", "font-family:a(b)", "color/**/:red",
         ] {

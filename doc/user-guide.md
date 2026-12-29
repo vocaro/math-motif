@@ -556,13 +556,28 @@ Each script level multiplies the size by `scriptsizemultiplier`. Without one, sc
 - A multiplier within scripts applies to the levels inside its element, starting from the size drawn there. The scripts around it keep their size.
 - Text already smaller than the least size keeps its size in scripts, so a script is never enlarged to reach it.
 
+### Colors
+
+`mathcolor`, `mathbackground`, their deprecated spellings `color` and `background`, and the colors of [a `style`](#css-in-a-style-attribute) take the same values, in upper or lower case:
+
+- `#rgb`, `#rgba`, `#rrggbb` and `#rrggbbaa`
+- `transparent`, the HTML 4 names, `grey`, `magenta`, `cyan` and `orange`
+- `rgb()` and `rgba()`, which are two names of one function, as [CSS Color 4](https://www.w3.org/TR/css-color-4/#rgb-functions) defines it
+
+| `rgb()` with | Example | Components |
+| --- | --- | --- |
+| Commas | `rgb(0, 0, 255)`, `rgba(0%, 0%, 100%, 0.5)` | three numbers up to 255 or three percentages, then an opacity if wanted |
+| Spaces | `rgb(0 0 255)`, `rgb(0 0% 255 / 50%)` | numbers, percentages and `none` in any mixture, then a slash and an opacity if wanted |
+
+An opacity is a number from 0 to 1 or a percentage. A component out of range is the nearest one in it, and `none` is 0. A color that is malformed, that uses other CSS, such as `calc()`, `hsl()` or a comment, or that is longer than 256 bytes has no effect.
+
 ### CSS in a `style` attribute
 
 These declarations of a `style` attribute are drawn, on any element that takes the attribute named beside them:
 
 | Property | Values | Drawn as |
 | --- | --- | --- |
-| `color` | a color that `mathcolor` reads: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `transparent`, the HTML 4 names, `grey`, `magenta`, `cyan` and `orange` | `mathcolor` |
+| `color` | [a color](#colors) | `mathcolor` |
 | `background`, `background-color` | such a color alone; `none` for `background` | `mathbackground` |
 | `font-size` | a length with a unit (`em`, `ex`, `px`, `pt`, `pc`, `in`, `cm`, `mm`, `q`), a percentage, `smaller` or `larger` | `mathsize` |
 | `font-weight` | `normal`, `bold` | the bold letters of the variant in effect |
