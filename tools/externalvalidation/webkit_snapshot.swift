@@ -49,6 +49,12 @@ let arguments = CommandLine.arguments
 guard arguments.count == 5, let width = Double(arguments[3]), let height = Double(arguments[4]) else {
     fail("usage: webkit_snapshot page.html picture.png width height")
 }
+// Ends with the program that started it, which may be stopped while a page hangs.
+let starter = getppid()
+let watch = DispatchSource.makeProcessSource(identifier: starter, eventMask: .exit, queue: .main)
+watch.setEventHandler { exit(1) }
+watch.resume()
+guard starter != 1, getppid() == starter else { exit(1) }
 NSApplication.shared.setActivationPolicy(.prohibited)
 let page = URL(fileURLWithPath: arguments[1])
 let snapshot = Snapshot(target: URL(fileURLWithPath: arguments[2]), size: CGSize(width: width, height: height))
