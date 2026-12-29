@@ -1097,17 +1097,17 @@ python3 tools/externalvalidation/coverage.py .build/coverage
 - **Checks that need not show.** Taking out markup that repeats what already holds changes no drawing, so a renderer can miss such a check without a fault. In `Presentation/CSS/mprescripts/mprescripts-15`, `mathvariant="normal"` on monospace letters shows only where a renderer has italic monospace ones; Math Motif [draws them with the math font's](user-guide.md#fonts-named-in-markup), which are upright. No check is left out for this.
 - **Repeatability.** The tool draws about 60 formulas a second time at other places at each scale, and exits with 1 if a renderer draws one differently.
 
-Checks acted on, measured on December 28, 2026, with macOS 27.3.1, all at two pixels to the point and without Noto Sans Math:
+Checks acted on, measured on December 29, 2026, with macOS 27.3.1:
 
-| Renderer | All (3,298) | All without swaps (2,268) | Core (2,409) | Core without swaps (1,398) |
+| Renderer | All (3,304) | All without swaps (2,269) | Core (2,415) | Core without swaps (1,399) |
 | --- | ---: | ---: | ---: | ---: |
-| Math Motif at 39669cb | 3,215 (97.5%) | 2,245 (99.0%) | 2,330 (96.7%) | 1,379 (98.6%) |
-| MathJax 4.1.3 | 3,199 (97.0%) | 2,211 (97.5%) | 2,346 (97.4%) | 1,377 (98.5%) |
-| Safari 27.3.1 | 2,883 (87.4%) | 1,898 (83.7%) | 2,333 (96.8%) | 1,348 (96.4%) |
-| Firefox 162.0.2 | 2,651 (80.4%) | 1,685 (74.3%) | 2,312 (96.0%) | 1,348 (96.4%) |
-| Chrome 159.0.8154.113 | 2,285 (69.3%) | 1,369 (60.4%) | 2,245 (93.2%) | 1,330 (95.1%) |
+| Math Motif at 9a1f244 | 3,227 (97.7%) | 2,251 (99.2%) | 2,339 (96.9%) | 1,382 (98.8%) |
+| MathJax 4.1.3 | 3,201 (96.9%) | 2,210 (97.4%) | 2,347 (97.2%) | 1,375 (98.3%) |
+| Safari 27.3.1 | 2,892 (87.5%) | 1,903 (83.9%) | 2,339 (96.9%) | 1,350 (96.5%) |
+| Firefox 162.0.2 | 2,662 (80.6%) | 1,690 (74.5%) | 2,318 (96.0%) | 1,351 (96.6%) |
+| Chrome 159.0.8154.113 | 2,289 (69.3%) | 1,371 (60.4%) | 2,249 (93.1%) | 1,332 (95.2%) |
 
-Math Motif acts on the largest share of all checks. On Core it and MathJax act on about the same share, and which is ahead depends on the swaps. Both act on more of MathML 3 than the browsers. On Core all five are close. Math Motif has been [checked against this suite](#w3c-mathml-test-suite) during its development, which the comparison does not correct for. 320 of the 4,480 checks were too large to draw.
+Math Motif acts on the largest share of all checks. On Core it and MathJax act on about the same share, and which is ahead depends on the swaps. Both act on more of MathML 3 than the browsers. On Core all five are close. Math Motif has been [checked against this suite](#w3c-mathml-test-suite) during its development, which the comparison does not correct for. 320 of the 4,480 checks were too large to draw, and 148 were drawn at two pixels to the point.
 
 The tests of the checks and scores need no renderer:
 
