@@ -466,7 +466,7 @@ MathML Core places the index by the font's `RadicalDegreeBottomRaisePercent` and
 
 What stretches over or under a base does not reach past it. A bar covers the base but for 0.04 em at each end, or a sixth of the base's width if that is less, so that bars over neighboring letters stay apart: *A* with a bar beside *B* with a bar does not mean the same as one bar over *AB*. The letters are no farther apart than without bars. An arrow is made from the font's combining arrow, and it and a brace are that long too where the font's parts allow it, or up to as long as the base. Otherwise, and for hats and tildes, which come in a few lengths, it is the longest that fits, or the shortest there is over a narrow letter.
 
-A base wider than the font's longest hat, tilde, caron or breve has that glyph stretched sideways, to the length of a bar. Its height and the thickness of its stroke stay as the font has them, as they do from one of the font's own long hats or tildes to the next. A font with no longer forms of an accent has it at its natural size.
+A base wider than the font's longest hat, tilde, caron or breve has that glyph stretched sideways, to the length of a bar. The thickness of its stroke stays as the font has it. It is 0.02 em taller for each em that it is longer than the font's glyph, up to 0.25 em, because at the font's height one over a long sum looks like a bar. A font with no longer forms of an accent has it at its natural size.
 
 A hat, tilde or arrow with `stretchy="false"` that is an accent is the font's combining accent at its natural size.
 

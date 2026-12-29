@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 use super::{Context, Engine, MathBox};
 use crate::display::{GlyphRun, Item};
 use crate::font::{GlyphConstruction, Variant};
-use crate::geometry::{Affine, Path, Point, Rect};
+use crate::geometry::{Affine, Path, PathElement, Point, Rect};
 use crate::limits::EXTENT;
 use crate::mathml::Node;
 use crate::text::BaseDirection;
@@ -36,8 +36,16 @@ const ACCENT_ARROWS: [(char, char); 8] =
 const BARS: [char; 5] = ['‾', '¯', '_', '\u{305}', '\u{332}'];
 
 /// Hats, tildes, carons and breves. A font draws each wider one no heavier and little or no taller, so
-/// one wider than the font's widest is that glyph stretched sideways.
+/// one wider than the font's widest is that glyph stretched sideways, and a little upward.
 const WIDE_ACCENTS: [char; 10] = ['^', 'ˆ', '\u{302}', '~', '˜', '\u{303}', 'ˇ', '\u{30C}', '˘', '\u{306}'];
+const TILDES: [char; 3] = ['~', '˜', '\u{303}'];
+const CARONS: [char; 2] = ['ˇ', '\u{30C}'];
+const BREVES: [char; 2] = ['˘', '\u{306}'];
+
+/// How much taller a wide accent is for each em that it is longer than the font's longest, and the most
+/// it is, in ems. As tall as the font's, one over a long sum looks like a bar.
+const RISE: f64 = 0.02;
+const GREATEST_RISE: f64 = 0.25;
 
 fn lookup(table: &[(char, char)], key: char) -> Option<char> {
     table.iter().find(|&&(from, _)| from == key).map(|&(_, to)| to)
@@ -232,10 +240,23 @@ impl Engine<'_> {
         Some(if stretched.width >= shortest { widened(stretched, width) } else { stretched })
     }
 
-    /// The font's longest hat or tilde made `width` long, where it is shorter than that.
+    /// The font's longest hat or tilde made `width` long and a little taller, where it is shorter than
+    /// that. The thickness of its stroke stays, and so does the place of its lowest point.
     fn lengthened(&self, longest: &MathBox, character: Option<char>, width: f64, context: &Context) -> Option<MathBox> {
-        let is_accent = character.is_some_and(|character| WIDE_ACCENTS.contains(&character));
-        if is_accent && longest.width < width { self.scaled_to(longest.clone(), width, context) } else { None }
+        let character = character.filter(|character| WIDE_ACCENTS.contains(character))?;
+        if longest.width >= width {
+            return None;
+        }
+        let mut stretched = self.scaled_to(longest.clone(), width, context)?;
+        let [Item::Path { path, color, .. }] = stretched.items.as_slice() else { return None };
+        let level = path.bounds()?;
+        let rise = ((width - longest.width) * RISE).min(context.font_size * GREATEST_RISE);
+        let path = risen(&path.transformed(&Affine::translation(-level.x, 0.0)), character, level.width, rise);
+        let bounds = path.bounds()?;
+        let path = path.transformed(&Affine::translation(level.x, level.y - bounds.y));
+        stretched.items = vec![Item::Path { path, line_width: 0.0, color: *color, fill: true }].into();
+        stretched.ascent += bounds.height - level.height;
+        Some(stretched)
     }
 
     /// Glyphs made exactly `width` long, as one outline that keeps their height.
@@ -600,6 +621,70 @@ fn widened(covering: MathBox, width: f64) -> MathBox {
     let mut result = MathBox::new(width, covering.ascent, covering.descent);
     result.add(&covering, Point::new((width - covering.width) / 2.0, 0.0));
     result
+}
+
+/// A tilde, hat, caron or breve's outline, from 0 to `width`, made about `rise` taller. Both edges of its
+/// stroke move by the same amount at each place along it, so the stroke is as thick as before.
+fn risen(outline: &Path, character: char, width: f64, rise: f64) -> Path {
+    // How far a place is moved, as a part of `rise`, and the slope there.
+    let moved = |x: f64| -> (f64, f64) {
+        let across = 2.0 * x / width - 1.0;
+        if TILDES.contains(&character) {
+            // A wave with its ends turned down on the left and up on the right.
+            ((across.powi(3) - (PI * across).sin()) / 2.0, (3.0 * across * across - PI * (PI * across).cos()) / width)
+        } else if BREVES.contains(&character) {
+            (across * across, 4.0 * across / width)
+        } else {
+            let up = if CARONS.contains(&character) { -1.0 } else { 1.0 };
+            (-across.abs() * up, -across.signum() * up * 2.0 / width)
+        }
+    };
+    let end = |p: Point| Point::new(p.x, p.y + rise * moved(p.x).0);
+    // A control point keeps to the tangent at its end, so that the curves still join smoothly. A
+    // font's curves are too long to follow the wave each as one.
+    const PIECES: usize = 4;
+    let curve = |path: &mut Path, [p0, c0, c1, p1]: [Point; 4]| {
+        let at = |t: f64| {
+            let u = 1.0 - t;
+            let place = |a: f64, b: f64, c: f64, d: f64| u * u * u * a + 3.0 * u * u * t * b + 3.0 * u * t * t * c + t * t * t * d;
+            let speed = |a: f64, b: f64, c: f64, d: f64| u * u * (b - a) + 2.0 * u * t * (c - b) + t * t * (d - c);
+            let (x, dx) = (place(p0.x, c0.x, c1.x, p1.x), speed(p0.x, c0.x, c1.x, p1.x) / PIECES as f64);
+            let (y, dy) = (place(p0.y, c0.y, c1.y, p1.y), speed(p0.y, c0.y, c1.y, p1.y) / PIECES as f64);
+            (end(Point::new(x, y)), Point::new(dx, dy + rise * moved(x).1 * dx))
+        };
+        for piece in 0..PIECES {
+            let ((from, leaving), (to, arriving)) = (at(piece as f64 / PIECES as f64), at((piece + 1) as f64 / PIECES as f64));
+            path.curve_to(Point::new(from.x + leaving.x, from.y + leaving.y), Point::new(to.x - arriving.x, to.y - arriving.y), to);
+        }
+    };
+    let (mut path, mut start, mut current) = (Path::new(), Point::default(), Point::default());
+    for element in &outline.elements {
+        current = match *element {
+            PathElement::MoveTo(p) => {
+                path.move_to(end(p));
+                start = p;
+                p
+            }
+            PathElement::LineTo(p) => {
+                path.line_to(end(p));
+                p
+            }
+            PathElement::QuadTo(c, p) => {
+                let toward = |from: Point| Point::new(from.x + (c.x - from.x) * 2.0 / 3.0, from.y + (c.y - from.y) * 2.0 / 3.0);
+                curve(&mut path, [current, toward(current), toward(p), p]);
+                p
+            }
+            PathElement::CurveTo(c0, c1, p) => {
+                curve(&mut path, [current, c0, c1, p]);
+                p
+            }
+            PathElement::Close => {
+                path.close();
+                start
+            }
+        };
+    }
+    path
 }
 
 /// `box` moved vertically so its ink's middle is at `center`.
