@@ -547,6 +547,15 @@ TEST(a_font_is_found_by_its_name_in_upper_or_lower_case) {
   CHECK(std::abs(installed - width("No Such Font")) > 1);
   for (const char *name : {"courier new", "COURIER NEW", "couriernewpsmt"}) CHECK_NEAR(width(name), installed, 0.01);
 }
+#else
+// Only DirectWrite finds an installed font. Without it a style that names no file is as one whose font is not there.
+TEST(without_windows_a_style_needs_a_font_file) {
+  const Node formula = math("<math><mn>1</mn></math>");
+  Style named(20);
+  REFUSED(FontUnavailable, Layout(formula, named));
+  named.font_name = "CambriaMath";
+  REFUSED(FontUnavailable, Layout(formula, named));
+}
 #endif
 
 // MARK: Images
@@ -1134,6 +1143,22 @@ TEST(a_deep_tree_of_a_hosts_is_read_as_far_as_the_bounds) {
   CHECK(reading.compare(0, 5, "1 1 1") == 0 && reading.find('7') == std::string::npos);
 }
 
+// MARK: Encodings
+
+// By Windows, and elsewhere by the core's tables, which scripts/build-windows.sh selects there.
+TEST(a_legacy_encoding_is_decoded) {
+  const std::string latin = "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><math><mtext>\xE9\xD7</mtext></math>";
+  CHECK_EQ(Node::parse(latin).children.at(0).text, "\xC3\xA9\xC3\x97");
+  const std::string japanese = "<?xml version=\"1.0\" encoding=\"Shift_JIS\"?><math><mtext>\x90\x94\x8A\x77</mtext></math>";
+  CHECK_EQ(Node::parse(japanese).children.at(0).text, "\xE6\x95\xB0\xE5\xAD\xA6");
+}
+
+TEST(an_encoding_that_is_not_one_is_refused) {
+  if (auto failure = REFUSED(InvalidMarkup, math(R"(<?xml version="1.0" encoding="no-such-encoding"?><math/>)"))) {
+    CHECK_EQ(failure->reason(), "encoding");
+  }
+}
+
 // MARK: Windows
 
 #if defined(_WIN32)
@@ -1188,19 +1213,6 @@ TEST(a_glyph_is_rendered_where_the_layout_says) {
   CHECK_EQ(box[3], 34u);
   const std::uint8_t *center = picture.at(20, 24);
   CHECK(center[0] == 0 && center[1] == 0 && center[2] == 0 && center[3] == 255);
-}
-
-TEST(a_legacy_encoding_is_decoded_by_windows) {
-  const std::string latin = "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><math><mtext>\xE9\xD7</mtext></math>";
-  CHECK_EQ(Node::parse(latin).children.at(0).text, "\xC3\xA9\xC3\x97");
-  const std::string japanese = "<?xml version=\"1.0\" encoding=\"Shift_JIS\"?><math><mtext>\x90\x94\x8A\x77</mtext></math>";
-  CHECK_EQ(Node::parse(japanese).children.at(0).text, "\xE6\x95\xB0\xE5\xAD\xA6");
-}
-
-TEST(an_encoding_that_is_not_one_is_refused) {
-  if (auto failure = REFUSED(InvalidMarkup, math(R"(<?xml version="1.0" encoding="no-such-encoding"?><math/>)"))) {
-    CHECK_EQ(failure->reason(), "encoding");
-  }
 }
 
 TEST(text_of_other_scripts_lays_out) {

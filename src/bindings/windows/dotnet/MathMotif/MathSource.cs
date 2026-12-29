@@ -70,9 +70,7 @@ public sealed unsafe class MathSource : IDisposable
             byte* start = data == null ? &none : data;
             nuint length = (nuint)markup.Length;
             status = latex ? Native.mml_node_parse_latex_with_source(start, length, 1, &node, &source, &offset, &detail)
-                : OperatingSystem.IsWindows()
-                ? Native.mmlw_node_parse_with_source(start, length, 1, &node, &source, &offset, &detail)
-                : Native.mml_node_parse_with_source(start, length, null, null, 1, &node, &source, &offset, &detail);
+                : Native.mmlw_node_parse_with_source(start, length, 1, &node, &source, &offset, &detail);
         }
         var handle = new SourceHandle(source);
         try

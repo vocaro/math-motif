@@ -26,8 +26,9 @@ public sealed class ParserTests
         Check.True(new MathLayout(built, Style()).Width > 0);
     }
 
-    [Test(WindowsOnly = true)]
-    public void EncodingsAreDecodedByWindows()
+    /// <summary>By Windows, and elsewhere by the core's tables, which scripts/build-windows.sh selects there.</summary>
+    [Test]
+    public void LegacyEncodingsAreDecoded()
     {
         byte[] latin = Encoding.Latin1.GetBytes("""<?xml version="1.0" encoding="ISO-8859-1"?><math><mtext>é×</mtext></math>""");
         Check.Equal("é×", MathMLNode.Parse(latin).Children.Single().Text);

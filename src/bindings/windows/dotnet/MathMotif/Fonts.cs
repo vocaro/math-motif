@@ -33,8 +33,6 @@ internal sealed unsafe class Fonts : SafeHandle
     public static Fonts? With(MathStyle style)
     {
         if (style.FontFaceIndex < 0) return null;
-        // Without Windows there is only a font file.
-        if (style.FontFile == null && !OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Without Windows, a style needs a FontFile.");
         MMLVariation[] variations = Variations(style.FontVariations);
         var fonts = new Fonts();
         using var arena = new Arena();

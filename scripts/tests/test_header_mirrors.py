@@ -59,8 +59,8 @@ NOT_IN_CSHARP = {
     "mml_face_variation_count", "mml_face_variation", "mml_fonts_new", "mml_fonts_new_with_system_fallback", "mml_fonts_free",
     # `mmlw_layout_draw`, `mmlw_layout_draw_row` and `mmlw_layout_render` draw, so C# reads no commands.
     "mml_layout_commands", "mml_layout_face_count", "mml_layout_face",
-    # C# parses through `mmlw_node_parse` on Windows, where the decoder is, and has none elsewhere.
-    "mml_node_parse_with_decoder",
+    # C# parses through `mmlw_node_parse` and `mmlw_node_parse_with_source`, which have the decoder.
+    "mml_node_parse", "mml_node_parse_with_decoder", "mml_node_parse_with_source",
     # C# asks a library for the number of its interface, and for nothing else about it.
     "mml_version", "mml_features",
     # C# hands its tree over through an `MMLTree` and not node by node, with offsets in UTF-16 units.
