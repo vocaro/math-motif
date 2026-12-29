@@ -374,11 +374,11 @@ Both parsers are included by default. When building your own library, set `MATH_
 - **Fractions and roots:** `mfrac` (including `linethickness` and `bevelled`), `msqrt`, `mroot`. A root's index goes [in the gap over the sign's tail](#root-indices).
 - **Fences and enclosures:** `mfenced`, `menclose`. The `notation` values are `longdiv` (the default), `actuarial`, `radical`, `box`, `roundedbox`, `circle`, `left`, `right`, `top`, `bottom`, `updiagonalstrike`, `downdiagonalstrike`, `verticalstrike`, `horizontalstrike`, `madruwb`, `updiagonalarrow`, `northeastarrow` and `phasorangle`. `northeastarrow` draws the same arrow as `updiagonalarrow`, once when both are given. `phasorangle` draws a line under the content and a slanted side before it. `top` alone draws the bar that `mover` draws with `¯`, and `bottom` alone the one that `munder` draws with `_`, with the same [distance and length](#accents-and-braces) and no padding. An operator inside is not one of the row outside, as in any `menclose`, so that row gives it no operator spacing or limits. MathML 3 asks for a line on that side of the contents. A line as heavy and as far away as a frame's would run into the one over the next letter and move the letters apart, where a bar shows what it covers. With other notations `top` and `bottom` are sides of a frame. The frame is closed at a corner where an upright side of the same element meets the line. At an end where none does, the line stops 0.04 em short, so that the lines of neighboring elements stay apart. For one frame around several elements, put them in one `menclose`. Strikes are 0.046 em thick, or as thick as the font's own lines where those are thinner. A diagonal strike passes its content at both ends: above and below one character, and along its slope for wider content. The box grows above and below to hold it but not at the sides. In a frame or along an arrow it ends at the corners, as it does on wider content that has scripts. To cancel a whole power, put the exponent inside the `menclose`. Other values draw nothing.
 - **Tables:** `mtable`, `mtr`, `mtd`, `mlabeledtr`, with `rowalign` (`top`, `bottom`, `center`, `baseline`, `axis`) and `columnalign`. A table's `rowalign` list applies by row, repeating its last value; a row's single value overrides it and a cell's overrides the row. An enclosing `mstyle` or `math` can set the table's default `rowalign` list; an explicit table value overrides that default. Nested style changes apply within their own scope. Labels inherit their row's vertical alignment and accept their own cell override. Labels of different widths beside a table align on the left, or as `columnalign` on the label or its row says. Alignment uses each cell's final size after wrapping; `axis` accounts for the cell's font size. Unspecified vertical alignment remains `baseline` ([MathML 3 §3.5](https://www.w3.org/TR/MathML3/chapter3.html#presm.mtable)). LTR and RTL `maligngroup`/`malignmark` support `groupalign` and `alignmentscope` ([alignment groups](#table-alignment-groups)).
-- **Elementary math** (MathML 3 §3.6): `mstack`, `mlongdiv`, `msgroup`, `msrow`, `mscarries`, `mscarry`, `msline`: digit columns with `stackalign`, `charalign`, `charspacing`, `position` and `shift`; lines with their length, overhangs and thickness; carries with `location`, `crossout` and `scriptsizemultiplier`; and all ten `longdivstyle` values. The row number in `align` counts rows of digits and each `msline`. It does not count `mscarries`, which annotate the row after them, or the bar that `mlongdiv` draws. The specification does not say whether an `msline` is a row; W3C's test suite counts it.
+- **Elementary math** (MathML 3 §3.6): `mstack`, `mlongdiv`, `msgroup`, `msrow`, `mscarries`, `mscarry`, `msline`: digit columns with `stackalign`, `charalign`, `charspacing`, `position` and `shift`; lines with their length, overhangs and thickness; carries with `location`, `crossout` and [`scriptsizemultiplier`](#script-sizes); and all ten `longdivstyle` values. The row number in `align` counts rows of digits and each `msline`. It does not count `mscarries`, which annotate the row after them, or the bar that `mlongdiv` draws. The specification does not say whether an `msline` is a row; W3C's test suite counts it.
 
-`mo` follows an operator dictionary for form, spacing, stretchiness, large operators and fences. Stretchy operators use the font's MATH variants and assemblies. Attributes include `displaystyle`, `scriptlevel`, `mathvariant`, `mathsize`, `mathcolor`, `columnalign` and table spacing. Inherited `dir` controls token shaping and structural progression, with local overrides; see [the RTL policy for each schema](#directionality).
+`mo` follows an operator dictionary for form, spacing, stretchiness, large operators and fences. Stretchy operators use the font's MATH variants and assemblies. Attributes include `displaystyle`, `scriptlevel`, `mathvariant`, `mathsize`, `mathcolor`, `columnalign` and table spacing. A `style` attribute is read for [a few CSS properties](#css-in-a-style-attribute). Inherited `dir` controls token shaping and structural progression, with local overrides; see [the RTL policy for each schema](#directionality).
 
-A `math` without `display` takes the deprecated `mode="display"` as `display="block"` ([MathML 3 §2.2.2](https://www.w3.org/TR/MathML3/chapter2.html#interf.toplevel)). A token without `mathbackground` takes its deprecated `background` instead ([§3.2.2.1](https://www.w3.org/TR/MathML3/chapter3.html#presm.deprecatt)).
+A `math` without `display` takes the deprecated `mode="display"` as `display="block"` ([MathML 3 §2.2.2](https://www.w3.org/TR/MathML3/chapter2.html#interf.toplevel)). A token without `mathbackground` takes its deprecated `background` instead ([§3.2.2.1](https://www.w3.org/TR/MathML3/chapter3.html#presm.deprecatt)). `fontfamily`, also deprecated there, has no effect but on a legacy [`mglyph`](#images): MathML Core does not have it, and the fonts of a device would decide how a formula looks.
 
 `maction` draws and reads the child that `selection` names, or its first. With `actiontype` `tooltip` or `statusline` that is always the first child: the other is the message, which Math Motif neither draws nor reads ([MathML 3 §3.7.1](https://www.w3.org/TR/MathML3/chapter3.html#presm.maction)).
 
@@ -503,6 +503,7 @@ These are not passed down, or only to some elements:
 - `displaystyle` does not reach within an `mtable`: without its own `displaystyle="true"`, a table's cells are not in display style, whatever surrounds it ([§3.5.1](https://www.w3.org/TR/MathML3/chapter3.html#presm.mtable)).
 - `voffset`, `index`, `src`, `alt`, `actiontype` and `fontfamily` on `mglyph` are never passed down.
 - `mathbackground` fills the `mstyle`'s own box.
+- A [`style`](#css-in-a-style-attribute) is inherited as CSS says, not passed down.
 - `display`, `maxwidth`, `overflow`, `altimg`, `alttext` and the other attributes of `math` alone are not defaults for anything.
 - The named space attributes, such as `thickmathspace`, are constants: setting one has no effect.
 
@@ -525,6 +526,32 @@ Each script level multiplies the size by `scriptsizemultiplier`. Without one, sc
 - Any valid multiplier replaces the 0.6, also a large one: at 0.9, each level is 0.9 of the one around it until 8 points.
 - A multiplier within scripts applies to the levels inside its element, starting from the size drawn there. The scripts around it keep their size.
 - Text already smaller than the least size keeps its size in scripts, so a script is never enlarged to reach it.
+
+### CSS in a `style` attribute
+
+These declarations of a `style` attribute are drawn, on any element that takes the attribute named beside them:
+
+| Property | Values | Drawn as |
+| --- | --- | --- |
+| `color` | a color that `mathcolor` reads: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `transparent`, the HTML 4 names, `grey`, `magenta`, `cyan` and `orange` | `mathcolor` |
+| `background`, `background-color` | such a color alone; `none` for `background` | `mathbackground` |
+| `font-size` | a length with a unit (`em`, `ex`, `px`, `pt`, `pc`, `in`, `cm`, `mm`, `q`), a percentage, `smaller` or `larger` | `mathsize` |
+| `font-weight` | `normal`, `bold` | the bold letters of the variant in effect |
+| `font-style` | `normal`, `italic` | the italic letters of the variant in effect |
+
+```xml
+<math><mrow style="color: blue; font-weight: bold"><mi>x</mi><mo>+</mo><mn>1</mn></mrow></math>
+```
+
+There is no CSS engine: style sheets, `class`, `inherit`, other properties and other values have no effect. `font-family` is one of those, so that a formula looks the same on every device. A declaration that is unknown or malformed is ignored by itself, and the others count. The last declaration of a property counts, and one marked `!important` before it. The first 4,096 bytes of a `style` are read.
+
+- **Precedence.** A `style` overrides `mathcolor`, `mathbackground` and `mathsize` on the same element, and their deprecated spellings. In [MathML Core §2.1.5](https://www.w3.org/TR/mathml-core/#legacy-mathml-style-attributes) those attributes are presentational hints for `color`, `background-color` and `font-size`, which a `style` outranks. An attribute on an element within overrides what the element inherits.
+- **`mathvariant`.** Core makes `mathvariant` a hint for `text-transform`, which is not the weight or the slant, so they combine. In `<mi mathvariant="normal">A</mi>` within `font-weight: bold`, the letter is bold and upright, and a script letter there is bold script. `font-weight: normal` and `font-style: normal` take away the weight or the slant in effect at the element, including that of its own `mathvariant`, so that a `style` wins there too. They change nothing about a `mathvariant` within the element.
+- **Automatic italics.** The slant of an `mi` of one letter is no `font-style` in Core ([§3.2.2](https://www.w3.org/TR/mathml-core/#the-mi-element)), so `font-style: normal` leaves it. Use `mathvariant="normal"` for an upright letter.
+- **Inheritance.** What is within the element inherits everything but the background, which fills the element's own box. A `style` on an `mglyph` sets its background alone, as its other attributes do.
+- **Weight and slant.** They change the characters that `mathvariant` has bold or italic forms of, and slant [digits](#italic-digits). Operators such as `+`, and other characters without such forms, are drawn as they are.
+
+Readings do not depend on a `style`.
 
 ### Table sizing and spans
 

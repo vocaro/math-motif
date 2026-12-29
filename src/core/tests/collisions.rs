@@ -210,6 +210,9 @@ fn collisions(shapes: &[Shape], step: f64, size: f64) -> Vec<Collision> {
 fn without_deliberate_overlaps(node: &mut Node) {
     node.attributes.remove("mathbackground");
     node.attributes.remove("background");
+    if node.attributes.get("style").is_some_and(|style| style.contains("background")) {
+        node.attributes.remove("style");
+    }
     node.attributes.remove("crossout");
     if let Some(notation) = node.attributes.get_mut("notation") {
         let kept: Vec<&str> = notation.split_whitespace().filter(|name| !name.ends_with("strike") && !name.ends_with("arrow")).collect();
@@ -460,7 +463,7 @@ fn a_collision_of_each_kind_is_found() {
     for part in ["<mphantom><mi>W</mi></mphantom>", "<mi mathcolor='transparent'>W</mi>"] {
         assert!(over(part).is_empty(), "{part}");
     }
-    for formula in ["<mi mathbackground='red'>x</mi>", "<menclose notation='updiagonalstrike'><mi>x</mi></menclose>", "<menclose notation='horizontalstrike northeastarrow'><mi>x</mi></menclose>"] {
+    for formula in ["<mi mathbackground='red'>x</mi>", "<mi style='background:red'>x</mi>", "<menclose notation='updiagonalstrike'><mi>x</mi></menclose>", "<menclose notation='horizontalstrike northeastarrow'><mi>x</mi></menclose>"] {
         assert!(scan(&format!("<math>{formula}</math>"), &fonts, &images, 20.0, f64::INFINITY).unwrap().is_empty(), "{formula}");
     }
 }

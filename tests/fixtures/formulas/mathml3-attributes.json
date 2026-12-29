@@ -5,10 +5,10 @@
 {"element": "mo", "attribute": "fence", "reason": "Says what the operator is, with no prescribed drawing (3.2.5.2)."},
 {"element": "mo", "attribute": "separator", "reason": "Says what the operator is, with no prescribed drawing (3.2.5.2)."},
 {"element": "mi, mn, mo, mtext, ms", "attribute": "mathvariant: initial, tailed, looped, stretched", "reason": "Needs a font with the [Arabic mathematical letters](user-guide.md#arabic-mathematical-letters), which the font of these formulas lacks; `arabic_variants.rs` covers them with a font of its own."},
-{"element": "mi, mn, mo, mtext, ms", "attribute": "fontfamily", "reason": "Deprecated; what it draws depends on the fonts of the host."},
+{"element": "mi, mn, mo, mtext, ms, mstyle", "attribute": "fontfamily", "reason": "Deprecated, and ignored so that a formula looks the same on every device; `css_styles.rs` covers it."},
 {"element": "math", "attribute": "maxwidth, overflow", "reason": "Defined in chapter 2."},
 {"element": "math", "attribute": "altimg, altimg-width, altimg-height, altimg-valign, alttext, cdgroup", "reason": "Defined in chapter 2; for renderers that do not draw MathML."},
-{"element": "any", "attribute": "id, class, style, href, xref", "reason": "Defined in chapter 2; `id` is tested as what `indenttarget` names."},
+{"element": "any", "attribute": "id, class, href, xref", "reason": "Defined in chapter 2; `id` is tested as what `indenttarget` names."},
 {"element": "annotation, annotation-xml", "attribute": "encoding, cd, name, src", "reason": "Defined in chapter 5; `annotation-xml`'s encoding is tested under `semantics`."}
 ],
 "rows": [
@@ -83,7 +83,6 @@
 {"element": "mglyph", "attribute": "valign", "section": "3.2.1.2", "expects": "A positive length raises the image from the baseline.", "markup": "<mi>a</mi><mi><mglyph src='tall' alt='g' @/></mi>", "set": "valign='10pt'"},
 {"element": "mglyph", "attribute": "alt", "section": "3.2.1.2", "expects": "Without its image, the alternate text is drawn.", "markup": "<mi><mglyph src='none' alt='ab'/></mi>", "same": "<mi>ab</mi>"},
 {"element": "mglyph", "attribute": "index", "section": "3.2.1.2.4", "expects": "Without src, the named font's glyph for this character code is drawn.", "markup": "<mi><mglyph fontfamily='STIX Two Math' alt='g' index='40'/></mi>", "differs": "<mi><mglyph fontfamily='STIX Two Math' alt='g' index='41'/></mi>"},
-{"element": "mglyph", "attribute": "fontfamily", "section": "3.2.1.2.4", "expects": "Without src, the glyph is taken from this font instead of drawing alt.", "markup": "<mi><mglyph @ index='40' alt='g'/></mi>", "set": "fontfamily='STIX Two Math'"},
 {"element": "mglyph", "attribute": "mathbackground", "section": "3.1.10", "expects": "The image's box is filled with the color.", "markup": "<mi><mglyph src='tall' alt='g' valign='10pt' @/></mi>", "set": "mathbackground='yellow'"},
 {"element": "mo", "attribute": "form", "section": "3.2.5.2", "expects": "prefix takes the dictionary's prefix spacing.", "markup": "<mi>a</mi><mo @>+</mo><mi>b</mi>", "set": "form='prefix'", "defaults": true},
 {"element": "mo", "attribute": "form", "section": "3.2.5.2", "expects": "postfix takes the dictionary's postfix spacing.", "markup": "<mi>a</mi><mo @>|</mo><mi>b</mi>", "set": "form='postfix'"},
@@ -486,6 +485,18 @@
 {"element": "maligngroup", "attribute": "mathcolor", "section": "3.5.5", "expects": "It has no effect.", "markup": "<mtable ><mtr ><mtd><maligngroup @/><mi>a</mi><malignmark/><mi>b</mi></mtd></mtr></mtable>", "set": "mathcolor='red'", "same": "<mtable ><mtr ><mtd><maligngroup /><mi>a</mi><malignmark/><mi>b</mi></mtd></mtr></mtable>"},
 {"element": "maligngroup", "attribute": "mathbackground", "section": "3.5.5", "expects": "It has no effect.", "markup": "<mtable ><mtr ><mtd><maligngroup @/><mi>a</mi><malignmark/><mi>b</mi></mtd></mtr></mtable>", "set": "mathbackground='yellow'", "same": "<mtable ><mtr ><mtd><maligngroup /><mi>a</mi><malignmark/><mi>b</mi></mtd></mtr></mtable>"},
 {"element": "malignmark", "attribute": "mathcolor", "section": "3.5.5", "expects": "It has no effect.", "markup": "<mtable ><mtr ><mtd><maligngroup/><mi>a</mi><malignmark @/><mi>b</mi></mtd></mtr></mtable>", "set": "mathcolor='red'", "same": "<mtable ><mtr ><mtd><maligngroup/><mi>a</mi><malignmark /><mi>b</mi></mtd></mtr></mtable>"},
-{"element": "malignmark", "attribute": "mathbackground", "section": "3.5.5", "expects": "It has no effect.", "markup": "<mtable ><mtr ><mtd><maligngroup/><mi>a</mi><malignmark @/><mi>b</mi></mtd></mtr></mtable>", "set": "mathbackground='yellow'", "same": "<mtable ><mtr ><mtd><maligngroup/><mi>a</mi><malignmark /><mi>b</mi></mtd></mtr></mtable>"}
+{"element": "malignmark", "attribute": "mathbackground", "section": "3.5.5", "expects": "It has no effect.", "markup": "<mtable ><mtr ><mtd><maligngroup/><mi>a</mi><malignmark @/><mi>b</mi></mtd></mtr></mtable>", "set": "mathbackground='yellow'", "same": "<mtable ><mtr ><mtd><maligngroup/><mi>a</mi><malignmark /><mi>b</mi></mtd></mtr></mtable>"},
+{"element": "mi", "attribute": "style", "section": "2.1.6", "expects": "color is mathcolor.", "markup": "<mi @>x</mi>", "set": "style='color:blue'", "same": "<mi mathcolor='blue'>x</mi>"},
+{"element": "mi", "attribute": "style", "section": "2.1.6", "expects": "color overrides mathcolor.", "markup": "<mi mathcolor='red' @>x</mi>", "set": "style='color:blue'", "same": "<mi mathcolor='blue'>x</mi>"},
+{"element": "mn", "attribute": "style", "section": "2.1.6", "expects": "font-size is mathsize.", "markup": "<mn mathsize='10pt' @>12</mn>", "set": "style='font-size:24pt'", "same": "<mn mathsize='24pt'>12</mn>"},
+{"element": "mn", "attribute": "style", "section": "2.1.6", "expects": "font-weight is drawn as the bold variant.", "markup": "<mn @>12</mn>", "set": "style='font-weight:bold'", "same": "<mn mathvariant='bold'>12</mn>"},
+{"element": "mi", "attribute": "style", "section": "2.1.6", "expects": "font-weight is drawn with a letter's own slant.", "markup": "<mi @>x</mi>", "set": "style='font-weight:bold'", "same": "<mi mathvariant='bold-italic'>x</mi>"},
+{"element": "mo", "attribute": "style", "section": "2.1.6", "expects": "A declaration that is malformed or not read is ignored by itself.", "markup": "<mo @>+</mo>", "set": "style='width:40%;color:nocolor;color:red'", "same": "<mo mathcolor='red'>+</mo>"},
+{"element": "mtext", "attribute": "style", "section": "2.1.6", "expects": "font-style is drawn as the italic variant.", "markup": "<mtext @>ab</mtext>", "set": "style='font-style:italic'", "same": "<mtext mathvariant='italic'>ab</mtext>"},
+{"element": "mspace", "attribute": "style", "section": "2.1.6", "expects": "background is mathbackground.", "markup": "<mspace width='1em' height='1em' @/>", "set": "style='background:yellow'", "same": "<mspace width='1em' height='1em' mathbackground='yellow'/>"},
+{"element": "msqrt", "attribute": "style", "section": "2.1.6", "expects": "background-color fills the element's own box.", "markup": "<msqrt @><mi>x</mi></msqrt>", "set": "style='background-color:yellow'", "same": "<msqrt mathbackground='yellow'><mi>x</mi></msqrt>"},
+{"element": "mrow", "attribute": "style", "section": "2.1.6", "expects": "What is within inherits all but the background.", "markup": "<mrow @><mi mathvariant='normal'>A</mi><mn>1</mn></mrow>", "set": "style='color:red;font-size:150%;font-weight:bold'", "same": "<mstyle mathcolor='red' mathsize='150%' mathvariant='bold'><mi>A</mi><mn>1</mn></mstyle>"},
+{"element": "math", "attribute": "style", "section": "2.1.6", "expects": "The whole formula inherits it.", "markup": "<math @><mn>1</mn></math>", "set": "style='color:red'", "same": "<math mathcolor='red'><mn>1</mn></math>"},
+{"element": "mstyle", "attribute": "style", "section": "2.1.6", "expects": "What is within inherits it.", "markup": "<mstyle @><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle>", "set": "style='color:red'", "same": "<mstyle mathcolor='red'><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle>"}
 ]
 }

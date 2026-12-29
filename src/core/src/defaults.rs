@@ -11,7 +11,8 @@
 //! [`content`] converts Content MathML before the pass, unless an annotation stands for it. The same
 //! pass puts such a presentation annotation in the place of Content MathML
 //! ([`presentation_annotation`]), and for layout numbers the elements whose boxes it reports and
-//! expands each `mfenced` ([`resolve_marking`]).
+//! expands each `mfenced` ([`resolve_marking`]), and puts the declarations of a `style` attribute in
+//! the place of the attributes that mean the same ([`style::apply`]), which speech has no use for.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -21,6 +22,7 @@ use crate::content;
 use crate::limits::{self, Limit};
 use crate::mathml::{Node, PRESENTATION};
 use crate::semantics::{Fences, is_markup_annotation, is_presentation_encoding, separators, shown_index};
+use crate::style;
 
 /// Each attribute passed down, with the elements that take it: what reads an attribute by one of
 /// these names on one of these elements gets the default.
@@ -164,7 +166,7 @@ pub(crate) fn resolve(root: &Node) -> Resolved<'_> {
     resolved(root, false)
 }
 
-/// As [`resolve`], with each marked element numbered and the children of each `mfenced` those of the
+/// As [`resolve`], with each `style` read, each marked element numbered and the children of each `mfenced` those of the
 /// row it abbreviates: a copy when there are any. Layout then finds what is in an `mfenced` in the
 /// formula itself each time it lays it out, and can keep what it learns of it.
 pub(crate) fn resolve_marking(root: &Node) -> Resolved<'_> {
@@ -187,7 +189,7 @@ fn with_defaults(root: &Node, marking: bool) -> Resolved<'_> {
     loop {
         match pending.pop() {
             None => return Resolved { root: Cow::Borrowed(root), exceeded: None, marked: Vec::new() },
-            Some(node) if sets_defaults(node) || presentation_annotation(node).is_some() || marking && (is_marked(node) || node.name == "mfenced") => break,
+            Some(node) if sets_defaults(node) || presentation_annotation(node).is_some() || marking && (is_marked(node) || style::is_styled(node) || node.name == "mfenced") => break,
             Some(node) => pending.extend(&node.children),
         }
     }
@@ -198,6 +200,9 @@ fn with_defaults(root: &Node, marking: bool) -> Resolved<'_> {
         let mut result = Node::new(node.name.clone()).with_text(node.text.clone());
         result.attributes = node.attributes.clone();
         result.token_text_offset = node.token_text_offset;
+        if marking {
+            style::apply(&mut result);
+        }
         // Elements are copied in document order.
         if let Some(element) = Marked::of(node).filter(|_| marking) {
             result.attributes.insert(ELEMENT.to_string(), marked.len().to_string());
