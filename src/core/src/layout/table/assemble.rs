@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use super::grid::span_width;
-use super::labels::{Labels, Tracks};
+use super::labels::{Labels, Placement, Tracks, room};
 use super::{Cell, Grid, Source, list, pick, sum};
 use crate::display::{Frame, Item};
 use crate::error::Error;
@@ -57,7 +57,7 @@ impl Engine<'_> {
         // Cells too wide for their columns wrap, as narrow as the line asks.
         let scopes = list(attributes.get("alignmentscope"));
         let rtl = context.right_to_left;
-        let Tracks { mut widths, minimum, beside, mut margin } = self.wrap_cells(&mut grid, sources, &table_align, &column_gaps, alone, &placing, &scopes, rtl, &mut sizing, depth)?;
+        let Tracks { mut widths, minimum, beside, mut margin, placement } = self.wrap_cells(&mut grid, sources, &table_align, &column_gaps, alone, &placing, &scopes, rtl, &mut sizing, depth)?;
         let overlaps = !beside;
         let allocated = if sizing.is_active() { widths.clone() } else { Vec::new() };
         self.stretch_cells(&mut grid, sources, &row_gaps, &column_gaps, &widths, &allocated, depth)?;
@@ -69,14 +69,17 @@ impl Engine<'_> {
         if sizing.equal {
             widths = vec![widths.iter().copied().fold(0.0, f64::max); widths.len()];
         }
-        if beside && margin < placing.gutter() {
-            // Stretching may have widened a cell.
-            let reaches = placing.reaches(&grid, &table_align, rtl, |_, _| false);
-            let short = reaches.total(&widths, &column_gaps) - sum(&widths) - alone - margin;
-            if short > SLOP {
-                margin += short;
-            }
+        // Stretching may have widened a cell.
+        let table = sum(&widths) + alone;
+        let needed = match placement {
+            Placement::Gutter => 0.0,
+            Placement::Apart => placing.apart(&grid.rows, |row, index| grid.rows[row][index].contents.width),
+            Placement::Together => placing.reaches(columns, &grid.rows, &table_align, rtl, |_, _| false).total(&widths),
+        };
+        if needed > table + margin + SLOP {
+            margin = needed - table;
         }
+        let rooms = if placement == Placement::Apart { placing.rooms() } else { Vec::new() };
 
         let with_label = |row: &[Cell], index: usize| -> Vec<Cell> {
             let mut cells = row.to_vec();
@@ -230,7 +233,12 @@ impl Engine<'_> {
                     _ => (width - cell.contents.width) / 2.0,
                 };
                 let start = column_starts[if rtl { cell.column + cell.column_span - 1 } else { cell.column }];
-                let at = Point::new(start + offset, cell_baseline(cell, index));
+                let mut x = start + offset;
+                // A row by itself moves away from its own label.
+                if let Some(room) = (placement == Placement::Apart).then(|| room(&rooms, index, cell)).flatten() {
+                    x = if labels_left { x.max(room) } else { x.min(table + margin - room - cell.contents.width) };
+                }
+                let at = Point::new(x, cell_baseline(cell, index));
                 cover(&cell.contents, at);
                 result.add(&cell.contents, at);
             }

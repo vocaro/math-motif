@@ -13,6 +13,16 @@ impl Sizing {
         self.authored.map(|width| width + self.label_gutter)
     }
 
+    /// Whether the table has the width it is given and not that of its content.
+    pub(super) fn fills(&self) -> bool {
+        self.authored.is_some() || self.columns.contains(&Column::Fit)
+    }
+
+    /// Whether the content alone says how wide the columns are beside each other.
+    pub(super) fn has_plain_columns(&self) -> bool {
+        self.columns.len() == 1 || !self.equal && self.columns.iter().all(|column| *column == Column::Auto)
+    }
+
     pub(super) fn is_active(&self) -> bool {
         self.equal || self.authored.is_some() || self.columns.iter().any(|column| *column != Column::Auto)
     }
