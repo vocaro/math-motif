@@ -339,14 +339,6 @@
       "resource": "light",
       "timeout": 10
     },
-    "rust": {
-      "command": [
-        "scripts/build-rust-core.sh",
-        "--test"
-      ],
-      "resource": "light",
-      "timeout": 30
-    },
     "provision": {
       "command": [
         "python3",
@@ -570,11 +562,6 @@
   "testLanes": {
     "selects": {
       "docs": [],
-      "rust": [
-        "src/core/",
-        "src/capi/",
-        "src/bindings/windows/native/"
-      ],
       "provision": [],
       "gate-checks": [
         "scripts/tests/"

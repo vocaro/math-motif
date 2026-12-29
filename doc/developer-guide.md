@@ -108,14 +108,19 @@ MATHML_REQUIRE_FONTS="STIXTwoMath.otf STIXTwoText.ttf LiberationSans-Regular.ttf
 
 `MATHML_REQUIRE_FONTS` makes a test that is missing one of those fonts fail instead. The shaping fixtures were recorded with CoreText against the fetched Noto fonts, and Liberation Sans stands in for Arial where macOS's is absent. On Linux the core needs fontconfig's headers to build (Debian's `libfontconfig-dev`), one shaping case needs an installed Chinese font to fall back to, such as `fonts-wqy-microhei`, and one test looks up Liberation Sans by its names, which Debian's `fonts-liberation` installs. Android's own Roboto serves that test there.
 
-Queuekeeper users can run the workspace tests or the gate lane from the checkout root. Both use the pinned Rust. Arguments after `--` go to `cargo test`, as in `qk run rust -- --test layout`.
+From the checkout root, run the gate's Rust lane with Queuekeeper and [rustup](https://rustup.rs):
 
 ```sh
-qk run rust
 qk run gate-rust-core
 ```
 
-The second is the gate's lane for the same tests, and for the `math-motif` crate's own tests in the package that crates.io receives, with the one Rust version that `scripts/build-rust-core.sh` names; the gate's other lanes test the whole package on the core they build. It also tests the C interface with each input format alone. In the gate and in the hosted workflows a Rust warning is an error, and a font in the list above that is missing fails its tests. Both lanes need [rustup](https://rustup.rs).
+The lane runs the workspace tests, tests the `math-motif` crate as packaged for crates.io and tests the C interface with each input format alone. Each uses the Rust version pinned by `scripts/build-rust-core.sh`. The gate's other lanes test the whole package on the core they build. In the gate and in the hosted workflows a Rust warning is an error, and a font in the list above that is missing fails its tests.
+
+To run just the workspace tests, use `qk admit -- scripts/build-rust-core.sh --test`. The script passes arguments after `--test` to the pinned `cargo test`. For example, to run the layout tests:
+
+```sh
+qk admit -- scripts/build-rust-core.sh --test --test layout
+```
 
 To repeat the single-format tests, run:
 
