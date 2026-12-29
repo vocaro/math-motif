@@ -2,7 +2,7 @@ import CoreText
 import Foundation
 
 /// Bounded lookup for mglyph's explicitly requested installed font. CoreText may
-/// substitute a missing name, so its actual name must match before a glyph index is used.
+/// substitute a missing name, so its actual name must match before a glyph is taken from it.
 final class LegacyGlyphFonts {
     private var bases: [String: CTFont?] = [:]
 

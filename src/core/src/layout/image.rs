@@ -262,8 +262,9 @@ impl Engine<'_> {
         result
     }
 
-    /// MathML 2's `fontfamily` and `index` (3.2.9): an index is a glyph of the named font, never a
-    /// character. One with `src` or an image's sizing attributes is no such glyph.
+    /// MathML 2's `fontfamily` and `index` (3.2.9): an index is a character code, as in W3C's test
+    /// suite, whose glyph in the named font is drawn. A glyph's number would name another character
+    /// in each version of a font. One with `src` or an image's sizing attributes is no such glyph.
     fn font_glyph_box(&mut self, node: &Node, context: &Context) -> Option<MathBox> {
         let attributes = &node.attributes;
         if ["src", "width", "height", "valign"].iter().any(|&name| attributes.contains_key(name)) || !node.children.is_empty() || !node.text.is_empty() {
@@ -275,11 +276,9 @@ impl Engine<'_> {
         if index.len() > 64 || digits.len() > 10 || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
             return None;
         }
-        let glyph = digits.parse::<u16>().ok().filter(|&glyph| glyph > 0)?;
+        let character = char::from_u32(digits.parse().ok()?).filter(|&character| character != '\0')?;
         let face = self.named_face(family, context.variant)?;
-        if u32::from(glyph) >= face.glyph_count() {
-            return None;
-        }
+        let glyph = face.glyph(character)?;
         let scale = context.font_size / face.units_per_em();
         let advance = face.advance(glyph).unwrap_or(0.0) * scale;
         let ink = face.ink(glyph).map(|ink| Rect::new(ink.x * scale, ink.y * scale, ink.width * scale, ink.height * scale)).filter(|ink| ink.width > 0.0 && ink.height > 0.0);

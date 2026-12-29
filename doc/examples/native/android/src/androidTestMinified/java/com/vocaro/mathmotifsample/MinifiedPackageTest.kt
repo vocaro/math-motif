@@ -27,7 +27,7 @@ class MinifiedPackageTest {
     fun formulasAreLaidOutAndDrawn() {
         // Of the math font, of a font that Android falls back to, of its color font, and of one that a glyph names.
         for (content in listOf("<mn>1</mn>", "<mtext>\u05D0</mtext>", "<mtext>\uD83D\uDE00</mtext>",
-            "<mi><mglyph fontfamily=\"Roboto\" index=\"40\" alt=\"a\"/></mi>")) {
+            "<mi><mglyph fontfamily=\"Roboto\" index=\"87\" alt=\"a\"/></mi>")) {
             assertTrue(content, PackageUser.draws("<math>$content</math>") > 50)
         }
     }

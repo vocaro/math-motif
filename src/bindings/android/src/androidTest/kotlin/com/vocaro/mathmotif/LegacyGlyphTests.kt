@@ -16,8 +16,10 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Direct Android shaping and drawing of the installed serif are the oracle for its glyph indices. */
+/** Direct Android shaping and drawing of the installed serif are the oracle for its glyphs. An index is a character code. */
 class LegacyGlyphTests {
+    private val index = 'O'.code
+
     private fun paint() = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG).apply {
         hinting = Paint.HINTING_OFF
         textSize = 20f
@@ -57,43 +59,43 @@ class LegacyGlyphTests {
     }
 
     @Test
-    fun exactNamesAliasesAndQuotesDrawTheRequestedIndex() {
-        val (font, index) = serif()
+    fun exactNamesAliasesAndQuotesDrawTheRequestedCharacter() {
+        val (font, glyph) = serif()
         val names = FontTables.of(font)!!.names()!!
         val postScript = names.postScript.first()
         assertEquals(font.ttcIndex, Native.fontIndexNamed(font.buffer, postScript))
         for (name in listOf(postScript, names.full.first(), names.families.first(), "'$postScript'", "&quot;$postScript&quot;")) {
-            assertGlyph(font, index, layout(name, " +00$index "))
+            assertGlyph(font, glyph, layout(name, " +00$index "))
         }
     }
 
     @Test
     fun inheritedTraitsSelectFacesOfTheRequestedFamily() {
-        val (regular, index) = serif()
+        val (regular, glyph) = serif()
         val names = FontTables.of(regular)!!.names()!!
         val name = names.postScript.first()
         val library = FontLibrary()
         for ((variant, traits) in listOf("bold" to Typeface.BOLD, "italic" to Typeface.ITALIC, "bold-italic" to Typeface.BOLD_ITALIC)) {
-            val (expected, _) = serif(traits)
+            val (expected, styled) = serif(traits)
             val expectedNames = FontTables.of(expected)!!.names()!!
             assertTrue(expectedNames.families.any(names.families::contains))
             assertNotEquals(FontKey(regular), FontKey(expected))
             val chosen = library.font(library.faceNamed(name, traits and Typeface.BOLD != 0, traits and Typeface.ITALIC != 0))!!
             assertEquals(variant, FontKey(expected), FontKey(chosen))
-            // The inherited style changes the face, not the authored numeric glyph index.
-            assertGlyph(expected, index, layout(name, index.toString(), variant))
-            assertGlyph(expected, index, layout(names.families.first(), index.toString(), variant))
+            // The inherited style changes the face, not the character.
+            assertGlyph(expected, styled, layout(name, index.toString(), variant))
+            assertGlyph(expected, styled, layout(names.families.first(), index.toString(), variant))
         }
         // A previous bold/italic lookup cannot replace the regular entry in the name cache.
-        assertGlyph(regular, index, layout(name, index.toString()))
+        assertGlyph(regular, glyph, layout(name, index.toString()))
     }
 
     @Test
     fun unsupportedNamesAndIndicesUseAltText() {
-        val (regular, index) = serif()
+        val (regular, _) = serif()
         val name = FontTables.of(regular)!!.names()!!.postScript.first()
         val expected = MathLayout(math("<math><mtext>fallback</mtext></math>"), style())
-        for (invalid in listOf("", "0", "-1", "1.5", "65535", "65536")) {
+        for (invalid in listOf("", "0", "-1", "1.5", "55296", "65535", "1114112")) {
             assertEquals(expected.width, layout(name, invalid).width, 0.01f)
         }
         for (invalid in listOf("No Such Font", "serif", "$name, serif", "a".repeat(257))) {

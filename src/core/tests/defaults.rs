@@ -164,7 +164,7 @@ fn what_the_specification_excludes_is_not_passed_down() {
         // `align` is only that of under- and overscripts.
         ("align='top'", table),
         ("align='top'", "<mstack><mn>1</mn><mn>2</mn></mstack>"),
-        ("index='3' fontfamily='STIX Two Math'", "<mi><mglyph alt='a'/></mi>"),
+        ("index='65' fontfamily='STIX Two Math'", "<mi><mglyph alt='a'/></mi>"),
         ("alt='b' src='b'", "<mi><mglyph alt='a'/></mi>"),
         ("actiontype='toggle'", "<maction><mi>a</mi><mi>b</mi></maction>"),
         // What only `math` has.
