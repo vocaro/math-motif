@@ -35,11 +35,12 @@ pub use spanish::Spanish;
 pub use vocabulary::{Accent, Accents, FurtherAccents, FurtherSymbols, ScriptPosition, SpatialWords, Spoken, Symbols, Vocabulary};
 
 use crate::defaults;
+use crate::length::Length;
 use crate::limits::{self, Limit, TEXT_LENGTH};
 use crate::mathml::{GLYPH_MARKER, Node};
 use crate::operator::{self, Flags, Form};
 use crate::semantics::{
-    CarryLocation, Crossout, Fences, LongDivision, StackAlignment, boolean, columns, decimal_point, glyph_alt, has_glyph, is_decimal_point, is_invisible_operator, is_silent, keep_markers, normalized,
+    CarryLocation, Crossout, Fences, LongDivision, StackAlignment, boolean, columns, decimal_point, glyph_alt, has_glyph, is_decimal_point, is_invisible_operator, is_silent, keep_markers, keyword, normalized,
     separators, shown_index, unmarked,
 };
 
@@ -72,7 +73,7 @@ pub fn read(node: &Node, locale: &str, catalog: &Catalog) -> Reading {
     let (language, words) = catalog.vocabulary(locale);
     // Speech leaves out what is past a bound rather than failing.
     let resolved = defaults::resolve(node);
-    let mut reader = Reader { words, count: 0, text_length: 0, decimal_point: None, exceeded: resolved.exceeded };
+    let mut reader = Reader { words, count: 0, text_length: 0, decimal_point: None, binomial: None, closed: None, exceeded: resolved.exceeded };
     Reading { text: reader.element(&resolved.root, 0), language: language.to_string(), exceeded_limit: reader.exceeded }
 }
 
@@ -84,6 +85,10 @@ struct Reader<'a> {
     text_length: usize,
     /// The `decimalpoint` in effect.
     decimal_point: Option<&'a str>,
+    /// The stack between two parentheses that is read next.
+    binomial: Option<&'a Node>,
+    /// The stack or struck content that says where it ends though it is of single tokens.
+    closed: Option<&'a Node>,
     /// The first bound that left something out.
     exceeded: Option<Limit>,
 }
@@ -183,6 +188,109 @@ fn prime_count(text: &str) -> Option<usize> {
 /// How many primes an operator of nothing but primes stands for.
 fn primes(node: &Node) -> Option<usize> {
     simple_operator(node).and_then(|token| prime_count(&token.text))
+}
+
+/// Whether `node` is one part above another without a line between them, as layout draws an `mfrac` whose
+/// `linethickness` is zero or less.
+fn is_stack(node: &Node) -> bool {
+    node.name == "mfrac"
+        && node.children.len() == 2
+        && keyword(node, "linethickness").and_then(|thickness| Length::parse(&thickness)).is_some_and(|thickness| thickness.value <= 0.0)
+        && boolean(node, "bevelled") != Some(true)
+}
+
+/// The notations of an `menclose` that strike its content out. An arrow through it does not.
+const STRIKES: [&str; 4] = ["updiagonalstrike", "downdiagonalstrike", "verticalstrike", "horizontalstrike"];
+
+/// Whether `node` is struck out, whatever else is drawn around it.
+fn is_struck(node: &Node) -> bool {
+    node.name == "menclose" && node.attributes.get("notation").is_some_and(|notation| notation.split_whitespace().any(|name| STRIKES.contains(&name)))
+}
+
+/// Whether `node` is the operator `text` and nothing else.
+fn is_operator(node: &Node, text: &str) -> bool {
+    simple_operator(node).is_some_and(|token| token.text.trim() == text)
+}
+
+/// The stack at `index` of `nodes` if parentheses are around it, which makes it a binomial coefficient.
+fn binomial(nodes: &[Node], index: usize) -> Option<&Node> {
+    let is_enclosed = index > 0 && index + 1 < nodes.len() && is_operator(&nodes[index - 1], "(") && is_operator(&nodes[index + 1], ")");
+    Some(&nodes[index]).filter(|_| is_enclosed).map(unwrapped).filter(|node| is_stack(node))
+}
+
+/// The binomial coefficient that an `mfenced` is.
+fn fenced_binomial(node: &Node) -> Option<&Node> {
+    let fences = Fences::of(node);
+    let [only] = &node.children[..] else { return None };
+    Some(only).filter(|_| fences.open.trim() == "(" && fences.close.trim() == ")").map(unwrapped).filter(|node| is_stack(node))
+}
+
+/// Whether `node` is a placeholder for an operand: a token without text or a row of nothing.
+fn is_blank(node: &Node) -> bool {
+    match node.name.as_str() {
+        "mrow" | "mspace" => node.children.is_empty(),
+        _ => node.is_token() && node.children.is_empty() && node.text.trim().is_empty(),
+    }
+}
+
+/// Whether what is first in the cell `node` stands between two operands, so that the cell goes on with the one
+/// before it: "= b" after "a". A placeholder before an operator says so of any that may stand there, as the empty
+/// `mi` does that LaTeX converters put at the start of a cell.
+fn starts_with_infix(node: &Node) -> bool {
+    let (mut node, mut follows_blank) = (node, false);
+    for _ in 0..limits::DEPTH {
+        if !matches!(node.name.as_str(), "mtd" | "mrow" | "mstyle") {
+            break;
+        }
+        let Some(first) = node.children.iter().position(|child| !is_blank(child)) else { return false };
+        follows_blank |= first > 0;
+        node = &node.children[first];
+    }
+    if node.name != "mo" || has_glyph(node) {
+        return false;
+    }
+    let form = match keyword(node, "form").as_deref() {
+        Some("infix") => return true,
+        Some("prefix" | "postfix") => return false,
+        _ if follows_blank => Form::Infix,
+        _ => Form::Prefix,
+    };
+    operator::listed_form(&normalized(&node.text, true), form) == Some(Form::Infix)
+}
+
+/// Whether the text of `parts` is in one pair of parentheses: "(1)" and not "(1) and (2)".
+fn is_in_parentheses(parts: &[String]) -> bool {
+    let mut characters = parts.iter().flat_map(|part| part.chars());
+    let mut open = 0_usize;
+    while let Some(character) = characters.next() {
+        match character {
+            '(' => open += 1,
+            ')' => open = open.saturating_sub(1),
+            _ => {}
+        }
+        // Where the first is closed, or there is none, nothing may follow.
+        if open == 0 {
+            return character == ')' && characters.next().is_none();
+        }
+    }
+    false
+}
+
+/// `nodes` without the parentheses around all of them, if the first and the last are a pair.
+fn between_parentheses(nodes: &[Node]) -> Option<&[Node]> {
+    let [first, inner @ .., last] = nodes else { return None };
+    if !is_operator(first, "(") || !is_operator(last, ")") {
+        return None;
+    }
+    let mut open = 0_usize;
+    for node in inner {
+        if is_operator(node, "(") {
+            open += 1;
+        } else if is_operator(node, ")") {
+            open = open.checked_sub(1)?;
+        }
+    }
+    Some(inner)
 }
 
 /// Whether an operator says that it is a fence, or that it stands before or after its operand alone.
@@ -388,7 +496,7 @@ impl<'a> Reader<'a> {
             "mfrac" => self.fraction(node, depth),
             "msup" => self.superscript(node, depth),
             "msub" => {
-                let (base, script) = (self.child(node, 0, depth), self.script(node, 1, depth));
+                let (base, script) = (self.closed(node, 0, depth), self.script(node, 1, depth));
                 self.words.subscripted(&base, &script)
             }
             "msubsup" => self.sub_superscript(node, depth),
@@ -402,6 +510,12 @@ impl<'a> Reader<'a> {
             "munderover" => self.under_over(node, depth),
             "mmultiscripts" => self.multiscripts(node, depth),
             "mtable" => self.table(node, depth),
+            // One outside a table.
+            "mlabeledtr" => {
+                let parts = self.equation(node, depth);
+                self.phrase(&parts)
+            }
+            "menclose" if is_struck(node) => self.struck(node, depth),
             "mfenced" => self.fenced(node, depth),
             "mstack" => self.stack(node, depth),
             "mlongdiv" => self.long_division(node, depth),
@@ -416,6 +530,23 @@ impl<'a> Reader<'a> {
 
     fn child(&mut self, node: &'a Node, index: usize, depth: usize) -> String {
         node.children.get(index).map_or(String::new(), |child| self.element(child, depth + 1))
+    }
+
+    /// The child of `node` at `index`, which something is said after: a base, or an upper part. A stack or struck
+    /// content that is all of it says where it ends, or what follows would be heard as part of it.
+    fn closed(&mut self, node: &'a Node, index: usize, depth: usize) -> String {
+        self.closed = node.children.get(index).map(unwrapped).and_then(|child| match child.name.as_str() {
+            "mfenced" => fenced_binomial(child),
+            _ if is_stack(child) || is_struck(child) => Some(child),
+            _ if child.children.len() == 3 => binomial(&child.children, 1),
+            _ => None,
+        });
+        self.child(node, index, depth)
+    }
+
+    /// Whether `node` is what [`Reader::closed`] found.
+    fn is_closed(&self, node: &Node) -> bool {
+        self.closed.is_some_and(|closed| std::ptr::eq(closed, node))
     }
 
     /// The child of `node` at `index`, which is a script.
@@ -437,16 +568,21 @@ impl<'a> Reader<'a> {
     }
 
     /// The nodes of a row one after the other. A "⊥" between two operands is a relation, and so is a "∥" that
-    /// is the only one of its row: two enclose a norm.
+    /// is the only one of its row: two enclose a norm. The parentheses of a binomial coefficient are not said.
     fn row(&mut self, nodes: &'a [Node], depth: usize) -> String {
         let mut parts = Vec::new();
         // The last node that says something, the relation that waits for its right operand, and the "∥"s.
         let mut last: Option<&Node> = None;
         let mut waiting: Option<(usize, String)> = None;
         let (mut bars, mut parallel) = (0, None);
-        for node in nodes {
+        let mut closes_binomial = false;
+        for (index, node) in nodes.iter().enumerate() {
             if self.are_nodes_spent() {
                 break;
+            }
+            let binomial = binomial(nodes, index);
+            if binomial.is_some() {
+                self.binomial = binomial;
             }
             let reading = self.element(node, depth);
             if !reading.is_empty() {
@@ -465,7 +601,11 @@ impl<'a> Reader<'a> {
                 }
                 last = Some(node);
             }
-            parts.push(reading);
+            let is_said = !std::mem::replace(&mut closes_binomial, binomial.is_some() && !reading.is_empty());
+            if closes_binomial {
+                parts[index - 1] = String::new();
+            }
+            parts.push(if is_said { reading } else { String::new() });
         }
         if let Some((index, relation)) = parallel.filter(|_| bars == 1) {
             parts[index] = relation;
@@ -490,8 +630,26 @@ impl<'a> Reader<'a> {
 
     fn fraction(&mut self, node: &'a Node, depth: usize) -> String {
         let simple = node.children.len() == 2 && node.children.iter().all(is_simple);
-        let (numerator, denominator) = (self.child(node, 0, depth), self.child(node, 1, depth));
-        self.words.fraction(&numerator, &denominator, simple)
+        if !is_stack(node) {
+            let (numerator, denominator) = (self.closed(node, 0, depth), self.child(node, 1, depth));
+            return self.words.fraction(&numerator, &denominator, simple);
+        }
+        let is_binomial = self.binomial.is_some_and(|binomial| std::ptr::eq(binomial, node));
+        let simple = simple && !self.is_closed(node);
+        // Either part may be said first: "k parmi n".
+        let (upper, lower) = (self.closed(node, 0, depth), self.closed(node, 1, depth));
+        match (is_binomial, upper.is_empty() && lower.is_empty()) {
+            (_, true) => String::new(),
+            (true, _) => self.words.binomial(&upper, &lower, simple),
+            (false, _) => self.words.above(&upper, &lower, simple),
+        }
+    }
+
+    /// The content of an `menclose` that strikes it out. What else is drawn around it is not said.
+    fn struck(&mut self, node: &'a Node, depth: usize) -> String {
+        let simple = node.children.len() == 1 && is_simple(&node.children[0]) && !self.is_closed(node);
+        let content = self.row(&node.children, depth + 1);
+        if content.is_empty() { content } else { self.words.struck(&content, simple) }
     }
 
     /// What the child at `index` says over a base: its primes, which are no power, apart from what follows them.
@@ -543,10 +701,10 @@ impl<'a> Reader<'a> {
         // A base with a subscript is read here, for the primes to go between the two.
         let (base, lower) = match node.children.first() {
             Some(base) if base.name == "msub" => match self.takes(depth + 1) {
-                true => (self.child(base, 0, depth + 1), Some(self.script(base, 1, depth + 1))),
+                true => (self.closed(base, 0, depth + 1), Some(self.script(base, 1, depth + 1))),
                 false => (String::new(), None),
             },
-            _ => (self.child(node, 0, depth), None),
+            _ => (self.closed(node, 0, depth), None),
         };
         let exponent = self.exponent(node, 1, depth);
         let base = self.primed(base, exponent.primes, lower.as_deref());
@@ -569,7 +727,7 @@ impl<'a> Reader<'a> {
     }
 
     fn sub_superscript(&mut self, node: &'a Node, depth: usize) -> String {
-        let (base, lower) = (self.child(node, 0, depth), self.script(node, 1, depth));
+        let (base, lower) = (self.closed(node, 0, depth), self.script(node, 1, depth));
         let exponent = self.exponent(node, 2, depth);
         if exponent.primes > 0 && exponent.rest.is_empty() {
             return self.primed(base, exponent.primes, Some(&lower));
@@ -631,7 +789,7 @@ impl<'a> Reader<'a> {
     }
 
     fn under_or_over(&mut self, node: &'a Node, depth: usize) -> String {
-        let base = self.child(node, 0, depth);
+        let base = self.closed(node, 0, depth);
         if node.name == "mover" && node.children.first().is_some_and(is_limit_operator) {
             let exponent = self.exponent(node, 1, depth);
             if exponent.primes > 0 {
@@ -645,7 +803,7 @@ impl<'a> Reader<'a> {
     }
 
     fn under_over(&mut self, node: &'a Node, depth: usize) -> String {
-        let (base, lower) = (self.child(node, 0, depth), self.script(node, 1, depth));
+        let (base, lower) = (self.closed(node, 0, depth), self.script(node, 1, depth));
         let upper = if node.children.first().is_some_and(is_limit_operator) {
             let exponent = self.exponent(node, 2, depth);
             if exponent.primes > 0 {
@@ -668,7 +826,7 @@ impl<'a> Reader<'a> {
     /// The base, the pairs to its right, then those to its left, each in source order. A `none` is
     /// silent but takes its place in a pair.
     fn multiscripts(&mut self, node: &'a Node, depth: usize) -> String {
-        let mut parts = vec![self.child(node, 0, depth)];
+        let mut parts = vec![self.closed(node, 0, depth)];
         let (mut is_left, mut is_superscript) = (false, false);
         for item in node.children.iter().skip(1) {
             if self.are_nodes_spent() {
@@ -701,14 +859,8 @@ impl<'a> Reader<'a> {
     }
 
     fn table(&mut self, node: &'a Node, depth: usize) -> String {
-        if let [row] = &node.children[..] {
-            if let ("mlabeledtr", [label, equation]) = (row.name.as_str(), &row.children[..]) {
-                // An equation with a number, which is read after it.
-                self.count += 1;
-                let equation = self.element(equation, depth + 2);
-                let label = self.element(label, depth + 2);
-                return self.phrase(&[equation, ",".to_string(), label]);
-            }
+        if node.children.iter().any(|row| row.name == "mlabeledtr") {
+            return self.equations(&node.children, depth);
         }
         let mut parts = vec![self.words.table(node.children.len())];
         for (index, row) in node.children.iter().enumerate() {
@@ -723,8 +875,100 @@ impl<'a> Reader<'a> {
         self.phrase(&parts)
     }
 
+    /// The rows of a table that has labels, which are equations and no table: each is a line, and a single one is
+    /// not numbered.
+    fn equations(&mut self, rows: &'a [Node], depth: usize) -> String {
+        let mut parts = Vec::new();
+        for (index, row) in rows.iter().enumerate() {
+            if self.are_nodes_spent() {
+                break;
+            }
+            // Counted here, as a row of a table is.
+            self.count += 1;
+            if rows.len() > 1 {
+                parts.push(self.words.equation_line(index + 1));
+            }
+            parts.extend(self.equation(row, depth + 1));
+        }
+        self.phrase(&parts)
+    }
+
+    /// The cells of `row`, then its label, which is its first child if it is an `mlabeledtr`. A comma, which a
+    /// voice renders as a pause, is before the label and between two cells, unless the second goes on with
+    /// the first.
+    fn equation(&mut self, row: &'a Node, depth: usize) -> Vec<String> {
+        let (label, cells) = match row.children.split_first() {
+            Some((label, cells)) if row.name == "mlabeledtr" => (Some(label), cells),
+            _ => (None, &row.children[..]),
+        };
+        let mut parts = Vec::new();
+        for cell in cells {
+            if self.are_nodes_spent() {
+                break;
+            }
+            let reading = self.element(cell, depth + 1);
+            if reading.is_empty() {
+                continue;
+            }
+            if !parts.is_empty() && !starts_with_infix(cell) {
+                parts.push(",".to_string());
+            }
+            parts.push(reading);
+        }
+        let label = label.map_or(String::new(), |label| self.label(label, depth + 1));
+        if !label.is_empty() {
+            if !parts.is_empty() {
+                parts.push(",".to_string());
+            }
+            parts.push(self.words.label(&label));
+        }
+        parts
+    }
+
+    /// What the cell `node` says as a label. The parentheses that a label is printed in are not said.
+    fn label(&mut self, node: &'a Node, depth: usize) -> String {
+        let (mut node, mut depth) = (node, depth);
+        while matches!(node.name.as_str(), "mtd" | "mrow" | "mstyle") {
+            if !self.takes(depth) {
+                return String::new();
+            }
+            let [only] = &node.children[..] else {
+                if node.children.iter().all(|child| child.name == "mtext") {
+                    return self.label_text(&node.children, depth + 1);
+                }
+                let inner = between_parentheses(&node.children);
+                self.count += if inner.is_some() { 2 } else { 0 };
+                return self.row(inner.unwrap_or(&node.children), depth + 1);
+            };
+            (node, depth) = (only, depth + 1);
+        }
+        if node.is_token() { self.label_text(std::slice::from_ref(node), depth) } else { self.element(node, depth) }
+    }
+
+    /// The tokens of a label, several where it has text in more than one style.
+    fn label_text(&mut self, nodes: &'a [Node], depth: usize) -> String {
+        let mut parts = Vec::new();
+        for node in nodes {
+            if self.are_nodes_spent() {
+                break;
+            }
+            parts.push(self.element(node, depth));
+        }
+        parts.retain(|part| !part.is_empty());
+        if is_in_parentheses(&parts) {
+            parts[0].remove(0);
+            parts.last_mut().and_then(String::pop);
+            parts.iter_mut().for_each(|part| *part = part.trim().to_string());
+        }
+        self.phrase(&parts)
+    }
+
     fn fenced(&mut self, node: &'a Node, depth: usize) -> String {
         let fences = Fences::of(node);
+        let binomial = fenced_binomial(node);
+        if binomial.is_some() {
+            self.binomial = binomial;
+        }
         let mut parts = vec![self.fence(fences.open)];
         let text = self.said(fences.separators.to_string());
         let separators = separators(&text);
@@ -742,7 +986,11 @@ impl<'a> Reader<'a> {
             parts.push(reading);
         }
         parts.push(self.fence(fences.close));
-        self.phrase(&parts)
+        match (binomial, &mut parts[..]) {
+            // The parentheses of a binomial coefficient are not said.
+            (Some(_), [_, reading, _]) => std::mem::take(reading),
+            _ => self.phrase(&parts),
+        }
     }
 
     /// The child that layout draws. Annotations passed over to find it count as layout counts them.

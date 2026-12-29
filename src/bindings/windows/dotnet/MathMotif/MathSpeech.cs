@@ -111,6 +111,24 @@ public enum MathPhrase
     Divisor,
     Dividend,
     Result,
+
+    // A vocabulary need not have those from here on. Where it returns an empty text for one, the reading says it
+    // in the vocabulary's other phrases.
+
+    /// <summary><c>number</c>: which line of several equations, from 1, where any has a label. If empty, <see cref="Row"/> is read.</summary>
+    EquationLine,
+
+    /// <summary>The label of an equation, without the parentheses around it. If empty, the label alone is read.</summary>
+    Label,
+
+    /// <summary>The upper and the lower part of a binomial coefficient. <c>flag</c>: both are single tokens, and nothing follows that could be heard as part of them. If empty, a <see cref="Fraction"/> in parentheses is read.</summary>
+    Binomial,
+
+    /// <summary>The upper and the lower part of a stack without a line or parentheses. <c>flag</c>: as for <see cref="Binomial"/>. If empty, a <see cref="Fraction"/> is read.</summary>
+    Above,
+
+    /// <summary>What is struck out. <c>flag</c>: it is a single token, and nothing follows that could be heard as part of it. If empty, the content alone is read.</summary>
+    Struck,
 }
 
 /// <summary>The words a vocabulary has one by one. The order is the core's <c>MMLWord</c>.</summary>

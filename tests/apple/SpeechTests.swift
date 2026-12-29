@@ -242,7 +242,10 @@ import Testing
                 (words.line, []), (words.carries("Q1"), ["Q1"]), (words.blank, []), (words.crossedOut("Q1"), ["Q1"]),
                 (words.longDivision(rows: 0), []), (words.longDivision(rows: 1), ["1"]), (words.longDivision(rows: 12), ["12"]),
                 (words.divisor("Q1"), ["Q1"]), (words.dividend("Q1"), ["Q1"]), (words.result("Q1"), ["Q1"]),
-                (words.endLongDivision, []),
+                (words.endLongDivision, []), (words.equationLine(12), []), (words.label("Q1"), ["Q1"]),
+                (words.binomial("Q1", "Q2", simple: true), ["Q1", "Q2"]), (words.binomial("Q1", "Q2", simple: false), ["Q1", "Q2"]),
+                (words.above("Q1", "Q2", simple: true), ["Q1", "Q2"]), (words.above("Q1", "Q2", simple: false), ["Q1", "Q2"]),
+                (words.struck("Q1", simple: true), ["Q1"]), (words.struck("Q1", simple: false), ["Q1"]),
             ]
             let scripts = MathScriptPosition.allCases.flatMap { position in
                 [true, false].map { (words.script("Q1", position: position, simple: $0), ["Q1"]) }

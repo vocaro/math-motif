@@ -85,6 +85,11 @@ public extension MathBuiltInVocabulary {
     static func dividend(_ dividend: String) -> String { compose(MML_PHRASE_DIVIDEND, [dividend]) }
     static func result(_ result: String) -> String { compose(MML_PHRASE_RESULT, [result]) }
     static var endLongDivision: String { core.endLongDivision }
+    static func equationLine(_ number: Int) -> String { compose(MML_PHRASE_EQUATION_LINE, number: number) }
+    static func label(_ label: String) -> String { compose(MML_PHRASE_LABEL, [label]) }
+    static func binomial(_ upper: String, _ lower: String, simple: Bool) -> String { compose(MML_PHRASE_BINOMIAL, [upper, lower], flag: simple) }
+    static func above(_ upper: String, _ lower: String, simple: Bool) -> String { compose(MML_PHRASE_ABOVE, [upper, lower], flag: simple) }
+    static func struck(_ content: String, simple: Bool) -> String { compose(MML_PHRASE_STRUCK, [content], flag: simple) }
 }
 
 extension MathBuiltInVocabulary {

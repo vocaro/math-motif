@@ -41,4 +41,9 @@ public extension MathRegionalVocabulary {
     static func dividend(_ dividend: String) -> String { Base.dividend(dividend) }
     static func result(_ result: String) -> String { Base.result(result) }
     static var endLongDivision: String { Base.endLongDivision }
+    static func equationLine(_ number: Int) -> String { Base.equationLine(number) }
+    static func label(_ label: String) -> String { Base.label(label) }
+    static func binomial(_ upper: String, _ lower: String, simple: Bool) -> String { Base.binomial(upper, lower, simple: simple) }
+    static func above(_ upper: String, _ lower: String, simple: Bool) -> String { Base.above(upper, lower, simple: simple) }
+    static func struck(_ content: String, simple: Bool) -> String { Base.struck(content, simple: simple) }
 }

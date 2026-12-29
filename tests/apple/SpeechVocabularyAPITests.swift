@@ -168,6 +168,15 @@ private enum FurtherFixture: MathRegionalVocabulary {
     static var symbols: MathSymbols { var words = Base.symbols; words.circledPlus = "qa-circled"; return words }
     static var accents: MathAccents { var words = Base.accents; words.acute = .before("qa-acute"); return words }
     static func accent(_ accent: MathAccent, on base: String) -> String { accent.reading(on: base) }
+    static func equationLine(_ number: Int) -> String { "qa-line[\(number)]" }
+    static func label(_ label: String) -> String { "qa-label[" + label + "]" }
+    static func binomial(_ upper: String, _ lower: String, simple: Bool) -> String { "qa-binomial[" + upper + ";" + lower + ";\(simple)]" }
+    static func above(_ upper: String, _ lower: String, simple: Bool) -> String { "qa-above[" + upper + ";" + lower + ";\(simple)]" }
+    static func struck(_ content: String, simple: Bool) -> String { "qa-struck[" + content + ";\(simple)]" }
+}
+private enum FurtherRegion: MathRegionalVocabulary {
+    typealias Base = FurtherFixture
+    static let language = "qae-ZZ"
 }
 
 // Each built-in vocabulary as the base of a regional one that changes nothing.
@@ -253,6 +262,19 @@ private enum RegionalBritishEnglish: MathRegionalVocabulary { typealias Base = E
                            SpanishVocabulary.self, ItalianVocabulary.self] as [any MathVocabulary.Type] {
             #expect(!vocabulary.symbols.parallel.isEmpty && !vocabulary.symbols.diagonalEllipsis.isEmpty, "\(vocabulary.language)")
             #expect(!vocabulary.accents.acute.reading(on: "").isEmpty && !vocabulary.accents.leftRightArrow.reading(on: "").isEmpty, "\(vocabulary.language)")
+        }
+    }
+
+    /// `FixtureVocabulary` has none of the functions with defaults either: what they are for is read by those it
+    /// has. `FurtherFixture` has them, and a regional vocabulary takes them from its base.
+    @Test @MainActor func aVocabularyNeedNotHaveTheLastPhrases() throws {
+        let body = "<mtable><mlabeledtr><mtd><mtext>(1)</mtext></mtd><mtd><mo>(</mo><mfrac linethickness='0'><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></mtd></mlabeledtr><mtr><mtd><menclose notation='updiagonalstrike'><mi>x</mi></menclose></mtd><mtd><mfrac linethickness='0'><mi>n</mi><mi>k</mi></mfrac></mtd></mtr></mtable>"
+        #expect(try read(body, "qaa-ZZ") == MathReading(
+            text: "qa-row[1]|qa-openParen|qa-fraction[n;k]|qa-closeParen|,|1|qa-row[2]|x|,|qa-fraction[n;k]", language: "qaa-ZZ"))
+        let catalog = MathVocabularyCatalog(vocabularies: [FurtherFixture.self, FurtherRegion.self])
+        for language in ["qae", "qae-ZZ"] {
+            #expect(try node(body).accessibilityDescription(locale: Locale(identifier: language), vocabularies: catalog) == MathReading(
+                text: "qa-line[1]|qa-binomial[n;k;true]|,|qa-label[1]|qa-line[2]|qa-struck[x;true]|,|qa-above[n;k;true]", language: language))
         }
     }
 

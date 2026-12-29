@@ -234,6 +234,30 @@ impl Vocabulary for French {
     fn end_long_division(&self) -> &str {
         "fin de la division"
     }
+    fn equation_line(&self, number: usize) -> String {
+        format!("ligne {number} :")
+    }
+    fn label(&self, label: &str) -> String {
+        self.phrase(&["étiquette", label])
+    }
+    fn binomial(&self, upper: &str, lower: &str, simple: bool) -> String {
+        if simple {
+            self.phrase(&[lower, "parmi", upper])
+        } else {
+            self.phrase(&["binôme", lower, "parmi", upper, "fin du binôme"])
+        }
+    }
+    fn above(&self, upper: &str, lower: &str, simple: bool) -> String {
+        let lower = self.de(lower);
+        if simple {
+            self.phrase(&[upper, "au-dessus", &lower])
+        } else {
+            self.phrase(&["début d'empilement", upper, "au-dessus", &lower, "fin d'empilement"])
+        }
+    }
+    fn struck(&self, content: &str, simple: bool) -> String {
+        self.phrase(&["biffé", content, if simple { "" } else { "fin biffé" }])
+    }
 }
 
 impl French {

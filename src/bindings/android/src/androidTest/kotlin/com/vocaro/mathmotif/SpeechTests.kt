@@ -73,7 +73,7 @@ class SpeechTests {
                 count++
             }
         }
-        assertEquals(6 * 827, count)
+        assertEquals(6 * 846, count)
     }
 
     /** A vocabulary whose words are their names, and whose phrases show what they were given. */
@@ -127,6 +127,25 @@ class SpeechTests {
             assertEquals(MathWord.entries.size, words.size)
             assertTrue(locale, words.values.all(String::isNotEmpty))
         }
+    }
+
+    /** A vocabulary written before there were phrases past [MathPhrase.RESULT] says nothing for them. */
+    @Test
+    fun aVocabularyNeedNotHaveTheLastPhrases() {
+        val without = object : MathVocabulary by Named("vo") {
+            override fun compose(phrase: MathPhrase, parts: List<String>, number: Long, flag: Boolean): String =
+                if (phrase > MathPhrase.RESULT) "" else Named("vo").compose(phrase, parts, number, flag)
+        }
+        val catalog = MathVocabularyCatalog(listOf(Named("tlh"), without))
+        val formula = math("<math><mtable><mlabeledtr><mtd><mtext>(1)</mtext></mtd><mtd><mo>(</mo><mfrac linethickness='0'><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></mtd></mlabeledtr><mtr><mtd><menclose notation='updiagonalstrike'><mi>x</mi></menclose></mtd><mtd><mfrac linethickness='0'><mi>n</mi><mi>k</mi></mfrac></mtd></mtr></mtable></math>")
+        assertEquals(
+            MathReading("equation_line(; 1; false) binomial(n, k; 0; true) , label(1; 0; false) equation_line(; 2; false) struck(x; 0; true) , above(n, k; 0; true)", "tlh"),
+            formula.accessibilityDescription(Locale.forLanguageTag("tlh"), catalog),
+        )
+        assertEquals(
+            MathReading("row(; 1; false) open_paren fraction(n, k; 0; true) close_paren , 1 row(; 2; false) x , fraction(n, k; 0; true)", "vo"),
+            formula.accessibilityDescription(Locale.forLanguageTag("vo"), catalog),
+        )
     }
 
     @Test

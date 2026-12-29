@@ -250,6 +250,17 @@ pub enum MMLPhrase {
     Divisor,
     Dividend,
     Result,
+    /// `number`: which line of several equations, from 1, where any has a label.
+    EquationLine,
+    /// The label of an equation, without the parentheses around it.
+    Label,
+    /// The upper and the lower part of a binomial coefficient. `flag`: both are single tokens, and nothing
+    /// follows that could be heard as part of them.
+    Binomial,
+    /// The upper and the lower part of a stack without a line or parentheses. `flag`: as for a binomial.
+    Above,
+    /// What is struck out. `flag`: it is a single token, and nothing follows that could be heard as part of it.
+    Struck,
 }
 
 // The core's words, one for one: `tests/interface.rs` holds each name to the number that the core gives it.
@@ -281,7 +292,7 @@ macro_rules! phrases {
 
 phrases!(
     Join, Accent, Column, Alignment, OrdinalRoot, Fraction, Squared, Cubed, Primed, Power, Subscripted, SquareRoot, CubeRoot, Root, Under, Over, Limits, Script, Table, Row, Stack, Carries,
-    CrossedOut, LongDivision, Divisor, Dividend, Result
+    CrossedOut, LongDivision, Divisor, Dividend, Result, EquationLine, Label, Binomial, Above, Struck
 );
 
 /// The corner of an `mmultiscripts` base that a script is at.
@@ -317,7 +328,9 @@ pub struct MMLVocabulary {
     pub ordinal_count: usize,
     pub context: *mut c_void,
     /// Appends a phrase to `result`, as long in proportion as its parts. May be called by any
-    /// thread, by several at once.
+    /// thread, by several at once. It may leave `result` empty for a phrase from `MML_PHRASE_EQUATION_LINE` on:
+    /// a line of equations is then read as `MML_PHRASE_ROW`, a binomial as `MML_PHRASE_FRACTION` in
+    /// parentheses, a stack as `MML_PHRASE_FRACTION`, and a label or struck content alone.
     pub compose: Option<
         unsafe extern "C" fn(context: *mut c_void, phrase: MMLPhrase, parts: *const MMLString, part_count: usize, number: i64, flag: bool, result: *mut MMLText),
     >,

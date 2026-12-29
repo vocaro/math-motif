@@ -6,7 +6,7 @@ The [wording audit](../../doc/speech-wording-audit.md#remaining-human-review) al
 
 ## How to review
 
-1. Choose the standalone HTML file for your language from the links below. Open it in a browser and state the region or mathematical teaching convention you know. Review S, C, D, P and Y cases; French reviewers also review F cases. Not every Y case is in every language. A partial review is useful: record exactly which case IDs you covered.
+1. Choose the standalone HTML file for your language from the links below. Open it in a browser and state the region or mathematical teaching convention you know. Review S, C, D, P, Y and B cases; French reviewers also review F cases. Not every Y case is in every language. A partial review is useful: record exactly which case IDs you covered.
 2. Read the utterance aloud, or listen through a host voice if available. Before consulting the image or intended structure, paraphrase what you understood. Then compare the input/image and check whether columns, positions, crossouts and expression boundaries are recoverable.
 3. Mark each case **accept**, **revise**, **unclear** or **not reviewed**. For a revision, give the complete replacement utterance and explain the ambiguity or regional preference. Do not silently replace literal author text or infer an arithmetic operation from a spatial label.
 4. Return the response template below to the maintainer who provided the packet. Alternatively, use the optional JSON response form in the shareable archive, including the reviewer's consent to share. Translation review and listening/user findings are recorded separately; listening is useful QA, not a gate on sourced vocabulary.
@@ -21,6 +21,7 @@ Column numbers are logical coordinates, not digit values: zero is the alignment 
 - [ ] **Scope (P):** all four compound-script endings delimit their expressions; nested scripts close before the next outer partner; compound/nested root indices are separable from the radicand; lower then upper accents remain associated with the intended base.
 - [ ] **French joining (F, French only):** assess letter-name conventions and arbitrary author text in root and limit phrases, including vowel letters, consonant letters with vowel-initial names, accented/capitalized tokens, mute/aspirated h and the sourced disjunctive-word controls. Recommend any needed explicit joining or pronunciation policy; ordinary word elision is sourced.
 - [ ] **Symbols, accents and primes (Y):** each name is the one a listener expects for the sign in that place; an arrow over a base is not taken for an operator after it; a prime is not taken for part of the subscript or for a power.
+- [ ] **Labels, binomials and strikes (B):** a label after an equation is heard as its number and not as part of it; a binomial coefficient has the reading taught in the reviewer's region; what is above what in a stack without a line is clear; the endings say which part is squared, divided or struck out.
 - [ ] Record acceptable regional alternatives and unresolved cases rather than declaring universal approval.
 
 ## Response template

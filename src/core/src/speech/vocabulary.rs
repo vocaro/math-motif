@@ -175,6 +175,32 @@ pub trait Vocabulary: Send + Sync {
     /// Closes an `mlongdiv`: "end long division".
     fn end_long_division(&self) -> &str;
 
+    /// Introduces line `number`, from 1, of several equations of which any has a label: "line 1:". The default
+    /// is what the vocabulary says of a [`Vocabulary::row`].
+    fn equation_line(&self, number: usize) -> String {
+        fallback::equation_line(self, number)
+    }
+    /// The label of an equation, which is read after the equation: "label 1". The default is the label alone.
+    fn label(&self, label: &str) -> String {
+        fallback::label(self, label)
+    }
+    /// A binomial coefficient, `upper` over `lower` in parentheses: "n choose k". `simple` when both are single
+    /// tokens and nothing follows that could be heard as part of them, so that speech need not bracket them.
+    /// The default is a [`Vocabulary::fraction`] between the names of the parentheses.
+    fn binomial(&self, upper: &str, lower: &str, simple: bool) -> String {
+        fallback::binomial(self, upper, lower, simple)
+    }
+    /// One part above another with no line between them and no parentheses around them: "n above k". `simple` as
+    /// for [`Vocabulary::binomial`]. The default is a [`Vocabulary::fraction`].
+    fn above(&self, upper: &str, lower: &str, simple: bool) -> String {
+        fallback::above(self, upper, lower, simple)
+    }
+    /// Content that is struck out: "crossed out x". `simple` when it is a single token and nothing follows that
+    /// could be heard as part of it. The default is the content alone.
+    fn struck(&self, content: &str, simple: bool) -> String {
+        fallback::struck(self, content, simple)
+    }
+
     /// The vocabulary's word for `word`: a name of its [`Vocabulary::symbols`],
     /// [`Vocabulary::accents`], [`Vocabulary::spatial`], [`Vocabulary::further_symbols`] or
     /// [`Vocabulary::further_accents`], or what one of its own functions returns.
@@ -190,6 +216,32 @@ pub trait Vocabulary: Send + Sync {
     /// what [`Phrase`] says they are for it. Nothing for parts or a number that the phrase does not take.
     fn compose(&self, phrase: Phrase, parts: &[&str], number: i64, flag: bool) -> String {
         flat::composed(self, phrase, parts, number, flag)
+    }
+}
+
+/// What is said for the phrases that a vocabulary need not have, in the words that every vocabulary has.
+pub(super) mod fallback {
+    use super::Vocabulary;
+
+    pub(in crate::speech) fn equation_line<V: Vocabulary + ?Sized>(words: &V, number: usize) -> String {
+        words.row(number)
+    }
+
+    pub(in crate::speech) fn label<V: Vocabulary + ?Sized>(_: &V, label: &str) -> String {
+        label.to_string()
+    }
+
+    pub(in crate::speech) fn binomial<V: Vocabulary + ?Sized>(words: &V, upper: &str, lower: &str, simple: bool) -> String {
+        let symbols = words.symbols();
+        words.phrase(&[&symbols.open_paren, &words.fraction(upper, lower, simple), &symbols.close_paren])
+    }
+
+    pub(in crate::speech) fn above<V: Vocabulary + ?Sized>(words: &V, upper: &str, lower: &str, simple: bool) -> String {
+        words.fraction(upper, lower, simple)
+    }
+
+    pub(in crate::speech) fn struck<V: Vocabulary + ?Sized>(_: &V, content: &str, _: bool) -> String {
+        content.to_string()
     }
 }
 

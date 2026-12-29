@@ -942,6 +942,30 @@ A symbol without a name is read as it is written, and what is then heard depends
 
 Square and cube roots retain their special names. Indices 1 and 4–10 use source-backed ordinal forms in all five languages. The conventional variable `n` uses an ordinal in English, French, German and Italian; Spanish uses `raíz de índice n de x fin de raíz`. Spanish numeric roots follow MathCAT's ordinal-first order, for example `cuarta raíz de x`. Other numeric or compound indices use an explicit index phrase. French root and limit templates elide `de` before a written vowel (`d'a`); they do not infer silent/aspirated `h`, unwritten letter pronunciations, or the language of author text. The disjunctive words `oui`, `onze` and `onzième` retain `de`. The choice to elide before vowel-letter variables is a deterministic speech policy; letter-name usage and regional naturalness still need human validation; see [Remaining human review](speech-wording-audit.md#remaining-human-review).
 
+### Labels, binomials and strikes
+
+| Formula | English reading |
+| --- | --- |
+| `a=b\tag{1}` | a equals b , label 1 |
+| `\begin{align*}a&=b\tag{1}\\c&=d\end{align*}` | line 1: a equals b , label 1 line 2: c equals d |
+| `\binom{n}{k}` | n choose k |
+| `\binom{n+1}{k}` | binomial n plus 1 over k end binomial |
+| `\binom{n}{k}^2` | binomial n over k end binomial squared |
+| An `mfrac` with `linethickness="0"` | n above k |
+| The same with n + 1 above | start stack n plus 1 above k end stack |
+| `\cancel{x}` | crossed out x |
+| `\cancel{x+1}` | crossed out x plus 1 end crossout |
+
+**Labels.** A table with an `mlabeledtr` is read as equations and not as a table. Each row is a numbered line, unless there is only one, and its label comes after it. The parentheses around a whole label are not said. A cell that begins with an operator between two operands goes on with the cell before it, and any other cell follows a comma. A table without a label is read by its rows, as other tables are.
+
+**Binomials and stacks.** An `mfrac` whose `linethickness` is zero is a binomial coefficient where "(" and ")" are directly around it, as operators or as the fences of an `mfenced`. The parentheses are then not said. Anywhere else, in brackets for example, one part is above the other. The markup does not say what a stack in parentheses means, so a column vector or a Legendre symbol that is written that way is read as a binomial coefficient too: give such a formula an `alttext`.
+
+**Strikes.** An `menclose` whose `notation` has a diagonal, vertical or horizontal strike is crossed out, whichever strikes it has and however many. Its other notations, such as a box, are not said. The arrow `updiagonalarrow` is no strike.
+
+The short form has no ending, so it is used only where both parts, or the struck content, are single tokens. It is not used for a base with a script, a numerator, or a part of another binomial or stack: what follows would be heard as part of it.
+
+The [wording audit](speech-wording-audit.md#labels-binomials-and-strikes) has the readings in the other languages.
+
 ### Elementary math and columns
 
 Every stack announces its alignment and the column of each cell. Column zero is the alignment reference, and column numbers increase to the right. Negative columns lie to its left. For decimal alignment, the decimal separator (or the implied separator after the first number) occupies column zero before position offsets. Right alignment uses the boundary after the last cell as its reference. Center alignment uses the middle cell, or the cell to the right of the middle for an even count. These are the same logical coordinates used by drawing, independent of font or physical widths. Elementary columns always progress left to right under MathML 3, including within `dir="rtl"`; their speech coordinates and compass locations retain the same convention in both directions. See [elementary direction](#elementary-direction-and-columns).
@@ -1005,7 +1029,7 @@ Malformed provider tags, empty symbol/accent names other than [those that may be
 
 Implement `MathVocabulary` directly for a new language. `MathSymbols` and `MathAccents` require all named fields in their public initializers, except for [those that may be left out](#names-that-may-be-left-out). The core knows which characters each field names. `MathSpatialWords` requires names for ten digits, literal punctuation, alignment and columns, carry/borrow positions, four strike directions, and all ten long-division frames. Maps must cover every public `MathStackAlignment`, `CarryLocation`, and `LongDivision` case. There is no implicit inherited English vocabulary for a new language.
 
-Every structural composition is a protocol requirement: fractions, powers and scripts, roots, limits and accents, tables and row-count agreement, stack introductions, carries, crossouts, and divisor/dividend/result labels. Already-spoken operands arrive in source order. The `simple`/`closed` flags say where the engine needs explicit boundaries. Put operands and generated words in the language's required order inside each function; select agreement using counts or operand text where that is sufficient. Presentation MathML does not provide arbitrary grammatical gender or the pronunciation/language of an author token.
+Every structural composition is a protocol requirement, and all but [those that may be left out](#phrases-that-may-be-left-out) must be written: fractions, powers and scripts, roots, limits and accents, tables and row-count agreement, stack introductions, carries, crossouts, and divisor/dividend/result labels. Already-spoken operands arrive in source order. The `simple`/`closed` flags say where the engine needs explicit boundaries. Put operands and generated words in the language's required order inside each function; select agreement using counts or operand text where that is sufficient. Presentation MathML does not provide arbitrary grammatical gender or the pronunciation/language of an author token.
 
 `phrase([String])` joins already-read parts. Its default removes empty operands and separates nonempty parts with spaces. It is a protocol requirement, so custom joining dispatches through the selected provider even in nested rows. `accent(_:on:)`, `column(_:)`, and `alignment(_:)` also dispatch through the provider; their defaults use only that provider's terminology. Construct functions can implement their own joining policy and explicit endings. Prime sequences use `primed(_:count:)` in one call, allowing language-specific order without quadratic rebuilding; `primed(_:)` is the one-prime convenience. Carry/borrow groups dispatch through `carries(_:)`, whose built-in implementations retain the existing combined carry-or-borrow introduction. An omitted operand is an empty string and must not trigger a fresh source traversal.
 
@@ -1023,6 +1047,20 @@ A vocabulary need not name the 45 [further symbols](speech-wording-audit.md#furt
 | C++ | `Word::parallel` and the values after it | Not putting them in `words` |
 | C | `MML_WORD_PARALLEL` and the values after it | An empty text |
 | Rust | `FurtherSymbols` and `FurtherAccents` | Not implementing `further_symbols` and `further_accents`, or an empty text |
+
+### Phrases that may be left out
+
+A vocabulary need not have the phrases for [labels, binomials and strikes](#labels-binomials-and-strikes). What they are for is then read in the vocabulary's other phrases:
+
+| Phrase | Read without it as |
+| --- | --- |
+| A numbered line of equations | A row of a table, such as "row 1:" |
+| The label of an equation | The label alone |
+| A binomial coefficient | A fraction between the names of the parentheses |
+| A stack without a line | A fraction |
+| Struck content | The content alone |
+
+In Swift these are `equationLine(_:)`, `label(_:)`, `binomial(_:_:simple:)`, `above(_:_:simple:)` and `struck(_:simple:)` of `MathVocabulary`, which have defaults, and in Rust the functions of `Vocabulary` with the same names. In Kotlin they are `MathPhrase.EQUATION_LINE` and the values after it, in C# `MathPhrase.EquationLine`, in C++ `Phrase::equation_line` and in C `MML_PHRASE_EQUATION_LINE`: a `compose` leaves one out by returning an empty text. The built-in vocabularies have them all, and a regional vocabulary inherits those of its base.
 
 ### Where a vocabulary runs
 

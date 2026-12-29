@@ -231,4 +231,27 @@ impl Vocabulary for German {
     fn end_long_division(&self) -> &str {
         "Ende der Division"
     }
+    fn equation_line(&self, number: usize) -> String {
+        format!("Zeile {number}:")
+    }
+    fn label(&self, label: &str) -> String {
+        self.phrase(&["Bezeichner", label])
+    }
+    fn binomial(&self, upper: &str, lower: &str, simple: bool) -> String {
+        if simple {
+            self.phrase(&[upper, "über", lower])
+        } else {
+            self.phrase(&["Binomial", upper, "über", lower, "Ende Binomial"])
+        }
+    }
+    fn above(&self, upper: &str, lower: &str, simple: bool) -> String {
+        if simple {
+            self.phrase(&[upper, "oberhalb von", lower])
+        } else {
+            self.phrase(&["Anfang Stapel", upper, "oberhalb von", lower, "Ende Stapel"])
+        }
+    }
+    fn struck(&self, content: &str, simple: bool) -> String {
+        self.phrase(&["durchgestrichen", content, if simple { "" } else { "Ende durchgestrichen" }])
+    }
 }
