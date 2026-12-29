@@ -115,8 +115,8 @@ fn readings_name_the_accents() {
         (r"\underline{x}", "x underbar"),
         (r"\vec{v}", "v vector"),
         (r"\hat{x}^2", "x hat squared"),
-        (r"\overbrace{x}^n", "x top brace over n"),
-        (r"\underbrace{x}_n", "x bottom brace under n"),
+        (r"\overbrace{x}^n", "x top brace with n above"),
+        (r"\underbrace{x}_n", "x bottom brace with n below"),
     ] {
         assert_eq!(spoken(input), reading, "{input}");
     }
@@ -198,11 +198,15 @@ fn every_accent_command_has_a_name_in_every_language() {
         ("overrightarrow", "vector"),
         ("overleftarrow", "with left arrow above"),
         ("overleftrightarrow", "with left right arrow above"),
-        ("overbrace", "top brace"),
-        ("underbrace", "bottom brace"),
     ] {
         let input = format!("\\{command}{{AB}}");
         assert_eq!(spoken(&input), format!("A B {name}"), "{command}");
+        named_everywhere(&input);
+    }
+    // A brace spans what is said to be one quantity.
+    for (command, name) in [("overbrace", "top brace"), ("underbrace", "bottom brace")] {
+        let input = format!("\\{command}{{AB}}");
+        assert_eq!(spoken(&input), format!("quantity A B end quantity {name}"), "{command}");
         named_everywhere(&input);
     }
 }

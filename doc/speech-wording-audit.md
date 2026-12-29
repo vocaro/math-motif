@@ -179,6 +179,30 @@ A `piecewise` of Content MathML is drawn and read with [two words](user-guide.md
 | Spanish | `si` | `en caso contrario` | [Función infinitamente diferenciable](https://es.wikipedia.org/w/index.php?oldid=173403760) |
 | Italian | `se` | `altrimenti` | [Funzione di Möbius](https://it.wikipedia.org/w/index.php?oldid=144211869) |
 
+### Equations, cases, boxes and what is over a base
+
+The letters are those of the [table above](#further-symbols-and-accents). A line of equations has the words of a [labeled one](#labels-binomials-and-strikes).
+
+| Reading | English | French | German | Spanish | Italian |
+| --- | --- | --- | --- | --- | --- |
+| Cases | 2 cases (M, S) | 2 cas (M, S) | 2 Fälle (S) | 2 casos (M) | 2 casi (S) |
+| Case | case 1: (M, S) | cas 1 : (M, S) | Fall 1: (M, S) | caso 1: (M) | caso 1: (S) |
+| End of cases | end cases (R) | fin des cas (R) | Ende der Fälle (R) | fin de los casos (R) | fine dei casi (R) |
+| Conditions | conditions … end conditions (R) | conditions … fin des conditions (R) | Bedingungen … Ende der Bedingungen (R) | condiciones … fin de las condiciones (R) | condizioni … fine delle condizioni (R) |
+| Boxed | boxed x (R) | encadré x (R) | eingerahmt x (R) | recuadrado x (R) | riquadrato x (R) |
+| Closed box | boxed … end box (R) | encadré … fin encadré (R) | eingerahmt … Ende eingerahmt (R) | recuadrado … fin de recuadrado (R) | riquadrato … fine riquadrato (R) |
+| Quantity | quantity … end quantity (R) | quantité … fin de quantité (R) | Größe … Ende Größe (R) | cantidad … fin de cantidad (R) | quantità … fine quantità (R) |
+| Above | with f above (S) | avec f au-dessus (R) | mit f darüber (R) | con f encima (R) | con f sopra (R) |
+| Below | with f below (S) | avec f en dessous (R) | mit f darunter (R) | con f debajo (R) | con f sotto (R) |
+| ! over a base | exclamation mark (S) | point d'exclamation (M) | Ausrufezeichen (M) | signo de exclamación (R) | punto esclamativo (S) |
+
+- The evidence for cases is the Speech Rule Engine's ClearSpeak `cases` and `cases-summary` actions, in [English][S-en-clearspeak], [French][S-fr-roots], [German][S-de-roots] and [Italian][S-it-roots], and the words for a line and for `cases` in MathCAT's `general.yaml` and ClearSpeak rules of each language. `with … above` and `with … below` are actions of the English one.
+- The Speech Rule Engine calls a box `enclosed with box`, which is longer and has no sourced short form. `boxed` follows `crossed out`.
+- MathCAT opens a base with `quantity` in English and French and `größe` in German. The endings are composed for Math Motif.
+- French ClearSpeak has `avec … dessus` and `avec … dessous`. Math Motif takes the adverbs `au-dessus` and `en dessous`, which it has for the arrows over a base.
+- MathCAT's English name of an "!" that is no factorial is `exclamation point`. The Speech Rule Engine's is `exclamation mark`, which British listeners know too. Neither project has a Spanish name for it: both say `factorial`.
+- Math Motif adds no `if` to the condition of a case, because authors often write one.
+
 ### Root indices
 
 SRE [number maps][S-en-numbers] and the language-specific number functions provide digit names and ordinals. English [S-en-number-code] supplies `first`, `fourth` through `tenth`; French [S-fr-number-code] supplies `première` and the `-ième` forms, including `cinquième` and `neuvième`; German [S-de-number-code] supplies `erste`, `siebte`, `achte` and the regular forms. Spanish [S-es-numbers] `onesOrdinals` supplies the feminine forms directly. Italian [S-it-numbers] `onesOrdinals` plus [S-it-number-code] `wordOrdinal` with gender `f` supplies `prima` through `decima`.
@@ -212,11 +236,12 @@ Review complete utterances in English, French, German, Spanish and Italian. The 
 - **Further symbols and accents.** The wordings marked **R** in [the table](#further-symbols-and-accents), whether ∥ and ⊥ are told apart as a listener expects, and primes before subscripts.
 - **Labels, binomials and strikes.** The wordings marked **R** in [the table](#labels-binomials-and-strikes), whether a label after its equation is heard as one, and whether the endings of binomials, stacks and strikes are recognized.
 - **Blanks.** The words marked **R** in [the table](#blanks), and whether a listener hears one as something to fill in.
+- **Equations, cases, boxes and what is over a base.** The wordings marked **R** in [the table](#equations-cases-boxes-and-what-is-over-a-base), whether cases and conditions are heard as such, and whether what is over and under a base is told apart.
 - **French formula joining.** Elision before vowel-letter variables and before arbitrary author text whose spelling does not establish pronunciation. Normal-word elision is already sourced; review mathematical letter-name conventions and regional differences instead of reopening the general grammar rule.
 
 ### Review material
 
-[Generate the review packet](developer-guide.md#testing-custom-vocabularies) to see 87 examples with MathML inputs, rendered images, readings and case-specific questions. Send a reviewer the standalone `review-<language>.html` file for their language. It includes the readings, concealed context with embedded images, and a response template. It opens in a browser without a repository or separate images. The [Rust vocabularies](../src/core/src/speech) and [Swift providers](../src/bindings/apple/Sources/MathMotif/Speech) contain the corresponding templates.
+[Generate the review packet](developer-guide.md#testing-custom-vocabularies) to see 97 examples with MathML inputs, rendered images, readings and case-specific questions. Send a reviewer the standalone `review-<language>.html` file for their language. It includes the readings, concealed context with embedded images, and a response template. It opens in a browser without a repository or separate images. The [Rust vocabularies](../src/core/src/speech) and [Swift providers](../src/bindings/apple/Sources/MathMotif/Speech) contain the corresponding templates.
 
 | Case IDs | Review focus |
 | --- | --- |
@@ -227,6 +252,7 @@ Review complete utterances in English, French, German, Spanish and Italian. The 
 | F | French letter names, author text, joining controls, roots and limits |
 | Y | Symbols and accents without a source, the places of ∥, ⊥ and ∘, and primes with subscripts |
 | B | Equation labels, binomial coefficients, stacks without a line, and strikes |
+| E | Lines of equations, cases, conditions under an operator, boxes, and what is over and under a base |
 
 [SpeechStructureTests](../tests/apple/SpeechStructureTests.swift) and [MultiscriptSpeechTests](../tests/apple/MultiscriptSpeechTests.swift) supply the parsed examples the packet draws on.
 

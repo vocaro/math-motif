@@ -1537,5 +1537,195 @@
     ],
     "image": true,
     "alt": "x times y over x, where both x are struck out."
+  },
+  {
+    "id": "E01",
+    "title": "Boxed sum",
+    "group": "Equations, cases, boxes and what is over a base",
+    "anchor": "arrangements",
+    "focus": "Lines of equations, cases, conditions under an operator, boxes, and what is over and under a base.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><menclose notation=\"box\"><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow></menclose></math>",
+    "intent": "a plus b in a box.",
+    "question": "Is it clear where the box ends?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "a plus b in a box."
+  },
+  {
+    "id": "E02",
+    "title": "Boxed base",
+    "group": "Equations, cases, boxes and what is over a base",
+    "anchor": "arrangements",
+    "focus": "Lines of equations, cases, conditions under an operator, boxes, and what is over and under a base.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><msup><menclose notation=\"box\"><mi>x</mi></menclose><mn>2</mn></msup></math>",
+    "intent": "x squared, where x is in a box and the 2 is not.",
+    "question": "Is the 2 heard as outside the box?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "x squared, where x is in a box and the 2 is not."
+  },
+  {
+    "id": "E03",
+    "title": "Cases",
+    "group": "Equations, cases, boxes and what is over a base",
+    "anchor": "arrangements",
+    "focus": "Lines of equations, cases, conditions under an operator, boxes, and what is over and under a base.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>f</mi><mo>=</mo><mrow><mo>{</mo><mtable columnalign=\"left left\"><mtr><mtd><mi>x</mi></mtd><mtd><mi>x</mi><mo>&gt;</mo><mn>0</mn></mtd></mtr><mtr><mtd><mn>0</mn></mtd><mtd><mtext>otherwise</mtext></mtd></mtr></mtable></mrow></math>",
+    "intent": "f is x where x is greater than 0, and 0 otherwise.",
+    "question": "Can listeners tell each value from its condition?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "f is x where x is greater than 0, and 0 otherwise."
+  },
+  {
+    "id": "E04",
+    "title": "Cases and more",
+    "group": "Equations, cases, boxes and what is over a base",
+    "anchor": "arrangements",
+    "focus": "Lines of equations, cases, conditions under an operator, boxes, and what is over and under a base.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mo>{</mo><mtable columnalign=\"left left\"><mtr><mtd><mi>x</mi></mtd><mtd><mi>x</mi><mo>&gt;</mo><mn>0</mn></mtd></mtr><mtr><mtd><mn>0</mn></mtd><mtd><mtext>otherwise</mtext></mtd></mtr></mtable></mrow><mo>+</mo><mn>1</mn></math>",
+    "intent": "A definition by two cases, and then plus 1 outside it.",
+    "question": "Is plus 1 heard as outside the last case?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "A definition by two cases, and then plus 1 outside it."
+  },
+  {
+    "id": "E05",
+    "title": "Aligned equations",
+    "group": "Equations, cases, boxes and what is over a base",
+    "anchor": "arrangements",
+    "focus": "Lines of equations, cases, conditions under an operator, boxes, and what is over and under a base.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mtable displaystyle=\"true\" columnalign=\"right left\" columnspacing=\"0em\"><mtr><mtd><mi>a</mi></mtd><mtd><mo>=</mo><mi>b</mi></mtd></mtr><mtr><mtd><mi>c</mi></mtd><mtd><mo>=</mo><mi>d</mi></mtd></mtr></mtable></math>",
+    "intent": "Two equations, a = b and c = d, aligned at their equals signs.",
+    "question": "Are two equations heard, each without a break in it?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "Two equations, a = b and c = d, aligned at their equals signs."
+  },
+  {
+    "id": "E06",
+    "title": "Conditions under a sum",
+    "group": "Equations, cases, boxes and what is over a base",
+    "anchor": "arrangements",
+    "focus": "Lines of equations, cases, conditions under an operator, boxes, and what is over and under a base.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><munder><mo>∑</mo><mtable><mtr><mtd><mi>i</mi><mo>&lt;</mo><mi>n</mi></mtd></mtr><mtr><mtd><mi>j</mi><mo>&lt;</mo><mi>n</mi></mtd></mtr></mtable></munder><mi>a</mi></math>",
+    "intent": "The sum of a, where i < n and j < n are on two lines under the sign.",
+    "question": "Is it clear where the conditions end and the summand begins?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "The sum of a, where i < n and j < n are on two lines under the sign."
+  },
+  {
+    "id": "E07",
+    "title": "Exclamation mark over an equals sign",
+    "group": "Equations, cases, boxes and what is over a base",
+    "anchor": "arrangements",
+    "focus": "Lines of equations, cases, conditions under an operator, boxes, and what is over and under a base.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>a</mi><mover><mo>=</mo><mo>!</mo></mover><mi>b</mi></math>",
+    "intent": "a must equal b: an exclamation mark over the equals sign.",
+    "question": "Is the mark named as the reviewer's readers would name it, and not as a factorial?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "a must equal b: an exclamation mark over the equals sign."
+  },
+  {
+    "id": "E08",
+    "title": "Labeled arrow",
+    "group": "Equations, cases, boxes and what is over a base",
+    "anchor": "arrangements",
+    "focus": "Lines of equations, cases, conditions under an operator, boxes, and what is over and under a base.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>A</mi><mover><mo>→</mo><mi>f</mi></mover><mi>B</mi></math>",
+    "intent": "An arrow from A to B with f over it.",
+    "question": "Is f heard as over the arrow, and not as part of A or B?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "An arrow from A to B with f over it."
+  },
+  {
+    "id": "E09",
+    "title": "Arrow with two labels",
+    "group": "Equations, cases, boxes and what is over a base",
+    "anchor": "arrangements",
+    "focus": "Lines of equations, cases, conditions under an operator, boxes, and what is over and under a base.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><munderover><mo>→</mo><mi>g</mi><mi>f</mi></munderover></math>",
+    "intent": "An arrow with g under it and f over it.",
+    "question": "Is it clear which letter is under the arrow and which is over it?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "An arrow with g under it and f over it."
+  },
+  {
+    "id": "E10",
+    "title": "Brace with a label",
+    "group": "Equations, cases, boxes and what is over a base",
+    "anchor": "arrangements",
+    "focus": "Lines of equations, cases, conditions under an operator, boxes, and what is over and under a base.",
+    "markup": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mover><mover><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mo>⏞</mo></mover><mi>n</mi></mover></math>",
+    "intent": "a plus b under one brace, with n over the brace.",
+    "question": "Is it clear that the brace spans the sum, and that n belongs to the brace?",
+    "languages": [
+      "en",
+      "fr",
+      "de",
+      "es",
+      "it"
+    ],
+    "image": true,
+    "alt": "a plus b under one brace, with n over the brace."
   }
 ]

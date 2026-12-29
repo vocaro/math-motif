@@ -862,9 +862,13 @@ pub fn math_motif::speech::English::accents(&self) -> &math_motif::speech::Accen
 pub fn math_motif::speech::English::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
 pub fn math_motif::speech::English::binomial(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::English::blank(&self) -> &str
+pub fn math_motif::speech::English::boxed(&self, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::English::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::English::case_line(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::English::cases(&self, &str, usize, bool) -> alloc::string::String
 pub fn math_motif::speech::English::column(&self, i64) -> alloc::string::String
 pub fn math_motif::speech::English::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::English::conditions(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::English::crossed_out(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::English::cube_root(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::English::cubed(&self, &str) -> alloc::string::String
@@ -889,6 +893,7 @@ pub fn math_motif::speech::English::over(&self, &str, &str) -> alloc::string::St
 pub fn math_motif::speech::English::phrase(&self, &[&str]) -> alloc::string::String
 pub fn math_motif::speech::English::power(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::English::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::English::quantity(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::English::result(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::English::root(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::English::row(&self, usize) -> alloc::string::String
@@ -902,6 +907,8 @@ pub fn math_motif::speech::English::subscripted(&self, &str, &str) -> alloc::str
 pub fn math_motif::speech::English::symbols(&self) -> &math_motif::speech::Symbols
 pub fn math_motif::speech::English::table(&self, usize) -> alloc::string::String
 pub fn math_motif::speech::English::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::English::with_above(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::English::with_below(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::English::word(&self, math_motif::speech::Word) -> &str
 impl core::marker::Freeze for math_motif::speech::English
 impl core::marker::Send for math_motif::speech::English
@@ -915,8 +922,12 @@ pub math_motif::speech::Phrase::Above
 pub math_motif::speech::Phrase::Accent
 pub math_motif::speech::Phrase::Alignment
 pub math_motif::speech::Phrase::Binomial
+pub math_motif::speech::Phrase::Boxed
 pub math_motif::speech::Phrase::Carries
+pub math_motif::speech::Phrase::CaseLine
+pub math_motif::speech::Phrase::Cases
 pub math_motif::speech::Phrase::Column
+pub math_motif::speech::Phrase::Conditions
 pub math_motif::speech::Phrase::CrossedOut
 pub math_motif::speech::Phrase::CubeRoot
 pub math_motif::speech::Phrase::Cubed
@@ -932,6 +943,7 @@ pub math_motif::speech::Phrase::OrdinalRoot
 pub math_motif::speech::Phrase::Over
 pub math_motif::speech::Phrase::Power
 pub math_motif::speech::Phrase::Primed
+pub math_motif::speech::Phrase::Quantity
 pub math_motif::speech::Phrase::Result
 pub math_motif::speech::Phrase::Root
 pub math_motif::speech::Phrase::Row
@@ -943,6 +955,8 @@ pub math_motif::speech::Phrase::Struck
 pub math_motif::speech::Phrase::Subscripted
 pub math_motif::speech::Phrase::Table
 pub math_motif::speech::Phrase::Under
+pub math_motif::speech::Phrase::WithAbove
+pub math_motif::speech::Phrase::WithBelow
 impl math_motif::speech::Phrase
 pub const math_motif::speech::Phrase::ALL: &[math_motif::speech::Phrase]
 impl core::clone::Clone for math_motif::speech::Phrase
@@ -1056,6 +1070,7 @@ pub math_motif::speech::Word::EndLongDivision
 pub math_motif::speech::Word::EndStack
 pub math_motif::speech::Word::Equals
 pub math_motif::speech::Word::Equivalent
+pub math_motif::speech::Word::ExclamationMark
 pub math_motif::speech::Word::Exists
 pub math_motif::speech::Word::Factorial
 pub math_motif::speech::Word::ForAll
@@ -1225,9 +1240,13 @@ pub fn math_motif::speech::FlatVocabulary::accents(&self) -> &math_motif::speech
 pub fn math_motif::speech::FlatVocabulary::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::binomial(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::blank(&self) -> &str
+pub fn math_motif::speech::FlatVocabulary::boxed(&self, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::case_line(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::cases(&self, &str, usize, bool) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::column(&self, i64) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::conditions(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::crossed_out(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::cube_root(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::cubed(&self, &str) -> alloc::string::String
@@ -1252,6 +1271,7 @@ pub fn math_motif::speech::FlatVocabulary::over(&self, &str, &str) -> alloc::str
 pub fn math_motif::speech::FlatVocabulary::phrase(&self, &[&str]) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::power(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::quantity(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::result(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::root(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::row(&self, usize) -> alloc::string::String
@@ -1265,6 +1285,8 @@ pub fn math_motif::speech::FlatVocabulary::subscripted(&self, &str, &str) -> all
 pub fn math_motif::speech::FlatVocabulary::symbols(&self) -> &math_motif::speech::Symbols
 pub fn math_motif::speech::FlatVocabulary::table(&self, usize) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::with_above(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::with_below(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::word(&self, math_motif::speech::Word) -> &str
 impl core::marker::Freeze for math_motif::speech::FlatVocabulary
 impl core::marker::Send for math_motif::speech::FlatVocabulary
@@ -1281,9 +1303,13 @@ pub fn math_motif::speech::French::accents(&self) -> &math_motif::speech::Accent
 pub fn math_motif::speech::French::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
 pub fn math_motif::speech::French::binomial(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::French::blank(&self) -> &str
+pub fn math_motif::speech::French::boxed(&self, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::French::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::French::case_line(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::French::cases(&self, &str, usize, bool) -> alloc::string::String
 pub fn math_motif::speech::French::column(&self, i64) -> alloc::string::String
 pub fn math_motif::speech::French::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::French::conditions(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::French::crossed_out(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::French::cube_root(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::French::cubed(&self, &str) -> alloc::string::String
@@ -1308,6 +1334,7 @@ pub fn math_motif::speech::French::over(&self, &str, &str) -> alloc::string::Str
 pub fn math_motif::speech::French::phrase(&self, &[&str]) -> alloc::string::String
 pub fn math_motif::speech::French::power(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::French::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::French::quantity(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::French::result(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::French::root(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::French::row(&self, usize) -> alloc::string::String
@@ -1321,6 +1348,8 @@ pub fn math_motif::speech::French::subscripted(&self, &str, &str) -> alloc::stri
 pub fn math_motif::speech::French::symbols(&self) -> &math_motif::speech::Symbols
 pub fn math_motif::speech::French::table(&self, usize) -> alloc::string::String
 pub fn math_motif::speech::French::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::French::with_above(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::French::with_below(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::French::word(&self, math_motif::speech::Word) -> &str
 impl core::marker::Freeze for math_motif::speech::French
 impl core::marker::Send for math_motif::speech::French
@@ -1370,6 +1399,7 @@ pub math_motif::speech::FurtherSymbols::direct_sum: math_motif::speech::Spoken
 pub math_motif::speech::FurtherSymbols::double_integral: math_motif::speech::Spoken
 pub math_motif::speech::FurtherSymbols::down_arrow: math_motif::speech::Spoken
 pub math_motif::speech::FurtherSymbols::empty_set: math_motif::speech::Spoken
+pub math_motif::speech::FurtherSymbols::exclamation_mark: math_motif::speech::Spoken
 pub math_motif::speech::FurtherSymbols::h_bar: math_motif::speech::Spoken
 pub math_motif::speech::FurtherSymbols::imaginary_part: math_motif::speech::Spoken
 pub math_motif::speech::FurtherSymbols::left_ceiling: math_motif::speech::Spoken
@@ -1421,9 +1451,13 @@ pub fn math_motif::speech::German::accents(&self) -> &math_motif::speech::Accent
 pub fn math_motif::speech::German::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
 pub fn math_motif::speech::German::binomial(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::German::blank(&self) -> &str
+pub fn math_motif::speech::German::boxed(&self, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::German::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::German::case_line(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::German::cases(&self, &str, usize, bool) -> alloc::string::String
 pub fn math_motif::speech::German::column(&self, i64) -> alloc::string::String
 pub fn math_motif::speech::German::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::German::conditions(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::German::crossed_out(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::German::cube_root(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::German::cubed(&self, &str) -> alloc::string::String
@@ -1448,6 +1482,7 @@ pub fn math_motif::speech::German::over(&self, &str, &str) -> alloc::string::Str
 pub fn math_motif::speech::German::phrase(&self, &[&str]) -> alloc::string::String
 pub fn math_motif::speech::German::power(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::German::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::German::quantity(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::German::result(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::German::root(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::German::row(&self, usize) -> alloc::string::String
@@ -1461,6 +1496,8 @@ pub fn math_motif::speech::German::subscripted(&self, &str, &str) -> alloc::stri
 pub fn math_motif::speech::German::symbols(&self) -> &math_motif::speech::Symbols
 pub fn math_motif::speech::German::table(&self, usize) -> alloc::string::String
 pub fn math_motif::speech::German::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::German::with_above(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::German::with_below(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::German::word(&self, math_motif::speech::Word) -> &str
 impl core::marker::Freeze for math_motif::speech::German
 impl core::marker::Send for math_motif::speech::German
@@ -1477,9 +1514,13 @@ pub fn math_motif::speech::Italian::accents(&self) -> &math_motif::speech::Accen
 pub fn math_motif::speech::Italian::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
 pub fn math_motif::speech::Italian::binomial(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::Italian::blank(&self) -> &str
+pub fn math_motif::speech::Italian::boxed(&self, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::Italian::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::case_line(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Italian::cases(&self, &str, usize, bool) -> alloc::string::String
 pub fn math_motif::speech::Italian::column(&self, i64) -> alloc::string::String
 pub fn math_motif::speech::Italian::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::Italian::conditions(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Italian::crossed_out(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Italian::cube_root(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Italian::cubed(&self, &str) -> alloc::string::String
@@ -1504,6 +1545,7 @@ pub fn math_motif::speech::Italian::over(&self, &str, &str) -> alloc::string::St
 pub fn math_motif::speech::Italian::phrase(&self, &[&str]) -> alloc::string::String
 pub fn math_motif::speech::Italian::power(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::Italian::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::Italian::quantity(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Italian::result(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Italian::root(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::Italian::row(&self, usize) -> alloc::string::String
@@ -1517,6 +1559,8 @@ pub fn math_motif::speech::Italian::subscripted(&self, &str, &str) -> alloc::str
 pub fn math_motif::speech::Italian::symbols(&self) -> &math_motif::speech::Symbols
 pub fn math_motif::speech::Italian::table(&self, usize) -> alloc::string::String
 pub fn math_motif::speech::Italian::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::with_above(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::with_below(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::Italian::word(&self, math_motif::speech::Word) -> &str
 impl core::marker::Freeze for math_motif::speech::Italian
 impl core::marker::Send for math_motif::speech::Italian
@@ -1554,9 +1598,13 @@ pub fn math_motif::speech::Spanish::accents(&self) -> &math_motif::speech::Accen
 pub fn math_motif::speech::Spanish::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
 pub fn math_motif::speech::Spanish::binomial(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::Spanish::blank(&self) -> &str
+pub fn math_motif::speech::Spanish::boxed(&self, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::Spanish::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::case_line(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Spanish::cases(&self, &str, usize, bool) -> alloc::string::String
 pub fn math_motif::speech::Spanish::column(&self, i64) -> alloc::string::String
 pub fn math_motif::speech::Spanish::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::Spanish::conditions(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Spanish::crossed_out(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Spanish::cube_root(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Spanish::cubed(&self, &str) -> alloc::string::String
@@ -1581,6 +1629,7 @@ pub fn math_motif::speech::Spanish::over(&self, &str, &str) -> alloc::string::St
 pub fn math_motif::speech::Spanish::phrase(&self, &[&str]) -> alloc::string::String
 pub fn math_motif::speech::Spanish::power(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::Spanish::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::Spanish::quantity(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Spanish::result(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Spanish::root(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::Spanish::row(&self, usize) -> alloc::string::String
@@ -1594,6 +1643,8 @@ pub fn math_motif::speech::Spanish::subscripted(&self, &str, &str) -> alloc::str
 pub fn math_motif::speech::Spanish::symbols(&self) -> &math_motif::speech::Symbols
 pub fn math_motif::speech::Spanish::table(&self, usize) -> alloc::string::String
 pub fn math_motif::speech::Spanish::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::with_above(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::with_below(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::Spanish::word(&self, math_motif::speech::Word) -> &str
 impl core::marker::Freeze for math_motif::speech::Spanish
 impl core::marker::Send for math_motif::speech::Spanish
@@ -1712,9 +1763,13 @@ pub fn math_motif::speech::Vocabulary::accents(&self) -> &math_motif::speech::Ac
 pub fn math_motif::speech::Vocabulary::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
 pub fn math_motif::speech::Vocabulary::binomial(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::Vocabulary::blank(&self) -> &str
+pub fn math_motif::speech::Vocabulary::boxed(&self, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::Vocabulary::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::case_line(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::cases(&self, &str, usize, bool) -> alloc::string::String
 pub fn math_motif::speech::Vocabulary::column(&self, i64) -> alloc::string::String
 pub fn math_motif::speech::Vocabulary::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::conditions(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Vocabulary::crossed_out(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Vocabulary::cube_root(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Vocabulary::cubed(&self, &str) -> alloc::string::String
@@ -1739,6 +1794,7 @@ pub fn math_motif::speech::Vocabulary::over(&self, &str, &str) -> alloc::string:
 pub fn math_motif::speech::Vocabulary::phrase(&self, &[&str]) -> alloc::string::String
 pub fn math_motif::speech::Vocabulary::power(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::Vocabulary::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::quantity(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Vocabulary::result(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Vocabulary::root(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::Vocabulary::row(&self, usize) -> alloc::string::String
@@ -1752,6 +1808,8 @@ pub fn math_motif::speech::Vocabulary::subscripted(&self, &str, &str) -> alloc::
 pub fn math_motif::speech::Vocabulary::symbols(&self) -> &math_motif::speech::Symbols
 pub fn math_motif::speech::Vocabulary::table(&self, usize) -> alloc::string::String
 pub fn math_motif::speech::Vocabulary::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::with_above(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Vocabulary::with_below(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::Vocabulary::word(&self, math_motif::speech::Word) -> &str
 impl math_motif::speech::Vocabulary for math_motif::speech::English
 pub fn math_motif::speech::English::above(&self, &str, &str, bool) -> alloc::string::String
@@ -1760,9 +1818,13 @@ pub fn math_motif::speech::English::accents(&self) -> &math_motif::speech::Accen
 pub fn math_motif::speech::English::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
 pub fn math_motif::speech::English::binomial(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::English::blank(&self) -> &str
+pub fn math_motif::speech::English::boxed(&self, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::English::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::English::case_line(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::English::cases(&self, &str, usize, bool) -> alloc::string::String
 pub fn math_motif::speech::English::column(&self, i64) -> alloc::string::String
 pub fn math_motif::speech::English::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::English::conditions(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::English::crossed_out(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::English::cube_root(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::English::cubed(&self, &str) -> alloc::string::String
@@ -1787,6 +1849,7 @@ pub fn math_motif::speech::English::over(&self, &str, &str) -> alloc::string::St
 pub fn math_motif::speech::English::phrase(&self, &[&str]) -> alloc::string::String
 pub fn math_motif::speech::English::power(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::English::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::English::quantity(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::English::result(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::English::root(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::English::row(&self, usize) -> alloc::string::String
@@ -1800,6 +1863,8 @@ pub fn math_motif::speech::English::subscripted(&self, &str, &str) -> alloc::str
 pub fn math_motif::speech::English::symbols(&self) -> &math_motif::speech::Symbols
 pub fn math_motif::speech::English::table(&self, usize) -> alloc::string::String
 pub fn math_motif::speech::English::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::English::with_above(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::English::with_below(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::English::word(&self, math_motif::speech::Word) -> &str
 impl math_motif::speech::Vocabulary for math_motif::speech::FlatVocabulary
 pub fn math_motif::speech::FlatVocabulary::above(&self, &str, &str, bool) -> alloc::string::String
@@ -1808,9 +1873,13 @@ pub fn math_motif::speech::FlatVocabulary::accents(&self) -> &math_motif::speech
 pub fn math_motif::speech::FlatVocabulary::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::binomial(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::blank(&self) -> &str
+pub fn math_motif::speech::FlatVocabulary::boxed(&self, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::case_line(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::cases(&self, &str, usize, bool) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::column(&self, i64) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::conditions(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::crossed_out(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::cube_root(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::cubed(&self, &str) -> alloc::string::String
@@ -1835,6 +1904,7 @@ pub fn math_motif::speech::FlatVocabulary::over(&self, &str, &str) -> alloc::str
 pub fn math_motif::speech::FlatVocabulary::phrase(&self, &[&str]) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::power(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::quantity(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::result(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::root(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::row(&self, usize) -> alloc::string::String
@@ -1848,6 +1918,8 @@ pub fn math_motif::speech::FlatVocabulary::subscripted(&self, &str, &str) -> all
 pub fn math_motif::speech::FlatVocabulary::symbols(&self) -> &math_motif::speech::Symbols
 pub fn math_motif::speech::FlatVocabulary::table(&self, usize) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::with_above(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::FlatVocabulary::with_below(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::FlatVocabulary::word(&self, math_motif::speech::Word) -> &str
 impl math_motif::speech::Vocabulary for math_motif::speech::French
 pub fn math_motif::speech::French::above(&self, &str, &str, bool) -> alloc::string::String
@@ -1856,9 +1928,13 @@ pub fn math_motif::speech::French::accents(&self) -> &math_motif::speech::Accent
 pub fn math_motif::speech::French::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
 pub fn math_motif::speech::French::binomial(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::French::blank(&self) -> &str
+pub fn math_motif::speech::French::boxed(&self, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::French::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::French::case_line(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::French::cases(&self, &str, usize, bool) -> alloc::string::String
 pub fn math_motif::speech::French::column(&self, i64) -> alloc::string::String
 pub fn math_motif::speech::French::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::French::conditions(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::French::crossed_out(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::French::cube_root(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::French::cubed(&self, &str) -> alloc::string::String
@@ -1883,6 +1959,7 @@ pub fn math_motif::speech::French::over(&self, &str, &str) -> alloc::string::Str
 pub fn math_motif::speech::French::phrase(&self, &[&str]) -> alloc::string::String
 pub fn math_motif::speech::French::power(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::French::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::French::quantity(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::French::result(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::French::root(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::French::row(&self, usize) -> alloc::string::String
@@ -1896,6 +1973,8 @@ pub fn math_motif::speech::French::subscripted(&self, &str, &str) -> alloc::stri
 pub fn math_motif::speech::French::symbols(&self) -> &math_motif::speech::Symbols
 pub fn math_motif::speech::French::table(&self, usize) -> alloc::string::String
 pub fn math_motif::speech::French::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::French::with_above(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::French::with_below(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::French::word(&self, math_motif::speech::Word) -> &str
 impl math_motif::speech::Vocabulary for math_motif::speech::German
 pub fn math_motif::speech::German::above(&self, &str, &str, bool) -> alloc::string::String
@@ -1904,9 +1983,13 @@ pub fn math_motif::speech::German::accents(&self) -> &math_motif::speech::Accent
 pub fn math_motif::speech::German::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
 pub fn math_motif::speech::German::binomial(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::German::blank(&self) -> &str
+pub fn math_motif::speech::German::boxed(&self, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::German::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::German::case_line(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::German::cases(&self, &str, usize, bool) -> alloc::string::String
 pub fn math_motif::speech::German::column(&self, i64) -> alloc::string::String
 pub fn math_motif::speech::German::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::German::conditions(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::German::crossed_out(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::German::cube_root(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::German::cubed(&self, &str) -> alloc::string::String
@@ -1931,6 +2014,7 @@ pub fn math_motif::speech::German::over(&self, &str, &str) -> alloc::string::Str
 pub fn math_motif::speech::German::phrase(&self, &[&str]) -> alloc::string::String
 pub fn math_motif::speech::German::power(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::German::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::German::quantity(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::German::result(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::German::root(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::German::row(&self, usize) -> alloc::string::String
@@ -1944,6 +2028,8 @@ pub fn math_motif::speech::German::subscripted(&self, &str, &str) -> alloc::stri
 pub fn math_motif::speech::German::symbols(&self) -> &math_motif::speech::Symbols
 pub fn math_motif::speech::German::table(&self, usize) -> alloc::string::String
 pub fn math_motif::speech::German::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::German::with_above(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::German::with_below(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::German::word(&self, math_motif::speech::Word) -> &str
 impl math_motif::speech::Vocabulary for math_motif::speech::Italian
 pub fn math_motif::speech::Italian::above(&self, &str, &str, bool) -> alloc::string::String
@@ -1952,9 +2038,13 @@ pub fn math_motif::speech::Italian::accents(&self) -> &math_motif::speech::Accen
 pub fn math_motif::speech::Italian::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
 pub fn math_motif::speech::Italian::binomial(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::Italian::blank(&self) -> &str
+pub fn math_motif::speech::Italian::boxed(&self, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::Italian::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::case_line(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Italian::cases(&self, &str, usize, bool) -> alloc::string::String
 pub fn math_motif::speech::Italian::column(&self, i64) -> alloc::string::String
 pub fn math_motif::speech::Italian::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::Italian::conditions(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Italian::crossed_out(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Italian::cube_root(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Italian::cubed(&self, &str) -> alloc::string::String
@@ -1979,6 +2069,7 @@ pub fn math_motif::speech::Italian::over(&self, &str, &str) -> alloc::string::St
 pub fn math_motif::speech::Italian::phrase(&self, &[&str]) -> alloc::string::String
 pub fn math_motif::speech::Italian::power(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::Italian::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::Italian::quantity(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Italian::result(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Italian::root(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::Italian::row(&self, usize) -> alloc::string::String
@@ -1992,6 +2083,8 @@ pub fn math_motif::speech::Italian::subscripted(&self, &str, &str) -> alloc::str
 pub fn math_motif::speech::Italian::symbols(&self) -> &math_motif::speech::Symbols
 pub fn math_motif::speech::Italian::table(&self, usize) -> alloc::string::String
 pub fn math_motif::speech::Italian::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::with_above(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Italian::with_below(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::Italian::word(&self, math_motif::speech::Word) -> &str
 impl math_motif::speech::Vocabulary for math_motif::speech::Spanish
 pub fn math_motif::speech::Spanish::above(&self, &str, &str, bool) -> alloc::string::String
@@ -2000,9 +2093,13 @@ pub fn math_motif::speech::Spanish::accents(&self) -> &math_motif::speech::Accen
 pub fn math_motif::speech::Spanish::alignment(&self, math_motif::semantics::StackAlignment) -> alloc::string::String
 pub fn math_motif::speech::Spanish::binomial(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::Spanish::blank(&self) -> &str
+pub fn math_motif::speech::Spanish::boxed(&self, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::Spanish::carries(&self, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::case_line(&self, usize) -> alloc::string::String
+pub fn math_motif::speech::Spanish::cases(&self, &str, usize, bool) -> alloc::string::String
 pub fn math_motif::speech::Spanish::column(&self, i64) -> alloc::string::String
 pub fn math_motif::speech::Spanish::compose(&self, math_motif::speech::Phrase, &[&str], i64, bool) -> alloc::string::String
+pub fn math_motif::speech::Spanish::conditions(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Spanish::crossed_out(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Spanish::cube_root(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Spanish::cubed(&self, &str) -> alloc::string::String
@@ -2027,6 +2124,7 @@ pub fn math_motif::speech::Spanish::over(&self, &str, &str) -> alloc::string::St
 pub fn math_motif::speech::Spanish::phrase(&self, &[&str]) -> alloc::string::String
 pub fn math_motif::speech::Spanish::power(&self, &str, &str, bool) -> alloc::string::String
 pub fn math_motif::speech::Spanish::primed(&self, &str, usize) -> alloc::string::String
+pub fn math_motif::speech::Spanish::quantity(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Spanish::result(&self, &str) -> alloc::string::String
 pub fn math_motif::speech::Spanish::root(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::Spanish::row(&self, usize) -> alloc::string::String
@@ -2040,6 +2138,8 @@ pub fn math_motif::speech::Spanish::subscripted(&self, &str, &str) -> alloc::str
 pub fn math_motif::speech::Spanish::symbols(&self) -> &math_motif::speech::Symbols
 pub fn math_motif::speech::Spanish::table(&self, usize) -> alloc::string::String
 pub fn math_motif::speech::Spanish::under(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::with_above(&self, &str, &str) -> alloc::string::String
+pub fn math_motif::speech::Spanish::with_below(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::Spanish::word(&self, math_motif::speech::Word) -> &str
 pub fn math_motif::speech::read(&math_motif::mathml::Node, &str, &math_motif::speech::Catalog) -> math_motif::speech::Reading
 pub fn math_motif::speech::read_with_blanks(&math_motif::mathml::Node, &str, &math_motif::speech::Catalog, &alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>) -> math_motif::speech::Reading

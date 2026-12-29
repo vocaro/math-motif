@@ -46,4 +46,11 @@ public extension MathRegionalVocabulary {
     static func binomial(_ upper: String, _ lower: String, simple: Bool) -> String { Base.binomial(upper, lower, simple: simple) }
     static func above(_ upper: String, _ lower: String, simple: Bool) -> String { Base.above(upper, lower, simple: simple) }
     static func struck(_ content: String, simple: Bool) -> String { Base.struck(content, simple: simple) }
+    static func boxed(_ content: String, simple: Bool) -> String { Base.boxed(content, simple: simple) }
+    static func cases(_ cases: String, count: Int, last: Bool) -> String { Base.cases(cases, count: count, last: last) }
+    static func caseLine(_ number: Int) -> String { Base.caseLine(number) }
+    static func conditions(_ conditions: String) -> String { Base.conditions(conditions) }
+    static func quantity(_ base: String) -> String { Base.quantity(base) }
+    static func withAbove(_ base: String, _ script: String) -> String { Base.withAbove(base, script) }
+    static func withBelow(_ base: String, _ script: String) -> String { Base.withBelow(base, script) }
 }

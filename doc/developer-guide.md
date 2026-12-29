@@ -667,7 +667,7 @@ Layout recurses once per level of markup up to `limits::DEPTH`. See [worker stac
 - **Digits** in a stack are named in every script, by Unicode's Numeric_Value (`speech/numbers.rs`).
 - **Large operators** are those of this crate's operator dictionary.
 
-[Speech tests](../src/core/tests/speech.rs) compare the readings of 846 formulas in all six built-in vocabularies with a [golden file](#golden-files), with cases covering each word and phrase. [More of them](../src/core/tests/speech_structures.rs) read labels, binomials, stacks and strikes, from MathML and LaTeX.
+[Speech tests](../src/core/tests/speech.rs) compare the readings of 864 formulas in all six built-in vocabularies with a [golden file](#golden-files), with cases covering each word and phrase. [More of them](../src/core/tests/speech_structures.rs) read labels, binomials, stacks, strikes, boxes, equations, cases, conditions, and what is over and under a base, from MathML and LaTeX.
 
 #### Testing custom vocabularies
 

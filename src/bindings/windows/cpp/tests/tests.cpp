@@ -910,7 +910,7 @@ TEST(the_fixtures_formulas_read_as_the_core_reads_them) {
       count++;
     }
   }
-  CHECK_EQ(count, 6 * 846);
+  CHECK_EQ(count, 6 * 864);
 }
 
 std::string word_text(Word word) {
@@ -1040,6 +1040,13 @@ TEST(a_vocabulary_need_not_have_the_last_phrases) {
   CHECK_EQ(without.language, "vo");
   CHECK_EQ(without.text, "phrase(; 1; false) " + word_text(Word::open_paren) + " phrase(n, k; 0; true) " + word_text(Word::close_paren) +
                              " , 1 phrase(; 2; false) x , phrase(n, k; 0; true)");
+  const Node cases = math(
+      "<math><mrow><mo>{</mo><mtable columnalign='left'><mtr><mtd><menclose notation='box'><mi>x</mi></menclose></mtd><mtd><mi>y</mi></mtd></mtr></mtable></mrow>"
+      "<munderover><mrow><mi>x</mi><mi>y</mi></mrow><mi>k</mi><mi>n</mi></munderover><munder><mi>max</mi><mtable><mtr><mtd><mi>x</mi></mtd></mtr><mtr><mtd><mi>y</mi></mtd></mtr></mtable></munder></math>");
+  CHECK_EQ(read(cases, "tlh", catalog).text,
+           "phrase(phrase(; 1; false) phrase(x; 0; true) , y; 1; false) phrase(phrase(phrase(x y; 0; false), k; 0; false), n; 0; false) phrase(max, phrase(x , y; 0; false); 0; false)");
+  CHECK_EQ(read(cases, "vo", catalog).text,
+           word_text(Word::open_brace) + " phrase(; 1; false) phrase(; 1; false) x , y phrase(phrase(x y, k; 0; false), n; 0; false) phrase(max, x , y; 0; false)");
 }
 
 class RegionalTestVocabulary : public RegionalVocabulary {

@@ -173,6 +173,13 @@ private enum FurtherFixture: MathRegionalVocabulary {
     static func binomial(_ upper: String, _ lower: String, simple: Bool) -> String { "qa-binomial[" + upper + ";" + lower + ";\(simple)]" }
     static func above(_ upper: String, _ lower: String, simple: Bool) -> String { "qa-above[" + upper + ";" + lower + ";\(simple)]" }
     static func struck(_ content: String, simple: Bool) -> String { "qa-struck[" + content + ";\(simple)]" }
+    static func boxed(_ content: String, simple: Bool) -> String { "qa-boxed[" + content + ";\(simple)]" }
+    static func cases(_ cases: String, count: Int, last: Bool) -> String { "qa-cases[" + cases + ";\(count);\(last)]" }
+    static func caseLine(_ number: Int) -> String { "qa-case[\(number)]" }
+    static func conditions(_ conditions: String) -> String { "qa-conditions[" + conditions + "]" }
+    static func quantity(_ content: String) -> String { "qa-quantity[" + content + "]" }
+    static func withAbove(_ base: String, _ script: String) -> String { "qa-with-above[" + base + ";" + script + "]" }
+    static func withBelow(_ base: String, _ script: String) -> String { "qa-with-below[" + base + ";" + script + "]" }
 }
 private enum FurtherRegion: MathRegionalVocabulary {
     typealias Base = FurtherFixture
@@ -275,6 +282,14 @@ private enum RegionalBritishEnglish: MathRegionalVocabulary { typealias Base = E
         for language in ["qae", "qae-ZZ"] {
             #expect(try node(body).accessibilityDescription(locale: Locale(identifier: language), vocabularies: catalog) == MathReading(
                 text: "qa-line[1]|qa-binomial[n;k;true]|,|qa-label[1]|qa-line[2]|qa-struck[x;true]|,|qa-above[n;k;true]", language: language))
+        }
+        let cases = "<mrow><mo>{</mo><mtable columnalign='left'><mtr><mtd><menclose notation='box'><mi>x</mi></menclose></mtd><mtd><mi>y</mi></mtd></mtr></mtable></mrow><munderover><mrow><mi>x</mi><mi>y</mi></mrow><mi>k</mi><mi>n</mi></munderover><munder><mi>max</mi><mtable><mtr><mtd><mi>x</mi></mtd></mtr><mtr><mtd><mi>y</mi></mtd></mtr></mtable></munder>"
+        #expect(try read(cases, "qaa-ZZ") == MathReading(
+            text: "qa-openBrace|qa-table-single[1]|qa-row[1]|x|,|y|qa-over[qa-under[x|y;k];n]|qa-under[max;x|,|y]", language: "qaa-ZZ"))
+        for language in ["qae", "qae-ZZ"] {
+            #expect(try node(cases).accessibilityDescription(locale: Locale(identifier: language), vocabularies: catalog) == MathReading(
+                text: "qa-cases[qa-case[1]|qa-boxed[x;true]|,|y;1;false]|qa-with-above[qa-with-below[qa-quantity[x|y];k];n]|qa-under[max;qa-conditions[x|,|y]]",
+                language: language))
         }
     }
 

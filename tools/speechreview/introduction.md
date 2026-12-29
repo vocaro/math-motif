@@ -22,6 +22,7 @@ Column numbers are logical coordinates, not digit values: zero is the alignment 
 - [ ] **French joining (F, French only):** assess letter-name conventions and arbitrary author text in root and limit phrases, including vowel letters, consonant letters with vowel-initial names, accented/capitalized tokens, mute/aspirated h and the sourced disjunctive-word controls. Recommend any needed explicit joining or pronunciation policy; ordinary word elision is sourced.
 - [ ] **Symbols, accents and primes (Y):** each name is the one a listener expects for the sign in that place; an arrow over a base is not taken for an operator after it; a prime is not taken for part of the subscript or for a power.
 - [ ] **Labels, binomials and strikes (B):** a label after an equation is heard as its number and not as part of it; a binomial coefficient has the reading taught in the reviewer's region; what is above what in a stack without a line is clear; the endings say which part is squared, divided or struck out.
+- [ ] **Equations, cases, boxes and what is over a base (E):** the lines, cases and conditions are heard as such; the endings say where a box, the cases, the conditions and a quantity end; what is over a base and what is under it are told apart.
 - [ ] Record acceptable regional alternatives and unresolved cases rather than declaring universal approval.
 
 ## Response template

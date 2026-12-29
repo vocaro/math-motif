@@ -134,6 +134,13 @@ final class RustCatalog: Sendable {
         case MML_PHRASE_BINOMIAL: words.binomial(parts[0], parts[1], simple: flag)
         case MML_PHRASE_ABOVE: words.above(parts[0], parts[1], simple: flag)
         case MML_PHRASE_STRUCK: words.struck(parts[0], simple: flag)
+        case MML_PHRASE_BOXED: words.boxed(parts[0], simple: flag)
+        case MML_PHRASE_CASES: words.cases(parts[0], count: number, last: flag)
+        case MML_PHRASE_CASE_LINE: words.caseLine(number)
+        case MML_PHRASE_CONDITIONS: words.conditions(parts[0])
+        case MML_PHRASE_QUANTITY: words.quantity(parts[0])
+        case MML_PHRASE_WITH_ABOVE: words.withAbove(parts[0], parts[1])
+        case MML_PHRASE_WITH_BELOW: words.withBelow(parts[0], parts[1])
         default: words.phrase(parts)
         }
     }
@@ -145,7 +152,8 @@ final class RustCatalog: Sendable {
         \.properSubset, \.circledPlus, \.circledTimes, \.composed, \.bigUnion, \.bigIntersection, \.directSum,
         \.coproduct, \.doubleIntegral, \.tripleIntegral, \.hBar, \.scriptL, \.realPart, \.imaginaryPart, \.aleph,
         \.angle, \.leftFloor, \.rightFloor, \.leftCeiling, \.rightCeiling, \.proves, \.models, \.therefore, \.because,
-        \.dagger, \.precedes, \.succeeds, \.verticalEllipsis, \.diagonalEllipsis]
+        \.dagger, \.precedes, \.succeeds, \.verticalEllipsis, \.diagonalEllipsis,
+        \.exclamationMark]
     static let furtherAccents: [WritableKeyPath<MathAccents, MathAccent> & Sendable] = [
         \.acute, \.grave, \.ring, \.leftArrow, \.leftRightArrow]
 

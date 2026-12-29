@@ -1123,8 +1123,7 @@ enum class ScriptPosition {
 /// A vocabulary need not have the rest. Where it returns an empty text for one, the reading says it in the
 /// vocabulary's other phrases:
 ///
-/// - `equation_line`: `number` is which line of several equations, from 1, where any has a label. If empty,
-///   `row` is read.
+/// - `equation_line`: `number` is which line of several equations, from 1. If empty, `row` is read.
 /// - `label`: the label of an equation, without the parentheses around it. If empty, the label alone is read.
 /// - `binomial`: the upper and the lower part of a binomial coefficient. `flag`: both are single tokens, and
 ///   nothing follows that could be heard as part of them. If empty, a `fraction` in parentheses is read.
@@ -1132,6 +1131,17 @@ enum class ScriptPosition {
 ///   If empty, a `fraction` is read.
 /// - `struck`: what is struck out. `flag`: it is a single token, and nothing follows that could be heard as part
 ///   of it. If empty, the content alone is read.
+/// - `boxed`: what has a box around it. `flag`: as for `struck`. If empty, the content alone is read.
+/// - `cases`: the cases of a definition by cases, joined, each after its `case_line`, without the brace before
+///   them. `number` is how many. `flag`: nothing follows them in the formula. If empty, a `table` after the brace
+///   is read.
+/// - `case_line`: `number` is which case, from 1. If empty, `row` is read.
+/// - `conditions`: two or more conditions under an operator, with a comma between each. If empty, they are read
+///   alone.
+/// - `quantity`: a base of more than one part that a brace, or what is over or under it, belongs to. If empty,
+///   the base alone is read.
+/// - `with_above`, `with_below`: the base and the script over or under it, which is neither a limit nor an accent.
+///   If empty, `over` or `under` is read.
 enum class Phrase {
     join = MML_PHRASE_JOIN,
     accent = MML_PHRASE_ACCENT,
@@ -1165,6 +1175,13 @@ enum class Phrase {
     binomial = MML_PHRASE_BINOMIAL,
     above = MML_PHRASE_ABOVE,
     struck = MML_PHRASE_STRUCK,
+    boxed = MML_PHRASE_BOXED,
+    cases = MML_PHRASE_CASES,
+    case_line = MML_PHRASE_CASE_LINE,
+    conditions = MML_PHRASE_CONDITIONS,
+    quantity = MML_PHRASE_QUANTITY,
+    with_above = MML_PHRASE_WITH_ABOVE,
+    with_below = MML_PHRASE_WITH_BELOW,
 };
 
 /// The words a vocabulary has one by one.
@@ -1331,6 +1348,8 @@ enum class Word {
     succeeds = MML_WORD_SUCCEEDS,
     vertical_ellipsis = MML_WORD_VERTICAL_ELLIPSIS,
     diagonal_ellipsis = MML_WORD_DIAGONAL_ELLIPSIS,
+    /// What "!" is over, under or beside a base, where it is no `factorial`.
+    exclamation_mark = MML_WORD_EXCLAMATION_MARK,
     // More accents, over a base. A vocabulary may leave out any of these: the accent is then read as any other
     // script over the base is.
     accent_acute = MML_WORD_ACCENT_ACUTE,
@@ -1437,7 +1456,7 @@ class BuiltInVocabulary final : public Vocabulary {
   std::set<Word> accents_before() const override { return accents_; }
   std::map<std::string, std::string> ordinal_roots() const override { return ordinals_; }
   std::string compose(Phrase phrase, const std::vector<std::string> &parts, std::int64_t number, bool flag) const override {
-    if (static_cast<unsigned>(phrase) > static_cast<unsigned>(MML_PHRASE_STRUCK)) return {};
+    if (static_cast<unsigned>(phrase) > static_cast<unsigned>(MML_PHRASE_WITH_BELOW)) return {};
     std::vector<MMLString> texts;
     texts.reserve(parts.size());
     for (const auto &part : parts) texts.push_back(detail::view(part));
@@ -1488,7 +1507,7 @@ inline void compose_callback(void *context, MMLPhrase phrase, const MMLString *p
   if (entry && entry->failure) return;
   try {
     const auto *held = static_cast<const VocabularyContext *>(context);
-    if (!held || !held->vocabulary || static_cast<unsigned>(phrase) > static_cast<unsigned>(MML_PHRASE_STRUCK)) return;
+    if (!held || !held->vocabulary || static_cast<unsigned>(phrase) > static_cast<unsigned>(MML_PHRASE_WITH_BELOW)) return;
     std::vector<std::string> read;
     read.reserve(part_count);
     for (std::size_t index = 0; index < part_count; index++) read.push_back(to_string(parts[index]));

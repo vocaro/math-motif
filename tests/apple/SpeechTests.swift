@@ -58,7 +58,7 @@ import Testing
          ["lim under n goes to infinity", "lim avec en dessous n tend vers l'infini", "lim darunter n gegen unendlich",
           "lim y debajo n tiende a infinito", "lim con sotto n tende a infinito"]),
         ("<mover><mi>a</mi><mi>b</mi></mover>",
-         ["a over b", "a avec au-dessus b", "a darüber b", "a y encima b", "a con sopra b"]),
+         ["a with b above", "a avec b au-dessus", "a mit b darüber", "a con b encima", "a con b sopra"]),
         ("<mover><mi>x</mi><mo>^</mo></mover><mo>=</mo><mover><mi>y</mi><mo>¯</mo></mover>",
          ["x hat equals y bar", "x accent circonflexe égale y barre", "x Zirkumflex gleich y Überstrich", "x circunflejo igual a y barra",
           "x accento circonflesso uguale a y barra sopra"]),
@@ -246,6 +246,10 @@ import Testing
                 (words.binomial("Q1", "Q2", simple: true), ["Q1", "Q2"]), (words.binomial("Q1", "Q2", simple: false), ["Q1", "Q2"]),
                 (words.above("Q1", "Q2", simple: true), ["Q1", "Q2"]), (words.above("Q1", "Q2", simple: false), ["Q1", "Q2"]),
                 (words.struck("Q1", simple: true), ["Q1"]), (words.struck("Q1", simple: false), ["Q1"]),
+                (words.boxed("Q1", simple: true), ["Q1"]), (words.boxed("Q1", simple: false), ["Q1"]),
+                (words.cases("Q1", count: 1, last: true), ["1", "Q1"]), (words.cases("Q1", count: 12, last: false), ["12", "Q1"]),
+                (words.caseLine(12), []), (words.conditions("Q1"), ["Q1"]), (words.quantity("Q1"), ["Q1"]),
+                (words.withAbove("Q1", "Q2"), ["Q1", "Q2"]), (words.withBelow("Q1", "Q2"), ["Q1", "Q2"]),
             ]
             let scripts = MathScriptPosition.allCases.flatMap { position in
                 [true, false].map { (words.script("Q1", position: position, simple: $0), ["Q1"]) }

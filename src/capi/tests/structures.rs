@@ -87,13 +87,13 @@ macro_rules! enums {
 enums! {
     MMLStatus: MML_STATUS_PARSER_UNAVAILABLE = ParserUnavailable, 7
     MMLCommandKind: MML_COMMAND_KIND_IMAGE = Image, 3
-    MMLPhrase: MML_PHRASE_STRUCK = Struck, 31
+    MMLPhrase: MML_PHRASE_WITH_BELOW = WithBelow, 38
     MMLFeature: MML_FEATURE_OUTLINE_INK = OutlineInk, 16
     MMLLinks: MML_LINKS_CHARACTERS = Characters, 2
     MMLPathVerb: MML_PATH_VERB_CLOSE = Close, 4
     MMLScriptPosition: MML_SCRIPT_POSITION_LEFT_SUPERSCRIPT = LeftSuperscript, 3
     MMLStretch: MML_STRETCH_VERTICAL = Vertical, 2
-    MMLWord: MML_WORD_COUNT = Count, 166
+    MMLWord: MML_WORD_COUNT = Count, 167
 }
 
 #[cfg(target_pointer_width = "64")]

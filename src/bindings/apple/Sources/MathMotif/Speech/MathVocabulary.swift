@@ -72,7 +72,7 @@ public protocol MathVocabulary: Sendable {
 
     // Each of these has a default, in the words of the functions above.
 
-    /// Introduces line `number`, from 1, of several equations of which any has a label: "line 1:". `row` by default.
+    /// Introduces line `number`, from 1, of several equations: "line 1:". `row` by default.
     static func equationLine(_ number: Int) -> String
     /// The label of an equation, read after the equation: "label 1". The label alone by default.
     static func label(_ label: String) -> String
@@ -85,6 +85,24 @@ public protocol MathVocabulary: Sendable {
     /// Content that is struck out: "crossed out x". `simple` when it is a single token and nothing follows that
     /// could be heard as part of it. The content alone by default.
     static func struck(_ content: String, simple: Bool) -> String
+    /// Content with a box around it: "boxed x". `simple` as for `struck`. The content alone by default.
+    static func boxed(_ content: String, simple: Bool) -> String
+    /// The `count` cases of a definition by cases, each introduced by `caseLine`, without the brace before them:
+    /// "2 cases case 1: ...". `last` when nothing follows them in the formula, so that speech need not say where
+    /// they end. A `table` after the name of the brace by default.
+    static func cases(_ cases: String, count: Int, last: Bool) -> String
+    /// Introduces case `number`, from 1: "case 1:". `row` by default.
+    static func caseLine(_ number: Int) -> String
+    /// Two or more conditions under an operator, with a comma between each: "conditions ... end conditions". What
+    /// follows is the operand, so say where they end. The conditions alone by default.
+    static func conditions(_ conditions: String) -> String
+    /// A base of more than one part that a brace, or what is over or under it, belongs to: "quantity a plus b end
+    /// quantity". The base alone by default.
+    static func quantity(_ base: String) -> String
+    /// `base` with `script` over it, where that is neither a limit nor an accent: "goes to with f above". `over` by default.
+    static func withAbove(_ base: String, _ script: String) -> String
+    /// `base` with `script` under it, likewise: "goes to with f below". `under` by default.
+    static func withBelow(_ base: String, _ script: String) -> String
 }
 
 public extension MathVocabulary {
@@ -101,6 +119,13 @@ public extension MathVocabulary {
     }
     static func above(_ upper: String, _ lower: String, simple: Bool) -> String { fraction(upper, lower, simple: simple) }
     static func struck(_ content: String, simple: Bool) -> String { content }
+    static func boxed(_ content: String, simple: Bool) -> String { content }
+    static func cases(_ cases: String, count: Int, last: Bool) -> String { phrase([symbols.openBrace, table(rows: count), cases]) }
+    static func caseLine(_ number: Int) -> String { row(number) }
+    static func conditions(_ conditions: String) -> String { conditions }
+    static func quantity(_ base: String) -> String { base }
+    static func withAbove(_ base: String, _ script: String) -> String { over(base, script) }
+    static func withBelow(_ base: String, _ script: String) -> String { under(base, script) }
 }
 
 /// The names of operators, relations and fences in one language. A struct rather than a table by
@@ -120,6 +145,8 @@ public struct MathSymbols: Sendable {
     public var coproduct, doubleIntegral, tripleIntegral, hBar, scriptL, realPart, imaginaryPart, aleph: String
     public var angle, leftFloor, rightFloor, leftCeiling, rightCeiling, proves, models, therefore, because: String
     public var dagger, precedes, succeeds, verticalEllipsis, diagonalEllipsis: String
+    /// What "!" is over, under or beside a base, where it is no `factorial`.
+    public var exclamationMark: String
 
     public init(
         plus: String, minus: String, plusOrMinus: String,
@@ -155,7 +182,8 @@ public struct MathSymbols: Sendable {
         rightFloor: String = "", leftCeiling: String = "", rightCeiling: String = "",
         proves: String = "", models: String = "", therefore: String = "",
         because: String = "", dagger: String = "", precedes: String = "",
-        succeeds: String = "", verticalEllipsis: String = "", diagonalEllipsis: String = ""
+        succeeds: String = "", verticalEllipsis: String = "", diagonalEllipsis: String = "",
+        exclamationMark: String = ""
     ) {
         self.plus = plus
         self.minus = minus
@@ -258,6 +286,7 @@ public struct MathSymbols: Sendable {
         self.succeeds = succeeds
         self.verticalEllipsis = verticalEllipsis
         self.diagonalEllipsis = diagonalEllipsis
+        self.exclamationMark = exclamationMark
     }
 }
 

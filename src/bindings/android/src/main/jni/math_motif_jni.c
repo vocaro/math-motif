@@ -1128,7 +1128,7 @@ JNIEXPORT jstring JNICALL Java_com_vocaro_mathmotif_Native_builtinCompose(JNIEnv
     MMLString *texts = calloc((size_t)count + 1, sizeof *texts);
     char **owned = calloc((size_t)count + 1, sizeof *owned);
     MMLText *composed = NULL;
-    if (texts && owned && phrase >= MML_PHRASE_JOIN && phrase <= MML_PHRASE_STRUCK) {
+    if (texts && owned && phrase >= MML_PHRASE_JOIN && phrase <= MML_PHRASE_WITH_BELOW) {
         for (jsize index = 0; index < count; index++) {
             jstring text = (*env)->GetObjectArrayElement(env, parts, index);
             texts[index] = utf8_from(env, text, &owned[index]);
