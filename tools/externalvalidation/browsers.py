@@ -1,4 +1,7 @@
-"""Pictures of local pages from an installed browser that stays open for all the pictures of a run.
+"""Pictures of local pages from an installed browser that stays open for many pictures.
+
+Browsers keep memory of the pages they have shown, so a new one takes over after `PAGES` pictures, or
+sooner when one holds more than `MEMORY`. A run of thousands of pictures otherwise fills the Mac.
 
 The browser runs without a window and with a new temporary profile, never the user's. Chrome is
 driven over a pipe and Firefox through Marionette, its automation interface, on a loopback port that
@@ -21,6 +24,8 @@ from pathlib import Path
 
 APPLICATIONS = {'firefox': Path('/Applications/Firefox.app'), 'chrome': Path('/Applications/Google Chrome.app')}
 EXECUTABLES = {'firefox': 'Contents/MacOS/firefox', 'chrome': 'Contents/MacOS/Google Chrome'}
+PAGES = 40                                 # pictures that one browser draws
+MEMORY = 4 << 20                           # kilobytes that a browser and its helpers may hold after a picture
 FIRST = ('<!doctype html><meta charset="utf-8"><math style="font-family:STIX Two Math"><mtable><mtr><mtd><mi>x</mi></mtd></mtr>'
          '<mtr><mtd><mn>1</mn></mtd></mtr></mtable></math>')
 # Asked of the new page once the browser has gone to it, whether or not it has loaded by then.
@@ -35,7 +40,7 @@ class Browser:
 
     def __init__(self, renderer, timeout):
         self.renderer, self.deadline, self.buffer, self.number = renderer, time.monotonic() + timeout, b'', 0
-        self.timeout, self.socket = timeout, None
+        self.timeout, self.socket, self.pictures = timeout, None, 0
         self.profile = Path(tempfile.mkdtemp(prefix=f'browser-{renderer}-'))
         self.log = tempfile.TemporaryFile()
         theirs, self.output = os.pipe()
@@ -162,6 +167,16 @@ class Browser:
             data = self.command('WebDriver:TakeScreenshot', {'full': False})['value']
         return base64.b64decode(data)
 
+    def memory(self):
+        """The resident kilobytes of this browser's own processes."""
+        table = subprocess.run(['ps', '-axo', 'pgid=,rss='], check=True, capture_output=True, text=True, timeout=30).stdout
+        return sum(int(size) for group, size in map(str.split, table.splitlines()) if int(group) == self.process.pid)
+
+    def is_spent(self):
+        """Whether another browser should draw the next picture."""
+        self.pictures += 1
+        return self.pictures >= PAGES or self.memory() > MEMORY
+
     def close(self):
         """Stops this browser's own processes and removes its profile."""
         try:
@@ -192,6 +207,8 @@ def screenshot(renderer, source, target, width, height, timeout=300):
             if renderer not in running:
                 running[renderer] = Browser(renderer, timeout)
             target.write_bytes(running[renderer].picture(source.as_uri(), width, height, timeout))
+            if running[renderer].is_spent():
+                stop(renderer)
         except BaseException:
             stop(renderer)
             raise
