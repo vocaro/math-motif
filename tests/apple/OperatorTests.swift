@@ -197,7 +197,11 @@ import Testing
         func script(_ children: [MathMLNode]) -> MathMLNode {
             math(MathMLNode(name: "mstyle", attributes: ["scriptlevel": "1"], children: children))
         }
-        #expect(try abs(spacing([sin, apply, x], wrap: script) - 0) <= 0.05, "no thin space in a script")
+        let inScript = try spacing([sin, apply, x], wrap: script)
+        #expect(try abs(inScript - spacing([sin, mo("\u{2061}", ["rspace": "thinmathspace"]), x], wrap: script)) <= 0.05, "sin x in a script")
+        #expect(inScript > 1 && inScript < 3, "a thin space of the script's size, not \(inScript)")
+        #expect(try abs(spacing([sin, apply, mo("("), x, mo(")")], wrap: script)) <= 0.05, "sin(x) in a script")
+        try assertSpacing([sin, mo("\u{2061}", ["rspace": "0"]), x], 0, "an rspace of its own")
     }
 
     @Test("testHyphenAndApostropheDrawAsMinusAndPrime") @MainActor func testHyphenAndApostropheDrawAsMinusAndPrime() throws {
