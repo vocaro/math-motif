@@ -235,10 +235,24 @@ fn a_hat_or_tilde_covers_a_base_wider_than_the_longest_the_font_has() {
                     for short in [ink.x, covered.width - ink.max_x()] {
                         assert!((short - 0.04 * EM).abs() < 0.02 * EM, "{file}: {operator} on {width} em: {ink:?} over {covered:?}");
                     }
-                    // Neither thicker nor flatter.
-                    assert!((ink.height - font_made.height).abs() < 0.001 * EM, "{file}: {operator} on {width} em: {ink:?}, {font_made:?}");
+                    // Never flatter, and taller only by what it is longer.
+                    let rise = (ink.height - font_made.height) / EM;
+                    assert!((-0.001..=0.02 * (width - longest) + 0.005).contains(&rise), "{file}: {operator} on {width} em: {ink:?}, {font_made:?}");
                 }
             }
+        }
+    }
+}
+
+/// It rises as it gets longer, so that it does not look like a bar, but only so far.
+#[test]
+fn a_long_tilde_or_hat_rises_a_little_with_its_length() {
+    for file in ["Supplemental/STIXTwoMath.otf", "latinmodern-math.otf"] {
+        let Some(fonts) = font(file) else { continue };
+        for operator in ["~", "^", "ˇ"] {
+            let height = |width: f64| red_ink(&fonts, &covered(&blank(width), operator, false), EM)[0].height / EM;
+            assert!(height(9.0) > height(2.5) + 0.08, "{file}: {operator}: {} em, then {}", height(2.5), height(9.0));
+            assert!(height(15.0) < 0.55 && (height(40.0) - height(20.0)).abs() < 0.01, "{file}: {operator}: {} em", height(15.0));
         }
     }
 }
