@@ -40,7 +40,7 @@ WORKERS = 3                                # pages that one browser draws at a t
 MARKER, BOTTOM = (0, 255, 0), (0, 255, 255)
 IMAGE = (40, 30)                           # the gray block that every renderer gets for an `mglyph` picture
 LEVEL = 48                                 # of 255: antialiasing below this is no difference
-MATHJAX_BATCH = 400
+MATHJAX_BATCH, MATHJAX_MARKUP = 400, 2_000_000   # formulas and characters that one page converts; more fill the memory
 MATHML = f'{{{compare.MATHML}}}'
 
 # Suite probes
@@ -307,6 +307,20 @@ async function convertAll(formulas) {
 }"""
 
 
+def batches(formulas):
+    """The formulas in order, in lists of at most `MATHJAX_BATCH` with at most `MATHJAX_MARKUP`
+    characters of markup. A longer one is on its own."""
+    batch, length = [], 0
+    for formula in formulas:
+        if batch and (len(batch) == MATHJAX_BATCH or length + len(formula['markup']) > MATHJAX_MARKUP):
+            yield batch
+            batch, length = [], 0
+        batch.append(formula)
+        length += len(formula['markup'])
+    if batch:
+        yield batch
+
+
 def draw_mathjax(formulas, output, images):
     configuration = copy.deepcopy(contact_sheet.MATHJAX)
     configuration['output'] |= {'displayOverflow': 'linebreak', 'linebreaks': {'inline': False}, 'matchFontHeight': False}
@@ -314,11 +328,11 @@ def draw_mathjax(formulas, output, images):
     head = (f'<script>MathJax={json.dumps(configuration)}</script><script src="/mathjax/startup.js"></script>'
             f'<script>{MATHJAX_SCRIPT}</script>')
     made, own = {}, ''
-    for start in range(0, len(formulas), MATHJAX_BATCH):
+    for wanted in batches(formulas):
         batch = [{'key': f['key'], 'width': f['width'], 'markup': serialized(with_images(ET.fromstring(f['markup']), images))}
-                 for f in formulas[start:start + MATHJAX_BATCH]]
+                 for f in wanted]
         body = f'<script>MathJax.startup.promise.then(() => convertAll({contact_sheet.embedded(batch)})).then(report, fail)</script>'
-        answer = browser_page.run('firefox', head, body, folders, timeout=900)
+        answer = browser_page.run('firefox', head, body, folders, timeout=300)
         made |= answer['results']
         own = answer['style']
     if 'data-frame' not in own:
