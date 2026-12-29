@@ -239,7 +239,7 @@ def draw(renderer, cases, output, native):
         git = lambda *arguments: subprocess.run(['git', '-C', str(ROOT), *arguments], check=True, capture_output=True,
                                                 text=True).stdout.strip()
         return pictures, {'version': revision(git('describe', '--tags', '--long', '--match', 'v[0-9]*', 'HEAD')), **platform,
-                          'sourceTree': git('rev-parse', 'HEAD:src'), 'sourceModified': bool(git('status', '--porcelain', 'src'))}
+                          **compare.source_record()}
     if renderer in TEX:
         line = lambda command, stream: getattr(subprocess.run(command, capture_output=True, text=True), stream).splitlines()[0]
         banner = line([TEX[renderer], '--version'], 'stdout')

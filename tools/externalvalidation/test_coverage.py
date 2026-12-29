@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Tests of coverage.py's checks, comparison and scores; they start no renderer."""
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 from PIL import Image, ImageDraw
 
@@ -34,14 +37,14 @@ class CoverageTests(unittest.TestCase):
             if marker:
                 pen.rectangle((200, 100, 203, 103), fill=coverage.MARKER)
             if bottom:
-                pen.rectangle((coverage.LEFT, 200, coverage.LEFT + 3, 203), fill=coverage.BOTTOM)
+                pen.rectangle((100, 200, 103, 203), fill=coverage.BOTTOM)
             return image
         whole = cell()
-        self.assertTrue(coverage.fits(whole))
+        self.assertTrue(coverage.fits(whole, 100))
         self.assertIsNone(coverage.marks(whole, coverage.BOTTOM))
-        self.assertFalse(coverage.fits(cell(marker=False)))
-        self.assertFalse(coverage.fits(cell(bottom=False)))
-        self.assertFalse(coverage.fits(cell(ink=(110, 90, 399, 120))))
+        self.assertFalse(coverage.fits(cell(marker=False), 100))
+        self.assertFalse(coverage.fits(cell(bottom=False), 100))
+        self.assertFalse(coverage.fits(cell(ink=(110, 90, 399, 120)), 100))
 
     def test_a_check_takes_out_one_element_or_attribute(self):
         root = math('<mfrac linethickness="0"><mi id="a">x</mi><mn>2</mn></mfrac>')
@@ -63,6 +66,23 @@ class CoverageTests(unittest.TestCase):
         self.assertFalse(coverage.alike(first, picture((23, 20, 63, 60))))
         self.assertFalse(coverage.alike(first, picture((20, 20, 60, 60), 'red')))
         self.assertFalse(coverage.alike(first, picture((20, 20, 60, 90))))
+
+    def test_a_shift_of_half_a_point_shows_at_the_scale_of_the_drawings(self):
+        def bar(top):  # in points
+            return picture(tuple(round(edge * coverage.ZOOM) for edge in (5, top, 25, top + 1)))
+        self.assertTrue(coverage.alike(bar(5), bar(5.25)))
+        self.assertFalse(coverage.alike(bar(5), bar(5.5)))
+
+    def test_a_check_with_a_formula_too_large_leaves_the_scale(self):
+        checks = [{'id': i, 'first': first, 'second': second, 'width': None} for i, first, second in [('a', 'x', 'y'), ('b', 'x', 'z')]]
+        fitting, rest = coverage.split(checks, {coverage.key('z', None)})
+        self.assertEqual(([c['id'] for c in fitting], [c['id'] for c in rest]), (['a'], ['b']))
+
+    def test_the_font_of_the_arabic_letters_is_for_them_alone(self):
+        with tempfile.NamedTemporaryFile() as font, mock.patch.object(coverage.compare, 'FONT', Path(font.name)):
+            style = coverage.font_style.__wrapped__(Path(font.name))
+        self.assertIn('unicode-range:U+1EE00-1EEFF', style)
+        self.assertIn(f'font-family:Compared,Letters,"{coverage.compare.FALLBACK}"', style)
 
     def test_core_has_fewer_values_as_well_as_fewer_names(self):
         for element, attribute, value in [('mfrac', '', None), ('mfrac', 'linethickness', '2px'), ('mi', 'mathvariant', 'normal'),
