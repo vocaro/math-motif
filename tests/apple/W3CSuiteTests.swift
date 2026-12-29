@@ -92,13 +92,15 @@ import Testing
         let cache = environment["MATHML_\(part.variable)"].map { URL(fileURLWithPath: $0, isDirectory: true) }
             ?? FileManager.default.homeDirectoryForCurrentUser
                 .appendingPathComponent("Library/Caches/MathMotif/\(part.cache)", isDirectory: true)
-        guard let data = try? Data(contentsOf: cache.appendingPathComponent("cases.json")) else {
+        let file = cache.appendingPathComponent("cases.json")
+        guard FileManager.default.fileExists(atPath: file.path) else {
             // Not a skip: the gate accepts none, and it downloads nothing.
             #expect(environment["MATHML_REQUIRE_\(part.variable)"] != "1", "no fetched \(part.rawValue) suite at \(cache.path)")
             print("W3C MathML test suite (\(part.rawValue)) not fetched at \(cache.path): no formula was measured")
             return
         }
-        let manifest = try JSONDecoder().decode(Manifest.self, from: data)
+        let manifest = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: file))
+        try #require(!manifest.cases.isEmpty, "no cases in \(file.path)")
         let pins = SHA256.hash(data: try Data(contentsOf: part.pins)).map { String(format: "%02x", $0) }.joined()
         try #require(manifest.pinsSHA256 == pins, "the fetched suite is from other pins; fetch it again")
 

@@ -179,7 +179,10 @@ def swift_tests(status, output, counts=None):
         raise Failed(f"{skipped} of {executed} tests skipped")
     if not executed:
         raise Failed("ran no tests")
-    return f"{executed} tests passed, none skipped"
+    result = f"{executed} tests passed, none skipped"
+    for notice in re.findall(r"^W3C MathML test suite .*no formula was measured$", output, re.M):
+        result += f", {notice}"
+    return result
 
 
 def unittest_result(status, output):

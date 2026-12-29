@@ -165,10 +165,15 @@ def pin_content(cache):
         "missing": sorted(path for path, digest in files.items() if not digest)}, indent=1) + "\n")
 
 
-def fetch(cache, markup_only=False):
+def fetch(cache, markup_only=False, measure=False):
     pins = json.loads(PINS.read_text())
-    files = get_all(cache, {path: digest for path, digest in pins["files"].items()
-                            if path.endswith(".mml") or not markup_only})
+    wanted = {path: digest for path, digest in pins["files"].items()
+              if path.endswith(".mml") or not (markup_only or measure)}
+    files = get_all(cache, wanted)
+    if measure:
+        sources = {path for test in pins["tests"] if files.get(test + ".mml")
+                   for path in images(cache, test) if path in pins["files"]}
+        files.update(get_all(cache, {path: pins["files"][path] for path in sorted(sources)}))
     absent = sorted(path for path, digest in files.items() if not digest)
     if absent:
         raise ValueError(f"{len(absent)} pinned files are no longer served, such as {absent[0]}")
@@ -284,7 +289,9 @@ def main():
                         help="the directory of the fetched files, in place of the usual one or the one that "
                              "MATHML_W3C_SUITE names, or MATHML_W3C_CONTENT_SUITE with --content")
     parser.add_argument("--content", action="store_true", help="the tests for Content MathML")
-    parser.add_argument("--markup-only", action="store_true",
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--measure", action="store_true", help="omit gallery samples but keep formula images and fonts")
+    mode.add_argument("--markup-only", action="store_true",
                         help="fetch the tests without any picture")
     parser.add_argument("--only", help="a regular expression that test names must match")
     arguments = parser.parse_args()
@@ -295,7 +302,9 @@ def main():
     if arguments.content:
         PINS, OUTCOMES = CONTENT_PINS, CONTENT_OUTCOMES
     if arguments.command == "fetch":
-        fetch(cache, arguments.markup_only)
+        if arguments.only is not None:
+            parser.error("--only applies to manifest and gallery, not fetch")
+        fetch(cache, arguments.markup_only, arguments.measure)
     elif arguments.command == "pin":
         pin(cache)
     else:
