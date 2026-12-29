@@ -1091,15 +1091,15 @@ python3 tools/externalvalidation/coverage.py .build/coverage
 
 Checks acted on, measured on December 28, 2026, with macOS 27.3.1:
 
-| Renderer | All (3,288) | All without swaps (2,258) | Core (2,409) | Core without swaps (1,398) |
+| Renderer | All (3,298) | All without swaps (2,268) | Core (2,409) | Core without swaps (1,398) |
 | --- | ---: | ---: | ---: | ---: |
-| Math Motif at a58f724 | 3,182 (96.8%) | 2,212 (98.0%) | 2,323 (96.4%) | 1,372 (98.1%) |
-| MathJax 4.1.3 | 3,195 (97.2%) | 2,207 (97.7%) | 2,346 (97.4%) | 1,377 (98.5%) |
-| Safari 27.3.1 | 2,877 (87.5%) | 1,892 (83.8%) | 2,333 (96.8%) | 1,348 (96.4%) |
-| Firefox 162.0.2 | 2,651 (80.6%) | 1,685 (74.6%) | 2,312 (96.0%) | 1,348 (96.4%) |
-| Chrome 159.0.8154.113 | 2,285 (69.5%) | 1,369 (60.6%) | 2,245 (93.2%) | 1,330 (95.1%) |
+| Math Motif at 35dbc27 | 3,215 (97.5%) | 2,245 (99.0%) | 2,330 (96.7%) | 1,379 (98.6%) |
+| MathJax 4.1.3 | 3,199 (97.0%) | 2,211 (97.5%) | 2,346 (97.4%) | 1,377 (98.5%) |
+| Safari 27.3.1 | 2,883 (87.4%) | 1,898 (83.7%) | 2,333 (96.8%) | 1,348 (96.4%) |
+| Firefox 162.0.2 | 2,651 (80.4%) | 1,685 (74.3%) | 2,312 (96.0%) | 1,348 (96.4%) |
+| Chrome 159.0.8154.113 | 2,285 (69.3%) | 1,369 (60.4%) | 2,245 (93.2%) | 1,330 (95.1%) |
 
-Math Motif and MathJax act on about the same share, and which is ahead depends on the swaps. Both act on more of MathML 3 than the browsers. On Core all five are close. Math Motif has been [checked against this suite](#w3c-mathml-test-suite) during its development, which the comparison does not correct for. 320 of the 4,480 checks were too large to draw.
+Math Motif acts on the largest share of all checks. On Core it and MathJax act on about the same share, and which is ahead depends on the swaps. Both act on more of MathML 3 than the browsers. On Core all five are close. Math Motif has been [checked against this suite](#w3c-mathml-test-suite) during its development, which the comparison does not correct for. 320 of the 4,480 checks were too large to draw.
 
 The tests of the checks and scores need no renderer:
 
