@@ -46,6 +46,7 @@
 - A custom vocabulary may give those names and need not: without one, the character is read as it is written. They are new properties of `MathSymbols` and `MathAccents` in Swift, with defaults in the initializers, new values of `MathWord` in Kotlin and C# and of `Word` in C++, `MML_WORD_PARALLEL` and those after it in C, and `Vocabulary::further_symbols` and `further_accents` in Rust.
 - Reads the `index` of a legacy `mglyph` as a character code in the font that `fontfamily` names, where it was the number of a glyph. `alt` is drawn where the font has no such character.
 - Draws `color`, `background`, `background-color`, `font-size`, `font-weight` and `font-style` in a `style` attribute. See [CSS in a `style` attribute](doc/user-guide.md#css-in-a-style-attribute).
+- Kerns a letter that is alone in an `mrow` or an `mstyle` as the letter by itself, as a script and as a base, so that `<msub><mi>V</mi><mrow><mi>x</mi></mrow></msub>` is as wide as without the `mrow`. The script was too far from its base. See [Kerning of scripts](doc/user-guide.md#kerning-of-scripts).
 
 ## 2.0.1
 

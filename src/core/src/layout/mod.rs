@@ -172,6 +172,9 @@ pub(crate) struct MathBox {
     pub(crate) hidden: Items,
     /// A row's children, apart, for whoever may still break it. Nothing that draws the box uses it.
     pub(crate) row: Option<Arc<BreakableRow>>,
+    /// Where the box is a row of one part and no wider, or such rows in one another: how many groups, each at
+    /// the origin of the one around it, the part is in. A single glyph is found there, and kerned as it is alone.
+    pub(crate) only_part_depth: usize,
     /// A stretched fence's recipe, to size it to the one row its pair ends up on.
     pub(crate) fence_layout: Option<Arc<FenceLayout>>,
     /// An `mtext`'s words, which a row it is in may break between.
@@ -318,22 +321,6 @@ impl MathBox {
         [&self.items, &self.hidden]
     }
 
-    /// Gives a row of one part, which nothing draws, that part's own items, so that a single glyph in it is
-    /// found and kerned as it is outside a phantom.
-    fn unwrap_only_part(&mut self) {
-        for list in [&mut self.items, &mut self.hidden] {
-            if let [Item::Group { items, at, .. }] = list.as_slice() {
-                if *at == Point::default() {
-                    let items = items.clone();
-                    *list = items.into();
-                }
-            }
-        }
-        if let Some(row) = self.row.as_mut() {
-            Arc::make_mut(row).item_count = self.items.len();
-        }
-    }
-
     /// Makes a phantom a box that draws nothing yet and still hides what the phantom did.
     fn conceal(&mut self) {
         self.hidden_ink = self.spacing_ink();
@@ -344,6 +331,7 @@ impl MathBox {
         } else if !items.is_empty() {
             let group = |items: &Items| Item::Group { items: items.shared(), at: Point::default(), frames: Vec::new() };
             self.hidden = vec![group(&self.hidden), group(&items)].into();
+            self.only_part_depth += 1;
         }
     }
 
@@ -686,12 +674,6 @@ impl<'a> Engine<'a> {
                 if let Some(shown) = row.shown.as_mut().map(Arc::make_mut) {
                     shown.phantom = true;
                     shown.frames.clear();
-                }
-                if node.children.len() == 1 {
-                    row.unwrap_only_part();
-                    if let Some(shown) = row.shown.as_mut() {
-                        Arc::make_mut(shown).unwrap_only_part();
-                    }
                 }
                 row
             }

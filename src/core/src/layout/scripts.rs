@@ -165,8 +165,9 @@ impl Engine<'_> {
         }
         // A base that is a row may break across lines, as in a long bracketed sum squared. Its
         // scripts are then kept apart too, each raised or lowered as here and held to its
-        // neighbor, so the exponent stays on the closing bracket wherever that lands.
-        if base.row.is_some() && base.op.is_none() {
+        // neighbor, so the exponent stays on the closing bracket wherever that lands. A letter alone
+        // in a row has nowhere to break.
+        if base.row.is_some() && base.op.is_none() && self.single_glyph(&base).is_none() {
             let parts = placements
                 .iter()
                 .enumerate()
@@ -184,9 +185,18 @@ impl Engine<'_> {
     }
 
     /// The glyph a box is, when it is one glyph of the math font at the origin, and whether it is reflected.
-    /// A background under it (MathML 3, 3.1.10) does not make it anything else.
+    /// A background under it (MathML 3, 3.1.10) does not make it anything else, and neither does a row it is
+    /// alone in, which is the glyph itself (MathML 3, 3.3.1).
     fn single_glyph(&self, part: &MathBox) -> Option<(u16, f64, crate::geometry::Rect, bool)> {
-        let mut drawn = part.clearance_items().into_iter().flat_map(foreground);
+        let mut lists = part.clearance_items().to_vec();
+        for _ in 0..part.only_part_depth {
+            let groups = lists.into_iter().flat_map(foreground).map(|item| match item {
+                Item::Group { items, at, .. } if *at == Point::default() => Some(items.as_slice()),
+                _ => None,
+            });
+            lists = groups.collect::<Option<_>>()?;
+        }
+        let mut drawn = lists.into_iter().flat_map(foreground);
         let (Some(Item::Glyphs(run)), None) = (drawn.next(), drawn.next()) else { return None };
         if run.glyphs.len() != 1 || run.positions.first() != Some(&Point::new(0.0, 0.0)) {
             return None;

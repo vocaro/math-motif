@@ -110,11 +110,9 @@ fn a_phantom_moves_nothing() {
                 for part in PARTS {
                     for base in ["<mi>A</mi>", "<mi>j</mi>"] {
                         let markup = format!("<math display='block' dir='{dir}'>{}</math>", form.replace('B', base).replace('S', &place.replace('P', part)));
-                        // One part alone needs no row in the place of the phantom.
-                        let alone = if part.matches("<m").count() == 1 { markup.replace(&format!("<mrow@>{part}</mrow@>"), part) } else { markup.clone() };
                         let lay_out = |markup: String| lines(&parse(markup.as_bytes()).unwrap(), &fonts, &Style::new(40.0), f64::INFINITY, None).unwrap();
                         count += 1;
-                        found.extend(difference(&lay_out(alone.replace("mrow@", "mrow")), &lay_out(markup.replace("mrow@", "mphantom"))).map(|difference| format!("{markup}: {difference}")));
+                        found.extend(difference(&lay_out(markup.replace("mrow@", "mrow")), &lay_out(markup.replace("mrow@", "mphantom"))).map(|difference| format!("{markup}: {difference}")));
                     }
                 }
             }

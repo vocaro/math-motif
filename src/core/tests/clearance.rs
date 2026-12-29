@@ -287,13 +287,15 @@ fn a_phantoms_background_moves_nothing() {
         "<msub>SB</msub>",
         "<mmultiscripts>S<mprescripts/>B<none/></mmultiscripts>",
     ];
-    let around: [(&str, &str); 6] = [
+    let around: [(&str, &str); 8] = [
         ("<mphantom>P</mphantom>", "<mphantom mathbackground='yellow'>P</mphantom>"),
         ("<mrow><mphantom>P</mphantom></mrow>", "<mrow mathbackground='red'><mphantom mathbackground='yellow'>P</mphantom></mrow>"),
         ("<semantics><mphantom>P</mphantom></semantics>", "<semantics mathbackground='red'><mphantom mathbackground='yellow'>P</mphantom></semantics>"),
         ("<mrow><mphantom>P</mphantom><mi>x</mi></mrow>", "<mrow><mphantom mathbackground='yellow'>P</mphantom><mi>x</mi></mrow>"),
         ("<mrow><mi>x</mi><mphantom>P</mphantom></mrow>", "<mrow><mi>x</mi><mphantom mathbackground='yellow'>P</mphantom></mrow>"),
         ("<mphantom><mphantom>P</mphantom></mphantom>", "<mphantom><mphantom mathbackground='yellow'>P</mphantom></mphantom>"),
+        ("<mphantom><mphantom>P</mphantom></mphantom>", "<mphantom mathbackground='red'><mphantom mathbackground='yellow'>P</mphantom></mphantom>"),
+        ("<mrow><mphantom><mrow><mphantom>P</mphantom></mrow></mphantom></mrow>", "<mrow mathbackground='blue'><mphantom mathbackground='red'><mrow><mphantom mathbackground='yellow'>P</mphantom></mrow></mphantom></mrow>"),
     ];
     for dir in ["ltr", "rtl"] {
         for form in forms {
