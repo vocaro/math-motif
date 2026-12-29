@@ -335,12 +335,12 @@ impl Engine<'_> {
             }
             if children[index].name == "mo"
                 && operator_text(&children[index]) == "\u{2061}"
-                && context.script_level == 0
+                && !child.op.as_ref().is_some_and(|op| op.own_spacing.1)
                 && index > 0
                 && index + 1 < children.len()
                 && !starts_with_fence(&children[index + 1])
             {
-                // A thin space after a function name, as TeX's \sin x.
+                // A thin space after a function name, as TeX's \sin x, which scripts keep.
                 rspace = context.font_size * 3.0 / 18.0;
             }
             x += lspace;

@@ -1,30 +1,79 @@
-//! What a `style` attribute's CSS draws, with STIX Two Math at 20 points. `mathml3-attributes.json` has
-//! more pairs, and `src/core/src/style.rs` tests what
+//! What a `style` attribute's CSS and the deprecated `fontfamily` draw, with STIX Two Math at 20 points.
+//! `mathml3-attributes.json` has the pairs that need no other font, and `src/core/src/style.rs` tests what
 //! is read of a `style`.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use math_motif::Error;
 use math_motif::display::{Color, DisplayList, Item, flatten};
-use math_motif::font::{Face, FontStack};
+use math_motif::font::{Face, Fallback, FontStack};
 use math_motif::layout::{Style, layout, lines};
 use math_motif::mathml::{Node, parse};
 use math_motif::speech::{self, Catalog};
 
 mod common;
 
+/// One installed font of the names `Text`, with a face for each style, and the lookups asked of it. The
+/// faces are Arial's regular one, each apart from the others.
+struct Installed {
+    faces: [Arc<Face>; 4],
+    asked: Mutex<Vec<(String, bool, bool)>>,
+}
+
+impl Fallback for Installed {
+    fn face_for(&self, _: char) -> Option<Arc<Face>> {
+        None
+    }
+
+    fn face_named(&self, name: &str, bold: bool, italic: bool) -> Option<Arc<Face>> {
+        self.asked.lock().unwrap().push((name.to_string(), bold, italic));
+        (name == "Text").then(|| self.faces[usize::from(bold) + 2 * usize::from(italic)].clone())
+    }
+}
+
 struct Fixture {
     fonts: FontStack,
+    installed: Arc<Installed>,
 }
 
 impl Fixture {
     fn new() -> Option<Self> {
-        let data: Arc<[u8]> = Arc::from(common::read_system_font("Supplemental/STIXTwoMath.otf")?);
-        Some(Fixture { fonts: FontStack::new(Arc::new(Face::new(data, 0, &[]).unwrap())) })
+        let math = common::read_system_font("Supplemental/STIXTwoMath.otf")?;
+        let text: Arc<[u8]> = Arc::from(common::read_system_font("Supplemental/Arial.ttf").or_else(|| common::read_system_font("LiberationSans-Regular.ttf"))?);
+        let face = |data: Arc<[u8]>| Arc::new(Face::new(data, 0, &[]).unwrap());
+        let installed = Arc::new(Installed { faces: std::array::from_fn(|_| face(text.clone())), asked: Mutex::default() });
+        Some(Fixture { fonts: FontStack::new(face(Arc::from(math))).with_fallback(installed.clone()), installed })
     }
 
     fn lay_out(&self, body: &str) -> Result<DisplayList, Error> {
         layout(&parse(format!("<math>{body}</math>").as_bytes()).unwrap(), &self.fonts, &Style::new(20.0))
+    }
+
+    /// Each glyph `body` draws, from left to right, as the character it is (`?` for a larger variant of one)
+    /// and the font it is of: `math`, or `text` with its style.
+    fn glyphs(&self, body: &str) -> Vec<String> {
+        let formula = self.lay_out(body).unwrap();
+        let mut commands = Vec::new();
+        flatten(&formula.rows[0].items, formula.rows[0].origin, &mut commands);
+        let mut found = Vec::new();
+        for command in commands {
+            let Item::Glyphs(run) = command.item else { continue };
+            let face = &formula.fonts[run.font];
+            let name = match self.installed.faces.iter().position(|known| Arc::ptr_eq(known, face)) {
+                Some(index) => ["text", "text bold", "text italic", "text bold italic"][index],
+                None => "math",
+            };
+            for (&glyph, position) in run.glyphs.iter().zip(&run.positions) {
+                let character = (0x20u32..0x500).chain(0x2000..0x2300).chain(0x1D400..0x1D800).filter_map(char::from_u32).find(|&character| face.glyph(character) == Some(glyph)).unwrap_or('?');
+                found.push((command.origin.x + position.x, format!("{character} {name}")));
+            }
+        }
+        found.sort_by(|left, right| left.0.total_cmp(&right.0));
+        found.into_iter().map(|(_, glyph)| glyph).collect()
+    }
+
+    fn assert_glyphs(&self, body: &str, expected: &[&str]) {
+        assert_eq!(self.glyphs(body), expected, "{body}");
     }
 
     fn assert_same(&self, body: &str, expected: &str) {
@@ -37,6 +86,86 @@ impl Fixture {
         };
         assert_eq!(drawn(body), drawn(expected), "{body}\n{expected}");
     }
+}
+
+#[test]
+fn a_named_font_draws_the_text_of_each_token() {
+    let Some(fixture) = Fixture::new() else { return };
+    for name in ["fontfamily='Text'", "style='font-family:Text'", "style='font-family: Nowhere, \"Text\", serif'"] {
+        fixture.assert_glyphs(&format!("<mn {name}>1</mn>"), &["1 text"]);
+        fixture.assert_glyphs(&format!("<mo {name}>+</mo>"), &["+ text"]);
+        fixture.assert_glyphs(&format!("<mtext {name}>ab</mtext>"), &["a text", "b text"]);
+        fixture.assert_glyphs(&format!("<ms {name}>a</ms>"), &["\" text", "a text", "\" text"]);
+        fixture.assert_glyphs(&format!("<mi {name}>ab</mi>"), &["a text", "b text"]);
+        // A single letter is in the font's italic.
+        fixture.assert_glyphs(&format!("<mi {name}>x</mi>"), &["x text italic"]);
+        fixture.assert_glyphs(&format!("<mstyle {name}><mrow><mi>x</mi><mn>2</mn></mrow></mstyle><mn>1</mn>"), &["x text italic", "2 text", "1 math"]);
+    }
+}
+
+#[test]
+fn the_font_is_asked_for_in_the_style_in_effect() {
+    let Some(fixture) = Fixture::new() else { return };
+    fixture.assert_glyphs("<mn fontfamily='Text' fontweight='bold'>1</mn>", &["1 text bold"]);
+    fixture.assert_glyphs("<mn fontfamily='Text' mathvariant='bold-italic'>1</mn>", &["1 text bold italic"]);
+    fixture.assert_glyphs("<mstyle style='font-family:Text;font-weight:bold'><mi>x</mi><mi mathvariant='normal'>y</mi></mstyle>", &["x text bold italic", "y text bold"]);
+    // An alphabet of its own is the math font's.
+    fixture.assert_glyphs("<mi fontfamily='Text' mathvariant='fraktur'>x</mi>", &["\u{1D535} math"]);
+}
+
+#[test]
+fn signs_stay_upright_and_letters_clear_what_follows() {
+    let Some(fixture) = Fixture::new() else { return };
+    fixture.assert_glyphs("<mstyle fontfamily='Text' fontstyle='italic'><mo>+</mo><mo>lim</mo></mstyle>", &["+ text", "l text italic", "i text italic", "m text italic"]);
+    fixture.assert_glyphs("<mo style='font-family:Text;font-weight:bold;font-style:italic'>+</mo>", &["+ text bold"]);
+    // The letter's ink passes its advance.
+    let face = &fixture.installed.faces[0];
+    let glyph = face.glyph('f').unwrap();
+    let bounds = face.ink(glyph).unwrap();
+    let (ink, advance) = (bounds.x + bounds.width, face.advance(glyph).unwrap());
+    assert!(ink > advance);
+    let width = |body: &str| fixture.lay_out(body).unwrap().width;
+    let taken = width("<mi fontfamily='Text'>f</mi><mspace width='1em'/>") - width("<mspace width='1em'/>");
+    assert!((taken - ink * 20.0 / face.units_per_em()).abs() < 1e-6, "{taken}");
+}
+
+#[test]
+fn what_a_font_lacks_is_the_math_fonts() {
+    let Some(fixture) = Fixture::new() else { return };
+    fixture.assert_glyphs("<mrow style='font-family:Text'><mi>x</mi><mo>\u{2208}</mo></mrow>", &["x text italic", "\u{2208} math"]);
+    // Operators that grow, and accents, are the math font's whatever their size.
+    let body = "<mover accent='true'><mi>v</mi><mo>^</mo></mover><mo>(</mo><mo>\u{2211}</mo>";
+    let plain = fixture.glyphs(body);
+    let named = fixture.glyphs(&format!("<mstyle fontfamily='Text'>{body}</mstyle>"));
+    assert_eq!(named.iter().filter(|glyph| glyph.ends_with(" math")).count(), plain.len() - 1, "{named:?}");
+    // So is the rule of a fraction, and its place.
+    let fraction = |attribute: &str| fixture.lay_out(&format!("<mfrac {attribute}><mn>1</mn><mn>1</mn></mfrac>")).unwrap().axis_height;
+    assert_eq!(fraction(""), fraction("fontfamily='Text'"));
+}
+
+#[test]
+fn a_font_that_is_not_installed_changes_nothing() {
+    let Some(fixture) = Fixture::new() else { return };
+    let body = "<mi>x</mi><mo>+</mo><mn>12</mn><mtext>ab</mtext>";
+    for attribute in ["fontfamily='Nowhere'", "style='font-family:Nowhere, \"No, where\"'", "fontfamily=''", "fontfamily='\"Text'", "fontfamily='Text,'", "style='font-family:Text}'", "fontfamily='te\\78t'", "fontfamily='text'"] {
+        fixture.assert_same(&format!("<mstyle {attribute}>{body}</mstyle>"), &format!("<mstyle>{body}</mstyle>"));
+    }
+    // The nearest list counts, whatever comes of it, but one that is malformed is no list.
+    fixture.assert_glyphs("<mstyle fontfamily='Text'><mn>1</mn><mn fontfamily='Nowhere'>2</mn><mn fontfamily='Text,'>3</mn><mn style='font-family:math'>4</mn></mstyle>", &["1 text", "2 math", "3 text", "4 math"]);
+    // The math font by its own name is the math font.
+    fixture.assert_same("<mi style='font-family:STIX Two Math, math'>x</mi>", "<mi>x</mi>");
+}
+
+#[test]
+fn generic_families_are_the_math_fonts_alphabets() {
+    let Some(fixture) = Fixture::new() else { return };
+    fixture.assert_glyphs("<mrow style='font-family:sans-serif'><mi>x</mi><mi mathvariant='normal'>A</mi><mn>1</mn><mi>\u{3B3}</mi></mrow>", &["\u{1D639} math", "\u{1D5A0} math", "\u{1D7E3} math", "\u{1D6FE} math"]);
+    fixture.assert_glyphs("<mrow style='font-family:sans-serif;font-weight:bold;font-style:italic'><mi>x</mi><mn>1</mn></mrow>", &["\u{1D66D} math", "\u{1D7ED} math"]);
+    fixture.assert_glyphs("<mrow style='font-family:monospace;font-weight:bold'><mi>x</mi><mn>1</mn></mrow>", &["\u{1D6A1} math", "\u{1D7F7} math"]);
+    // A font listed before is asked first, and quotes make a name of a generic family's.
+    fixture.assert_glyphs("<mn style='font-family:Text, monospace'>1</mn>", &["1 text"]);
+    fixture.assert_glyphs("<mn style='font-family:Nowhere, monospace'>1</mn>", &["\u{1D7F7} math"]);
+    fixture.assert_glyphs("<mn style='font-family:\"monospace\"'>1</mn>", &["1 math"]);
 }
 
 #[test]
@@ -73,6 +202,32 @@ fn a_background_stays_on_its_element() {
 }
 
 #[test]
+fn a_style_reaches_elementary_math_and_wrapped_text() {
+    let Some(fixture) = Fixture::new() else { return };
+    let body = "<mn>12</mn><msrow><mo>+</mo><mn>3</mn></msrow><msline/><mn>15</mn>";
+    fixture.assert_same(&format!("<mstack style='color:red;font-size:2em;background:yellow'>{body}</mstack>"), &format!("<mstack mathcolor='red' mathsize='2em' mathbackground='yellow'>{body}</mstack>"));
+    fixture.assert_same("<msrow style='font-size:2em'><mn>1</mn></msrow>", "<msrow mathsize='2em'><mn>1</mn></msrow>");
+    let stack = fixture.glyphs(&format!("<mstack style='font-family:Text'>{body}</mstack>"));
+    assert!(stack.iter().all(|glyph| glyph.ends_with(" text")), "{stack:?}");
+    // Words are drawn alike on one line and on several, also from right to left, where equal texts are
+    // shaped once for each font.
+    for text in ["ab ab ab ab", "\u{5D0}\u{5D1} \u{5D0}\u{5D1} \u{5D0}\u{5D1}"] {
+        let markup = format!("<math><mtext>{text}</mtext><mtext fontfamily='Text'>{text}</mtext></math>");
+        let formula = lines(&parse(markup.as_bytes()).unwrap(), &fixture.fonts, &Style::new(20.0), 40.0, None).unwrap();
+        assert!(formula.rows.len() > 2, "{text}");
+        assert!(formula.fonts.iter().any(|face| Arc::ptr_eq(face, &fixture.installed.faces[0])), "{text}");
+    }
+}
+
+#[test]
+fn a_formula_asks_for_a_bounded_number_of_fonts() {
+    let Some(fixture) = Fixture::new() else { return };
+    let tokens: String = (0..500).map(|index| format!("<mn fontfamily='A{index}, B{index}'>1</mn>")).collect();
+    fixture.lay_out(&tokens).unwrap();
+    assert_eq!(fixture.installed.asked.lock().unwrap().len(), 64);
+}
+
+#[test]
 fn any_style_lays_out() {
     let Some(fixture) = Fixture::new() else { return };
     const PARTS: &[&str] = &[
@@ -91,13 +246,7 @@ fn any_style_lays_out() {
         let tokens = ["mi", "mn", "mo", "mtext", "ms"].map(|token| Node::new(token).with_attribute(name, value.clone()).with_text("x1+"));
         let root = Node::new("math").with_attribute(name, value.clone()).with_children(tokens.to_vec());
         let formula = lines(&root, &fixture.fonts, &Style::new(20.0), 50.0, None);
-        assert!(
-            formula
-                .as_ref()
-                .is_ok_and(|formula| formula.width.is_finite())
-                || matches!(formula, Err(Error::LimitExceeded(_))),
-            "{name} {value:?}"
-        );
+        assert!(formula.as_ref().is_ok_and(|formula| formula.width.is_finite()) || matches!(formula, Err(Error::LimitExceeded(_))), "{name} {value:?}");
     }
 }
 
@@ -109,12 +258,43 @@ fn readings_are_the_same_in_any_style() {
     }
 }
 
+/// The digits of a slanted style, which Unicode lacks, are upright ones drawn slanted, but a text
+/// font has its own.
 #[test]
-fn a_style_reaches_elementary_math() {
+fn only_the_math_fonts_digits_are_slanted() {
     let Some(fixture) = Fixture::new() else { return };
-    let body = "<mn>12</mn><msrow><mo>+</mo><mn>3</mn></msrow><msline/><mn>15</mn>";
-    fixture.assert_same(&format!("<mstack style='color:red;font-size:2em;background:yellow'>{body}</mstack>"), &format!("<mstack mathcolor='red' mathsize='2em' mathbackground='yellow'>{body}</mstack>"));
-    fixture.assert_same("<msrow style='font-size:2em'><mn>1</mn></msrow>", "<msrow mathsize='2em'><mn>1</mn></msrow>");
+    let is_slanted = |body: &str| {
+        let formula = fixture.lay_out(body).unwrap();
+        let mut commands = Vec::new();
+        flatten(&formula.rows[0].items, formula.rows[0].origin, &mut commands);
+        let leans: Vec<bool> = commands.iter().filter_map(|command| if let Item::Glyphs(run) = command.item { Some(run.glyph_transform.is_some_and(|transform| transform.c != 0.0)) } else { None }).collect();
+        assert!(!leans.is_empty() && leans.iter().all(|lean| *lean == leans[0]), "{body}");
+        leans[0]
+    };
+    for body in [
+        "<mn style='font-style:italic'>12</mn>",
+        "<mi style='font-style:italic'>1</mi>",
+        "<mn style='font-style:italic;font-weight:bold'>12</mn>",
+        "<mn style='font-style:italic;font-family:sans-serif'>12</mn>",
+        "<mn style='font-style:italic;font-weight:bold;font-family:sans-serif'>12</mn>",
+        "<mn mathvariant='sans-serif-italic' style='font-family:Text'>12</mn>",
+        "<mn style='font-style:italic;font-family:Missing'>12</mn>",
+        "<mo mathvariant='italic'>12</mo>",
+    ] {
+        assert!(is_slanted(body), "{body}");
+    }
+    for body in [
+        "<mi>1</mi>",
+        "<mi style='font-weight:bold'>1</mi>",
+        "<mi style='font-family:sans-serif'>1</mi>",
+        "<mn style='font-style:italic;font-family:Text'>12</mn>",
+        "<mn mathvariant='bold-italic' style='font-family:Text'>12</mn>",
+        "<mn style='font-style:italic;font-family:monospace'>12</mn>",
+        "<mn mathvariant='italic' style='font-style:normal'>12</mn>",
+    ] {
+        assert!(!is_slanted(body), "{body}");
+    }
+    fixture.assert_glyphs("<mi style='font-weight:bold'>1</mi>", &["𝟏 math"]);
 }
 
 /// Digits, which have no italic form, are slanted by a `style` as by a `mathvariant`.
@@ -130,15 +310,4 @@ fn a_slant_is_that_of_the_variant() {
     // A single digit in an `mi` is not slanted by the letter's own italic.
     same("<mi style='font-weight:bold'>1</mi>", "<mi mathvariant='bold'>1</mi>");
     same("<mn mathvariant='italic' style='font-style:normal'>12</mn>", "<mn>12</mn>");
-}
-
-/// A formula is not to look different from one device to the next, so no font can be asked for.
-#[test]
-fn a_font_named_in_markup_has_no_effect() {
-    let Some(fixture) = Fixture::new() else { return };
-    let body = "<mi>x</mi><mo>+</mo><mn>12</mn><mtext>ab</mtext>";
-    for attribute in ["fontfamily='Courier'", "fontfamily='monospace'", "style='font-family:Courier'", "style='font-family:sans-serif'"] {
-        fixture.assert_same(&format!("<mstyle {attribute}>{body}</mstyle>"), &format!("<mstyle>{body}</mstyle>"));
-        fixture.assert_same(&format!("<mn {attribute}>12</mn>"), "<mn>12</mn>");
-    }
 }

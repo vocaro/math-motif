@@ -216,8 +216,9 @@ pub struct MMLFallback {
     pub context: *mut c_void,
     /// A face with a glyph for `character`, a Unicode scalar value.
     pub face_for: Option<unsafe extern "C" fn(context: *mut c_void, character: u32) -> *const MMLFace>,
-    /// The installed font with exactly this PostScript, full or family name, for an `mglyph` with
-    /// `fontfamily` and `index`. Never another in its place. May be NULL.
+    /// The installed font with exactly this PostScript, full or family name, for text in a CSS
+    /// `font-family` or a `fontfamily`, and for an `mglyph` with `fontfamily` and `index`. Never
+    /// another in its place. May be NULL.
     pub face_named: Option<unsafe extern "C" fn(context: *mut c_void, name: MMLString, bold: bool, italic: bool) -> *const MMLFace>,
     /// Called with `context` once, on any thread, when nothing uses it any more. May be NULL.
     pub release: Option<unsafe extern "C" fn(context: *mut c_void)>,

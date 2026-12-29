@@ -604,7 +604,7 @@ The first two refuse a table that differs from its pin. To move to another revis
 `layout::layout(node, fonts, style)` lays a `mathml::Node` tree out as one row. The engine builds nested boxes, each a `MathBox`, which is private to the crate: it has what an enclosing element or the line breaker still needs of the box. `layout::finished_row` takes from a row's box what a host gets, a `display::Row`, and shares the box's items with it. The layout modules handle the following elements and attributes.
 
 - tokens (`mi`, `mn`, `mo`, `mtext`, `ms`) and `mspace`
-- the CSS of a `style` attribute (`style.rs`), which `defaults::resolve_marking` puts on its element as attributes before layout reads the tree
+- the CSS of a `style` attribute (`style.rs`), which `defaults::resolve_marking` puts on its element as attributes before layout reads the tree, and the font, weight and slant of a token's text (`layout/typeface.rs`)
 - rows (`math`, `mrow`, `mstyle`, `mphantom`, `mfenced`, `semantics`, `maction`). `defaults::resolve_marking` gives each `mfenced` the row it abbreviates as its children, so that layout meets the formula's own nodes there and not copies
 - inherited attributes: `displaystyle`, `scriptlevel`, `mathsize`, `mathcolor`, `mathvariant`, `dir`
 - operator forms and spacing, TeX's rule for unary operators, and the thin space after a function name
@@ -638,7 +638,7 @@ The first two refuse a table that differs from its pin. To move to another revis
 
 An operator in a script position after the base takes postfix form under MathML Core. Its spacing and accent flags come from the postfix entry: `^` and `_` are infix operators but postfix accents.
 
-For `mglyph`, the host fills `Style::images` with sizes and optional metrics keyed by `src`. The core places the image in the display list and the host draws it. If `src` is present but unresolved, layout falls back to `alt`. Only an element without `src` can use MathML 2's `fontfamily` and `index`. The core checks the font stack and `Fallback::face_named`. `SystemFonts` matches family names, while CoreText also recognizes full and PostScript names.
+For `mglyph`, the host fills `Style::images` with sizes and optional metrics keyed by `src`. The core places the image in the display list and the host draws it. If `src` is present but unresolved, layout falls back to `alt`. Only an element without `src` can use MathML 2's `fontfamily` and `index`. For this and for text that names a font, the core checks the font stack and `Fallback::face_named`. `SystemFonts` matches family names, while CoreText also recognizes full and PostScript names.
 
 [Image operators](user-guide.md#image-operators) stretch or grow as a unit only when their attributes request it. The Rust implementation in [`layout/image.rs`](../src/core/src/layout/image.rs) does not kern an `alt` on a background with its neighbors.
 

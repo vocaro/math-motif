@@ -5,15 +5,16 @@ use std::sync::Arc;
 use super::lines::LineStyle;
 use super::{Engine, Style};
 use crate::display::Color;
+use crate::font::Face;
 use crate::length::Length;
 use crate::mathml::Node;
 use crate::semantics::{boolean, decimal_point, script_size_multiplier};
-use crate::style::{self, emphasized};
+use crate::style::{self, Alphabet, Family};
 use crate::text::BaseDirection;
 use crate::variant::Variant;
 
 /// MathML's `displaystyle`, `scriptlevel`, `math-shift` (cramped), `mathvariant`, `mathcolor`,
-/// `dir` and the font size they produce, and the weight and slant of a `style`.
+/// `dir` and the font size they produce, and the weight, slant and fonts of a `style`.
 #[derive(Clone, PartialEq, Debug)]
 pub(crate) struct Context {
     /// Points.
@@ -42,6 +43,14 @@ pub(crate) struct Context {
     pub bold: bool,
     /// `font-style: italic` of a `style`, likewise.
     pub italic: bool,
+    /// The fonts a `font-family` or a `fontfamily` lists; `None` is the math font.
+    pub families: Option<Arc<[Family]>>,
+    /// Within a token, the font of `families` that its text is drawn with where it has the characters.
+    pub face: Option<TextFace>,
+    /// Within a token, the generic family of `families`, whose letters the math font has.
+    pub alphabet: Option<Alphabet>,
+    /// Within a token, the style that slants what of its text has no slanted form of its own, as digits.
+    pub slant: Option<Variant>,
     /// `mathcolor`: what glyphs and rules are drawn in.
     pub color: Color,
     /// The text paragraph direction, apart from the direction rows progress in.
@@ -70,13 +79,40 @@ const LEAST_SCRIPT_SIZE: f64 = 8.0;
 /// `scriptsizemultiplier` or `scriptminsize` is given.
 const LEGIBLE_SCRIPT_SCALE: f64 = 0.6;
 
+/// A font that a token's text asks for by name.
+#[derive(Clone)]
+pub(crate) struct TextFace(pub Arc<Face>);
+
+impl TextFace {
+    fn address(&self) -> usize {
+        Arc::as_ptr(&self.0) as usize
+    }
+}
+
+impl PartialEq for TextFace {
+    fn eq(&self, other: &Self) -> bool {
+        self.address() == other.address()
+    }
+}
+
+impl Eq for TextFace {}
+
+impl std::hash::Hash for TextFace {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.address().hash(state);
+    }
+}
+
+impl std::fmt::Debug for TextFace {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "TextFace({:?})", self.0.postscript_name())
+    }
+}
+
 impl Context {
-    /// The context of a token's text, whose variant has the weight and the slant of a `style` too.
-    pub(crate) fn for_text(&self) -> Context {
-        Context {
-            variant: emphasized(self.variant, self.bold, self.italic),
-            ..self.clone()
-        }
+    /// Whether text is drawn with the math font, in no weight or slant but its variant's.
+    pub(crate) fn has_plain_text(&self) -> bool {
+        self.families.is_none() && !self.bold && !self.italic
     }
 }
 
@@ -100,6 +136,10 @@ impl Engine<'_> {
             variant: None,
             bold: false,
             italic: false,
+            families: None,
+            face: None,
+            alphabet: None,
+            slant: None,
             color: style.color,
             direction: BaseDirection::Natural,
             right_to_left: false,
@@ -263,6 +303,9 @@ impl Engine<'_> {
             if !context.italic {
                 context.variant = context.variant.map(style::upright);
             }
+        }
+        if let Some(families) = attributes.get(style::FAMILY).or_else(|| attributes.get("fontfamily")).and_then(|list| style::families(list)) {
+            context.families = Some(families);
         }
         self.inherit_line_style(node, &mut context);
         context

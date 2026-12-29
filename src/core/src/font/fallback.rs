@@ -19,7 +19,8 @@ pub trait Fallback: Send + Sync {
     fn face_for(&self, character: char) -> Option<Arc<Face>>;
 
     /// The installed font with exactly this name, in the style asked for where it has one: what an
-    /// `mglyph`'s `fontfamily` and `index` draw a glyph of. Never another font in its place.
+    /// `font-family` and a `fontfamily` draw text with, and an `mglyph`'s `fontfamily` and `index` a
+    /// glyph of. Never another font in its place.
     fn face_named(&self, _name: &str, _bold: bool, _italic: bool) -> Option<Arc<Face>> {
         None
     }
@@ -30,12 +31,14 @@ pub trait Fallback: Send + Sync {
 pub struct FontStack {
     faces: Vec<Arc<Face>>,
     fallback: Option<Arc<dyn Fallback>>,
+    /// Asked for each character before `faces`.
+    preferred: Option<Arc<Face>>,
 }
 
 impl FontStack {
     /// A stack of one face, which also draws characters no face has, as its `.notdef`.
     pub fn new(primary: Arc<Face>) -> Self {
-        Self { faces: vec![primary], fallback: None }
+        Self { faces: vec![primary], fallback: None, preferred: None }
     }
 
     /// Adds a face to try after those already in the stack.
@@ -48,6 +51,11 @@ impl FontStack {
     pub fn with_fallback(mut self, fallback: Arc<dyn Fallback>) -> Self {
         self.fallback = Some(fallback);
         self
+    }
+
+    /// The stack with `face` for the characters it has, and the same primary face.
+    pub(crate) fn preferring(&self, face: Arc<Face>) -> Self {
+        Self { preferred: Some(face), ..self.clone() }
     }
 
     /// The first face, whose MATH table and metrics lay the formula out.
@@ -63,7 +71,7 @@ impl FontStack {
     /// The first face with a glyph for `character`: the stack's own, then the fallback's, and
     /// the primary face when none has one.
     pub fn face_for(&self, character: char) -> Arc<Face> {
-        if let Some(face) = self.faces.iter().find(|face| face.glyph(character).is_some()) {
+        if let Some(face) = self.preferred.iter().chain(&self.faces).find(|face| face.glyph(character).is_some()) {
             return face.clone();
         }
         self.fallback.as_ref().and_then(|fallback| fallback.face_for(character)).unwrap_or_else(|| self.faces[0].clone())
@@ -73,7 +81,7 @@ impl FontStack {
     /// neighbors: the stack's own, then the fallback's, and `None` when there is none.
     pub(crate) fn joining_face_for(&self, character: char) -> Option<Arc<Face>> {
         let joins = |face: &Arc<Face>| face.glyph(character).is_some() && face.joins_arabic();
-        let own = self.faces.iter().find(|face| joins(face)).cloned();
+        let own = self.preferred.iter().chain(&self.faces).find(|face| joins(face)).cloned();
         own.or_else(|| self.fallback.as_ref()?.face_for(character).filter(joins))
     }
 

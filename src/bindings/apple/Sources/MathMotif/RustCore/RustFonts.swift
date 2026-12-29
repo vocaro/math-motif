@@ -156,6 +156,8 @@ final class RustFonts: @unchecked Sendable {
         private let lock = NSLock()
         private var faces: [String: RustFace?] = [:]
         private var characters: [UInt32: RustFace?] = [:]
+        private struct NamedFont: Hashable { let name: String; let bold: Bool; let italic: Bool }
+        private var named: [NamedFont: RustFace?] = [:]
         private var known: [OpaquePointer: RustFace] = [:]
 
         init(_ primary: RustFace) {
@@ -186,7 +188,14 @@ final class RustFonts: @unchecked Sendable {
         }
 
         func face(named name: String, bold: Bool, italic: Bool) -> RustFace? {
-            return LegacyGlyphFonts().font(name: name, bold: bold, italic: italic, size: 1).flatMap(face)
+            let key = NamedFont(name: name, bold: bold, italic: italic)
+            if let found = lock.withLock({ named[key] }) { return found }
+            let result = LegacyGlyphFonts().font(name: name, bold: bold, italic: italic, size: 1).flatMap(face)
+            lock.withLock {
+                if named.count >= 128 { named.removeAll() }
+                named[key] = .some(result)
+            }
+            return result
         }
 
         /// One face for each font, kept: there are no more than the system has installed.

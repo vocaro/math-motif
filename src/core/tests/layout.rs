@@ -1422,3 +1422,25 @@ fn breaking_right_to_left_text_is_bounded() {
     assert!(broken(200, 10.0).is_ok());
     assert_eq!(broken(2_000, 0.5).err(), Some(Error::LimitExceeded(Limit::TextWork)));
 }
+
+/// A function's name has a thin space after it at every size, as in TeX, and what the markup gives
+/// instead of it.
+#[test]
+fn a_function_name_is_apart_from_its_argument() {
+    let Some(data) = common::read_system_font("Supplemental/STIXTwoMath.otf") else { return };
+    let fonts = FontStack::new(Arc::new(Face::new(Arc::from(data), 0, &[]).unwrap()));
+    let width = |space: &str, body: &str| {
+        let function = format!("<mrow><mi>sin</mi><mo {space}>\u{2061}</mo>{body}</mrow>");
+        [function.clone(), format!("<msup><mi>e</mi>{function}</msup>"), format!("<msub><mi>x</mi><msup><mi>e</mi>{function}</msup></msub>")]
+            .map(|markup| layout(&parse(format!("<math>{markup}</math>").as_bytes()).unwrap(), &fonts, &Style::new(20.0)).unwrap().rows[0].width)
+    };
+    let letter = "<mi>t</mi>";
+    for (index, plain) in width("", letter).into_iter().enumerate() {
+        let of = |space: &str| width(space, letter)[index];
+        assert!((plain - of("rspace='thinmathspace'")).abs() < 1e-6, "{index}");
+        assert!(plain > of("rspace='0em'") + 1.0 && of("rspace='1em'") > plain + 5.0, "{index}: {plain}");
+        // None before a bracket.
+        let fence = "<mo>(</mo><mi>t</mi><mo>)</mo>";
+        assert!((width("", fence)[index] - width("rspace='0em'", fence)[index]).abs() < 1e-6, "{index}");
+    }
+}
