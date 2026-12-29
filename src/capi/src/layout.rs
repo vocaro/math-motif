@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use math_motif::c_interface::ItemKind;
+use math_motif::c_interface::{ElementBoxes, ItemKind};
 use math_motif::display::{Color, DisplayList, Item, Link, Row, flatten};
 use math_motif::font::Face;
 use math_motif::geometry::{Affine, Path, PathElement, Point, Rect};
@@ -186,7 +186,7 @@ pub struct MMLLayout {
     rows: Vec<RowParts>,
     fonts: Vec<Arc<Face>>,
     /// What the commands and the elements point into.
-    _drawn: Vec<Row>,
+    drawn: Vec<Row>,
     _paths: Vec<Vec<MMLPathElement>>,
 }
 
@@ -247,6 +247,22 @@ pub struct MMLLink {
     pub text: MMLRange,
     /// Its box, from the left end of the row's baseline.
     pub frame: MMLRect,
+}
+
+/// The boxes of the elements of a layout, to look up by a point. It never changes, and does not need the
+/// layout that it is made from.
+pub struct MMLElementBoxes(ElementBoxes);
+
+/// An element at a point of a layout, or near it.
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct MMLFoundElement {
+    /// The row that has the box that was found.
+    pub row: usize,
+    /// Its place among that row's elements, those of `mml_layout_elements`.
+    pub place: usize,
+    /// How far the point is from the box: 0 in it and on its edges.
+    pub distance: f64,
 }
 
 /// Glyphs of one face at one size.
@@ -451,7 +467,7 @@ impl MMLLayout {
             (row, commands(&drawn.items, &mut paths), elements, links)
         });
         // Moving the rows and the paths leaves what they hold where it is.
-        MMLLayout { metrics, rows: rows.collect(), fonts: layout.fonts, _drawn: layout.rows, _paths: paths }
+        MMLLayout { metrics, rows: rows.collect(), fonts: layout.fonts, drawn: layout.rows, _paths: paths }
     }
 
     /// Its size, its faces in the order of their numbers, and its rows.
@@ -581,6 +597,50 @@ pub unsafe extern "C" fn mml_layout_elements(layout: *const MMLLayout, index: us
     })
 }
 
+/// The boxes that `mml_layout_elements` has of every row, for `mml_element_boxes_at`, to free with
+/// `mml_element_boxes_free`. NULL where there is none: without links, for a formula of which no element has
+/// an `id` or an `href`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_layout_element_boxes(layout: *const MMLLayout) -> *mut MMLElementBoxes {
+    guard!(std::ptr::null_mut(), {
+        let boxes = unsafe { layout.as_ref() }.map(|layout| ElementBoxes::new(&layout.drawn));
+        boxes.filter(|boxes| !boxes.is_empty()).map_or(std::ptr::null_mut(), |boxes| Box::into_raw(Box::new(MMLElementBoxes(boxes))))
+    })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_element_boxes_free(boxes: *mut MMLElementBoxes) {
+    guard!((), unsafe { free(boxes) })
+}
+
+/// The elements no farther than `distance` from `point`, which is from the left end of the first row's
+/// baseline, y up. Writes the first `capacity` of them to `found`, and returns how many there are: never
+/// more than the layout has boxes.
+///
+/// The closest is first, and of those that are as close the one later in the document, so that an element
+/// is before those that hold it. One with several boxes, as one that breaks over rows has, is there once,
+/// with its closest. There are none for a point that is not finite, a distance that is negative or not a
+/// number, and `boxes` that are NULL. An infinite distance finds every element.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_element_boxes_at(
+    boxes: *const MMLElementBoxes,
+    point: MMLPoint,
+    distance: f64,
+    found: *mut MMLFoundElement,
+    capacity: usize,
+) -> usize {
+    guard!(0, {
+        let at = unsafe { boxes.as_ref() }.map(|boxes| boxes.0.at(Point::new(point.x, point.y), distance)).unwrap_or_default();
+        if !found.is_null() {
+            for (index, element) in at.iter().take(capacity).enumerate() {
+                let element = MMLFoundElement { row: element.row, place: element.place, distance: element.distance };
+                unsafe { found.add(index).write(element) };
+            }
+        }
+        at.len()
+    })
+}
+
 /// What the commands of the row at `index` are drawn for, in their order, and in `*count` how many links
 /// there are: none without `MMLStyle.links`, one for each command with `MML_LINKS_ELEMENTS`, and with
 /// `MML_LINKS_CHARACTERS` one for each run of glyphs that draw one character, or characters that share
@@ -609,4 +669,4 @@ pub unsafe extern "C" fn mml_layout_face(layout: *const MMLLayout, index: usize)
 // What an object of the interface is made of, each of which several threads read at once: a layout, a
 // tree, fonts and a catalog.
 const fn shared<T: Send + Sync>() {}
-const _: () = shared::<(Vec<Row>, Vec<Arc<Face>>, math_motif::mathml::Node, math_motif::font::FontStack, math_motif::speech::Catalog)>();
+const _: () = shared::<(Vec<Row>, ElementBoxes, Vec<Arc<Face>>, math_motif::mathml::Node, math_motif::font::FontStack, math_motif::speech::Catalog)>();

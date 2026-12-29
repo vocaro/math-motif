@@ -381,6 +381,18 @@ public final class MathLayout: @unchecked Sendable {
         public let frame: CGRect
     }
 
+    /// An element at a point of a layout, or near it: see `elements(at:within:baselineOrigin:)`.
+    public struct FoundElement: Equatable, Sendable {
+        /// Which of the layout's `rows` has the box that was found.
+        public let row: Int
+        /// The element, with that box: its `frame` is from the left end of that row's baseline.
+        public let element: Element
+        /// How far the point is from the box: 0 in it and on its edges.
+        public let distance: CGFloat
+    }
+
+    private let boxes: RustElementBoxes?
+
     /// Lays out `root`, usually a `math` element (whose `display="block"` also selects display
     /// style). Throws `unsupported` for elements outside presentation MathML's common subset.
     ///
@@ -401,6 +413,7 @@ public final class MathLayout: @unchecked Sendable {
         }
         width = lines.width; ascent = lines.ascent; descent = lines.descent
         axisHeight = lines.axisHeight; widestUnbreakableWidth = lines.widestUnbreakable
+        boxes = lines.boxes
     }
 
     /// Lets go of the fonts that the package keeps for the next layout: the 16 math fonts that were used last, and
@@ -408,6 +421,26 @@ public final class MathLayout: @unchecked Sendable {
     /// its font again, so call this after an app has registered or unregistered a font, or to free the memory. Any
     /// thread may call this, also while others lay out.
     public static func emptyFontCache() { RustFonts.emptyCache() }
+
+    /// The elements whose boxes are no farther than `distance` from `point`, in a drawing whose first row's
+    /// baseline starts at `baselineOrigin`, y up: the origin that `draw(in:baselineOrigin:)` takes. A finger
+    /// needs a `distance`, as a script is smaller than it.
+    ///
+    /// The closest is first. Of those that are as close, the one that comes later in the document is first,
+    /// so that an element is before those that hold it. For the link to follow, take the first with an
+    /// `href`. An element with several boxes, as one that breaks over rows has, is there once, with its
+    /// closest.
+    ///
+    /// These are the elements of `rows`: those with an `id` or an `href`, or with `MathStyle.links` every
+    /// one. Nothing is found for a point that is not finite, and for a `distance` that is negative or not a
+    /// number. An infinite `distance` finds them all. See `doc/user-guide.md#elements-at-a-point`.
+    public func elements(at point: CGPoint, within distance: CGFloat = 0, baselineOrigin: CGPoint = .zero) -> [FoundElement] {
+        guard let boxes else { return [] }
+        let place = CGPoint(x: point.x - baselineOrigin.x, y: point.y - baselineOrigin.y)
+        return boxes.at(place, within: distance, count: rows.reduce(0) { $0 + $1.elements.count }).map {
+            FoundElement(row: $0.row, element: rows[$0.row].elements[$0.place], distance: $0.distance)
+        }
+    }
 
     /// Draws every row at its origin from `baselineOrigin`, the left end of the first row's
     /// baseline unless that row is indented, in a context whose y axis points up.

@@ -77,7 +77,13 @@ impl MathBox {
 /// `content` is the row.
 pub(super) fn report(content: &MathBox, marked: &[Marked], links: Links) -> (Vec<PlacedElement>, Vec<Link>) {
     let placed = |frame: Frame| {
-        marked.get(frame.element).map(|element| PlacedElement { index: element.index, id: element.id.clone(), href: element.href.clone(), frame: frame.rect })
+        marked.get(frame.element).map(|element| PlacedElement {
+            index: element.index,
+            id: element.id.clone(),
+            href: element.href.clone(),
+            frame: frame.rect,
+            order: element.index.unwrap_or(frame.element),
+        })
     };
     if marked.is_empty() || content.phantom {
         return Default::default();

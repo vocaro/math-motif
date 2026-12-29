@@ -7,6 +7,8 @@ use crate::limits::Limit;
 use crate::mathml::Node;
 use crate::source::{SourceError, SourceMap};
 
+/// The boxes of a layout's elements, for a host that keeps those and not the layout.
+pub use crate::display::at_point::ElementBoxes;
 /// Which face of a font family a name stands for, for a platform that lists its fonts itself.
 pub use crate::font::named::{FaceStyle, is_same_name, plainest, styled};
 

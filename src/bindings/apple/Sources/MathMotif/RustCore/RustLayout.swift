@@ -3,6 +3,27 @@ import CoreGraphics
 import CoreText
 import Foundation
 
+/// The boxes of a layout's elements as the core has them, which it finds the elements at a point among.
+final class RustElementBoxes: @unchecked Sendable {
+    // Unchecked: the core's boxes never change.
+    private let boxes: OpaquePointer
+
+    /// nil for a layout without elements.
+    init?(_ layout: OpaquePointer) {
+        guard let boxes = mml_layout_element_boxes(layout) else { return nil }
+        self.boxes = boxes
+    }
+
+    deinit { mml_element_boxes_free(boxes) }
+
+    /// What is no farther than `distance` from `point`, of which there are no more than `count` boxes.
+    func at(_ point: CGPoint, within distance: CGFloat, count: Int) -> [MMLFoundElement] {
+        Array(unsafeUninitializedCapacity: count) { found, initialized in
+            initialized = min(count, mml_element_boxes_at(boxes, MMLPoint(x: point.x, y: point.y), distance, found.baseAddress, count))
+        }
+    }
+}
+
 extension RustCore {
     /// A formula laid out and broken into rows. `scriptForms` draws scripts with the glyphs a math font has
     /// for them (OpenType's `ssty`).
@@ -40,7 +61,8 @@ extension RustCore {
         let metrics = mml_layout_metrics(layout)
         var drawing = Drawing(layout, fonts, images, style.color, request.color)
         return MathLines(rows: (0..<mml_layout_row_count(layout)).map { drawing.row($0) }, width: metrics.width, ascent: metrics.ascent,
-                         descent: metrics.descent, widestUnbreakable: metrics.widest_unbreakable_width, axisHeight: metrics.axis_height)
+                         descent: metrics.descent, widestUnbreakable: metrics.widest_unbreakable_width, axisHeight: metrics.axis_height,
+                         boxes: RustElementBoxes(layout))
     }
 
     private static func with<Result>(_ images: [String: MathImage], _ body: (UnsafeBufferPointer<MMLImage>) -> Result) -> Result {

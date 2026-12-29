@@ -15,6 +15,10 @@ use std::sync::Arc;
 use crate::font::Face;
 use crate::geometry::{Affine, Path, Point, Rect};
 
+pub(crate) mod at_point;
+
+pub use at_point::FoundElement;
+
 /// A color with straight (not premultiplied) components from 0 through 1.
 #[derive(Clone, Copy, PartialEq, Debug)]
 #[repr(C)]
@@ -328,6 +332,9 @@ pub struct PlacedElement {
     /// Its box from the left end of the row's baseline, y up: its layout box, made larger to cover
     /// what it draws.
     pub frame: Rect,
+    /// Which element it is among those of the layout, with links or without: greater for one later in the
+    /// document, and the same for each box of one.
+    pub(crate) order: usize,
 }
 
 /// What draws a drawing command, or some of its glyphs (see [`links`](crate::layout::Style::links)).

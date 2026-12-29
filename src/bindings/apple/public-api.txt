@@ -206,6 +206,13 @@ MathLayout.Element: conformsTo Swift.Equatable
 MathLayout.Element: conformsTo Swift.Sendable
 MathLayout.Element: conformsTo Swift.SendableMetatype
 MathLayout.Element: public struct Element
+MathLayout.FoundElement.distance: public let distance: CGFloat
+MathLayout.FoundElement.element: public let element: Element
+MathLayout.FoundElement.row: public let row: Int
+MathLayout.FoundElement: conformsTo Swift.Equatable
+MathLayout.FoundElement: conformsTo Swift.Sendable
+MathLayout.FoundElement: conformsTo Swift.SendableMetatype
+MathLayout.FoundElement: public struct FoundElement
 MathLayout.Link.element: public let element: Int
 MathLayout.Link.frame: public let frame: CGRect
 MathLayout.Link.text: public let text: Range<Int>?
@@ -227,6 +234,7 @@ MathLayout.ascent: public let ascent: CGFloat
 MathLayout.axisHeight: public let axisHeight: CGFloat
 MathLayout.descent: public let descent: CGFloat
 MathLayout.draw(in:baselineOrigin:): public func draw(in context: CGContext, baselineOrigin: CGPoint)
+MathLayout.elements(at:within:baselineOrigin:): public func elements(at point: CGPoint, within distance: CGFloat = 0, baselineOrigin: CGPoint = .zero) -> [FoundElement]
 MathLayout.emptyFontCache(): public static func emptyFontCache()
 MathLayout.init(_:style:maximumWidth:firstRowMaximumWidth:): public init(_ root: MathMLNode, style: MathStyle, maximumWidth: CGFloat = .infinity, firstRowMaximumWidth: CGFloat? = nil) throws
 MathLayout.rows: public let rows: [Row]

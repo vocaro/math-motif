@@ -23,6 +23,7 @@ internal enum MMLStatus : int
 // Opaque: only ever pointed to.
 internal struct MMLNode { }
 internal struct MMLSource { }
+internal struct MMLElementBoxes { }
 internal struct MMLTree { }
 internal struct MMLText { }
 internal struct MMLFonts { }
@@ -116,6 +117,14 @@ internal struct MMLElement
 }
 
 [StructLayout(LayoutKind.Sequential)]
+internal struct MMLFoundElement
+{
+    public nuint Row;
+    public nuint Place;
+    public double Distance;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 internal struct MMLLink
 {
     public nuint Command;
@@ -162,7 +171,7 @@ internal static unsafe class Native
     private const string Library = "math_motif_windows";
 
     /// <summary>The version of the C interface that these declarations are written for: the header's MML_ABI_VERSION.</summary>
-    private const uint InterfaceVersion = 11;
+    private const uint InterfaceVersion = 12;
 
     /// <summary>
     /// Runs once, before the first of these functions is called. With a library of another interface that
@@ -320,6 +329,15 @@ internal static unsafe class Native
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern MMLLink* mml_layout_links(MMLLayout* layout, nuint index, nuint* count);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern MMLElementBoxes* mml_layout_element_boxes(MMLLayout* layout);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void mml_element_boxes_free(MMLElementBoxes* boxes);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern nuint mml_element_boxes_at(MMLElementBoxes* boxes, MMLPoint point, double distance, MMLFoundElement* found, nuint capacity);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern MMLCatalog* mml_catalog_new(MMLVocabulary* vocabularies, nuint count);

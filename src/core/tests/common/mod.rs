@@ -9,6 +9,7 @@
 
 use std::path::PathBuf;
 
+pub mod at_point;
 pub mod drawn;
 pub mod fuzz;
 pub mod golden;

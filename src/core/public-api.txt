@@ -68,6 +68,8 @@ pub math_motif::display::DisplayList::widest_unbreakable_width: f64
 pub math_motif::display::DisplayList::width: f64
 impl math_motif::display::DisplayList
 pub fn math_motif::display::DisplayList::draw_commands(&self, math_motif::geometry::Point) -> alloc::vec::Vec<math_motif::display::DrawCommand<'_>>
+impl math_motif::display::DisplayList
+pub fn math_motif::display::DisplayList::elements_at(&self, math_motif::geometry::Point, f64) -> alloc::vec::Vec<math_motif::display::FoundElement>
 impl core::clone::Clone for math_motif::display::DisplayList
 pub fn math_motif::display::DisplayList::clone(&self) -> math_motif::display::DisplayList
 impl core::default::Default for math_motif::display::DisplayList
@@ -94,6 +96,25 @@ impl<'a> core::marker::Unpin for math_motif::display::DrawCommand<'a>
 impl<'a> core::marker::UnsafeUnpin for math_motif::display::DrawCommand<'a>
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for math_motif::display::DrawCommand<'a>
 impl<'a> core::panic::unwind_safe::UnwindSafe for math_motif::display::DrawCommand<'a>
+#[non_exhaustive] pub struct math_motif::display::FoundElement
+pub math_motif::display::FoundElement::distance: f64
+pub math_motif::display::FoundElement::place: usize
+pub math_motif::display::FoundElement::row: usize
+impl core::clone::Clone for math_motif::display::FoundElement
+pub fn math_motif::display::FoundElement::clone(&self) -> math_motif::display::FoundElement
+impl core::cmp::PartialEq for math_motif::display::FoundElement
+pub fn math_motif::display::FoundElement::eq(&self, &math_motif::display::FoundElement) -> bool
+impl core::fmt::Debug for math_motif::display::FoundElement
+pub fn math_motif::display::FoundElement::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_motif::display::FoundElement
+impl core::marker::StructuralPartialEq for math_motif::display::FoundElement
+impl core::marker::Freeze for math_motif::display::FoundElement
+impl core::marker::Send for math_motif::display::FoundElement
+impl core::marker::Sync for math_motif::display::FoundElement
+impl core::marker::Unpin for math_motif::display::FoundElement
+impl core::marker::UnsafeUnpin for math_motif::display::FoundElement
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::display::FoundElement
+impl core::panic::unwind_safe::UnwindSafe for math_motif::display::FoundElement
 #[non_exhaustive] pub struct math_motif::display::Frame
 pub math_motif::display::Frame::element: usize
 pub math_motif::display::Frame::rect: math_motif::geometry::Rect

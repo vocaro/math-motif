@@ -100,6 +100,8 @@ What the Swift, Kotlin, C++ and C# bindings offer, capability by capability. A c
 | Element that a thing is drawn for | `MathLayout.Link.element` | `MathLayout.Link.element` | `Layout::Link::element` | `MathLayout.Link.Element` |
 | Text that a glyph draws | `MathLayout.Link.text` | `MathLayout.Link.text` | `Layout::Link::text` | `MathLayout.Link.Text` |
 | Frame of a thing drawn | `MathLayout.Link.frame` | `MathLayout.Link.frame` | `Layout::Link::frame` | `MathLayout.Link.Frame` |
+| Elements at a point, or near it | `MathLayout.elements(at:within:baselineOrigin:)`, `MathLayout.FoundElement` | `MathLayout.elementsAt`, `MathLayout.FoundElement` | `Layout::elements_at`, `Layout::FoundElement` | `MathLayout.ElementsAt`, `MathLayout.FoundElement` |
+| Row, element and distance of what is found | `MathLayout.FoundElement.row`, `MathLayout.FoundElement.element`, `MathLayout.FoundElement.distance` | `MathLayout.FoundElement.row`, `MathLayout.FoundElement.element`, `MathLayout.FoundElement.distance` | `Layout::FoundElement::row`, `Layout::FoundElement::element`, `Layout::FoundElement::distance` | `MathLayout.FoundElement.Row`, `MathLayout.FoundElement.Element`, `MathLayout.FoundElement.Distance` |
 | A rectangle | No name: CGRect of CoreGraphics. | No name: RectF of android.graphics. | `Rect`, `Rect::x`, `Rect::y`, `Rect::width`, `Rect::height` | No name: RectangleF of System.Drawing. |
 
 ## Drawing

@@ -319,6 +319,57 @@ TEST(every_element_has_its_box_with_links) {
   CHECK(!marked.rows()[0].elements[0].index);
 }
 
+// The cases that every package's tests share.
+TEST(shared_elements_at_a_point) {
+  std::ifstream file(root + "/tests/fixtures/formulas/shared-elements-at-point.tsv", std::ios::binary);
+  CHECK(static_cast<bool>(file));
+  const auto split = [](const std::string &text, char separator) {
+    std::vector<std::string> parts;
+    std::stringstream stream(text);
+    for (std::string part; std::getline(stream, part, separator);) parts.push_back(part);
+    return parts;
+  };
+  // What the file calls an element: its `id`, or its index.
+  const auto name = [](const Layout::Element &element) {
+    return element.id ? *element.id : "#" + (element.index ? std::to_string(*element.index) : std::string());
+  };
+  // Where the formula is drawn: no result depends on it.
+  const float origin_x = 7, origin_y = 90;
+  std::size_t count = 0;
+  for (std::string line; std::getline(file, line); count++) {
+    const std::vector<std::string> fields = split(line, '\t');
+    CHECK_EQ(fields.size(), 7u);
+    if (fields.size() != 7u) continue;
+    Style selected = linking(fields[1] == "off" ? Links::off : Links::elements);
+    selected.font_file = fonts_directory + "Ahem.ttf";
+    // A copy shares what is looked up among.
+    std::optional<Layout> original(std::in_place, math(fields[2]), selected);
+    const Layout layout = *original;
+    original.reset();
+    const std::vector<std::string> place = split(fields[4], ',');
+    float x = origin_x + std::stof(place[0]), y = origin_y + std::stof(place[1]);
+    if (fields[3] != "-") {
+      const std::vector<std::string> anchor = split(fields[3], ':');
+      const Layout::Row &row = layout.rows().at(std::stoul(anchor[0]));
+      const auto element = std::find_if(row.elements.begin(), row.elements.end(), [&](const Layout::Element &each) { return name(each) == anchor[1]; });
+      CHECK(element != row.elements.end());
+      if (element == row.elements.end()) continue;
+      x = origin_x + row.origin_x + element->frame.x + std::stof(place[0]) * element->frame.width;
+      y = origin_y + row.origin_y + element->frame.y + std::stof(place[1]) * element->frame.height;
+    }
+    const std::vector<Layout::FoundElement> found = layout.elements_at(x, y, std::stof(fields[5]), origin_x, origin_y);
+    const std::vector<std::string> expected = fields[6] == "-" ? std::vector<std::string>() : split(fields[6], ' ');
+    std::string names = fields[0], references = fields[0];
+    for (const Layout::FoundElement &element : found) names += " " + std::to_string(element.row) + ":" + name(element.element);
+    for (const std::string &reference : expected) references += " " + reference.substr(0, reference.rfind(':'));
+    CHECK_EQ(names, references);
+    for (std::size_t index = 0; index < std::min(found.size(), expected.size()); index++) {
+      CHECK_NEAR(found[index].distance, std::stof(expected[index].substr(expected[index].rfind(':') + 1)), 0.01);
+    }
+  }
+  CHECK_EQ(count, 42u);
+}
+
 TEST(a_fault_has_its_place) {
   const SourceError unknown = REFUSED(SourceError, Source::parse_latex("\xC3\xA9\xF0\x9D\x94\xB8\\nothing")).value();
   CHECK(unknown.offset() == std::optional<std::size_t>(6));
