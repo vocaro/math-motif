@@ -115,10 +115,12 @@ class PlatformGateTests(unittest.TestCase):
                 mock.patch.object(gate, 'executable', side_effect=lambda name: name), \
                 mock.patch.object(gate, 'rust_tool', side_effect=lambda name: name), \
                 contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(gate.windows_tests(), '41 C++ and 49 C# tests passed; 9 C# tests require Windows')
+            self.assertEqual(gate.windows_tests(), '82 C++ and 98 C# tests passed; 9 C# tests require Windows')
+        # The panic tests build nothing, so they start no compiler.
         self.assertEqual([command for command in ran if command.startswith('dotnet ')],
                          ['dotnet run --project src/bindings/windows/dotnet/MathMotif.Tests '
-                          '--property:UseSharedCompilation=false'])
+                          '--property:UseSharedCompilation=false',
+                          'dotnet run --no-build --project src/bindings/windows/dotnet/MathMotif.Tests -- --panics'])
 
     def test_android_must_report_tests_and_no_failures_or_skips(self):
         with tempfile.TemporaryDirectory() as directory:
