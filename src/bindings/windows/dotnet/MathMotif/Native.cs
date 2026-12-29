@@ -215,15 +215,7 @@ internal static unsafe class Native
     public static extern void mml_text_free(MMLText* text);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    public static extern MMLStatus mml_node_parse(byte* data, nuint length, MMLNode** result, MMLText** detail);
-
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern MMLStatus mml_node_parse_latex(byte* data, nuint length, MMLNode** result, MMLText** detail);
-
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    public static extern MMLStatus mml_node_parse_with_source(
-        byte* data, nuint length, void* context, delegate* unmanaged<void*, MMLString, byte*, nuint, MMLText*, byte> decode, byte isUtf16,
-        MMLNode** result, MMLSource** source, long* offset, MMLText** detail);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern MMLStatus mml_node_parse_latex_with_source(
@@ -369,14 +361,14 @@ internal static unsafe class Native
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern void mmlw_fonts_empty_cache();
 
-    // Only the Windows build of the library has these.
-
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern MMLStatus mmlw_node_parse(byte* data, nuint length, MMLNode** result, MMLText** detail);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern MMLStatus mmlw_node_parse_with_source(
         byte* data, nuint length, byte isUtf16, MMLNode** result, MMLSource** source, long* offset, MMLText** detail);
+
+    // Only the Windows build of the library has these.
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern int mmlw_layout_draw(MMLLayout* layout, MMLWFonts* fonts, void* renderTarget, float x, float y, MMLWPicture* pictures, nuint pictureCount);

@@ -18,8 +18,8 @@ header = """
 // pixels, and where this file draws, y grows downward as it does there. The core's own structures keep
 // y up, as math_motif.h says.
 //
-// Built for another system, the library has the functions of `MMLWFonts` alone, and those only for a font
-// file.
+// Built for another system, the library has all but the functions that draw. There it finds no installed
+// font, so fonts are those of a font file.
 //
 // Every function may be called from any thread. A render target is drawn to by one thread at a time,
 // as Direct2D requires.

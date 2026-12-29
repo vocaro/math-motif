@@ -208,7 +208,6 @@ public sealed unsafe class MathLayout : IDisposable
     /// <exception cref="MathLayoutException.Unsupported">An element outside presentation MathML's common subset.</exception>
     /// <exception cref="MathLayoutException">The markup cannot be laid out.</exception>
     /// <exception cref="MathLayoutException.FontUnavailable">The style's font cannot be read, or there is none for it.</exception>
-    /// <exception cref="PlatformNotSupportedException">Without Windows, the style has no <see cref="MathStyle.FontFile"/>.</exception>
     public MathLayout(MathMLNode root, MathStyle style, float maximumWidth = float.PositiveInfinity, float? firstRowMaximumWidth = null)
     {
         ArgumentNullException.ThrowIfNull(root);

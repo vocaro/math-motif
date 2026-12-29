@@ -6,8 +6,8 @@
 // pixels, and where this file draws, y grows downward as it does there. The core's own structures keep
 // y up, as math_motif.h says.
 //
-// Built for another system, the library has the functions of `MMLWFonts` alone, and those only for a font
-// file.
+// Built for another system, the library has all but the functions that draw. There it finds no installed
+// font, so fonts are those of a font file.
 //
 // Every function may be called from any thread. A render target is drawn to by one thread at a time,
 // as Direct2D requires.
@@ -75,8 +75,11 @@ const MMLFonts *mmlw_fonts_core(const struct MMLWFonts *fonts);
 
 // `mml_node_parse`, also for a document whose XML declaration names a legacy encoding. The library
 // reads the declaration, and Windows decodes the document by its code pages, unless the library has
-// `MML_FEATURE_ENCODINGS` and with it tables of its own.
-MMLStatus mmlw_node_parse(const uint8_t *data, size_t length, MMLNode **result, MMLText **detail);
+// `MML_FEATURE_ENCODINGS` and with it tables of its own. On another system only those tables decode it.
+MMLStatus mmlw_node_parse(const uint8_t *data,
+                          size_t length,
+                          MMLNode **result,
+                          MMLText **detail);
 
 // `mmlw_node_parse`, which also tells where in the document each element and character is, as
 // `mml_node_parse_with_source` does.

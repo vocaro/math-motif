@@ -190,6 +190,16 @@ public sealed class LayoutTests
             new MathLayout(Formula("<math><mn>1</mn></math>"), Style() with { FontFaceIndex = 7 }));
     }
 
+    /// <summary>Only DirectWrite finds an installed font. Without it a style that names no file is as one whose font is not there.</summary>
+    [Test]
+    public void WithoutWindowsAStyleNeedsAFontFile()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        MathMLNode formula = Formula("<math><mn>1</mn></math>");
+        Check.Throws<MathLayoutException.FontUnavailable>(() => new MathLayout(formula, new MathStyle(20f)));
+        Check.Throws<MathLayoutException.FontUnavailable>(() => new MathLayout(formula, new MathStyle(20f) { FontName = "CambriaMath" }));
+    }
+
     [Test]
     public void DrawingNeedsWindows()
     {

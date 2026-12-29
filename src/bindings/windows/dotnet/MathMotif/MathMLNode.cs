@@ -181,9 +181,7 @@ public sealed class MathMLNode : IEquatable<MathMLNode>
         {
             byte* start = data == null ? &none : data;
             status = latex ? Native.mml_node_parse_latex(start, (nuint)xml.Length, &node, &detail)
-                : OperatingSystem.IsWindows()
-                ? Native.mmlw_node_parse(start, (nuint)xml.Length, &node, &detail)
-                : Native.mml_node_parse(start, (nuint)xml.Length, &node, &detail);
+                : Native.mmlw_node_parse(start, (nuint)xml.Length, &node, &detail);
         }
         if (node == null) throw Native.Failure(status, detail);
         try

@@ -4,7 +4,8 @@
 // Link it with math_motif_windows.dll's import library.
 //
 // It defines no macro, includes nothing of Windows and may stand before or after <windows.h>, with or
-// without NOMINMAX. A program that draws includes <d2d1.h> itself.
+// without NOMINMAX. A program that draws includes <d2d1.h> itself, and links only with the library for
+// Windows: one for another system parses, lays out and reads.
 //
 // Text is UTF-8 in std::string, everywhere. Lengths are in the units of the style's font size, usually
 // device-independent pixels, and y grows downward, as it does in Direct2D.
@@ -31,11 +32,9 @@
 
 #include "math_motif.h"
 #include "math_motif_windows.h"
-#if defined(_WIN32)
 
 // Direct2D's, from <d2d1.h>, which a program that draws includes itself.
 struct ID2D1RenderTarget;
-#endif
 
 namespace math_motif {
 
@@ -671,11 +670,7 @@ inline Node Node::parse_input(std::string_view xml, bool latex) {
   const std::uint8_t *data = xml.empty() ? &none : reinterpret_cast<const std::uint8_t *>(xml.data());
   MMLNode *parsed = nullptr;
   MMLText *message = nullptr;
-#if defined(_WIN32)
   const MMLStatus status = latex ? mml_node_parse_latex(data, xml.size(), &parsed, &message) : mmlw_node_parse(data, xml.size(), &parsed, &message);
-#else
-  const MMLStatus status = latex ? mml_node_parse_latex(data, xml.size(), &parsed, &message) : mml_node_parse(data, xml.size(), &parsed, &message);
-#endif
   if (!parsed) detail::fail(status, message);
   mml_text_free(message);
   detail::NodeHandle owner(parsed);
@@ -734,14 +729,8 @@ class Source {
     MMLSource *source = nullptr;
     MMLText *message = nullptr;
     std::int64_t offset = -1;
-#if defined(_WIN32)
     const MMLStatus status = latex ? mml_node_parse_latex_with_source(data, markup.size(), false, &parsed, &source, &offset, &message)
                                    : mmlw_node_parse_with_source(data, markup.size(), false, &parsed, &source, &offset, &message);
-#else
-    const MMLStatus status =
-        latex ? mml_node_parse_latex_with_source(data, markup.size(), false, &parsed, &source, &offset, &message)
-              : mml_node_parse_with_source(data, markup.size(), nullptr, nullptr, false, &parsed, &source, &offset, &message);
-#endif
     const detail::NodeHandle owner(parsed);
     source_ = std::shared_ptr<const MMLSource>(source, [](const MMLSource *made) { mml_source_free(const_cast<MMLSource *>(made)); });
     if (!parsed) {
@@ -924,7 +913,6 @@ class Layout {
             Link{made.element, made.has_text ? std::optional<TextRange>(TextRange{made.text.start, made.text.end}) : std::nullopt, box(made.frame)});
       }
     }
-#if defined(_WIN32)
     for (const auto &[source, image] : state->images) {
       MMLWPicture picture{};
       picture.source = detail::view(source);
@@ -935,7 +923,6 @@ class Layout {
       picture.is_mask = image.is_mask();
       state->pictures.push_back(picture);
     }
-#endif
     state_ = std::move(state);
   }
 
@@ -974,7 +961,6 @@ class Layout {
   /// `math maxwidth` requires one.
   const std::vector<Row> &rows() const noexcept { return rows_; }
 
-#if defined(_WIN32)
   /// Draws every row at its origin from (`x`, `y`), the left end of the first row's baseline unless
   /// that row is indented, into `target`, between its BeginDraw and EndDraw. One thread draws to a
   /// target at a time. The target's transform and other state are as they were afterward.
@@ -1006,7 +992,6 @@ class Layout {
                              state_->pictures.size(), pixels.data()));
     return pixels;
   }
-#endif
 
  private:
   struct State {
@@ -1016,16 +1001,12 @@ class Layout {
     detail::FontsHandle fonts;
     MMLLayout *layout = nullptr;
     std::vector<std::pair<std::string, Image>> images;
-#if defined(_WIN32)
     std::vector<MMLWPicture> pictures;
-#endif
   };
 
-#if defined(_WIN32)
   static void check(std::int32_t result) {
     if (result < 0) throw std::system_error(result, std::system_category());
   }
-#endif
 
   float width_ = 0;
   float ascent_ = 0;

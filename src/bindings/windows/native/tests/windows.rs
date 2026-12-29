@@ -1,11 +1,15 @@
-//! What Windows does in the core's place, on Windows: fonts from DirectWrite, markup in its code
-//! pages, and drawing by Direct2D into pixels. The fonts are those of the Swift package's tests.
+//! What Windows does in the core's place, on Windows: fonts from DirectWrite, and drawing by Direct2D into
+//! pixels. The fonts are those of the Swift package's tests. What every system has is in `portable.rs`, whose
+//! tests of legacy encodings read them on Windows by its code pages.
 #![cfg(windows)]
+
+mod common;
 
 use std::ffi::c_void;
 use std::io::Write;
 use std::path::PathBuf;
 
+use common::{ahem, layout, string};
 use windows::Win32::Foundation::{E_INVALIDARG, E_NOINTERFACE};
 use windows::Win32::Graphics::Direct2D::Common::{D2D1_ALPHA_MODE_IGNORE, D2D1_ALPHA_MODE_PREMULTIPLIED, D2D1_COLOR_F, D2D1_PIXEL_FORMAT};
 use windows::Win32::Graphics::Direct2D::*;
@@ -15,57 +19,11 @@ use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, Co
 use windows::core::{IUnknown, Interface};
 use windows_numerics::Matrix3x2;
 
-use math_motif_windows::common::{MMLStatus, MMLString, MMLText, mml_text_free, mml_text_string};
 use math_motif_windows::draw::{MMLWPicture, mmlw_layout_draw, mmlw_layout_draw_row, mmlw_layout_render};
-use math_motif_windows::font::MMLVariation;
-use math_motif_windows::font_cache::{MMLWFonts, mmlw_fonts_core, mmlw_fonts_free, mmlw_fonts_new, mmlw_fonts_new_from_file};
-use math_motif_windows::layout::{MMLColor, MMLImage, MMLLayout, MMLMetrics, mml_image, mml_layout_free, mml_layout_metrics, mml_layout_new, mml_layout_row, mml_layout_row_count, mml_style};
-use math_motif_windows::node::{MMLNode, mml_node_child, mml_node_free, mml_node_text};
-use math_motif_windows::parse::{mmlw_node_parse, mmlw_node_parse_with_source};
+use math_motif_windows::font_cache::{MMLWFonts, mmlw_fonts_free, mmlw_fonts_new, mmlw_fonts_new_from_file};
+use math_motif_windows::layout::{MMLColor, MMLLayout, mml_image, mml_layout_free, mml_layout_row, mml_layout_row_count};
 
 const WHITE: MMLColor = MMLColor { red: 1.0, green: 1.0, blue: 1.0, alpha: 1.0 };
-const NONE: MMLString = MMLString { data: std::ptr::null(), length: 0 };
-
-fn string(text: &str) -> MMLString {
-    MMLString { data: text.as_ptr().cast(), length: text.len() }
-}
-
-fn text(string: MMLString) -> String {
-    if string.data.is_null() { String::new() } else { String::from_utf8(unsafe { std::slice::from_raw_parts(string.data.cast(), string.length) }.to_vec()).unwrap() }
-}
-
-fn font_file(name: &str) -> String {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../tests/fixtures/fonts").join(name);
-    root.to_str().unwrap().to_string()
-}
-
-/// Ahem: every glyph is a square an em wide, from 0.2 em below the baseline to 0.8 em above.
-fn ahem() -> *mut MMLWFonts {
-    let fonts = unsafe { mmlw_fonts_new_from_file(string(&font_file("Ahem.ttf")), 0, std::ptr::null(), 0) };
-    assert!(!fonts.is_null());
-    fonts
-}
-
-fn parse(markup: &[u8]) -> Result<*mut MMLNode, (MMLStatus, String)> {
-    let (mut node, mut detail): (*mut MMLNode, *mut MMLText) = (std::ptr::null_mut(), std::ptr::null_mut());
-    let status = unsafe { mmlw_node_parse(markup.as_ptr(), markup.len(), &mut node, &mut detail) };
-    let reason = text(unsafe { mml_text_string(detail) });
-    unsafe { mml_text_free(detail) };
-    if node.is_null() { Err((status, reason)) } else { Ok(node) }
-}
-
-/// A formula laid out at 20 units, with its size.
-fn layout(markup: &str, fonts: *const MMLWFonts, images: &[MMLImage]) -> (*mut MMLLayout, MMLMetrics) {
-    let node = parse(markup.as_bytes()).unwrap();
-    let mut style = mml_style(20.0);
-    style.images = images.as_ptr();
-    style.image_count = images.len();
-    let mut layout = std::ptr::null_mut();
-    let status = unsafe { mml_layout_new(node, mmlw_fonts_core(fonts), &style, f64::INFINITY, f64::NAN, &mut layout, std::ptr::null_mut()) };
-    unsafe { mml_node_free(node) };
-    assert_eq!(status, MMLStatus::Ok, "{markup}");
-    (layout, unsafe { mml_layout_metrics(layout) })
-}
 
 /// The layout drawn on white with its baseline starting at (`x`, `y`): blue, green, red and alpha.
 fn render(layout: *const MMLLayout, fonts: *const MMLWFonts, width: u32, height: u32, x: f32, y: f32, scale: f32, pictures: &[MMLWPicture]) -> Vec<[u8; 4]> {
@@ -391,24 +349,6 @@ fn a_named_fonts_glyph_is_that_of_its_file() {
     unsafe { mmlw_fonts_free(ahem) };
 }
 
-/// The font's AxisHeight is 200 units of its 1000, and 400 more at its greatest weight.
-#[test]
-fn a_fonts_variations_are_the_layouts() {
-    let file = font_file("MathMLVariationTest.ttf");
-    for (weight, axis_height) in [(400.0, 4.0), (900.0, 12.0)] {
-        let setting = MMLVariation { tag: u32::from_be_bytes(*b"wght"), value: weight };
-        let fonts = unsafe { mmlw_fonts_new_from_file(string(&file), 0, &setting, 1) };
-        assert!(!fonts.is_null());
-        let (formula, size) = layout("<math><mfrac><mn>1</mn><mn>2</mn></mfrac></math>", fonts, &[]);
-        assert!((size.axis_height - axis_height).abs() < 0.01, "{weight}: {size:?}");
-        unsafe {
-            mml_layout_free(formula);
-            mmlw_fonts_free(fonts);
-        }
-    }
-    assert!(unsafe { mmlw_fonts_new_from_file(string("no such file.ttf"), 0, std::ptr::null(), 0) }.is_null());
-}
-
 #[test]
 fn an_image_and_a_mask_are_drawn() {
     let fonts = ahem();
@@ -432,76 +372,5 @@ fn an_image_and_a_mask_are_drawn() {
     unsafe {
         mml_layout_free(formula);
         mmlw_fonts_free(fonts);
-    }
-}
-
-#[test]
-fn encodings_are_decoded_by_windows() {
-    let first_text = |node: *mut MMLNode| {
-        let said = text(unsafe { mml_node_text(mml_node_child(node, 0)) });
-        unsafe { mml_node_free(node) };
-        said
-    };
-    let mut latin = b"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><math><mtext>".to_vec();
-    latin.extend([0xE9, 0xD7]);
-    latin.extend(b"</mtext></math>");
-    assert_eq!(first_text(parse(&latin).unwrap()), "é×");
-    let mut japanese = b"<?xml version='1.0' encoding='Shift_JIS'?><math><mtext>".to_vec();
-    japanese.extend([0x90, 0x94, 0x8A, 0x77]);
-    japanese.extend(b"</mtext></math>");
-    assert_eq!(first_text(parse(&japanese).unwrap()), "数学");
-    assert_eq!(first_text(parse("<?xml version=\"1.0\" encoding=\"UTF-8\"?><math><mtext>数</mtext></math>".as_bytes()).unwrap()), "数");
-    assert_eq!(first_text(parse("<math><mtext>数</mtext></math>".as_bytes()).unwrap()), "数");
-
-    let unknown = parse(b"<?xml version=\"1.0\" encoding=\"no-such-encoding\"?><math/>").unwrap_err();
-    assert_eq!(unknown, (MMLStatus::InvalidMarkup, "encoding".to_string()));
-    // 0x81 is no character of Shift_JIS's on its own.
-    let mut malformed = b"<?xml version='1.0' encoding='Shift_JIS'?><math><mtext>".to_vec();
-    malformed.push(0x81);
-    malformed.extend(b"</mtext></math>");
-    assert_eq!(parse(&malformed).unwrap_err(), (MMLStatus::InvalidMarkup, "encoding".to_string()));
-    assert_eq!(parse(b"<math><mi>x</math>").unwrap_err().0, MMLStatus::InvalidMarkup);
-    let _ = NONE;
-
-    // The cases that every binding runs: `%` and two hexadecimal digits are one byte of a document.
-    let file = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../tests/fixtures/formulas/shared-encodings.tsv");
-    let file = std::fs::read_to_string(file).unwrap();
-    assert_eq!(file.lines().count(), 27);
-    for line in file.lines() {
-        let fields: Vec<&str> = line.split('\t').collect();
-        let [id, outcome, escaped, expected] = fields[..] else { panic!("{line:?} is not a case") };
-        let (mut document, mut rest) = (Vec::new(), escaped.as_bytes());
-        while let [first, tail @ ..] = rest {
-            match (first, tail) {
-                (b'%', [high, low, tail @ ..]) => {
-                    document.push(u8::from_str_radix(std::str::from_utf8(&[*high, *low]).unwrap(), 16).unwrap());
-                    rest = tail;
-                }
-                _ => {
-                    document.push(*first);
-                    rest = tail;
-                }
-            }
-        }
-        let result = parse(&document).map(first_text);
-        assert_eq!(result, if outcome == "text" { Ok(expected.to_string()) } else { Err((MMLStatus::InvalidMarkup, "encoding".to_string())) }, "{id}");
-    }
-}
-
-/// The places in a document that Windows decodes are in its text.
-#[test]
-fn a_document_that_windows_decodes_has_the_places_of_its_text() {
-    let markup = b"<?xml version='1.0' encoding='windows-1252'?><math><mi>\xE9</mi><mi>x</mi></math>";
-    let (mut node, mut source, mut offset, mut detail) = (std::ptr::null_mut(), std::ptr::null_mut(), 7, std::ptr::null_mut());
-    let status = unsafe { mmlw_node_parse_with_source(markup.as_ptr(), markup.len(), false, &mut node, &mut source, &mut offset, &mut detail) };
-    assert_eq!((status, offset), (MMLStatus::Ok, -1));
-    let start = markup.windows(4).rposition(|part| part == b"<mi>").unwrap();
-    let mut place = math_motif_c::common::MMLRange { start: 0, end: 0 };
-    assert!(unsafe { math_motif_c::node::mml_source_element(source, 2, &mut place) });
-    // The letter is one byte in the document and two in its text.
-    assert_eq!((place.start, place.end), (start + 1, start + 1 + "<mi>x</mi>".len()));
-    unsafe {
-        math_motif_c::node::mml_source_free(source);
-        mml_node_free(node);
     }
 }
