@@ -1,6 +1,7 @@
 package com.vocaro.mathmotif
 
 import com.vocaro.mathmotif.Support.math
+import com.vocaro.mathmotif.Support.style
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -24,6 +25,22 @@ class SpeechTests {
         assertEquals(MathReading("open round bracket x squared plus 1 close round bracket", "en-GB"), formula.accessibilityDescription(Locale.UK))
         assertEquals(MathReading("open paren x squared plus 1 close paren", "en"), formula.accessibilityDescription(Locale.JAPAN))
         assertEquals("en", formula.accessibilityDescription(Locale.ROOT).language)
+    }
+
+    @Test
+    fun aBlankHasItsPlaceAndTheWordsOfTheApp() {
+        fun blank(id: String) = "<mpadded id='$id' width='2em' height='1em' depth='0.25em'><mi/></mpadded>"
+        val formula = math("<math><mn>3</mn><mo>+</mo>${blank("a")}<mo>=</mo>${blank("b")}</math>")
+        assertEquals("3 plus blank equals blank", formula.accessibilityDescription)
+        val words = mapOf("a" to "première \uD835\uDD38", "b" to "", "c" to "none")
+        assertEquals("3 plus première \uD835\uDD38 equals blank", formula.accessibilityDescription(Locale.ENGLISH, blanks = words).text)
+        val elements = MathLayout(formula, style()).rows.single().elements
+        assertEquals(listOf("a", "b"), elements.map { it.id })
+        for (element in elements) {
+            assertEquals(40f, element.frame.width(), 0.01f)
+            assertEquals(-20f, element.frame.top, 0.01f)
+            assertEquals(5f, element.frame.bottom, 0.01f)
+        }
     }
 
     @Test

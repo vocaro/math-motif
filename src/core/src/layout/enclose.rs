@@ -15,6 +15,7 @@ use crate::geometry::{Path, Point, Rect};
 use crate::grapheme::graphemes;
 use crate::length::{Content, Length};
 use crate::mathml::Node;
+use crate::semantics::blank_id;
 
 /// The notations that frame their content, and so pad it.
 const FRAMED: [&str; 12] =
@@ -91,6 +92,10 @@ impl Engine<'_> {
         let x = schema_x(resolve("lspace", 0.0, content.width, false), content.width, result.width, context);
         result.add(content, Point::new(x, resolve("voffset", 0.0, content.ascent, false)));
         result.op = content.op.clone();
+        if blank_id(node).is_some() {
+            // What the host puts there is to be on the line and covered as anything drawn is.
+            result.hidden_ink = Some(Rect::new(0.0, -result.descent, result.width, result.height()));
+        }
         result
     }
 

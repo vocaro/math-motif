@@ -134,6 +134,16 @@ The articles are, for English, [Glossary of mathematical symbols](https://en.wik
 
 A prime is said before a subscript: `f prime sub 1`. The Speech Rule Engine's Mathspeak rule `prime-subscript` has that order. A listener could take the prime in `f sub 1 prime` for the subscript's.
 
+### Blanks
+
+A [blank](user-guide.md#blanks) has the word that each vocabulary also has for an empty cell of a grid. The letter **R** is that of the [table above](#further-symbols-and-accents).
+
+| Reading | English | French | German | Spanish | Italian |
+| --- | --- | --- | --- | --- | --- |
+| Blank to fill in | blank | vide (R) | leer (R) | vacío (R) | vuoto (R) |
+
+- **Needs review** in French, German, Spanish and Italian: the words are adjectives that describe a cell. A term for a gap in an exercise, such as `trou`, `Lücke`, `hueco` or `spazio vuoto`, may suit a blank better. An app can give [its own words](user-guide.md#blanks-in-a-reading).
+
 ### Labels, binomials and strikes
 
 The letters are those of the [table above](#further-symbols-and-accents): **M** for a rule of MathCAT, **S** for one of the Speech Rule Engine, **W** for a Wikipedia article and **R** for wording that **needs review**. MathCAT has no Italian. Where a line has a short and a closed form, the evidence of the closed one is given apart.
@@ -190,6 +200,7 @@ Review complete utterances in English, French, German, Spanish and Italian. The 
 - **Scoped compositions.** Positional compound-script endings, arbitrary compound-index descriptions and combined lower and upper accent descriptions. Check that listeners can tell where nested operands end and which base or script each label describes.
 - **Further symbols and accents.** The wordings marked **R** in [the table](#further-symbols-and-accents), whether ∥ and ⊥ are told apart as a listener expects, and primes before subscripts.
 - **Labels, binomials and strikes.** The wordings marked **R** in [the table](#labels-binomials-and-strikes), whether a label after its equation is heard as one, and whether the endings of binomials, stacks and strikes are recognized.
+- **Blanks.** The words marked **R** in [the table](#blanks), and whether a listener hears one as something to fill in.
 - **French formula joining.** Elision before vowel-letter variables and before arbitrary author text whose spelling does not establish pronunciation. Normal-word elision is already sourced; review mathematical letter-name conventions and regional differences instead of reopening the general grammar rule.
 
 ### Review material

@@ -2,11 +2,15 @@ import CMathMotif
 import Foundation
 
 extension RustCore {
-    static func reading(of root: MathMLNode, locale: String, vocabularies: MathVocabularyCatalog) -> MathReading {
+    static func reading(of root: MathMLNode, locale: String, vocabularies: MathVocabularyCatalog, blanks: [String: String] = [:]) -> MathReading {
         checkInterface()
         let tree = tree(root)
         var language: OpaquePointer?, exceeded = MMLString()
-        let text = with(locale) { mml_node_read(tree.node, $0, vocabularies.rust.catalog, &language, &exceeded) }
+        let arena = Arena()
+        let words = blanks.map { MMLBlank(id: arena.string($0.key), words: arena.string($0.value)) }
+        let text = withExtendedLifetime(arena) {
+            with(locale) { mml_node_read_with_blanks(tree.node, $0, vocabularies.rust.catalog, words, words.count, &language, &exceeded) }
+        }
         return MathReading(text: self.text(taking: text), language: self.text(taking: language),
                            exceededLimit: tree.exceeded ?? MathLimit(rawValue: string(exceeded)))
     }

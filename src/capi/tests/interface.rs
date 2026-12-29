@@ -798,7 +798,43 @@ fn null_is_nothing() {
         assert!(mml_layout_face(null(), 0).is_null());
         let mut exceeded = string("depth");
         assert!(mml_node_read(null(), string("en"), null(), null_mut(), &mut exceeded).is_null() && exceeded.length == 0);
+        exceeded = string("depth");
+        assert!(mml_node_read_with_blanks(null(), string("en"), null(), null(), 1, null_mut(), &mut exceeded).is_null() && exceeded.length == 0);
         assert_eq!(text(mml_string(c"abc".as_ptr())), "abc");
+    }
+}
+
+#[test]
+fn a_blank_has_the_words_of_the_host() {
+    let blank = |id: &str| format!("<mpadded id='{id}' width='2em' height='1em' depth='5px'><mi/></mpadded>");
+    let node = parsed(&format!("<math><mn>3</mn><mo>+</mo>{}<mo>=</mo>{}</math>", blank("a"), blank("b")));
+    let entry = |id, words| MMLBlank { id: string(id), words: string(words) };
+    unsafe {
+        let read = |blanks: &[MMLBlank]| taken(mml_node_read_with_blanks(node, string("en"), null(), blanks.as_ptr(), blanks.len(), null_mut(), null_mut()));
+        assert_eq!(read(&[entry("b", "the sum"), entry("a", "first"), entry("a", "second")]), "3 plus first equals the sum");
+        assert_eq!(read(&[entry("a", ""), entry("c", "none")]), "3 plus blank equals blank");
+        assert_eq!(taken(mml_node_read_with_blanks(node, string("fr"), null(), null(), 1, null_mut(), null_mut())), taken(mml_node_read(node, string("fr"), null(), null_mut(), null_mut())));
+        // A layout says where they are without being asked for links.
+        let fonts = {
+            let bytes = std::fs::read(font()).unwrap();
+            let data = MMLFontData { bytes: bytes.as_ptr(), length: bytes.len(), release: None, ink: None, outline: None, context: null_mut() };
+            let face = mml_face_new(data, 0, null(), 0);
+            let fonts = mml_fonts_new(&face, 1, null());
+            mml_face_release(face);
+            fonts
+        };
+        let mut layout = null_mut();
+        assert_eq!(mml_layout_new(node, fonts, &mml_style(20.0), f64::INFINITY, f64::NAN, &mut layout, null_mut()), MMLStatus::Ok);
+        let mut count = 0;
+        let elements = mml_layout_elements(layout, 0, &mut count);
+        let elements = std::slice::from_raw_parts(elements, count);
+        assert_eq!(elements.iter().map(|element| text(element.id)).collect::<Vec<_>>(), ["a", "b"]);
+        for element in elements {
+            assert_eq!((element.frame.y, element.frame.width, element.frame.height), (-5.0, 40.0, 25.0));
+        }
+        mml_layout_free(layout);
+        mml_fonts_free(fonts);
+        mml_node_free(node);
     }
 }
 

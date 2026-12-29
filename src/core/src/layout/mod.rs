@@ -48,7 +48,7 @@ use crate::geometry::{Point, Rect};
 use crate::limits::{self, Limit, TEXT_LENGTH};
 use crate::mathml::Node;
 use crate::operator::{Flags, Form};
-use crate::semantics::{is_silent, shown_index};
+use crate::semantics::{blank_id, is_silent, shown_index};
 
 pub(crate) use align::{AlignmentEvent, AlignmentKind};
 pub(crate) use context::Context;
@@ -218,7 +218,8 @@ pub(crate) struct MathBox {
     /// The marked elements that are this box, and those within it that no item of it has, each
     /// with its box from this one's origin. They go with the box into whatever it is placed in.
     pub frames: Vec<Frame>,
-    /// With links, the elements within that draw nothing: no item has their boxes.
+    /// The elements within that draw nothing and have a box, all with links and the blanks without: no item has
+    /// their boxes.
     pub(crate) unseen: Option<Arc<links::Unseen>>,
 }
 
@@ -312,7 +313,7 @@ impl MathBox {
     }
 
     /// Notes that the box is the marked elements `elements`. With links, they have it also when it draws
-    /// nothing.
+    /// nothing, and so does a blank without them.
     pub(crate) fn mark(&mut self, elements: impl IntoIterator<Item = (usize, Role)>) {
         let mut elements = elements.into_iter().peekable();
         let Some(&(_, role)) = elements.peek() else { return };
@@ -824,7 +825,11 @@ impl<'a> Engine<'a> {
     /// piece of.
     pub(crate) fn elements<'n>(&self, node: &'n Node) -> impl Iterator<Item = (usize, Role)> + use<'n> {
         let node = Some(node).filter(|_| self.marking);
-        let role = if self.links == Links::Off { Role::Marked } else { Role::Whole };
+        let role = match self.links {
+            Links::Off if node.is_some_and(|node| blank_id(node).is_some()) => Role::Blank,
+            Links::Off => Role::Marked,
+            _ => Role::Whole,
+        };
         let numbers = |name| node.into_iter().flat_map(move |node| defaults::numbers(node, name));
         numbers(defaults::ELEMENT).map(move |element| (element, role)).chain(numbers(defaults::PIECE).map(|element| (element, Role::Piece)))
     }

@@ -63,6 +63,7 @@ structures! {
     MMLLink: 88, 8 { command: 0, glyphs: 8, element: 24, has_text: 32, text: 40, frame: 56 }
     MMLOrdinal: 32, 8 { index: 0, name: 16 }
     MMLVocabulary: 72, 8 { language: 0, words: 16, accents_before: 24, ordinals: 32, ordinal_count: 40, context: 48, compose: 56, release: 64 }
+    MMLBlank: 32, 8 { id: 0, words: 16 }
 }
 
 struct Enum {

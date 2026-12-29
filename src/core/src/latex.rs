@@ -532,6 +532,7 @@ impl<'a> Parser<'a> {
             "color" | "textcolor" => self.colored(name, depth),
             "cancel" | "bcancel" | "xcancel" | "boxed" => self.enclosed(name, depth),
             "phantom" | "hphantom" | "vphantom" => self.phantom(name, depth),
+            "mathblank" => self.blank(),
             "not" => self.negation(depth),
             "pmod" | "mod" | "pod" => self.modulus(name, depth),
             // Nothing is beside dots that are an argument, as in `x^\dots+y`.

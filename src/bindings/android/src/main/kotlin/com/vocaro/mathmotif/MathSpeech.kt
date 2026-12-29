@@ -361,8 +361,9 @@ class MathVocabularyCatalog(vocabularies: List<MathVocabulary>) : Closeable {
 }
 
 internal object MathSpeech {
-    fun read(node: MathMLNode, locale: String, vocabularies: MathVocabularyCatalog): MathReading {
-        val reading = vocabularies.read { catalog -> Tree.handed(node) { Native.read(it, locale, catalog) } }
+    fun read(node: MathMLNode, locale: String, vocabularies: MathVocabularyCatalog, blanks: Map<String, String> = emptyMap()): MathReading {
+        val words = blanks.flatMap { (id, words) -> listOf(id, words) }.toTypedArray()
+        val reading = vocabularies.read { catalog -> Tree.handed(node) { Native.read(it, locale, catalog, words) } }
         return if (reading == null) MathReading("", "en") else MathReading(reading[0], reading[1], Native.limit(reading[2]))
     }
 }

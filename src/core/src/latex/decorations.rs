@@ -1,7 +1,11 @@
-//! Color, strikes, boxes and phantoms.
+//! Color, strikes, boxes, phantoms and blanks.
 
 use super::{Parser, invalid};
-use crate::{Error, mathml::Node};
+use crate::{
+    Error,
+    limits::{EXTENT, Limit},
+    mathml::Node,
+};
 
 /// The `mathcolor` for one of the colors that LaTeX's `xcolor` package always defines. A name that
 /// stands for another color in MathML, as `green` does, or for none, becomes its value.
@@ -71,6 +75,22 @@ fn hexadecimal([red, green, blue]: [u8; 3]) -> String {
 
 fn is_hexadecimal(value: &str) -> bool {
     value.bytes().all(|byte| byte.is_ascii_hexdigit())
+}
+
+/// The length of a side of a blank as MathML has it: a number that is not negative, in a unit that LaTeX and
+/// MathML share. A length in `em` or `ex` goes by the size of the font where the blank is.
+fn side(text: &str) -> Result<String, Error> {
+    let digits = text.bytes().take_while(|byte| byte.is_ascii_digit() || *byte == b'.').count();
+    let (number, unit) = text.split_at(digits);
+    let (number, unit): (f64, _) = (number.parse().map_err(|_| invalid("length"))?, unit.trim_start());
+    if !matches!(unit, "em" | "ex" | "pt" | "pc" | "in" | "cm" | "mm") {
+        return Err(invalid("length"));
+    }
+    if number > EXTENT {
+        return Err(Error::LimitExceeded(Limit::Extent));
+    }
+    // Few enough digits for a MathML length, whatever the author writes.
+    Ok(format!("{}{unit}", (number * 1e6).round() / 1e6))
 }
 
 impl<'a> Parser<'a> {
@@ -167,5 +187,21 @@ impl<'a> Parser<'a> {
         Ok(removed
             .iter()
             .fold(padded, |node, name| node.with_attribute(*name, "0em")))
+    }
+
+    /// `\mathblank{id}{width}{height}{depth}`, a box that the host fills in itself. LaTeX has no such command.
+    pub(super) fn blank(&mut self) -> Result<Node, Error> {
+        self.require("{")?;
+        let id = self.text_until('}')?;
+        if id.is_empty() || id.contains(|c: char| c.is_whitespace() || "\\{$&#%^~".contains(c)) {
+            return Err(invalid("identifier"));
+        }
+        let mut blank = Node::new("mpadded").with_attribute("id", id);
+        for name in ["width", "height", "depth"] {
+            self.require("{")?;
+            blank = blank.with_attribute(name, side(self.text_until('}')?)?);
+        }
+        let content = self.placed_at(Node::new("mi"), self.place());
+        Ok(blank.with_children(vec![content]))
     }
 }

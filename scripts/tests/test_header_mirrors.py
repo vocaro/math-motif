@@ -66,6 +66,8 @@ NOT_IN_CSHARP = {
     # C# hands its tree over through an `MMLTree` and not node by node, with offsets in UTF-16 units.
     "mml_node_new", "mml_node_set_attribute", "mml_node_set_text", "mml_node_set_token_text_offset", "mml_node_add_child",
     "mml_node_token_text_offset", "mml_tree_set_token_text_offset",
+    # C# reads through `mml_node_read_with_blanks`, also without words for blanks.
+    "mml_node_read",
 }
 
 # Each number that a header defines, and where a binding states it again: the file, and the text that

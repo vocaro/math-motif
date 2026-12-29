@@ -2040,6 +2040,7 @@ pub fn math_motif::speech::Spanish::table(&self, usize) -> alloc::string::String
 pub fn math_motif::speech::Spanish::under(&self, &str, &str) -> alloc::string::String
 pub fn math_motif::speech::Spanish::word(&self, math_motif::speech::Word) -> &str
 pub fn math_motif::speech::read(&math_motif::mathml::Node, &str, &math_motif::speech::Catalog) -> math_motif::speech::Reading
+pub fn math_motif::speech::read_with_blanks(&math_motif::mathml::Node, &str, &math_motif::speech::Catalog, &alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>) -> math_motif::speech::Reading
 pub type math_motif::speech::Spoken = alloc::borrow::Cow<'static, str>
 #[non_exhaustive] pub enum math_motif::Error
 pub math_motif::Error::FontUnavailable

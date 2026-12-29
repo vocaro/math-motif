@@ -561,7 +561,7 @@ internal static class DeepThreads
 
 internal static unsafe class MathSpeech
 {
-    public static MathReading Read(MathMLNode node, string locale, MathVocabularyCatalog vocabularies)
+    public static MathReading Read(MathMLNode node, string locale, MathVocabularyCatalog vocabularies, IReadOnlyDictionary<string, string>? blanks = null)
     {
         using Tree tree = Tree.From(node);
         IntPtr root = (IntPtr)tree.Root;
@@ -569,17 +569,27 @@ internal static unsafe class MathSpeech
         // The core may go on with a stack of its own where a thread has little left, and a vocabulary
         // of a host's is managed code.
         MathReading reading = vocabularies.HasCustomVocabularies
-            ? DeepThreads.Run(() => ReadOn(root, locale, vocabularies))
-            : ReadOn(root, locale, vocabularies);
+            ? DeepThreads.Run(() => ReadOn(root, locale, vocabularies, blanks))
+            : ReadOn(root, locale, vocabularies, blanks);
         return exceeded == null ? reading : reading with { ExceededLimit = exceeded };
     }
 
-    private static MathReading ReadOn(IntPtr root, string locale, MathVocabularyCatalog vocabularies)
+    private static MathReading ReadOn(IntPtr root, string locale, MathVocabularyCatalog vocabularies, IReadOnlyDictionary<string, string>? blanks)
     {
         using var arena = new Arena();
+        int count = blanks?.Count ?? 0;
+        MMLBlank* words = arena.Allocate<MMLBlank>(count);
+        if (blanks != null)
+        {
+            int next = 0;
+            foreach (var pair in blanks)
+            {
+                if (next < count) words[next++] = new MMLBlank { Id = arena.Add(pair.Key), Words = arena.Add(pair.Value ?? "") };
+            }
+        }
         MMLText* language = null;
         MMLString exceeded = default;
-        MMLText* text = Native.mml_node_read((MMLNode*)root, arena.Add(locale), (MMLCatalog*)(vocabularies.Handle?.DangerousGetHandle() ?? IntPtr.Zero), &language, &exceeded);
+        MMLText* text = Native.mml_node_read_with_blanks((MMLNode*)root, arena.Add(locale), (MMLCatalog*)(vocabularies.Handle?.DangerousGetHandle() ?? IntPtr.Zero), words, (nuint)count, &language, &exceeded);
         GC.KeepAlive(vocabularies);
         ExceptionDispatchInfo? failure = MathVocabularyCatalog.TakeFailure();
         if (failure != null)

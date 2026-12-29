@@ -698,6 +698,23 @@ TEST(a_locale_selects_its_vocabulary) {
   CHECK_EQ(read(formula, "").language, "en");
 }
 
+TEST(a_blank_has_its_place_and_the_words_of_the_host) {
+  const auto blank = [](const std::string &id) { return "<mpadded id='" + id + "' width='2em' height='1em' depth='0.25em'><mi/></mpadded>"; };
+  const Node formula = math("<math><mn>3</mn><mo>+</mo>" + blank("a") + "<mo>=</mo>" + blank("b") + "</math>");
+  CHECK_EQ(read(formula).text, "3 plus blank equals blank");
+  const Reading reading = read(formula, "en", VocabularyCatalog::standard(), {{"a", "première réponse"}, {"b", ""}, {"c", "none"}});
+  CHECK_EQ(reading.text, "3 plus première réponse equals blank");
+  const Layout layout(formula, style());
+  const auto &elements = layout.rows()[0].elements;
+  CHECK_EQ(elements.size(), 2u);
+  CHECK(elements[0].id == "a" && elements[1].id == "b");
+  for (const Layout::Element &element : elements) {
+    CHECK_NEAR(element.frame.y, -20, 0.01);
+    CHECK_NEAR(element.frame.width, 40, 0.01);
+    CHECK_NEAR(element.frame.height, 25, 0.01);
+  }
+}
+
 TEST(the_built_in_languages_are_listed) {
   const std::vector<std::string> locales = supported_locales();
   CHECK_EQ(locales.size(), 6u);

@@ -189,6 +189,8 @@ pub struct Frame {
 pub(crate) enum Role {
     /// The box is the element, and nothing is said of what draws what is in it: without links.
     Marked,
+    /// As [`Role::Marked`], for a blank, which has a box though nothing is drawn in it.
+    Blank,
     /// The box is the element, which draws what is in the box and in no other element's.
     Whole,
     /// The element is somewhere in the box, and no box is it.

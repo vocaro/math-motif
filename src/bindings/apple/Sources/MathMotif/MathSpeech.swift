@@ -48,5 +48,12 @@ extension MathMLNode {
     public func accessibilityDescription(locale: Locale, vocabularies: MathVocabularyCatalog) -> MathReading {
         return RustCore.reading(of: self, locale: locale.identifier, vocabularies: vocabularies)
     }
+
+    /// Read with the app's words for blanks, by the `id` of the blank: an `mpadded` with an `id`, a `width`,
+    /// a `height` and a `depth` around an empty `mi`. A blank without words here, or with empty ones, is read
+    /// as the vocabulary's `blank`.
+    public func accessibilityDescription(locale: Locale, vocabularies: MathVocabularyCatalog = .standard, blanks: [String: String]) -> MathReading {
+        return RustCore.reading(of: self, locale: locale.identifier, vocabularies: vocabularies, blanks: blanks)
+    }
 }
 

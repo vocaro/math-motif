@@ -247,8 +247,10 @@ fn what_draws_nothing_has_its_box() {
     let Rect { y, width, height, .. } = blank.frame;
     assert!(near(width, 30.0) && near(y, -5.0) && near(height, 15.0), "{blank:?}");
     assert!(near(place(4).frame.width, 20.0), "{:?}", place(4));
-    // Without links it is as it was: only what draws something has a place.
-    assert!(laid_out(&root, &fonts, Links::Off, f64::INFINITY).rows[0].elements.is_empty());
+    // Without links, only what draws something has a place, and a blank.
+    let plain = laid_out(&root, &fonts, Links::Off, f64::INFINITY);
+    let places: Vec<_> = plain.rows[0].elements.iter().map(|place| (place.id.as_deref(), place.frame, place.index)).collect();
+    assert_eq!(places, [(Some("blank"), blank.frame, None)]);
 }
 
 /// No more links than there are commands, or glyphs and commands without any.

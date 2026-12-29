@@ -157,9 +157,9 @@ internal object Native {
 
     /**
      * The reading, the tag of the vocabulary it is in, and the name of the bound that it or the tree leaves
-     * something out for, empty for none.
+     * something out for, empty for none. `blanks` has the `id` of each blank with words and the words, in turn.
      */
-    @JvmSynthetic @JvmStatic external fun read(tree: Long, locale: String, catalog: Long): Array<String>?
+    @JvmSynthetic @JvmStatic external fun read(tree: Long, locale: String, catalog: Long, blanks: Array<String>): Array<String>?
 
     // What the JNI layer calls. Any thread may, and several at once. An exception from one ends the call
     // that led to it, `parse`, `layout` or `read`, which throws it.

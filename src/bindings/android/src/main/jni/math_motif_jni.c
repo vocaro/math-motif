@@ -1159,22 +1159,44 @@ JNIEXPORT jobjectArray JNICALL Java_com_vocaro_mathmotif_Native_languages(JNIEnv
 }
 
 // Reads the `MMLTree` at `tree` aloud: the reading, the tag of the vocabulary it is in, and the name of the
-// bound that the tree or the reading leaves something out for, empty for none.
-JNIEXPORT jobjectArray JNICALL Java_com_vocaro_mathmotif_Native_read(JNIEnv *env, jclass type, jlong tree, jstring locale, jlong catalog) {
+// bound that the tree or the reading leaves something out for, empty for none. `blanks` has the `id` of each
+// blank with words of the app's and the words, in turn.
+JNIEXPORT jobjectArray JNICALL Java_com_vocaro_mathmotif_Native_read(JNIEnv *env, jclass type, jlong tree, jstring locale, jlong catalog, jobjectArray blanks) {
     (void)type;
     note_stack();
     const MMLTree *handed = (const MMLTree *)(intptr_t)tree;
     const MMLNode *node = mml_tree_node(handed);
+    // Every string of the blanks, for the time of the call.
+    jsize count = (*env)->GetArrayLength(env, blanks) / 2;
+    char **texts = calloc(2 * (size_t)count + 1, sizeof *texts);
+    MMLBlank *words = calloc((size_t)count + 1, sizeof *words);
+    bool is_taken = texts && words;
+    if (!is_taken) throw_out_of_memory(env, "the words for blanks");
+    for (jsize index = 0; is_taken && index < 2 * count; index++) {
+        jstring text = (*env)->GetObjectArrayElement(env, blanks, index);
+        MMLBlank *blank = &words[index / 2];
+        is_taken = tree_text(env, text, &texts[index], index % 2 ? &blank->words : &blank->id);
+        (*env)->DeleteLocalRef(env, text);
+    }
+    if (!is_taken) {
+        for (jsize index = 0; texts && index < 2 * count; index++) free(texts[index]);
+        free(texts);
+        free(words);
+        return NULL;
+    }
     char *owned;
     MMLString tag = utf8_from(env, locale, &owned);
     MMLText *language = NULL;
     MMLString exceeded = {NULL, 0};
     Entry made;
     enter(&made);
-    MMLText *text = mml_node_read(node, tag, (const MMLCatalog *)(intptr_t)catalog, &language, &exceeded);
+    MMLText *text = mml_node_read_with_blanks(node, tag, (const MMLCatalog *)(intptr_t)catalog, words, (size_t)count, &language, &exceeded);
     if (mml_tree_exceeded(handed).length) exceeded = mml_tree_exceeded(handed);
     bool has_failed = leave(env, &made);
     free(owned);
+    for (jsize index = 0; index < 2 * count; index++) free(texts[index]);
+    free(texts);
+    free(words);
     jobjectArray reading = has_failed ? NULL : strings_of(env, 3);
     jstring said = reading ? string_from(env, mml_text_string(text)) : NULL;
     jstring spoken = said ? string_from(env, mml_text_string(language)) : NULL;
@@ -1232,7 +1254,7 @@ static const JNINativeMethod natives[] = {
     NATIVE(builtinVocabulary, "(Ljava/lang/String;)[Ljava/lang/String;"),
     NATIVE(builtinCompose, "(Ljava/lang/String;I[Ljava/lang/String;JZ)Ljava/lang/String;"),
     NATIVE(languages, "(J)[Ljava/lang/String;"),
-    NATIVE(read, "(JLjava/lang/String;J)[Ljava/lang/String;"),
+    NATIVE(read, "(JLjava/lang/String;J[Ljava/lang/String;)[Ljava/lang/String;"),
 };
 
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *loaded, void *reserved) {

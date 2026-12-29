@@ -122,6 +122,7 @@ The C++ header declares `draw`, `draw_row` and `render` on Windows alone.
 | Read a formula in English | `MathMLNode.accessibilityDescription` | `MathMLNode.accessibilityDescription` | `read` | `MathMLNode.AccessibilityDescription` |
 | Read it in the vocabulary for a locale | `MathMLNode.accessibilityDescription(locale:)` | `MathMLNode.accessibilityDescription` | `read` | `MathMLNode.GetAccessibilityDescription` |
 | Read it with a host's vocabularies | `MathMLNode.accessibilityDescription(locale:vocabularies:)` | `MathMLNode.accessibilityDescription` | `read` | `MathMLNode.GetAccessibilityDescription` |
+| Read it with a host's words for blanks | `MathMLNode.accessibilityDescription(locale:vocabularies:blanks:)` | `MathMLNode.accessibilityDescription` | `read` | `MathMLNode.GetAccessibilityDescription` |
 | A reading | `MathReading`, `MathReading.init(text:language:exceededLimit:)` | `MathReading` | `Reading` | `MathReading` |
 | Text of a reading | `MathReading.text` | `MathReading.text` | `Reading::text` | `MathReading.Text` |
 | Tag of the vocabulary that read it | `MathReading.language` | `MathReading.language` | `Reading::language` | `MathReading.Language` |

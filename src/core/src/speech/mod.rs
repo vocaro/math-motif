@@ -34,13 +34,15 @@ pub use italian::Italian;
 pub use spanish::Spanish;
 pub use vocabulary::{Accent, Accents, FurtherAccents, FurtherSymbols, ScriptPosition, SpatialWords, Spoken, Symbols, Vocabulary};
 
+use std::collections::BTreeMap;
+
 use crate::defaults;
 use crate::length::Length;
 use crate::limits::{self, Limit, TEXT_LENGTH};
 use crate::mathml::{GLYPH_MARKER, Node};
 use crate::operator::{self, Flags, Form};
 use crate::semantics::{
-    CarryLocation, Crossout, Fences, LongDivision, StackAlignment, boolean, columns, decimal_point, glyph_alt, has_glyph, is_decimal_point, is_invisible_operator, is_silent, keep_markers, keyword, normalized,
+    CarryLocation, Crossout, Fences, LongDivision, StackAlignment, blank_id, boolean, columns, decimal_point, glyph_alt, has_glyph, is_decimal_point, is_invisible_operator, is_silent, keep_markers, keyword, normalized,
     separators, shown_index, unmarked,
 };
 
@@ -69,16 +71,36 @@ impl Reading {
 
 /// Reads `node` in the vocabulary of `catalog` for `locale`: the exact language, script, region and
 /// variant, else the language alone, else English throughout.
+///
+/// A blank, an `mpadded` with an `id`, a `width`, a `height` and a `depth` around an empty `mi`, is read as the
+/// vocabulary's [`Vocabulary::blank`]. [`read_with_blanks`] takes other words for it.
 pub fn read(node: &Node, locale: &str, catalog: &Catalog) -> Reading {
+    read_with_blanks(node, locale, catalog, &BTreeMap::new())
+}
+
+/// Reads `node` as [`read`] does, with the host's words for its blanks: `blanks` has them by the `id` of the
+/// blank. They are read as they are, with white space collapsed, in place of the vocabulary's own word, and
+/// count as text of the formula. A blank without words there, or with empty ones, has the vocabulary's word.
+///
+/// ```
+/// use math_motif::speech::{Catalog, read_with_blanks};
+///
+/// let formula = math_motif::latex::parse(br"3+\mathblank{addend}{2em}{0.8em}{0.3em}=7").unwrap();
+/// let blanks = [("addend".to_string(), "first answer".to_string())].into();
+/// assert_eq!(read_with_blanks(&formula, "en", Catalog::standard(), &blanks).text, "3 plus first answer equals 7");
+/// ```
+pub fn read_with_blanks(node: &Node, locale: &str, catalog: &Catalog, blanks: &BTreeMap<String, String>) -> Reading {
     let (language, words) = catalog.vocabulary(locale);
     // Speech leaves out what is past a bound rather than failing.
     let resolved = defaults::resolve(node);
-    let mut reader = Reader { words, count: 0, text_length: 0, decimal_point: None, binomial: None, closed: None, exceeded: resolved.exceeded };
+    let mut reader = Reader { words, blanks, count: 0, text_length: 0, decimal_point: None, binomial: None, closed: None, exceeded: resolved.exceeded };
     Reading { text: reader.element(&resolved.root, 0), language: language.to_string(), exceeded_limit: reader.exceeded }
 }
 
 struct Reader<'a> {
     words: &'a dyn Vocabulary,
+    /// The host's words for blanks, by `id`.
+    blanks: &'a BTreeMap<String, String>,
     /// Nodes so far, bounded by [`limits::NODES`].
     count: usize,
     /// UTF-16 units of the markup's text so far, bounded by [`TEXT_LENGTH`].
@@ -154,7 +176,7 @@ fn unwrapped(node: &Node) -> &Node {
 /// Whether `node` reads as one word, so that what encloses it need not say where it ends.
 fn is_simple(node: &Node) -> bool {
     let node = unwrapped(node);
-    node.is_token() || node.name == "mglyph"
+    node.is_token() || node.name == "mglyph" || blank_id(node).is_some()
 }
 
 /// The token `node` stands for, unless it has an `mglyph`: only its text is compared with symbols.
@@ -521,11 +543,18 @@ impl<'a> Reader<'a> {
             "mlongdiv" => self.long_division(node, depth),
             "semantics" | "maction" => self.selected(node, depth),
             "mphantom" | "mspace" => String::new(),
+            "mpadded" if blank_id(node).is_some() => self.blank(node),
             name if is_silent(name) => String::new(),
             _ => self.row(&node.children, depth + 1),
         });
         self.decimal_point = outer;
         reading
+    }
+
+    /// The host's words for the blank `node`, or the vocabulary's.
+    fn blank(&mut self, node: &Node) -> String {
+        let words = blank_id(node).and_then(|id| self.blanks.get(id)).map(|words| normalized(words, true)).filter(|words| !words.is_empty());
+        words.map_or_else(|| self.words.blank().to_string(), |words| self.said(words))
     }
 
     fn child(&mut self, node: &'a Node, index: usize, depth: usize) -> String {
