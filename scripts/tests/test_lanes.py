@@ -7,6 +7,7 @@ skip the gate, so the checks lane takes every path, and these tests fail for a t
 names: say which lanes read a new path before it lands. `testLanes.selects` says where each lane's tests are,
 which chooses nothing."""
 import ast
+import json
 import os
 from pathlib import Path
 import re
@@ -28,7 +29,8 @@ EVERY_PATH = "**"
 RELEASE = "a release or packaging script, which no lane runs"
 MEASUREMENT = "the performance measurements, made by hand"
 CHECKS_ONLY = {
-    ".claude/settings.json": "the Claude Code hooks of a session, which `qk agents setup` writes",
+    ".claude/settings.json": "the session hooks of Claude Code",
+    ".codex/hooks.json": "the session hook of Codex",
     ".github/**": "the hosted workflows and the issue forms, which the script tests read",
     "CHANGELOG.md": "scripts/tests/test_release.py reads it",
     "SECURITY.md": "prose, which the documentation check reads",
@@ -221,6 +223,15 @@ class LaneTests(unittest.TestCase):
         for name in called:
             self.assertIn(name, STEP_RUNS, f"say in STEP_RUNS which kinds of test the gate's step {name} runs")
         return set().union(*(STEP_RUNS[name] for name in called))
+
+    def test_session_start_repairs_the_git_hooks_path_in_each_worktree(self):
+        self.assertEqual(self.config["gitHooks"], "scripts/hooks")
+        for path in (".claude/settings.json", ".codex/hooks.json"):
+            with self.subTest(path=path):
+                config = json.loads((ROOT / path).read_text())
+                commands = [hook["command"] for group in config["hooks"]["SessionStart"] if not group.get("matcher")
+                            for hook in group["hooks"] if hook["type"] == "command"]
+                self.assertIn("qk doctor --hooks", commands)
 
     def test_every_gate_lane_gives_inputs_and_the_checks_take_every_path(self):
         self.assertEqual(self.queue, EVERY_LANE)

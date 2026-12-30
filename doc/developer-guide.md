@@ -44,7 +44,9 @@ Install the Git hooks once per clone. They only warn when the built core is olde
 git config core.hooksPath scripts/hooks
 ```
 
-Keep the path relative, so that each worktree runs its own copy of the hooks. When Claude Code creates a worktree, it replaces a relative path in the clone's shared configuration with the absolute path of the main checkout's hooks, which every worktree then runs. `qk doctor --hooks` puts the relative path back, and sets the path in a clone that has none, from `gitHooks` in [queuekeeper.json](../queuekeeper.json).
+Keep the path relative so that each worktree runs its own copy of the hooks. When Claude Code creates a worktree, it can replace the relative path in the clone's shared configuration with the absolute path of the main checkout's hooks. A worktree can also have an override that hides the shared setting.
+
+At session start, [Claude Code](../.claude/settings.json) and [Codex](../.codex/hooks.json) run `qk doctor --hooks` in the worktree. Review the command in `/hooks` before trusting it in Codex. To check a worktree by hand, run `qk doctor --hooks` there. It restores the relative path from [queuekeeper.json](../queuekeeper.json), clears an override pointing to the main checkout's hooks, and warns if the path names another folder.
 
 The default build targets Apple silicon Macs, the iOS simulator and iOS devices. Use `scripts/build-rust-core.sh macos` for just the Mac. The script reuses an up-to-date build. Run `scripts/build-rust-core.sh --check` to check freshness without rebuilding. The hooks do this after checkout, merge and rebase.
 
