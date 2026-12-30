@@ -7,6 +7,11 @@
             "type": "command",
             "command": "qk hook session-start",
             "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "qk doctor --hooks",
+            "timeout": 15
           }
         ]
       }

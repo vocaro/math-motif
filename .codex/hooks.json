@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "qk doctor --hooks",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}
