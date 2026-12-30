@@ -278,7 +278,8 @@ def android_tests():
             # adb reaches this emulator alone, for Cargo's runner as for Gradle. The device has the
             # fixtures and the fonts and nothing else of the checkout, so a test that reads another file fails.
             try:
-                rust_count = counted_rust_tests(*run(rust_test_command(), timeout=BOUND,
+                command = [ROOT / 'scripts/android-run.sh', '--with-inputs', *rust_test_command()]
+                rust_count = counted_rust_tests(*run(command, timeout=BOUND,
                                                      env={**rust, 'ANDROID_SERIAL': serial}))
             except Failed as error:
                 raise Failed(f'Rust tests: {error}')
