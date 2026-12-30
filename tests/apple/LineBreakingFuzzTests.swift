@@ -776,10 +776,13 @@ import Testing
 
     // MARK: Runs
 
-    static func formula(seed: UInt64) -> (root: MathMLNode, style: MathStyle, widths: [(CGFloat, CGFloat?)]) {
+    typealias Formula = (seed: UInt64, root: MathMLNode, style: MathStyle, widths: [(CGFloat, CGFloat?)])
+
+    static func formula(seed: UInt64, checksums: FuzzChecksums? = nil) -> Formula {
         var random = Random(seed: seed)
         var generator = Generator(random: random, budget: random.chance(5) ? 400 : 8 + random.below(70))
         let root = generator.formula()
+        checksums?.check(root, seed: seed)
         random = generator.random
         let style = style(random.pick([1, 9, 17, 20, 20, 40, 9, 17, 20, 0, -3, 2000, .nan, .infinity]), display: random.chance(30))
         let natural = (try? MathLayout(root, style: style, maximumWidth: .infinity, firstRowMaximumWidth: nil))?.width ?? 200
@@ -790,12 +793,12 @@ import Testing
             widths.append((width, random.pick(firsts)))
         }
         if random.chance(20) { widths.append((.infinity, random.pick([natural / 3, 0, .nan, 10]))) }
-        return (root, style, widths)
+        return (seed, root, style, widths)
     }
 
     /// Runs one seed and returns its failures; with `shrinks`, each with the smallest formula that shows it.
-    static func failures(seed: UInt64, shrinks: Bool) -> [String] {
-        let (root, style, widths) = formula(seed: seed)
+    static func failures(_ formula: Formula, shrinks: Bool) -> [String] {
+        let (seed, root, style, widths) = formula
         var result: [String] = []
         for (width, first) in widths {
             let found = violations(root, style: style, width: width, first: first)
@@ -848,8 +851,8 @@ import Testing
 
     /// Draws a seed's formula as a host does, each row alone and all of them together, and returns
     /// what is wrong: a row whose ink leaves its box, or a layout that is not its rows at their origins.
-    static func drawingFailures(seed: UInt64) -> [String] {
-        let (root, style, widths) = formula(seed: seed)
+    static func drawingFailures(_ formula: Formula) -> [String] {
+        let (seed, root, style, widths) = formula
         var result: [String] = []
         let margin: CGFloat = 6
         for (width, first) in widths.prefix(3) {
@@ -897,11 +900,13 @@ import Testing
         let shrinks = environment["MATHML_FUZZ_SHRINK"] != nil || seeds.count <= 120
         var failed = 0
         var slowest: (seed: UInt64, seconds: TimeInterval) = (0, 0)
+        let checksums = try FuzzChecksums("line-breaking", count: 120)
         for seed in seeds {
             if let trace { try? "\(seed)\n".write(toFile: trace, atomically: false, encoding: .utf8) }
             let start = Date()
+            let formula = Self.formula(seed: seed, checksums: checksums)
             // Bitmaps cost what a hundred layouts do: for one seed in eight.
-            for failure in Self.failures(seed: seed, shrinks: shrinks) + (seed % 8 == 0 ? Self.drawingFailures(seed: seed) : []) {
+            for failure in Self.failures(formula, shrinks: shrinks) + (seed % 8 == 0 ? Self.drawingFailures(formula) : []) {
                 failed += 1
                 if failed <= 200 { Issue.record(Comment(rawValue: failure)) }
             }

@@ -23,7 +23,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, LazyLock};
 
 use common::drawn::{Setting, near};
-use common::fuzz::{Random, assert_cpu_scaling, checksum_of_all, images, on_thread};
+use common::fuzz::{Random, assert_cpu_scaling, Checksums, images, on_thread};
 use math_motif::Error;
 use math_motif::display::{Color, DisplayList, DrawCommand, Item, Row, flatten};
 use math_motif::font::{Face, FontStack};
@@ -1132,8 +1132,7 @@ struct Case {
 }
 
 impl Case {
-    fn new(fonts: &FontStack, seed: u64) -> Case {
-        let (root, mut random) = tree(seed);
+    fn new(fonts: &FontStack, (root, mut random): (Node, Random)) -> Case {
         let size = random.pick(&[1.0, 9.0, 17.0, 20.0, 20.0, 40.0, 9.0, 17.0, 20.0, 0.0, -3.0, 2000.0, f64::NAN, f64::INFINITY]);
         let display = random.chance(30);
         let natural = lines(&root, fonts, &style(size, display), f64::INFINITY, None).map_or(200.0, |layout| layout.width);
@@ -1156,8 +1155,7 @@ impl Case {
 }
 
 /// Runs one seed and returns its failures; with `shrinks`, each with the smallest formula that shows it.
-fn failures(fonts: &FontStack, seed: u64, shrinks: bool) -> Vec<String> {
-    let case = Case::new(fonts, seed);
+fn failures(fonts: &FontStack, seed: u64, case: &Case, shrinks: bool) -> Vec<String> {
     let style = case.style();
     let mut result = Vec::new();
     for &(width, first) in &case.widths {
@@ -1238,8 +1236,7 @@ fn is_within(ink: Rect, width: f64, ascent: f64, descent: f64) -> bool {
 ///
 /// The Swift test also draws the layout whole and compares the pixels with those of its rows at
 /// their origins. The core has rows and no drawing of the whole, so there is nothing to compare.
-fn drawing_failures(fonts: &FontStack, seed: u64) -> Vec<String> {
-    let case = Case::new(fonts, seed);
+fn drawing_failures(fonts: &FontStack, seed: u64, case: &Case) -> Vec<String> {
     let mut result = Vec::new();
     for &(width, first) in case.widths.iter().take(3) {
         // The canvases the Swift test can afford: most formulas, at the sizes a book has.
@@ -1268,16 +1265,19 @@ fn drawing_failures(fonts: &FontStack, seed: u64) -> Vec<String> {
 
 // MARK: Tests
 
-/// The formulas of the suite's seeds are those the Swift generator makes of them: the checksum is
-/// of the formulas that `tests/apple/LineBreakingFuzzTests.swift` lays out.
+fn checksums() -> Checksums {
+    Checksums::new("line-breaking", include_str!("../../../tests/fixtures/fuzz/line-breaking.tsv"))
+}
+
 #[test]
-fn the_generator_makes_the_formulas_of_the_swift_tests() {
-    assert_eq!(checksum_of_all((0..=119).map(|seed| tree(seed).0)), 0xe6ea_805d_4905_2cf5, "the formulas of seeds 0 to 119");
+fn reviewed_checksums_cover_the_default_seeds() {
+    checksums().verify(120, 0xe6ea_805d_4905_2cf5);
 }
 
 #[test]
 fn random_formulas_break_as_they_must() {
-    let Some(fonts) = common::fuzz::fonts() else { return };
+    let fonts = common::fuzz::fonts();
+    let expected = checksums();
     let mut seeds = 0..=119;
     let asked: Vec<u64> = std::env::var("MATHML_FUZZ_SEEDS").unwrap_or_default().split('-').filter_map(|part| part.parse().ok()).collect();
     if let [first, last] = asked[..]
@@ -1295,17 +1295,20 @@ fn random_formulas_break_as_they_must() {
             let _ = std::fs::write(trace, format!("{seed}\n"));
         }
         let start = std::time::Instant::now();
-        let mut found = failures(&fonts, seed, shrinks);
+        let input = tree(seed);
+        expected.check(seed, &input.0);
+        let Some(fonts) = &fonts else { continue };
+        let case = Case::new(fonts, input);
+        let mut found = failures(fonts, seed, &case, shrinks);
         if seed % 4 == 0 {
-            let case = Case::new(&fonts, seed);
             for &(width, first) in &case.widths {
                 let place = format!("seed {seed} width {width} first {first:?}");
-                found.extend(common::links::problems(&case.root, &fonts, &case.style(), width, first).into_iter().map(|problem| format!("{place}: {problem}")));
+                found.extend(common::links::problems(&case.root, fonts, &case.style(), width, first).into_iter().map(|problem| format!("{place}: {problem}")));
             }
         }
         // Rendering is for one seed in eight, as the bitmaps of the Swift test are.
         if seed % 8 == 0 {
-            found.extend(drawing_failures(&fonts, seed));
+            found.extend(drawing_failures(fonts, seed, &case));
         }
         for failure in found {
             failed += 1;
@@ -1334,7 +1337,7 @@ fn random_formulas_are_the_same_on_every_thread() {
     let Some(fonts) = common::fuzz::fonts() else { return };
     let mut cases = Vec::new();
     for seed in 0..40 {
-        let case = Case::new(&fonts, seed);
+        let case = Case::new(&fonts, tree(seed));
         cases.extend(case.widths.iter().take(3).map(|&(width, first)| (case.root.clone(), case.style(), width, first)));
     }
     let result = |(root, style, width, first): &(Node, Style<'static>, f64, Option<f64>)| -> Option<Vec<f64>> {
