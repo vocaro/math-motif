@@ -12,12 +12,12 @@ project's iOS simulator pool; and deterministic regeneration of the bundled corp
 `gate.py --suite NAME` with its own log and outcome. `--serial` runs the lanes one after another:
 the reference a failure seen only side by side is checked against.
 
-The merge queue runs a lane only for a change to a path that the lane's `inputs` in queuekeeper.json
-match. `--checks` runs the first three checks alone, as the gate-checks lane, whose inputs match every
-path: it runs for every change that is not documentation alone. The gate lane runs for a change to what
-its suites build or test, and the gate-platform lane, scripts/platform_gate.py, for a change to what the
-Android and Windows bindings build or test. scripts/tests/test_lanes.py holds the inputs to the tracked
-files and to the steps here.
+The merge queue selects lanes by the paths in queuekeeper.json. The gate-checks lane runs the
+three checks alone (`--checks`) for every change except documentation alone. For a change to what
+the suites build or test, gate-queued runs the suites (`--queued-suites`) on the same tree.
+The gate-platform lane, scripts/platform_gate.py, runs for a change to what the Android and Windows
+bindings build or test. scripts/tests/test_lanes.py checks each lane against the tracked files and
+the steps here.
 
 It passes only when every step passed: each Swift suite with at least one test and none skipped
 or failed; the validation-tool tests, the native-renderer integration
@@ -598,13 +598,14 @@ def report(title, results):
 
 
 def gate(*, serial=False, checks=CHECKS, alone=False):
-    """Run the checks, then the suites unless the checks run alone, and return the exit status."""
+    """Judge the selected checks and suites together, including any change to the checkout."""
     commit = head()
     before = tree()
     results = outcomes(checks) + ([] if alone else suites(serial))
     if tree() != before:
         results.append(("checkout", "failed", "a step changed the checkout"))
-    report(("Checks" if alone else "Gate") + f" for {commit}" + ("" if before == b"" else ", with local changes")
+    title = "Checks" if alone else "Gate" if checks else "Queued suites"
+    report(title + f" for {commit}" + ("" if before == b"" else ", with local changes")
            + (", its suites one at a time" if serial else ""), results)
     return status(results)
 
@@ -723,12 +724,15 @@ def main(arguments):
     elif arguments == ["--checks"]:
         # The checks alone, as queuekeeper.json's gate-checks lane runs them: not the gate.
         what, work = "checks", lambda: gate(alone=True)
+    elif arguments == ["--queued-suites"]:
+        # The queue requires gate-checks on this same tree. Keep the gate's checkout and suite checks here.
+        what, work = "queued suites", lambda: gate(checks=())
     elif len(arguments) == 2 and arguments[0] == "--suite" and arguments[1] in SUITES:
         # One lane of the GROUP, as queuekeeper.json's gate-NAME lane runs it: not the gate.
         what, work = f"{arguments[1]} suite", lambda: suite(arguments[1])
     else:
         # The gate is whole: a filter passed through `qk run gate -- …` would select part of it.
-        print("gate.py takes no arguments but --serial, --setup, --checks or --suite with one of "
+        print("gate.py takes no arguments but --serial, --setup, --checks, --queued-suites or --suite with one of "
               f"{', '.join(SUITES)}; filter `swift test` directly instead", file=sys.stderr)
         return 2
     def stopped(*_):

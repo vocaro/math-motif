@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tomllib
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import gate  # noqa: E402
@@ -90,7 +91,7 @@ LANE_RUNS = {
 INCLUDED = re.compile(r'\binclude_(?:str|bytes)!\(\s*"([^"]+)"')
 # Where the platform gate's Android tests are, of which it leaves out the classes it names.
 ANDROID_TESTS = "src/bindings/android/src/androidTest/kotlin/com/vocaro/mathmotif/"
-EVERY_LANE = [CHECKS, "gate-platform", "gate"]
+EVERY_LANE = [CHECKS, "gate-platform", "gate-queued"]
 # What lands without the gate: the Markdown documents under doc/ and these of the root, but those that
 # queue.unread.exclude names.
 PROSE = re.compile(r"(?:AGENTS|CONTRIBUTING)\.md|doc/.+\.md")
@@ -145,7 +146,7 @@ def units(command):
         return []
     if "--checks" in words:
         return [CHECKS]
-    return [CHECKS, *(gate.lane(suite) for suite in gate.SUITES)]
+    return ([] if "--queued-suites" in words else [CHECKS]) + [gate.lane(suite) for suite in gate.SUITES]
 
 
 def steps(unit):
@@ -272,7 +273,7 @@ class LaneTests(unittest.TestCase):
             self.assertEqual([path for path in run + (core if builds else []) if not self.matched(lane, path)], [],
                              f"the {lane} lane runs these scripts or builds the core from these paths, and its "
                              "inputs in queuekeeper.json lack them")
-        self.assertLessEqual({"gate", "gate-platform"}, set(built_by))
+        self.assertLessEqual({"gate-queued", "gate-platform"}, set(built_by))
 
     def test_a_lane_that_runs_part_of_the_gate_selects_what_its_parts_select(self):
         for suite in gate.SUITES:
@@ -341,7 +342,7 @@ class LaneTests(unittest.TestCase):
         self.assertIn("doc/supported-attributes.md", included)
         self.assertEqual(sorted(included - set(self.files)), [])
         runners = [lane for lane in self.queue if "Rust" in self.runs(lane)]
-        self.assertEqual(runners, ["gate-platform", "gate"])
+        self.assertEqual(runners, ["gate-platform", "gate-queued"])
         self.assertEqual({path: [lane for lane in runners if not self.matched(lane, path)] for path in included
                           if not all(self.matched(lane, path) for lane in runners)}, {},
                          "Rust sources include these files, and the inputs in queuekeeper.json of these lanes, "
@@ -356,8 +357,64 @@ class LaneTests(unittest.TestCase):
                     self.assertTrue([lane for lane in running if lane in named(self.config, path) or lane == CHECKS],
                                     f"{path} is a test of {' and '.join(running)}, whose inputs do not name it")
 
+    def run_commands(self, lanes, script_result=(0, "Ran 1 test in 0.1s\n\nOK\n")):
+        """Dispatch the configured commands, replacing the costly steps with a count of what ran."""
+        ran = []
+        outcomes = gate.outcomes
+
+        def step(name):
+            ran.append(name)
+            return gate.unittest_result(*script_result) if name == "gate tests" else "passed"
+
+        def record(steps):
+            return outcomes([(name, lambda name=name: step(name)) for name, _ in steps])
+
+        def group(serial):
+            ran.append("serial" if serial else "parallel")
+            for suite in gate.SUITES.values():
+                ran.extend(name for name, _ in suite)
+            return []
+
+        with mock.patch.object(gate, "outcomes", record), mock.patch.object(gate, "suites", group), \
+                mock.patch.object(gate, "tree", return_value=b""), mock.patch.object(gate, "head", return_value="tree"), \
+                mock.patch.object(gate.signal, "signal"), mock.patch.object(gate, "report"):
+            for lane in lanes:
+                command = self.lanes[lane]["command"]
+                if command == ["python3", "scripts/platform_gate.py"]:
+                    ran.append("platform")
+                    continue
+                self.assertEqual(command[:2], ["python3", "scripts/gate.py"])
+                result = gate.main(command[2:])
+                if result:
+                    return result, ran
+        return 0, ran
+
+    def test_a_change_runs_each_required_step_once(self):
+        swift = "tests/apple/MathMotifTests.swift"
+        android = "src/bindings/android/build.gradle.kts"
+        checks = ["gate tests", "documentation", "path case"]
+        suites = ["parallel", *(name for suite in gate.SUITES.values() for name, _ in suite)]
+        for paths, expected in (
+                ((swift,), checks + suites),
+                (("src/core/src/layout/mod.rs",), checks + ["platform"] + suites),
+                ((swift, android), checks + ["platform"] + suites),
+                ((android,), checks + ["platform"]),
+                (("scripts/tests/test_release.py",), checks),
+                ((self.prose[0],), [])):
+            with self.subTest(paths=paths):
+                self.assertEqual(self.run_commands(lanes_for(self.config, *paths)), (0, expected))
+        self.assertEqual(self.run_commands(["gate"]), (0, checks + suites))
+
+    def test_a_required_check_blocks_the_suites_when_it_fails_or_is_unmeasured(self):
+        for log, code in (((1, "Ran 1 test in 0.1s\n\nFAILED (failures=1)\n"), 1), ((0, ""), 3),
+                          ((0, "Ran 0 tests in 0.1s\n\nOK\n"), 1)):
+            with self.subTest(log=log):
+                result, ran = self.run_commands(lanes_for(self.config, "src/core/src/layout/mod.rs"), log)
+                self.assertEqual(result, code)
+                self.assertEqual(ran, ["gate tests", "documentation", "path case"])
+
     def test_a_change_runs_the_lanes_that_read_it(self):
-        both, apple, platform, checks = EVERY_LANE, [CHECKS, "gate"], [CHECKS, "gate-platform"], [CHECKS]
+        both, apple, platform, checks = EVERY_LANE, [CHECKS, "gate-queued"], [CHECKS, "gate-platform"], [CHECKS]
         for path, expected in (
                 # The core, the C interface and the fixtures: every lane builds or links them.
                 ("src/core/src/layout/mod.rs", both), ("src/core/tests/layout.rs", both), ("src/Cargo.lock", both),
@@ -414,7 +471,7 @@ class LaneTests(unittest.TestCase):
         excluded = self.config["queue"]["unread"]["exclude"]
         self.assertEqual({key: sorted({lane for path in tracked(key) for lane in lanes_for(self.config, path)})
                           for key in excluded},
-                         {"README.md": sorted([CHECKS, "gate"]),
+                         {"README.md": sorted([CHECKS, "gate-queued"]),
                           "CHANGELOG.md": [CHECKS],
                           "doc/supported-attributes.md": sorted(EVERY_LANE),
                           "doc/user-guide.md": [CHECKS],

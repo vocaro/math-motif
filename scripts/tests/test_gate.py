@@ -492,7 +492,7 @@ class SideBySideTests(unittest.TestCase):
                              {"command": command, "resource": "heavy", "timeout": TIMEOUTS[name]})
         # The iOS lane's backstop leaves a hung test its own allowance first.
         self.assertGreater(TIMEOUTS["ios"], int(gate.TEST_ALLOWANCE[-1]))
-        for name in [gate.GROUP, "gate"]:
+        for name in [gate.GROUP, "gate", "gate-queued"]:
             self.assertEqual(lanes[name]["resource"], "heavy", name)
             self.assertNotIn("buildHost", lanes[name], name)
             self.assertNotIn("here", lanes[name], name)
@@ -858,9 +858,20 @@ class OutcomeTests(unittest.TestCase):
 
     def test_arguments_other_than_serial_setup_checks_or_one_suite_are_refused(self):
         for arguments in (["--filter", "Speech"], ["--suite"], ["--suite", "watchos"], ["--serial", "--setup"],
-                          ["--suite", "ios", "--filter", "Speech"], ["--checks", "--serial"], ["--checks", "path case"]):
+                          ["--suite", "ios", "--filter", "Speech"], ["--checks", "--serial"], ["--checks", "path case"],
+                          ["--queued-suites", "--checks"], ["--queued-suites", "--serial"]):
             with self.subTest(arguments=arguments), contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(gate.main(arguments), 2)
+
+    def test_the_queued_suites_still_check_the_checkout_and_report_missing_results(self):
+        with mock.patch.object(gate.signal, "signal"), mock.patch.object(gate, "report"), \
+                mock.patch.object(gate, "head", return_value="commit"), mock.patch.object(gate, "suites") as suites:
+            suites.return_value = [("iOS simulator", "unmeasured", "no measurement")]
+            with mock.patch.object(gate, "tree", return_value=b""):
+                self.assertEqual(gate.main(["--queued-suites"]), 3)
+            suites.return_value = []
+            with mock.patch.object(gate, "tree", side_effect=[b"", b"?? added"]):
+                self.assertEqual(gate.main(["--queued-suites"]), 1)
 
     def test_serial_runs_the_whole_gate_with_its_suites_one_at_a_time(self):
         with mock.patch.object(gate, "gate", return_value=0) as whole, mock.patch.object(gate, "suite") as one, \
