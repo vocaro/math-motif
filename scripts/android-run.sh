@@ -5,12 +5,10 @@
 # RUST_ settings, with the device's paths.
 #
 #   scripts/android-run.sh PROGRAM [ARGUMENT...]
+#   scripts/android-run.sh --with-inputs scripts/android-cargo.sh test ...
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-device=/data/local/tmp/math-motif
-program=$1
-shift
 
 # adb, without its report of what it copied unless it fails.
 quiet() {
@@ -25,15 +23,32 @@ quote() {
     echo "${quoted[*]}"
 }
 
-quiet shell mkdir -p "$device/bin" "$device/repository/tests"
-quiet push --sync "$root/tests/fixtures" "$device/repository/tests/"
-quiet push --sync "$program" "$device/bin/"
+# The platform gate wraps the Cargo invocation once, inside its emulator lock. A runner
+# called on its own prepares the same files for just its program.
+device=${MATH_MOTIF_ANDROID_INPUTS:-}
+if [[ $1 == --with-inputs || -z $device ]]; then
+    # mkdir must fail on a collision. Even an interrupted run cannot supply a deleted fixture or font.
+    device=/data/local/tmp/math-motif-$$-$RANDOM
+    quiet shell mkdir "$device"
+    trap 'quiet shell rm -rf "$device"' EXIT
+    quiet shell mkdir -p "$device/bin" "$device/repository/tests"
+    quiet push "$root/tests/fixtures" "$device/repository/tests/"
+    if [[ -n ${MATHML_FONT_DIRECTORY:-} ]]; then
+        quiet shell mkdir "$device/fonts"
+        quiet push "$MATHML_FONT_DIRECTORY/." "$device/fonts/"
+    fi
+    if [[ $1 == --with-inputs ]]; then
+        shift
+        MATH_MOTIF_ANDROID_INPUTS=$device "$@"
+        exit
+    fi
+fi
 
+program=$1
+shift
+quiet push --sync "$program" "$device/bin/"
 settings=("MATHML_REPOSITORY=$device/repository")
 if [[ -n ${MATHML_FONT_DIRECTORY:-} ]]; then
-    # Only those fonts: none left from another run.
-    quiet shell rm -rf "$device/fonts" '&&' mkdir -p "$device/fonts"
-    quiet push --sync "$MATHML_FONT_DIRECTORY/." "$device/fonts/"
     settings+=("MATHML_FONT_DIRECTORY=$device/fonts")
 fi
 while IFS='=' read -r name value; do
@@ -41,4 +56,4 @@ while IFS='=' read -r name value; do
 done < <(env | grep -E '^(MATHML|RUST)_' || true)
 
 # adb returns the program's exit status.
-exec adb shell "cd $device && env $(quote "${settings[@]}") $(quote "$device/bin/$(basename "$program")" "$@")"
+adb shell "cd $(quote "$device") && env $(quote "${settings[@]}") $(quote "$device/bin/$(basename "$program")" "$@")"

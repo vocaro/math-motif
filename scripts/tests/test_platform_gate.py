@@ -235,7 +235,8 @@ class AndroidRustTests(unittest.TestCase):
         self.assertEqual(check[1:], [str(gate.HOOK_CHECK), str(gate.ROOT / 'src/target/android/jni')])
         self.assertEqual(build, [str(part) for part in gate.rust_test_command('--no-run')])
         self.assertEqual(started, 'emulator')
-        self.assertEqual(tests, [str(part) for part in gate.rust_test_command()])
+        self.assertEqual(tests[:2], [str(gate.ROOT / 'scripts/android-run.sh'), '--with-inputs'])
+        self.assertEqual(tests[2:], [str(part) for part in gate.rust_test_command()])
         self.assertEqual(gradle[0], 'gradle')
         # adb reaches the gate's emulator alone, for Cargo's runner as for Gradle.
         self.assertNotIn('ANDROID_SERIAL', building)
@@ -275,7 +276,7 @@ class AndroidRustTests(unittest.TestCase):
                 # The package's tests do not run, and the gate counts none.
                 self.assertEqual([event if event == 'emulator' else Path(event[0][0]).name for event in events],
                                  ['build-panic-tests.sh', 'gradle', 'build-android.sh', Path(sys.executable).name, 'android-cargo.sh',
-                                  'emulator', 'android-cargo.sh'])
+                                  'emulator', 'android-run.sh'])
                 self.assertEqual(printed, '')
 
     def test_a_missing_required_font_leaves_the_step_unmeasured(self):
