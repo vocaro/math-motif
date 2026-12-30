@@ -367,7 +367,16 @@
       ],
       "resource": "heavy",
       "timeout": 3000,
-      "budgetMinutes": 8,
+      "budgetMinutes": 8
+    },
+    "gate-queued": {
+      "command": [
+        "python3",
+        "scripts/gate.py",
+        "--queued-suites"
+      ],
+      "resource": "heavy",
+      "timeout": 3000,
       "inputs": [
         ".gitignore",
         "Package.swift",
@@ -574,6 +583,13 @@
         "src/capi/",
         "src/bindings/windows/native/"
       ],
+      "gate-queued": [
+        "tests/apple/",
+        "tools/externalvalidation/",
+        "src/core/",
+        "src/capi/",
+        "src/bindings/windows/native/"
+      ],
       "gate-macos-debug": [
         "tests/apple/",
         "tools/externalvalidation/"
@@ -641,7 +657,7 @@
     "lanes": [
       "gate-checks",
       "gate-platform",
-      "gate"
+      "gate-queued"
     ],
     "unread": {
       "exclude": {
