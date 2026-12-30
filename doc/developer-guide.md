@@ -1060,7 +1060,7 @@ This writes `sheet.png`, or `sheet-1.png` and so on for more than 15 formulas. B
 | Firefox, Chrome | the browser in `/Applications`, run headless with a new temporary profile and kept open for all the pictures of a run |
 
 - **Missing renderers.** The tool names a renderer that it cannot run, leaves its column or pairs out, fails, and does not replace the README's pictures.
-- **Pages that make markup.** MathJax and KaTeX run in a page of a browser of its own ([`browser_page.py`](../tools/externalvalidation/browser_page.py)), as the pages of `coverage.py` and `peer_chart.py` do. That browser ends with the run, also when the run is killed. The run fails at once when the browser or the page's process ends without a result, and after 5 minutes (10 for `peer_chart.py`) when the page says nothing.
+- **Pages that make markup.** MathJax and KaTeX run in a page of a browser of its own ([`browser_page.py`](../tools/externalvalidation/browser_page.py)), as the pages of `coverage.py` and `peer_chart.py` do. That browser ends with the run, also when the run is killed. The run fails if the browser exits or the page's `/alive` connection closes before the page reports a result. A silent page times out after 5 minutes (10 for `peer_chart.py`).
 - **Input.** The browsers get the MathML that Math Motif gets. TeX, KaTeX and SwiftMath get the LaTeX beside it, and so does MathJax, or the MathML where a formula has no LaTeX.
 - **Font and size.** Every drawing is at 20 points and four pixels to the point. All have the system's STIX Two Math, with Geeza Pro for the Arabic letters it lacks, except these, which the `--all` sheets and the report name:
   - MathJax has its own build of STIX Two, which can differ from the system's version.
@@ -1078,6 +1078,10 @@ python3 tools/externalvalidation/test_contact_sheet.py
 python3 tools/externalvalidation/test_peers.py
 python3 tools/externalvalidation/test_browser_page.py
 ```
+
+The page tests use a stand-in browser. For a [manual Firefox crash check](https://github.com/vocaro/math-motif/issues/160#issuecomment-8209359104), start [`browsers.Browser('firefox', 60)`](../tools/externalvalidation/browsers.py) with its temporary profile. Let it open a Marionette session and finish its warmup before navigating to the test server's loopback URL. Verify the page's URL and marker, then confirm that the server is holding the page's `/alive` request open. A timeout before this point leaves the crash check untested. Firefox can log macOS sandbox warnings even when the page connects.
+
+Time detection from a confirmed page process crash until `browser_page.run` reports failure. Check that the browser itself stayed alive. Firefox 162.0.2 refuses WebDriver navigation to `about:crashcontent`, so a navigation error alone cannot verify crash detection.
 
 ### Coverage of several renderers
 
