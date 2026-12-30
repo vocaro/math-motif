@@ -824,3 +824,19 @@ fn a_character_is_read_by_its_place() {
         assert_eq!(speak(body, "en"), reading, "{body}");
     }
 }
+
+#[test]
+fn content_names_follow_the_reading_even_when_the_drawing_has_another_language() {
+    for (locale, truth, median, gcd, lcm) in [
+        ("en", "true", "median", "greatest common divisor", "least common multiple"),
+        ("fr-CA", "vrai", "médiane", "plus grand commun diviseur", "plus petit commun multiple"),
+        ("de", "wahr", "Median", "größter gemeinsamer Teiler", "kleinstes gemeinsames Vielfaches"),
+        ("es-MX", "verdadero", "mediana", "máximo común divisor", "mínimo común múltiplo"),
+        ("it", "vero", "mediana", "massimo comune divisore", "minimo comune multiplo"),
+    ] {
+        for (markup, word) in [("<true/>", truth), ("<median/>", median), ("<gcd/>", gcd), ("<lcm/>", lcm)] {
+            let reading = speak(&format!("<mrow xml:lang='de'>{markup}</mrow>"), locale);
+            assert_eq!(reading, speak(&format!("<mi>{word}</mi>"), locale), "{locale} {markup}");
+        }
+    }
+}

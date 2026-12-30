@@ -489,9 +489,9 @@ struct Style {
   /// What the layout tells of the elements that its drawing is of. See doc/user-guide.md#links-to-the-source.
   Links links = Links::off;
 
-  /// The language of the words that Content MathML's `piecewise` is drawn with, such as "if": a BCP 47 tag
+  /// The language of the words that Content MathML is drawn with, such as "if": a BCP 47 tag
   /// or a POSIX or ICU identifier, as `read` takes one. The nearest `xml:lang` or `lang` in the markup counts
-  /// before it. Empty, and a language without words, is English. See doc/user-guide.md#the-words-of-piecewise.
+  /// before it. Empty, and a language without words, is English. See doc/user-guide.md#the-language-of-content-mathml.
   std::string locale;
 };
 

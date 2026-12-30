@@ -6,7 +6,7 @@
 //! kinds of markup: the empty elements of MathML 3's pragmatic markup, and the symbols of the content
 //! dictionaries that Strict Content MathML uses. [`convert`] has the constructions, [`numbers`] has
 //! `cn`, and [`build`] has the markup they are made of and the precedence that decides where
-//! parentheses go. [`words`] has the words of a `piecewise` in each language.
+//! parentheses go. [`words`] has the words of cases and operators in each language.
 
 mod build;
 mod convert;

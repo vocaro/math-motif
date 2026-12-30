@@ -625,3 +625,21 @@ fn the_nearest_language_counts_for_each_case() {
         assert!(!written(&presentation(&root, Language::Spoken("en")).root).contains("sinon"), "{content}");
     }
 }
+
+/// The operator's own tag wins even in an application. Identifiers, unknown symbols and signs keep their spelling.
+#[test]
+fn content_names_use_the_language_of_the_operator() {
+    for (body, expected) in [
+        ("<true/><false/><apply><median/><ci>X</ci></apply>", "vraifauxmédiane(X)"),
+        ("<apply lang='es'><mode lang='de'/><ci>median</ci></apply><true lang='de'/>", "Modalwert(median)wahr"),
+        ("<apply xml:lang='de'><domain/><ci>f</ci></apply><codomain xml:lang='it'/><image lang='es'/>", "Definitionsbereich(f)codominioimagen"),
+        ("<apply><csymbol cd='fns1' xml:lang='de'>range</csymbol><ci>f</ci></apply>", "Zielmenge(f)"),
+        ("<apply><semantics lang='de'><csymbol cd='s_data1'>mode</csymbol></semantics><ci>X</ci></apply>", "Modalwert(X)"),
+        ("<apply><gcd xml:lang='es'/><bvar><ci>n</ci></bvar><ci>n</ci></apply>", "mcd{n|n}"),
+        ("<mrow lang='es'><true id='x'/><share href='#x' lang='it'/><false lang=''/></mrow>", "verdaderoverdaderofaux"),
+        ("<mi>true</mi><ci>mode</ci><csymbol cd='other'>domain</csymbol><sin/><log/><notanumber/>", "truemodedomainsinlogNaN"),
+    ] {
+        let root = parse(format!("<math>{body}</math>").as_bytes()).unwrap();
+        assert_eq!(written(&presentation(&root, Language::Drawn(Some("fr-CA"))).root), expected, "{body}");
+    }
+}

@@ -4,13 +4,13 @@ import Foundation
 import MathMotif
 import Testing
 
-/// The words that a `piecewise` is drawn with, by the cases that the core and every binding run.
+/// The words of Content MathML, by the cases that the core and every binding run.
 @Suite(.timeLimit(.minutes(10))) struct SharedLanguageTests: MathTestCase {
     @Test @MainActor func sharedLanguages() throws {
         let fixture = try #require(Bundle.module.url(forResource: "shared-languages", withExtension: "tsv",
                                                        subdirectory: "fixtures/formulas"))
         let lines = try String(contentsOf: fixture, encoding: .utf8).split(separator: "\n")
-        #expect(lines.count == 28)
+        #expect(lines.count == 33)
         for line in lines {
             let fields = line.split(separator: "\t").map(String.init)
             try #require(fields.count == 4)

@@ -77,7 +77,7 @@ pub struct Style<'a> {
     pub device_scale: Option<f64>,
     /// How much of what is drawn is linked to the elements of the formula.
     pub links: Links,
-    /// The language of the words that Content MathML's `piecewise` is drawn with, such as "if": a BCP 47 tag
+    /// The language of the words that Content MathML is drawn with, such as "if": a BCP 47 tag
     /// or a POSIX or ICU identifier, as [`speech::read`](crate::speech::read) takes one. The nearest `xml:lang`
     /// or `lang` in the markup counts before it. `None`, and a language without words, is English.
     pub locale: Option<&'a str>,

@@ -249,9 +249,9 @@ public sealed record MathStyle(float FontSize)
     public MathLinks Links { get; init; }
 
     /// <summary>
-    /// The language of the words that Content MathML's <c>piecewise</c> is drawn with, such as "if". The nearest
+    /// The language of the words that Content MathML is drawn with, such as "if". The nearest
     /// <c>xml:lang</c> or <c>lang</c> in the markup counts before it. <c>null</c>, and a language without words, is
-    /// English. See doc/user-guide.md#the-words-of-piecewise.
+    /// English. See doc/user-guide.md#the-language-of-content-mathml.
     /// </summary>
     public CultureInfo? Locale { get; init; }
 }
