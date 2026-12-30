@@ -83,6 +83,15 @@ swift test --jobs 2
 swift test --jobs 2 -c release -Xswiftc -enable-testing
 ```
 
+If the iOS simulator reports missing files under `tests/apple` or `tests/fixtures` that macOS can open, run `ls -1` at the repository root. SwiftPM puts lowercase `tests` in `#filePath`. The simulator requires the case on disk to match, even when the Mac accepts both spellings and Git reports a clean checkout.
+
+If the directory is named `Tests`, correct its spelling and verify the checkout on that Mac. The command checks that both names refer to the same directory before renaming it.
+
+```sh
+python3 -c 'import os; os.path.samefile("Tests", "tests") and os.rename("Tests", "tests")'
+qk run --here gate-ios
+```
+
 To verify the all-Rust configuration through the Swift package, run the separate Queuekeeper lane after the default gate. The lane rebuilds the linked core with every Rust backend override and runs the macOS debug, macOS optimized, and iOS simulator suites. The Android and Windows hosted test workflows also exercise both the default and all-Rust application builds.
 
 ```sh
