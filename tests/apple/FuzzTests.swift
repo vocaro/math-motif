@@ -4,6 +4,55 @@ import Foundation
 @testable import MathMotif
 import Testing
 
+/// The same per-seed trees as the Rust sweeps, before layout or conversion to XML.
+/// See src/core/tests/common/fuzz.rs for the byte format and the two aggregate checks.
+struct FuzzChecksums {
+    private let generator: String
+    private let expected: [UInt64]
+
+    init(_ generator: String, count: Int) throws {
+        self.generator = generator
+        let file = try #require(Bundle.module.url(forResource: generator, withExtension: "tsv", subdirectory: "fixtures/fuzz"))
+        let lines = try String(contentsOf: file, encoding: .utf8).split(separator: "\n")
+        try #require(lines.count == count, "\(generator) needs \(count) seed checksums")
+        expected = try lines.enumerated().map { seed, line in
+            let fields = line.split(separator: "\t")
+            try #require(fields.count == 2 && fields[0] == String(seed), "\(generator) seed \(seed)")
+            return try #require(UInt64(fields[1], radix: 16), "\(generator) seed \(seed)")
+        }
+    }
+
+    func check(_ root: MathMLNode, seed: UInt64) {
+        guard seed < expected.count else { return }
+        let actual = Self.checksum(root)
+        #expect(actual == expected[Int(seed)], "\(generator) seed \(seed) checksum \(String(actual, radix: 16))")
+    }
+
+    private static func checksum(_ root: MathMLNode) -> UInt64 {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        func add(_ text: String) {
+            for byte in text.utf8 { hash = (hash ^ UInt64(byte)) &* 0x100_0000_01b3 }
+        }
+        func field(_ tag: String, _ text: String) {
+            add("\(tag)\(text.utf8.count):")
+            add(text)
+        }
+        var pending = [root]
+        while let node = pending.popLast() {
+            field("N", node.name)
+            add("A\(node.attributes.count)")
+            for (key, value) in node.attributes.sorted(by: { $0.key.utf8.lexicographicallyPrecedes($1.key.utf8) }) {
+                field("K", key)
+                field("V", value)
+            }
+            field("T", node.text)
+            add("C\(node.children.count)")
+            pending.append(contentsOf: node.children.reversed())
+        }
+        return hash
+    }
+}
+
 /// A seeded generator of hostile `MathMLNode` trees: every element the engine knows and some it
 /// does not, nested in any order, with absurd attribute values, odd text and U+FFFC anywhere.
 /// Trees are built directly, as a host would from its own DOM, so they include shapes the XML
@@ -300,12 +349,14 @@ struct MathFuzzer {
         return succeeded
     }
 
-    private func run(seeds: Range<UInt64>, trace: Bool = false) -> (laidOut: Int, slowest: (seed: UInt64, seconds: Double)) {
+    private func run(seeds: Range<UInt64>, trace: Bool = false) throws -> (laidOut: Int, slowest: (seed: UInt64, seconds: Double)) {
         var laidOut = 0, slowest: (seed: UInt64, seconds: Double) = (0, 0)
+        let checksums = try FuzzChecksums("trees", count: 400)
         for seed in seeds {
             if trace { FileHandle.standardError.write(Data("seed \(seed)\n".utf8)) }
             var fuzzer = MathFuzzer(seed: seed)
             let tree = fuzzer.tree()
+            checksums.check(tree, seed: seed)
             let fontSize: CGFloat = fuzzer.chance(80) ? 20 : fuzzer.pick([1, 0.5, 7, 100, 1000, 0, -3])
             let style = MathStyle(fontSize: fontSize, color: black, isDisplay: fuzzer.chance(30),
                                   imageProvider: fuzzer.chance(70) ? images : nil)
@@ -335,11 +386,11 @@ struct MathFuzzer {
     ///
     /// For hunting, `FUZZ_SEEDS=start:count` runs that range instead, and `FUZZ_TRACE=1` names each
     /// seed on stderr before it runs, so the last line before a crash is the seed that crashed.
-    @Test("testRandomTreesNeitherTrapNorHang") @MainActor func testRandomTreesNeitherTrapNorHang() {
+    @Test("testRandomTreesNeitherTrapNorHang") @MainActor func testRandomTreesNeitherTrapNorHang() throws {
         let environment = ProcessInfo.processInfo.environment
         let asked = (environment["FUZZ_SEEDS"] ?? "").split(separator: ":").compactMap { UInt64($0) }
         let seeds: Range<UInt64> = asked.count == 2 ? asked[0]..<(asked[0] + asked[1]) : 0..<400
-        let result = run(seeds: seeds, trace: environment["FUZZ_TRACE"] != nil)
+        let result = try run(seeds: seeds, trace: environment["FUZZ_TRACE"] != nil)
         print("FUZZ \(seeds): laid out \(result.laidOut); slowest seed \(result.slowest.seed) \(result.slowest.seconds)s")
         // Enough of the trees must get through layout for this to test more than its errors.
         if seeds.count >= 100 { #expect(result.laidOut > seeds.count / 4) }

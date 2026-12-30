@@ -22,7 +22,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock};
 
 use common::drawn::{Drawn, Setting};
-use common::fuzz::{Random, assert_cpu_scaling, checksum_of_all, images, on_thread};
+use common::fuzz::{Random, assert_cpu_scaling, Checksums, images, on_thread};
 use math_motif::Error;
 use math_motif::display::flatten;
 use math_motif::font::{Face, Fallback, FontStack};
@@ -409,8 +409,10 @@ impl Fixture {
     /// Exercises the tree of each seed, and for one seed in four the tree its markup parses as,
     /// whole and damaged. Returns how many of the trees laid out, the slowest seed with its seconds,
     /// and what did not hold.
-    fn run(&self, seeds: std::ops::Range<u64>, trace: bool) -> (usize, (u64, f64), Vec<String>) {
+    fn run(seeds: std::ops::Range<u64>, trace: bool) -> (Option<usize>, (u64, f64), Vec<String>) {
         let (mut laid_out, mut slowest, mut problems) = (0, (0, 0.0), Vec::new());
+        let fixture = Fixture::new();
+        let expected = checksums();
         for seed in seeds {
             if trace {
                 // Past the test harness, which keeps what a test prints until the test ends.
@@ -418,13 +420,15 @@ impl Fixture {
             }
             let mut fuzzer = Fuzzer::new(seed);
             let tree = fuzzer.tree();
+            expected.check(seed, &tree);
+            let Some(fixture) = &fixture else { continue };
             let font_size = if fuzzer.random.chance(80) { 20.0 } else { fuzzer.random.pick(&[1.0, 0.5, 7.0, 100.0, 1000.0, 0.0, -3.0]) };
             let display = fuzzer.random.chance(30);
-            let images = fuzzer.random.chance(70).then_some(&self.images);
+            let images = fuzzer.random.chance(70).then_some(&fixture.images);
             let mut style = Style::new(font_size).with_display(display);
             style.images = images;
             let start = std::time::Instant::now();
-            if self.exercise(&tree, &style, &format!("seed {seed}"), &mut problems) {
+            if fixture.exercise(&tree, &style, &format!("seed {seed}"), &mut problems) {
                 laid_out += 1;
             }
             // The same markup through the parser, which drops what XML cannot say: whole, then
@@ -444,7 +448,7 @@ impl Fixture {
                 }
                 for (data, label) in [(markup.as_bytes(), "parsed"), (&damaged[..], "damaged")] {
                     if let Ok(parsed) = parse(data) {
-                        self.exercise(&parsed, &style, &format!("seed {seed} {label}"), &mut problems);
+                        fixture.exercise(&parsed, &style, &format!("seed {seed} {label}"), &mut problems);
                     }
                 }
             }
@@ -453,24 +457,26 @@ impl Fixture {
                 slowest = (seed, seconds);
             }
         }
-        (laid_out, slowest, problems)
+        (fixture.map(|_| laid_out), slowest, problems)
     }
 }
 
-/// The trees of the suite's seeds are those the Swift generator makes of them: the checksum is of
-/// the trees that `tests/apple/FuzzTests.swift` lays out.
+fn checksums() -> Checksums {
+    Checksums::new("trees", include_str!("../../../tests/fixtures/fuzz/trees.tsv"))
+}
+
 #[test]
-fn the_generator_makes_the_trees_of_the_swift_tests() {
-    assert_eq!(checksum_of_all((0..400).map(|seed| Fuzzer::new(seed).tree())), 0xffd5_63b5_101d_eea4, "the trees of seeds 0 to 399");
+fn reviewed_checksums_cover_the_default_seeds() {
+    checksums().verify(400, 0xffd5_63b5_101d_eea4);
 }
 
 /// The regression guard: a fixed range of seeds, and bounded layout and speech.
 #[test]
 fn random_trees_neither_trap_nor_hang() {
-    let Some(fixture) = Fixture::new() else { return };
     let asked: Vec<u64> = std::env::var("FUZZ_SEEDS").unwrap_or_default().split(':').filter_map(|part| part.parse().ok()).collect();
     let seeds = if let [start, count] = asked[..] { start..start + count } else { 0..400 };
-    let (laid_out, slowest, problems) = fixture.run(seeds.clone(), std::env::var_os("FUZZ_TRACE").is_some());
+    let (laid_out, slowest, problems) = Fixture::run(seeds.clone(), std::env::var_os("FUZZ_TRACE").is_some());
+    let Some(laid_out) = laid_out else { return };
     println!("FUZZ {seeds:?}: laid out {laid_out}; slowest seed {} {}s", slowest.0, slowest.1);
     assert!(problems.is_empty(), "{}", problems.join("\n"));
     // Enough of the trees must get through layout for this to test more than its errors.

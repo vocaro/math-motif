@@ -87,10 +87,33 @@ pub fn checksum(root: &Node) -> u64 {
     hash(bytes)
 }
 
-/// The checksum of the checksums of `trees`, in order: one number for all that a generator makes of
-/// a range of seeds.
-pub fn checksum_of_all(trees: impl IntoIterator<Item = Node>) -> u64 {
-    hash(trees.into_iter().flat_map(|tree| checksum(&tree).to_be_bytes()))
+/// One row per default seed, shared with the Swift tests. Seeds outside this range are for hunting.
+pub struct Checksums {
+    generator: &'static str,
+    expected: Vec<u64>,
+}
+
+impl Checksums {
+    pub fn new(generator: &'static str, rows: &str) -> Self {
+        let expected = rows.lines().enumerate().map(|(seed, row)| {
+            let (number, value) = row.split_once('\t').expect("seed and checksum");
+            assert_eq!(number, seed.to_string(), "{generator} seed {seed}");
+            u64::from_str_radix(value, 16).expect("hexadecimal checksum")
+        }).collect();
+        Self { generator, expected }
+    }
+
+    pub fn check(&self, seed: u64, root: &Node) {
+        if let Some(expected) = usize::try_from(seed).ok().and_then(|index| self.expected.get(index)) {
+            assert_eq!(checksum(root), *expected, "{} seed {seed}", self.generator);
+        }
+    }
+
+    /// Keep the original aggregate over the reviewed default range, without generating trees twice.
+    pub fn verify(&self, count: usize, aggregate: u64) {
+        assert_eq!(self.expected.len(), count, "{} seeds", self.generator);
+        assert_eq!(hash(self.expected.iter().flat_map(|value| value.to_be_bytes())), aggregate, "{}", self.generator);
+    }
 }
 
 fn face(file: &str) -> Option<Arc<Face>> {

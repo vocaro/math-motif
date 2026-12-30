@@ -6,7 +6,8 @@ import Testing
 @Suite(.timeLimit(.minutes(10))) struct WrappingWidthRegressionTests: MathTestCase {
     @Test("testReportedWidthFitsKnownFailingSeeds") @MainActor func testReportedWidthFitsKnownFailingSeeds() {
         for seed: UInt64 in [10154, 10910, 65766, 28706, 52442, 63] {
-            for failure in LineBreakingFuzzTests.failures(seed: seed, shrinks: false) { Issue.record(Comment(rawValue: failure)) }
+            let formula = LineBreakingFuzzTests.formula(seed: seed)
+            for failure in LineBreakingFuzzTests.failures(formula, shrinks: false) { Issue.record(Comment(rawValue: failure)) }
         }
     }
 
