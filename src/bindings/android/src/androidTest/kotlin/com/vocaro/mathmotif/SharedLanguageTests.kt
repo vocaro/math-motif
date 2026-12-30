@@ -4,12 +4,12 @@ import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The words that a `piecewise` is drawn with, by the cases that the core and every binding run. */
+/** The words of Content MathML, by the cases that the core and every binding run. */
 class SharedLanguageTests {
     @Test
     fun sharedLanguages() {
         val lines = Support.asset("shared-languages.tsv").toString(Charsets.UTF_8).trimEnd().lines()
-        assertEquals(28, lines.size)
+        assertEquals(33, lines.size)
         val style = MathStyle(20f, font = Support.font("Ahem.ttf"))
         for (line in lines) {
             val (id, locale, markup, expected) = line.split('\t')

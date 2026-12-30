@@ -60,7 +60,7 @@ What the Swift, Kotlin, C++ and C# bindings offer, capability by capability. A c
 | Device corrections of the MATH table | `MathStyle.mathDeviceScale` | `MathStyle.mathDeviceScale` | `Style::math_device_scale` | `MathStyle.MathDeviceScale` |
 | Images for `mglyph` elements | `MathStyle.imageProvider` | `MathStyle.imageProvider` | `Style::image_provider` | `MathStyle.ImageProvider` |
 | What a layout tells of the elements it draws | `MathStyle.links`, `MathLinks`, `MathLinks.off`, `MathLinks.elements`, `MathLinks.characters` | `MathStyle.links`, `MathLinks`, `MathLinks.OFF`, `MathLinks.ELEMENTS`, `MathLinks.CHARACTERS` | `Style::links`, `Links`, `Links::off`, `Links::elements`, `Links::characters` | `MathStyle.Links`, `MathLinks`, `MathLinks.Off`, `MathLinks.Elements`, `MathLinks.Characters` |
-| Language of the words of `piecewise` | `MathStyle.locale` | `MathStyle.locale` | `Style::locale`, a tag, since C++ has no type for a language | `MathStyle.Locale` |
+| Language of Content MathML words | `MathStyle.locale` | `MathStyle.locale` | `Style::locale`, a tag, since C++ has no type for a language | `MathStyle.Locale` |
 | Let go of the fonts kept for reuse | `MathLayout.emptyFontCache()` | `MathLayout.emptyFontCache` | `Layout::empty_font_cache` | `MathLayout.EmptyFontCache` |
 
 ## Images

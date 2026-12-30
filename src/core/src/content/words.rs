@@ -1,4 +1,4 @@
-//! The words that a `piecewise` is drawn with, and the language that they are in.
+//! The words supplied by Content MathML, in the language of the formula or of its reading.
 
 use std::collections::HashMap;
 
@@ -10,18 +10,48 @@ use super::Language;
 /// Bytes of a language tag that are read. One that is longer has no words. RFC 5646 (4.4.1) finds 35 enough.
 const TAG_LENGTH: usize = 256;
 
-/// What stands before the condition of a `piece`, and in its place for an `otherwise`.
+/// The two labels of a case and the names of operators written as words.
 #[derive(PartialEq, Eq, Debug)]
 pub(super) struct Words {
     pub condition: &'static str,
     pub otherwise: &'static str,
+    pub truth: &'static str,
+    pub falsehood: &'static str,
+    pub domain: &'static str,
+    pub codomain: &'static str,
+    pub image: &'static str,
+    pub median: &'static str,
+    pub mode: &'static str,
+    /// The abbreviations as drawn and as read.
+    pub gcd: (&'static str, &'static str),
+    pub lcm: (&'static str, &'static str),
 }
 
-static ENGLISH: Words = Words { condition: "if", otherwise: "otherwise" };
-static FRENCH: Words = Words { condition: "si", otherwise: "sinon" };
-static GERMAN: Words = Words { condition: "falls", otherwise: "sonst" };
-static SPANISH: Words = Words { condition: "si", otherwise: "en caso contrario" };
-static ITALIAN: Words = Words { condition: "se", otherwise: "altrimenti" };
+static ENGLISH: Words = Words {
+    condition: "if", otherwise: "otherwise", truth: "true", falsehood: "false",
+    domain: "domain", codomain: "codomain", image: "image", median: "median", mode: "mode",
+    gcd: ("gcd", "greatest common divisor"), lcm: ("lcm", "least common multiple"),
+};
+static FRENCH: Words = Words {
+    condition: "si", otherwise: "sinon", truth: "vrai", falsehood: "faux",
+    domain: "domaine", codomain: "codomaine", image: "image", median: "médiane", mode: "mode",
+    gcd: ("PGCD", "plus grand commun diviseur"), lcm: ("PPCM", "plus petit commun multiple"),
+};
+static GERMAN: Words = Words {
+    condition: "falls", otherwise: "sonst", truth: "wahr", falsehood: "falsch",
+    domain: "Definitionsbereich", codomain: "Zielmenge", image: "Bild", median: "Median", mode: "Modalwert",
+    gcd: ("ggT", "größter gemeinsamer Teiler"), lcm: ("kgV", "kleinstes gemeinsames Vielfaches"),
+};
+static SPANISH: Words = Words {
+    condition: "si", otherwise: "en caso contrario", truth: "verdadero", falsehood: "falso",
+    domain: "dominio", codomain: "codominio", image: "imagen", median: "mediana", mode: "moda",
+    gcd: ("mcd", "máximo común divisor"), lcm: ("mcm", "mínimo común múltiplo"),
+};
+static ITALIAN: Words = Words {
+    condition: "se", otherwise: "altrimenti", truth: "vero", falsehood: "falso",
+    domain: "dominio", codomain: "codominio", image: "immagine", median: "mediana", mode: "moda",
+    gcd: ("MCD", "massimo comune divisore"), lcm: ("mcm", "minimo comune multiplo"),
+};
 
 impl Words {
     /// The words for `tag`, whose region, script and variant make no difference. `None` for a language
@@ -41,11 +71,11 @@ impl Words {
     }
 }
 
-/// The words of each case of a formula.
+/// The language at each element that contributes words.
 pub(super) struct Vocabulary {
-    /// Those of a case that no element around it gives a language with words.
+    /// The words where the markup gives no language.
     default: &'static Words,
-    /// Those of the elements that may be a case, where they are others.
+    /// Only elements with other words need an entry.
     others: HashMap<*const Node, &'static Words>,
 }
 
@@ -62,7 +92,7 @@ impl Vocabulary {
             // The parser gives `xml:lang` the name `lang`. An empty one takes back what is around it (XML 1.0, 2.12).
             let own = node.attributes.get("xml:lang").or_else(|| node.attributes.get("lang"));
             let words = own.map_or(around, |tag| Words::of(tag).unwrap_or(default));
-            if words != default && matches!(node.name.as_str(), "piece" | "otherwise" | "apply" | "bind" | "reln") {
+            if !std::ptr::eq(words, default) && super::is_content(&node.name) {
                 others.insert(std::ptr::from_ref(node), words);
             }
             pending.extend(node.children.iter().map(|child| (child, words)));
@@ -70,9 +100,9 @@ impl Vocabulary {
         Vocabulary { default, others }
     }
 
-    /// The words of `case`, an element of the formula.
-    pub fn words(&self, case: &Node) -> &'static Words {
-        self.others.get(&std::ptr::from_ref(case)).copied().unwrap_or(self.default)
+    /// The words of `node`, a Content MathML element.
+    pub fn words(&self, node: &Node) -> &'static Words {
+        self.others.get(&std::ptr::from_ref(node)).copied().unwrap_or(self.default)
     }
 }
 

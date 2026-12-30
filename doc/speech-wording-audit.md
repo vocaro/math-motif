@@ -170,7 +170,7 @@ The letters are those of the [table above](#further-symbols-and-accents): **M** 
 
 ### Words of cases
 
-A `piecewise` of Content MathML is drawn and read with [two words](user-guide.md#the-words-of-piecewise). The article named for each language has both in one definition by cases. German also writes `wenn` or `für` before a condition. Spanish also writes `en otro caso`, as [Función de distribución](https://es.wikipedia.org/w/index.php?oldid=165742668) does. Neither the words nor the choice among them has had a native speaker's review.
+A `piecewise` of Content MathML is drawn and read with [two words](user-guide.md#the-language-of-content-mathml). The article named for each language has both in one definition by cases. German also writes `wenn` or `für` before a condition. Spanish also writes `en otro caso`, as [Función de distribución](https://es.wikipedia.org/w/index.php?oldid=165742668) does. Neither the words nor the choice among them has had a native speaker's review.
 
 | Language | Condition | Last case | Evidence |
 | --- | --- | --- | --- |
@@ -178,6 +178,21 @@ A `piecewise` of Content MathML is drawn and read with [two words](user-guide.md
 | German | `falls` | `sonst` | [Indikatorfunktion](https://de.wikipedia.org/w/index.php?oldid=260784260) |
 | Spanish | `si` | `en caso contrario` | [Función infinitamente diferenciable](https://es.wikipedia.org/w/index.php?oldid=173403760) |
 | Italian | `se` | `altrimenti` | [Funzione di Möbius](https://it.wikipedia.org/w/index.php?oldid=144211869) |
+
+### Words of Content MathML operators
+
+[Operator names](user-guide.md#the-language-of-content-mathml) follow the reading language. The localized names for the truth values, median and mode also occur in the LibreOffice formula catalogs for [French](https://github.com/LibreOffice/translations/blob/master/source/fr/formula/messages.po), [German](https://github.com/LibreOffice/translations/blob/master/source/de/formula/messages.po), [Spanish](https://github.com/LibreOffice/translations/blob/master/source/es/formula/messages.po) and [Italian](https://github.com/LibreOffice/translations/blob/master/source/it/formula/messages.po). The names in formulas use ordinary capitalization and accents. German uses [Modalwert](https://de.wikipedia.org/w/index.php?oldid=201082814) for the statistical mode.
+
+The image is the set of values attained, which can be smaller than the codomain. The function terminology follows [French](https://fr.wikipedia.org/w/index.php?oldid=240455742), [German](https://de.wikipedia.org/w/index.php?oldid=273200937), [Spanish](https://es.wikipedia.org/w/index.php?oldid=176087626) and [Italian](https://it.wikipedia.org/w/index.php?oldid=153671705) usage. French [codomaine](https://fr.wikipedia.org/w/index.php?oldid=202039008) is also called *ensemble d’arrivée*.
+
+The reading expands the two arithmetic abbreviations so that a speech engine need not guess how to pronounce them:
+
+| Language | Greatest common divisor | Least common multiple |
+| --- | --- | --- |
+| French | [plus grand commun diviseur](https://fr.wikipedia.org/w/index.php?oldid=230850508) | [plus petit commun multiple](https://fr.wikipedia.org/w/index.php?oldid=241103996) |
+| German | [größter gemeinsamer Teiler](https://de.wikipedia.org/w/index.php?oldid=266959611) | [kleinstes gemeinsames Vielfaches](https://de.wikipedia.org/w/index.php?oldid=273275238) |
+| Spanish | [máximo común divisor](https://es.wikipedia.org/w/index.php?oldid=175953424) | [mínimo común múltiplo](https://es.wikipedia.org/w/index.php?oldid=176311428) |
+| Italian | [massimo comune divisore](https://it.wikipedia.org/w/index.php?oldid=153703098) | [minimo comune multiplo](https://it.wikipedia.org/w/index.php?oldid=153703089) |
 
 ### Equations, cases, boxes and what is over a base
 

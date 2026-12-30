@@ -104,11 +104,11 @@ found is in order: the row, the element and its distance, or `-` for nothing. An
 `id`, or as `#0` by its index. `src/core/tests/elements_at_point.rs`, `src/capi/tests/links.rs` and the
 tests of the four bindings run the cases, and each has their number.
 
-`shared-languages.tsv` has the words that a `piecewise` of Content MathML is drawn with. Each tab-separated
+`shared-languages.tsv` has the words that Content MathML supplies for cases and operators. Each tab-separated
 row has a case ID, the language of the style (`-` means none), the markup and Presentation MathML that is
 drawn the same, which has the words in it. The two layouts must have the same width, ascent and descent, the
 second in a style without a language. In Ahem, in which each character is as wide as the text is high, the
-words of each language make another width. The tests of the core and of each binding run the cases, and
+words of different lengths make different widths. The tests of the core and of each binding run the cases, and
 each has their number.
 
 `src/core/tests/shared_fixtures.rs` runs `shared-layout.tsv` and `shared-adversarial.tsv` in the

@@ -294,11 +294,11 @@ fn a_line_that_is_not_a_case_is_refused_by_its_number() {
     }
 }
 
-/// The words of a `piecewise` are drawn as the Presentation MathML of the case is that has them.
+/// Content MathML words have the same layout as their Presentation MathML equivalents.
 #[test]
 fn the_shared_languages_draw_their_words() {
     let cases = include_str!("../../../tests/fixtures/formulas/shared-languages.tsv");
-    assert_eq!(cases.lines().count(), 28);
+    assert_eq!(cases.lines().count(), 33);
     let fonts = FontStack::new(Arc::new(Face::new(Arc::from(&include_bytes!("../../../tests/fixtures/fonts/Ahem.ttf")[..]), 0, &[]).unwrap()));
     // The size, and each thing drawn at its place.
     let drawn = |markup: &str, style: &Style| {

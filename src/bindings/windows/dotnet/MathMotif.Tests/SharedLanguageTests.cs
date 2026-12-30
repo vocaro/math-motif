@@ -4,14 +4,14 @@ using static MathMotif.Tests.Support;
 
 namespace MathMotif.Tests;
 
-/// <summary>The words that a <c>piecewise</c> is drawn with, by the cases that the core and every binding run.</summary>
+/// <summary>The words of Content MathML, by the cases that the core and every binding run.</summary>
 public sealed class SharedLanguageTests
 {
     [Test]
     public void SharedLanguages()
     {
         string[] lines = File.ReadAllLines(Fixture("tests/fixtures/formulas/shared-languages.tsv"));
-        Check.Equal(28, lines.Length);
+        Check.Equal(33, lines.Length);
         foreach (string line in lines)
         {
             string[] fields = line.Split('\t');

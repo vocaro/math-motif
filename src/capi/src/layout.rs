@@ -154,7 +154,7 @@ pub struct MMLStyle {
     pub links: u32,
     /// Whether the text ranges of links are in UTF-16 units, and not in bytes of UTF-8.
     pub links_are_utf16: bool,
-    /// The language of the words that Content MathML's `piecewise` is drawn with, such as "if", as
+    /// The language of the words that Content MathML is drawn with, such as "if", as
     /// `mml_node_read` takes one. The nearest `xml:lang` or `lang` in the markup counts before it. Empty,
     /// and a language without words, is English.
     pub locale: MMLString,

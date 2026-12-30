@@ -138,9 +138,9 @@ enum class MathLinks {
  * Legacy font/index glyphs resolve independently of this provider.
  * @property links What the layout tells of the elements that its drawing is of. See
  * doc/user-guide.md#links-to-the-source.
- * @property locale The language of the words that Content MathML's `piecewise` is drawn with, such as
+ * @property locale The language of the words that Content MathML is drawn with, such as
  * "if". The nearest `xml:lang` or `lang` in the markup counts before it. `null`, and a language without
- * words, is English. See doc/user-guide.md#the-words-of-piecewise.
+ * words, is English. See doc/user-guide.md#the-language-of-content-mathml.
  */
 data class MathStyle @JvmOverloads constructor(
     val fontSize: Float,

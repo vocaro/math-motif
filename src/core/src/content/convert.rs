@@ -36,7 +36,7 @@ pub(super) fn convert(root: &Node, language: Language) -> (Node, Option<Limit>) 
 struct Converter<'a> {
     root: &'a Node,
     language: Language<'a>,
-    /// The words of its cases, once there is one.
+    /// The languages of the formula, once an element needs words.
     vocabulary: Option<Vocabulary>,
     /// The elements by `id`, once a `share` has asked for one.
     elements: Option<HashMap<&'a str, &'a Node>>,
@@ -425,7 +425,7 @@ impl<'a> Converter<'a> {
         let drawn = match node.name.as_str() {
             "apply" | "bind" | "reln" => self.application(node, depth),
             "ci" | "csymbol" => match operator(node) {
-                Some(operator) => self.symbol(operator),
+                Some(operator) => self.symbol(operator, node),
                 None => self.identifier(node, depth),
             },
             "cn" => self.number(node, depth),
@@ -436,7 +436,7 @@ impl<'a> Converter<'a> {
             "cbytes" | "declare" | "sep" => Drawn::atom(Node::new("mrow")),
             name => match operators::of_element(name) {
                 Some(operator) if is_constructor(operator.kind) => self.applied(operator, node, &node.children, depth),
-                Some(operator) => self.symbol(operator),
+                Some(operator) => self.symbol(operator, node),
                 // A qualifier apart from what it qualifies, or `fn`.
                 None => self.draw_within(&node.children.iter().collect::<Vec<_>>(), depth),
             },
@@ -444,10 +444,30 @@ impl<'a> Converter<'a> {
         Drawn { node: self.carry(node, drawn.node), ..drawn }
     }
 
+    /// Keep a sign or an international name as it is. The language belongs to the operator, which
+    /// can have a tag of its own inside the application. Only speech expands the abbreviations.
+    fn name(&mut self, operator: &'static Operator, from: &Node) -> &'static str {
+        let spoken = matches!(self.language, Language::Spoken(_));
+        let mut words = || self.words(from);
+        match operator.name() {
+            "true" => words().truth,
+            "false" => words().falsehood,
+            "domain" => words().domain,
+            "codomain" => words().codomain,
+            "image" => words().image,
+            "median" => words().median,
+            "mode" => words().mode,
+            "gcd" => if spoken { words().gcd.1 } else { words().gcd.0 },
+            "lcm" => if spoken { words().lcm.1 } else { words().lcm.0 },
+            _ => operator.text,
+        }
+    }
+
     /// An operator that is not applied to anything.
-    fn symbol(&mut self, operator: &'static Operator) -> Drawn {
-        let is_number = operator.text.starts_with(|c: char| c.is_ascii_digit());
-        Drawn::atom(if is_number { mn(operator.text) } else { mi(operator.text) }).of(operator.name())
+    fn symbol(&mut self, operator: &'static Operator, from: &Node) -> Drawn {
+        let name = self.name(operator, from);
+        let is_number = name.starts_with(|c: char| c.is_ascii_digit());
+        Drawn::atom(if is_number { mn(name) } else { mi(name) }).of(operator.name())
     }
 
     /// `ci` and `csymbol`: a name, or Presentation MathML that stands for one.
@@ -610,7 +630,7 @@ impl<'a> Converter<'a> {
             Kind::Quantifier if count > 0 || parts.has_domain() => Some(self.quantifier(operator, from, &parts, depth)),
             Kind::Lambda => Some(self.function(&parts, depth)),
             Kind::Extreme | Kind::Named | Kind::Variance if parts.has_domain() => {
-                let mut name = mi(operator.text);
+                let mut name = mi(self.name(operator, unwrapped(from)));
                 if operator.kind == Kind::Variance {
                     name = power(mi("\u{3C3}"), mn("2"));
                 }
@@ -655,7 +675,7 @@ impl<'a> Converter<'a> {
     /// `operator` as a function of its arguments, whatever they are: how it is drawn where it is given
     /// what it does not take.
     fn called(&mut self, operator: &'static Operator, from: &'a Node, parts: &Parts<'a>, depth: usize) -> Drawn {
-        let symbol = self.symbol(operator).node;
+        let symbol = self.symbol(operator, unwrapped(from)).node;
         let mut symbol = self.sign(from, symbol);
         if let Some(domain) = self.domain(parts, depth) {
             symbol = scripted(symbol, Some(domain), None, false);
@@ -1362,10 +1382,10 @@ impl<'a> Converter<'a> {
         Drawn::new(element("mrow", vec![brace, cases]), Level::Open)
     }
 
-    /// The words that `case` is drawn with.
-    fn words(&mut self, case: &Node) -> &'static Words {
+    /// The words that `node` is drawn with.
+    fn words(&mut self, node: &Node) -> &'static Words {
         let (root, language) = (self.root, self.language);
-        self.vocabulary.get_or_insert_with(|| Vocabulary::new(root, language)).words(case)
+        self.vocabulary.get_or_insert_with(|| Vocabulary::new(root, language)).words(node)
     }
 
     /// One case: its value, and when it is that.
