@@ -15,21 +15,12 @@ Math Motif typesets, draws and reads **LaTeX math and MathML** in native applica
 | --- | --- | --- | --- |
 | Apple | Swift, CoreGraphics/CoreText | iOS/iPadOS 17+ or macOS 14+ on arm64, Swift 6.2+ | Swift Package Manager |
 | Android | Kotlin, Android Canvas | Android 12 (API level 31)+ | Maven Central or Android library archive (AAR) |
-| Windows | C++, Direct2D/DirectWrite | Windows 10, C++17 | Architecture-specific SDK archive |
-| Windows | C#, Direct2D or pixel buffer | Windows 10, .NET 10 | NuGet package with x64 and ARM64 native libraries |
+| Windows | C++, Direct2D/DirectWrite | Windows 10+, C++17 | Architecture-specific SDK archive |
+| Windows | C#, Direct2D or pixel buffer | Windows 10+, .NET 10 | NuGet package with x64 and ARM64 native libraries |
 
-The platform guides cover installation and drawing.
-
-- [Apple with Swift](doc/user-guide.md#apple): add `https://github.com/vocaro/math-motif.git` as a Swift Package Manager dependency and use its `MathMotif` product. It links for Apple silicon Macs, iOS and iPadOS devices, and the simulator on Apple silicon Macs, not for Intel Macs.
-- [Android with Kotlin](doc/user-guide.md#android): add `com.vocaro:math-motif` from [Maven Central](https://central.sonatype.com/artifact/com.vocaro/math-motif).
-- [Windows with C#](doc/user-guide.md#c-with-nuget): add `MathMotif` from [NuGet.org](https://www.nuget.org/packages/MathMotif).
-- [Windows with C++](doc/user-guide.md#c-with-cmake): download the SDK archive for x64 or ARM64 from [GitHub Releases](https://github.com/vocaro/math-motif/releases).
-
-GitHub Releases also have the Android library and the NuGet package as files.
+Choose a binding below to draw in an existing app. Packaged binaries require no Rust installation. To build from source, see the [developer guide](doc/developer-guide.md#requirements).
 
 Try the [interactive native galleries](doc/examples/native/README.md) for iOS, iPadOS, macOS, Android and Windows.
-
-Packaged binaries require no Rust installation. To build from source, see the [developer guide](doc/developer-guide.md#requirements).
 
 ## Features
 
@@ -51,6 +42,10 @@ Parse a LaTeX expression and draw it using the platform’s native graphics cont
 
 ### Swift
 
+In Xcode, choose File → Add Package Dependencies, enter `https://github.com/vocaro/math-motif.git` and select version 2.0.1 or later. Add the `MathMotif` product to your app target. Build for arm64 only, including on the simulator.
+
+Use a `CGContext` with y increasing upward. In a UIKit view’s `draw(_:)`, unwrap `UIGraphicsGetCurrentContext()` as `context`, save its graphics state, call `context.translateBy(x: 0, y: bounds.height)` and then `context.scaleBy(x: 1, y: -1)`. Restore the state after drawing. Put the throwing statements in a throwing helper or a `do`/`catch` block.
+
 ```swift
 import CoreGraphics
 import Foundation
@@ -65,6 +60,10 @@ layout.draw(in: context, baselineOrigin: CGPoint(x: 0, y: layout.descent))
 
 ### Kotlin
 
+Include `google()` and `mavenCentral()` in the project's dependency repositories. In the app module's `build.gradle.kts`, add `implementation("com.vocaro:math-motif:2.0.1")` inside `dependencies { ... }` and sync Gradle. The [Maven Central package](https://central.sonatype.com/artifact/com.vocaro/math-motif) supports arm64-v8a, armeabi-v7a and x86_64.
+
+Place the imports at the top of the file and the drawing code in a view's `onDraw(canvas: android.graphics.Canvas)`. The font size is in pixels.
+
 ```kotlin
 import com.vocaro.mathmotif.MathLayout
 import com.vocaro.mathmotif.MathMLNode
@@ -77,26 +76,40 @@ layout.draw(canvas, 0f, layout.ascent)
 
 ### C++
 
+Extract the Windows SDK ZIP for your app's architecture (x64 or ARM64) from [GitHub Releases](https://github.com/vocaro/math-motif/releases). Add its `include/` directory to the compiler's include path, link `lib/math_motif_windows.dll.lib` and copy `bin/math_motif_windows.dll` beside the executable.
+
+Call `draw_fraction` with a Direct2D render target between `BeginDraw` and `EndDraw`.
+
 ```cpp
+#include <d2d1.h>
 #include "math_motif.hpp"
 
 namespace mm = math_motif;
-mm::Node formula = mm::Node::parse_latex(R"(\frac{a}{b^2})");
-mm::Style style;
-style.font_size = 28;
-style.is_display = true;
-mm::Layout layout(formula, style);
-layout.draw(render_target, 0, layout.ascent());
+void draw_fraction(ID2D1RenderTarget *render_target) {
+    mm::Node formula = mm::Node::parse_latex(R"(\frac{a}{b^2})");
+    mm::Style style(28);
+    style.is_display = true;
+    mm::Layout layout(formula, style);
+    layout.draw(render_target, 0, layout.ascent());
+}
 ```
 
 ### C#
 
+Run `dotnet add package MathMotif` in your .NET 10 project directory. The [NuGet package](https://www.nuget.org/packages/MathMotif) includes the native DLL for Windows x64 and ARM64.
+
+Pass the native `ID2D1RenderTarget` pointer as `renderTarget` between `BeginDraw` and `EndDraw`.
+
 ```csharp
+using System;
 using MathMotif;
 
-MathMLNode formula = MathMLNode.ParseLatex(@"\frac{a}{b^2}");
-using var layout = new MathLayout(formula, new MathStyle(28) { IsDisplay = true });
-layout.Draw(renderTarget, 0, layout.Ascent);
+static void DrawFraction(IntPtr renderTarget)
+{
+    MathMLNode formula = MathMLNode.ParseLatex(@"\frac{a}{b^2}");
+    using var layout = new MathLayout(formula, new MathStyle(28) { IsDisplay = true });
+    layout.Draw(renderTarget, 0, layout.Ascent);
+}
 ```
 
 See [Placing a formula](doc/user-guide.md#placing-a-formula) for the baseline on each platform and [Contracts](doc/user-guide.md#contracts) for units, thread use, lifetimes and errors.
