@@ -60,7 +60,7 @@ layout.draw(in: context, baselineOrigin: CGPoint(x: 0, y: layout.descent))
 
 ### Kotlin
 
-Include `google()` and `mavenCentral()` in the project's dependency repositories. In the app module's `build.gradle.kts`, add `implementation("com.vocaro:math-motif:2.0.1")` inside `dependencies { ... }` and sync Gradle. The [Maven Central package](https://central.sonatype.com/artifact/com.vocaro/math-motif) supports arm64-v8a, armeabi-v7a and x86_64.
+Include `google()` and `mavenCentral()` in the project's dependency repositories. In the app module's `build.gradle.kts`, add `implementation("com.vocaro:math-motif:2.0.1")` inside `dependencies { ... }` and sync Gradle. The [Maven Central package](https://central.sonatype.com/artifact/com.vocaro/math-motif) at 2.0.1 supports arm64-v8a, armeabi-v7a and x86_64. Version 3.0 requires a 64-bit app process (`arm64-v8a` or `x86_64`) on Android 12 (API 31) or later.
 
 Place the imports at the top of the file and the drawing code in a view's `onDraw(canvas: android.graphics.Canvas)`. The font size is in pixels.
 

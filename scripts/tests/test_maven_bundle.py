@@ -74,9 +74,14 @@ class MavenBundleTests(unittest.TestCase):
                     self.assertEqual(archive.read(f'{name}.{algorithm}').decode(),
                                      hashlib.new(algorithm, raw).hexdigest())
 
+    def test_rejects_a_leftover_armv7_library(self):
+        self.write_aar(('arm64-v8a', 'x86_64', 'armeabi-v7a'))
+        with self.assertRaisesRegex(ValueError, 'two supported ABIs'):
+            maven_bundle.verify(self.repository, self.version)
+
     def test_rejects_missing_abi(self):
         self.write_aar(maven_bundle.ABIS[:-1])
-        with self.assertRaisesRegex(ValueError, 'three supported ABIs'):
+        with self.assertRaisesRegex(ValueError, 'two supported ABIs'):
             maven_bundle.verify(self.repository, self.version)
 
     def test_rejects_mismatched_release_aar_and_version(self):

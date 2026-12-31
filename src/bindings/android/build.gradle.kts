@@ -64,6 +64,7 @@ android {
         // Android 12, the first that draws glyphs by their numbers (Canvas.drawGlyphs) and says which
         // font it falls back to for a character (TextRunShaper).
         minSdk = 31
+        ndk.abiFilters += listOf("arm64-v8a", "x86_64")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
     }

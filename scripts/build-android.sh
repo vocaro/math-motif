@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the native library that the Android package loads, src/target/android/jni/ABI/libmath_motif.so:
-# the Rust core and the JNI layer in src/bindings/android/src/main/jni, for all three ABIs or for those named alone
-# (arm64-v8a, armeabi-v7a, x86_64). Git does not have the result, and Gradle packs what is there.
+# the Rust core and the JNI layer in src/bindings/android/src/main/jni, for both ABIs or for those named alone
+# (arm64-v8a, x86_64). Git does not have the result, and Gradle packs what is there.
 # Name the NDK in ANDROID_NDK_HOME.
 # MATH_MOTIF_ENCODINGS=auto|native|rust selects the legacy XML encoding decoder.
 # MATH_MOTIF_INPUT_FORMATS=mathml|latex|both selects input parsers.
@@ -25,11 +25,11 @@ tools=$(echo "$ndk"/toolchains/llvm/prebuilt/*/bin)
 
 wanted=()
 while [[ $# -gt 0 && $1 != -- ]]; do
-    case $1 in arm64-v8a | armeabi-v7a | x86_64) wanted+=("$1") ;; *) echo "unknown ABI: $1" >&2; exit 2 ;; esac
+    case $1 in arm64-v8a | x86_64) wanted+=("$1") ;; *) echo "unknown ABI: $1" >&2; exit 2 ;; esac
     shift
 done
 [[ ${1:-} == -- ]] && shift
-[[ ${#wanted[@]} -gt 0 ]] || wanted=(arm64-v8a armeabi-v7a x86_64)
+[[ ${#wanted[@]} -gt 0 ]] || wanted=(arm64-v8a x86_64)
 
 # Every ABI Gradle packages must have the same backend. Keep unrequested libraries for the same
 # configuration, and rebuild them if switching configurations. Stage the whole set before replacing it.
@@ -43,7 +43,7 @@ trap 'rm -rf "$staging"' EXIT
 if [[ $previous == "$mathml_encoding_backend" && $previous_formats == "$mathml_input_formats" ]]; then
     [[ ! -d $output ]] || cp -R "$output/." "$staging/"
 else
-    for abi in arm64-v8a armeabi-v7a x86_64; do
+    for abi in arm64-v8a x86_64; do
         [[ ! -f $output/$abi/libmath_motif.so ]] || wanted+=("$abi")
     done
 fi
@@ -51,14 +51,14 @@ fi
 
 # A checkout that built MathML Motif before the rename may still have ABI libraries under the
 # old filename. Rebuild those ABIs and exclude the old library from the staged Android package.
-for abi in arm64-v8a armeabi-v7a x86_64; do
+for abi in arm64-v8a x86_64; do
     if [[ -f $output/$abi/libmathml_motif.so ]]; then
         wanted+=("$abi")
         rm -f "$staging/$abi/libmathml_motif.so"
     fi
 done
 # Gradle would package a library for an ABI that this script does not build.
-rm -rf "$staging/x86"
+rm -rf "$staging/x86" "$staging/armeabi-v7a"
 
 # By path: another Rust may come first in PATH.
 export RUSTUP_AUTO_INSTALL=0
@@ -69,7 +69,7 @@ export CARGO RUSTC RUSTDOC
 installed=$(ls "$("$RUSTC" --print sysroot)/lib/rustlib")
 
 # Each ABI, Rust's target for it, and the NDK's name for that target's compiler.
-for triple in arm64-v8a:aarch64-linux-android:aarch64-linux-android armeabi-v7a:armv7-linux-androideabi:armv7a-linux-androideabi \
+for triple in arm64-v8a:aarch64-linux-android:aarch64-linux-android \
     x86_64:x86_64-linux-android:x86_64-linux-android; do
     IFS=: read -r abi target compiler <<< "$triple"
     [[ " ${wanted[*]} " == *" $abi "* ]] || continue

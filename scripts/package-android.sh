@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the archive of the Android package that a release carries, dist/math-motif-android.zip: the AAR
-# with the native library for the three ABIs, the license and the notices. Stages the Maven publications of
+# with the native library for both ABIs, the license and the notices. Stages the Maven publications of
 # the package and of its STIX Two Math companion for VERSION in src/bindings/android/build/maven-staging,
 # and checks them. It also builds the package's instrumented tests for the release variant, which test the
 # AAR on a device. It publishes nothing.
@@ -34,6 +34,8 @@ from pathlib import Path
 import shutil, zipfile
 root = Path('dist/android')
 with zipfile.ZipFile(root / 'math-motif.aar') as archive:
-    assert {f'jni/{abi}/libmath_motif.so' for abi in ('arm64-v8a', 'armeabi-v7a', 'x86_64')} <= set(archive.namelist())
+    libraries = {name for name in archive.namelist() if name.startswith('jni/') and name.endswith('.so')}
+    if libraries != {'jni/arm64-v8a/libmath_motif.so', 'jni/x86_64/libmath_motif.so'}:
+        raise SystemExit(f'Unexpected native libraries in the Android package: {sorted(libraries)}')
 shutil.make_archive('dist/math-motif-android', 'zip', root)
 PY

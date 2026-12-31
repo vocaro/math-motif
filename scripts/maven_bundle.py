@@ -24,7 +24,7 @@ STIX_HASHES = {
     'FONTLOG.txt': '72370ec269d5a7941ab4d45b3057599db771d119e3546ee516ddee8c3bff4204',
 }
 NAMESPACE = {'m': 'http://maven.apache.org/POM/4.0.0'}
-ABIS = ('arm64-v8a', 'armeabi-v7a', 'x86_64')
+ABIS = ('arm64-v8a', 'x86_64')
 
 
 def verify(repository, version, aar=None):
@@ -52,7 +52,7 @@ def verify(repository, version, aar=None):
             raise ValueError('Main AAR must not contain font binaries')
         expected = {f'jni/{abi}/libmath_motif.so' for abi in ABIS}
         if {name for name in names if name.startswith('jni/') and name.endswith('.so')} != expected:
-            raise ValueError('AAR must contain the native library for exactly the three supported ABIs')
+            raise ValueError('AAR must contain the native library for exactly the two supported ABIs')
         with zipfile.ZipFile(io.BytesIO(archive.read('classes.jar'))) as classes:
             notices = {'META-INF/math-motif/' + file for file in ('LICENSE', 'RUST-CRATES.txt', 'THIRD_PARTY_NOTICES.md')}
             if not notices <= set(classes.namelist()):
