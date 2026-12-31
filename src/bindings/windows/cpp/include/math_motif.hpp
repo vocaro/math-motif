@@ -914,10 +914,6 @@ class Layout {
       const MMLElement *elements = mml_layout_elements(state->layout, index, &marked);
       // The core has an empty text for an attribute the element does not have, and its y is up.
       const auto text = [](MMLString value) { return value.length ? std::optional<std::string>(detail::to_string(value)) : std::nullopt; };
-      const auto box = [](const MMLRect &frame) {
-        return Rect{static_cast<float>(frame.x), static_cast<float>(-(frame.y + frame.height)), static_cast<float>(frame.width),
-                    static_cast<float>(frame.height)};
-      };
       for (std::size_t element = 0; element < marked; element++) {
         const std::int64_t place = elements[element].index;
         rows_.back().elements.push_back(Element{text(elements[element].id), text(elements[element].href), box(elements[element].frame),
@@ -1007,6 +1003,42 @@ class Layout {
     return found;
   }
 
+  /// Insertion line relative to the first baseline, y down. Offsets count UTF-8 bytes.
+  struct Caret {
+    std::size_t element;
+    std::size_t offset;
+    std::size_t row;
+    Rect line;
+  };
+
+  /// In reading order with character links.
+  std::vector<Caret> carets() const {
+    std::vector<MMLCaret> stops(mml_carets(state_->boxes, nullptr, 0));
+    mml_carets(state_->boxes, stops.data(), stops.size());
+    std::vector<Caret> result;
+    result.reserve(stops.size());
+    for (const auto &stop : stops) result.push_back({stop.element, stop.offset, stop.row, box(stop.line)});
+    return result;
+  }
+
+  /// The nearest index, with a physical side preference at ties.
+  std::optional<std::size_t> nearest_caret(float x, float y, bool prefer_right = false, float origin_x = 0, float origin_y = 0) const {
+    const MMLPoint point{static_cast<double>(x) - origin_x, static_cast<double>(origin_y) - y};
+    const auto index = mml_nearest_caret(state_->boxes, point, prefer_right);
+    if (index == SIZE_MAX) return std::nullopt;
+    return index;
+  }
+
+  /// Highlight rectangles between two caret indices, relative to the first baseline.
+  std::vector<Rect> selection_rects(std::size_t anchor, std::size_t focus) const {
+    std::vector<MMLRect> boxes(mml_selection_rects(state_->boxes, anchor, focus, nullptr, 0));
+    mml_selection_rects(state_->boxes, anchor, focus, boxes.data(), boxes.size());
+    std::vector<Rect> result;
+    result.reserve(boxes.size());
+    for (const auto &frame : boxes) result.push_back(box(frame));
+    return result;
+  }
+
   /// Draws every row at its origin from (`x`, `y`), the left end of the first row's baseline unless
   /// that row is indented, into `target`, between its BeginDraw and EndDraw. One thread draws to a
   /// target at a time. The target's transform and other state are as they were afterward.
@@ -1040,6 +1072,11 @@ class Layout {
   }
 
  private:
+  static Rect box(const MMLRect &frame) {
+    return Rect{static_cast<float>(frame.x), static_cast<float>(-(frame.y + frame.height)),
+                static_cast<float>(frame.width), static_cast<float>(frame.height)};
+  }
+
   struct State {
     ~State() {
       mml_element_boxes_free(boxes);

@@ -15,6 +15,16 @@ public sealed class ElementsAtPointTests
     private static MathStyle Ahem(MathLinks links) => Style() with { FontFile = Fixture("tests/fixtures/fonts/Ahem.ttf"), Links = links };
 
     [Test]
+    public void InsertionLines()
+    {
+        using var layout = new MathLayout(Formula("<math><mn>123</mn></math>"), Ahem(MathLinks.Characters));
+        Check.Equal(4, layout.Carets.Count);
+        Check.Equal(1, layout.Carets[1].Offset);
+        Check.Equal(1, layout.NearestCaret(17, 90, true, 7, 90) ?? -1);
+        Check.Equal(60f, layout.SelectionRects(3, 0)[0].Width);
+    }
+
+    [Test]
     public void SharedCases()
     {
         string[] lines = File.ReadAllLines(Fixture("tests/fixtures/formulas/shared-elements-at-point.tsv"));

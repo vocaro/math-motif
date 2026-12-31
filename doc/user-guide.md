@@ -766,6 +766,45 @@ Without a distance only the boxes that hold the point count, and without an orig
 
 A lookup goes through the boxes once and sorts those that it finds. It can run on any thread. In C#, it throws `ObjectDisposedException` once the layout is disposed.
 
+### Carets and selections
+
+Request character links when laying out the formula. Each caret has an element index in document order,
+an offset in that element's text, a zero-based row and a vertical line of zero width. Offsets count
+UTF-8 bytes in Rust and C++ and UTF-16 units in Swift, Kotlin and C#. C follows `links_are_utf16`.
+The line and the selection rectangles are relative to the first baseline in the same units and direction
+as drawing. Translate them by the origin of the drawing. Give the line a stroke width when drawing it.
+
+```swift
+let stops = layout.carets
+if let index = layout.nearestCaret(at: point, baselineOrigin: baseline) {
+    let line = stops[index].line.offsetBy(dx: baseline.x, dy: baseline.y)
+    let highlights = layout.selectionRects(from: 0, to: index)
+    // Draw the caret at line.minX from line.minY to line.maxY.
+    // Translate each highlight by baseline before filling it.
+}
+```
+
+| Host | Stops | Index nearest a point | Rectangles |
+| --- | --- | --- | --- |
+| Kotlin | `layout.carets` | `layout.nearestCaret(x, y)` | `layout.selectionRects(anchor, focus)` |
+| C++ | `layout.carets()` | `layout.nearest_caret(x, y)` | `layout.selection_rects(anchor, focus)` |
+| C# | `layout.Carets` | `layout.NearestCaret(x, y)` | `layout.SelectionRects(anchor, focus)` |
+| Rust | `let map = layout.carets(&root);` then `map.stops()` | `map.nearest(point, false)` | `map.selection(anchor, focus)` |
+| C | `mml_carets` | `mml_nearest_caret` | `mml_selection_rects` |
+
+In Rust keep the tree passed to layout. In C pass the boxes obtained with `mml_layout_element_boxes`
+to all three functions. A null output buffer gives the count so the caller can allocate storage.
+A nearest index of `SIZE_MAX` means that there is no match. Rust and C measure y upward, Swift upward
+and the other bindings downward.
+
+Keep the anchor index while dragging. Move the other index forward or back by one in the array,
+in reading order even for right-to-left formulas. A number or text has stops between shaped clusters.
+An identifier such as `sin` moves as a unit. An empty box has one stop. At a wrap the same text boundary
+can have a line on either row. A selection between those two lines alone is empty. The lookup measures
+distance to the vertical line. At a tie it favors the left, or the right with the preference set.
+Two coincident edges use the earlier or later stop respectively. Keep indices only for this layout.
+A nonfinite point yields no index. Reversed selections cover the same boxes. Invalid indices give no boxes.
+
 ## Blanks
 
 A blank is room in a formula for something that the app puts there itself, such as a text field for an answer. It is an `mpadded` with an `id`, a `width`, a `height` and a `depth` around an empty `mi`:

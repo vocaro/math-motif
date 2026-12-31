@@ -230,13 +230,13 @@ enum Marking<'a> {
 
 /// Counts elements in document order.
 #[derive(Default)]
-struct Counter {
+pub(crate) struct Counter {
     next: usize,
 }
 
 impl Counter {
     /// The place of `node`, the next element.
-    fn index(&mut self, node: &Node) -> usize {
+    pub(crate) fn index(&mut self, node: &Node) -> usize {
         let index = node.attributes.get(INDEX).and_then(|index| index.parse().ok()).unwrap_or(self.next);
         self.next = index + 1;
         index

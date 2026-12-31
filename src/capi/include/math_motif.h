@@ -48,7 +48,7 @@
 
 // The number of the interface that this header declares. It differs between any two versions of the
 // interface whose declarations differ, in this header or in math_motif_windows.h.
-#define MML_ABI_VERSION 12
+#define MML_ABI_VERSION 13
 
 // How many elements deep a formula may be. `mml_node_parse` and `mml_layout_new` refuse a deeper
 // one with `MML_STATUS_LIMIT_EXCEEDED`, and a reading leaves out what is deeper.
@@ -737,6 +737,15 @@ typedef struct MMLElement {
     int64_t index;
 } MMLElement;
 
+// A caret in reading order, relative to the first baseline, y up. The offset counts bytes
+// unless the layout requests UTF-16. The line has zero width.
+typedef struct MMLCaret {
+    size_t element;
+    size_t offset;
+    size_t row;
+    struct MMLRect line;
+} MMLCaret;
+
 // An element at a point of a layout, or near it.
 typedef struct MMLFoundElement {
     // The row that has the box that was found.
@@ -1133,6 +1142,23 @@ const struct MMLCommand *mml_layout_commands(const struct MMLLayout *layout,
 const struct MMLElement *mml_layout_elements(const struct MMLLayout *layout,
                                              size_t index,
                                              size_t *count);
+
+// Character links provide the stops. Returns their count and writes up to capacity stops.
+size_t mml_carets(const struct MMLElementBoxes *boxes, struct MMLCaret *output, size_t capacity);
+
+// The nearest caret index, or SIZE_MAX for no stops or a nonfinite point. Ties favor
+// the left edge by default and the right edge with prefer_right.
+size_t mml_nearest_caret(const struct MMLElementBoxes *boxes,
+                         struct MMLPoint point,
+                         bool prefer_right);
+
+// Number of selection rectangles between two caret indices. Writes up to capacity rectangles.
+// A missing layout or an invalid index gives zero.
+size_t mml_selection_rects(const struct MMLElementBoxes *boxes,
+                           size_t anchor,
+                           size_t focus,
+                           struct MMLRect *output,
+                           size_t capacity);
 
 // The boxes that `mml_layout_elements` has of every row, for `mml_element_boxes_at`, to free with
 // `mml_element_boxes_free`. NULL where there is none: without links, for a formula of which no element has

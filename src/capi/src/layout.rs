@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use math_motif::c_interface::{ElementBoxes, ItemKind};
-use math_motif::display::{Color, DisplayList, Item, Link, Row, flatten};
+use math_motif::display::{Carets, Color, DisplayList, Item, Link, Row, flatten};
 use math_motif::font::Face;
 use math_motif::geometry::{Affine, Path, PathElement, Point, Rect};
 use math_motif::mathml::Node;
@@ -187,6 +187,7 @@ pub type RowParts = (MMLRow, Vec<MMLCommand>, Vec<MMLElement>, Vec<MMLLink>);
 
 /// A formula laid out in rows, with what to draw for each. It never changes.
 pub struct MMLLayout {
+    carets: Arc<Carets>,
     metrics: MMLMetrics,
     rows: Vec<RowParts>,
     fonts: Vec<Arc<Face>>,
@@ -256,7 +257,7 @@ pub struct MMLLink {
 
 /// The boxes of the elements of a layout, to look up by a point. It never changes, and does not need the
 /// layout that it is made from.
-pub struct MMLElementBoxes(ElementBoxes);
+pub struct MMLElementBoxes(ElementBoxes, Arc<Carets>);
 
 /// An element at a point of a layout, or near it.
 #[repr(C)]
@@ -418,7 +419,7 @@ pub unsafe extern "C" fn mml_layout_new(
                     })
                     .with_locale(&locale);
                 let first = (!first_row_maximum_width.is_nan()).then_some(first_row_maximum_width);
-                lines(root, &fonts.0, &style, maximum_width, first).map(|layout| MMLLayout::new(layout, is_utf16.then_some(root)))
+                lines(root, &fonts.0, &style, maximum_width, first).map(|layout| MMLLayout::new(layout, root, is_utf16, style.links == Links::Characters))
             })
         }
     })
@@ -446,9 +447,9 @@ fn text_range(range: &std::ops::Range<usize>, element: usize, texts: Option<&Has
 }
 
 impl MMLLayout {
-    /// The layout, with the text of its links in UTF-16 units where `utf16` has the formula they are of.
-    fn new(layout: DisplayList, utf16: Option<&Node>) -> Self {
-        let texts = utf16.map(math_motif::c_interface::texts);
+    /// Character links supply the caret positions. Both use the units requested by the host.
+    fn new(layout: DisplayList, root: &Node, is_utf16: bool, characters: bool) -> Self {
+        let texts = is_utf16.then(|| math_motif::c_interface::texts(root));
         let mut known = HashMap::new();
         let metrics = MMLMetrics {
             width: layout.width,
@@ -473,8 +474,13 @@ impl MMLLayout {
             let links = drawn.links.iter().map(link).collect();
             (row, commands(&drawn.items, &mut paths), elements, links)
         });
+        let rows = rows.collect();
         // Moving the rows and the paths leaves what they hold where it is.
-        MMLLayout { metrics, rows: rows.collect(), fonts: layout.fonts, drawn: layout.rows, _paths: paths }
+        let mut carets = if characters { layout.carets(root) } else { Carets::default() };
+        if is_utf16 {
+            math_motif::c_interface::map_caret_offsets(&mut carets, |element, offset| text_range(&(offset..offset), element, texts.as_ref(), &mut known).start);
+        }
+        MMLLayout { carets: Arc::new(carets), metrics, rows, fonts: layout.fonts, drawn: layout.rows, _paths: paths }
     }
 
     /// Its size, its faces in the order of their numbers, and its rows.
@@ -604,14 +610,67 @@ pub unsafe extern "C" fn mml_layout_elements(layout: *const MMLLayout, index: us
     })
 }
 
+/// A caret in reading order, relative to the first baseline, y up. The offset counts bytes
+/// unless the layout requests UTF-16. The line has zero width.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MMLCaret {
+    pub element: usize,
+    pub offset: usize,
+    pub row: usize,
+    pub line: MMLRect,
+}
+
+/// Character links provide the stops. Returns their count and writes up to capacity stops.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_carets(boxes: *const MMLElementBoxes, output: *mut MMLCaret, capacity: usize) -> usize {
+    guard!(0, {
+        let Some(boxes) = (unsafe { boxes.as_ref() }) else { return 0 };
+        let stops = boxes.1.stops();
+        if !output.is_null() {
+            for (i, stop) in stops.iter().take(capacity).enumerate() {
+                let value = MMLCaret { element: stop.element, offset: stop.offset, row: stop.row, line: stop.line.into() };
+                unsafe { output.add(i).write(value) };
+            }
+        }
+        stops.len()
+    })
+}
+
+/// The nearest caret index, or SIZE_MAX for no stops or a nonfinite point. Ties favor
+/// the left edge by default and the right edge with prefer_right.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_nearest_caret(boxes: *const MMLElementBoxes, point: MMLPoint, prefer_right: bool) -> usize {
+    guard!(usize::MAX, {
+        unsafe { boxes.as_ref() }.and_then(|boxes| boxes.1.nearest(Point::new(point.x, point.y), prefer_right)).unwrap_or(usize::MAX)
+    })
+}
+
+/// Number of selection rectangles between two caret indices. Writes up to capacity rectangles.
+/// A missing layout or an invalid index gives zero.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mml_selection_rects(boxes: *const MMLElementBoxes, anchor: usize, focus: usize, output: *mut MMLRect, capacity: usize) -> usize {
+    guard!(0, {
+        let Some(boxes) = (unsafe { boxes.as_ref() }) else { return 0 };
+        let rects = boxes.1.selection(anchor, focus);
+        if !output.is_null() {
+            for (i, rect) in rects.iter().take(capacity).enumerate() {
+                unsafe { output.add(i).write((*rect).into()) };
+            }
+        }
+        rects.len()
+    })
+}
+
 /// The boxes that `mml_layout_elements` has of every row, for `mml_element_boxes_at`, to free with
 /// `mml_element_boxes_free`. NULL where there is none: without links, for a formula of which no element has
 /// an `id` or an `href`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mml_layout_element_boxes(layout: *const MMLLayout) -> *mut MMLElementBoxes {
     guard!(std::ptr::null_mut(), {
-        let boxes = unsafe { layout.as_ref() }.map(|layout| ElementBoxes::new(&layout.drawn));
-        boxes.filter(|boxes| !boxes.is_empty()).map_or(std::ptr::null_mut(), |boxes| Box::into_raw(Box::new(MMLElementBoxes(boxes))))
+        let Some(layout) = (unsafe { layout.as_ref() }) else { return std::ptr::null_mut() };
+        let boxes = Some(ElementBoxes::new(&layout.drawn));
+        boxes.filter(|boxes| !boxes.is_empty()).map_or(std::ptr::null_mut(), |boxes| Box::into_raw(Box::new(MMLElementBoxes(boxes, layout.carets.clone()))))
     })
 }
 

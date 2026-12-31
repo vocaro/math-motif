@@ -122,3 +122,10 @@ impl From<&Item> for ItemKind {
         }
     }
 }
+
+/// Translate the core's byte offsets to the units of the calling binding.
+pub fn map_caret_offsets(map: &mut crate::display::Carets, mut convert: impl FnMut(usize, usize) -> usize) {
+    for stop in &mut map.stops {
+        stop.offset = convert(stop.element, stop.offset);
+    }
+}

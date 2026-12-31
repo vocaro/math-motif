@@ -118,6 +118,15 @@ internal struct MMLElement
 }
 
 [StructLayout(LayoutKind.Sequential)]
+internal struct MMLCaret
+{
+    public nuint Element;
+    public nuint Offset;
+    public nuint Row;
+    public MMLRect Line;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 internal struct MMLFoundElement
 {
     public nuint Row;
@@ -179,7 +188,7 @@ internal static unsafe class Native
     private const string Library = "math_motif_windows";
 
     /// <summary>The version of the C interface that these declarations are written for: the header's MML_ABI_VERSION.</summary>
-    private const uint InterfaceVersion = 12;
+    private const uint InterfaceVersion = 13;
 
     /// <summary>
     /// Runs once, before the first of these functions is called. With a library of another interface that
@@ -343,6 +352,15 @@ internal static unsafe class Native
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern void mml_element_boxes_free(MMLElementBoxes* boxes);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern nuint mml_carets(MMLElementBoxes* boxes, MMLCaret* output, nuint capacity);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern nuint mml_nearest_caret(MMLElementBoxes* boxes, MMLPoint point, [MarshalAs(UnmanagedType.I1)] bool preferRight);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern nuint mml_selection_rects(MMLElementBoxes* boxes, nuint anchor, nuint focus, MMLRect* output, nuint capacity);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern nuint mml_element_boxes_at(MMLElementBoxes* boxes, MMLPoint point, double distance, MMLFoundElement* found, nuint capacity);

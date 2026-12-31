@@ -372,3 +372,30 @@ fn a_tree_of_which_too_much_is_passed_over_is_past_a_bound() {
         assert!(!mml_tree_pass_over(null_mut(), 1));
     }
 }
+
+#[test]
+fn caret_offsets_follow_the_host_and_boxes_outlive_the_layout() {
+    let (fonts, _stack) = fonts();
+    let parsed = read("<math><mtext>é2</mtext></math>".as_bytes(), false, false).unwrap();
+    unsafe {
+        for (utf16, expected) in [(false, 2), (true, 1)] {
+            let layout = laid_out(parsed.node, fonts, MMLLinks::Characters as u32, utf16);
+            let boxes = mml_layout_element_boxes(layout);
+            mml_layout_free(layout);
+            assert_eq!(mml_carets(boxes, null_mut(), 0), 3);
+            let mut stop = [MMLCaret { element: 0, offset: 0, row: 0, line: MMLRect { x: 0., y: 0., width: 0., height: 0. } }; 2];
+            assert_eq!(mml_carets(boxes, stop.as_mut_ptr(), 2), 3);
+            assert_eq!(stop[1].offset, expected);
+            let line = stop[1].line;
+            assert_eq!(mml_nearest_caret(boxes, MMLPoint { x: line.x, y: line.y }, false), 1);
+            let mut rect = line;
+            assert_eq!(mml_selection_rects(boxes, 2, 0, &mut rect, 1), 1);
+            assert!(rect.width > 0.0);
+            mml_element_boxes_free(boxes);
+        }
+        assert_eq!(mml_nearest_caret(null(), MMLPoint { x: 0., y: 0. }, true), usize::MAX);
+        assert_eq!(mml_carets(null(), null_mut(), 0), 0);
+        assert_eq!(mml_selection_rects(null(), 0, 1, null_mut(), 0), 0);
+        mml_fonts_free(fonts);
+    }
+}

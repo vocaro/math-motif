@@ -941,6 +941,58 @@ JNIEXPORT void JNICALL Java_com_vocaro_mathmotif_Native_elementBoxesFree(JNIEnv 
     mml_element_boxes_free((MMLElementBoxes *)(intptr_t)boxes);
 }
 
+JNIEXPORT jint JNICALL Java_com_vocaro_mathmotif_Native_nearestCaret(JNIEnv *env, jclass type, jlong boxes, jdouble x, jdouble y, jboolean right) {
+    (void)env;
+    (void)type;
+    note_stack();
+    size_t index = mml_nearest_caret((const MMLElementBoxes *)(intptr_t)boxes, (MMLPoint){x, y}, right != 0);
+    return index == SIZE_MAX ? -1 : (jint)index;
+}
+
+JNIEXPORT jdoubleArray JNICALL Java_com_vocaro_mathmotif_Native_carets(JNIEnv *env, jclass type, jlong pointer) {
+    (void)type;
+    note_stack();
+    const MMLElementBoxes *boxes = (const MMLElementBoxes *)(intptr_t)pointer;
+    size_t count = mml_carets(boxes, NULL, 0);
+    if (!count) return (*env)->NewDoubleArray(env, 0);
+    MMLCaret *stops = count <= INT32_MAX / 6 && count <= SIZE_MAX / sizeof *stops ? malloc(count * sizeof *stops) : NULL;
+    if (!stops) {
+        throw_out_of_memory(env, "caret positions");
+        return NULL;
+    }
+    size_t written = mml_carets(boxes, stops, count);
+    jdoubleArray result = (*env)->NewDoubleArray(env, (jsize)(6 * written));
+    for (size_t i = 0; result && i < written; i++) {
+        MMLRect line = stops[i].line;
+        jdouble values[] = {(double)stops[i].element, (double)stops[i].offset, (double)stops[i].row, line.x, -line.y - line.height, -line.y};
+        (*env)->SetDoubleArrayRegion(env, result, (jsize)(6 * i), 6, values);
+    }
+    free(stops);
+    return result;
+}
+
+JNIEXPORT jdoubleArray JNICALL Java_com_vocaro_mathmotif_Native_selectionRects(JNIEnv *env, jclass type, jlong pointer, jint anchor, jint focus) {
+    (void)type;
+    note_stack();
+    const MMLElementBoxes *boxes = (const MMLElementBoxes *)(intptr_t)pointer;
+    size_t count = mml_selection_rects(boxes, (size_t)anchor, (size_t)focus, NULL, 0);
+    if (!count) return (*env)->NewDoubleArray(env, 0);
+    MMLRect *rects = count <= INT32_MAX / 4 && count <= SIZE_MAX / sizeof *rects ? malloc(count * sizeof *rects) : NULL;
+    if (!rects) {
+        throw_out_of_memory(env, "selection rectangles");
+        return NULL;
+    }
+    size_t written = mml_selection_rects(boxes, (size_t)anchor, (size_t)focus, rects, count);
+    jdoubleArray result = (*env)->NewDoubleArray(env, (jsize)(4 * written));
+    for (size_t i = 0; result && i < written; i++) {
+        MMLRect r = rects[i];
+        jdouble values[] = {r.x, -r.y - r.height, r.x + r.width, -r.y};
+        (*env)->SetDoubleArrayRegion(env, result, (jsize)(4 * i), 4, values);
+    }
+    free(rects);
+    return result;
+}
+
 // Three numbers for each element that is found: its row, its place in the row and its distance.
 JNIEXPORT jdoubleArray JNICALL Java_com_vocaro_mathmotif_Native_elementsAt(JNIEnv *env, jclass type, jlong boxes, jdouble x, jdouble y,
                                                                            jdouble distance, jint count) {
@@ -1252,6 +1304,9 @@ static const JNINativeMethod natives[] = {
     NATIVE(fontsFree, "(J)V"),
     NATIVE(layout, "(JJDIZZD[Ljava/lang/String;[DDDILjava/lang/String;[J)[B"),
     NATIVE(elementBoxesFree, "(J)V"),
+    NATIVE(carets, "(J)[D"),
+    NATIVE(nearestCaret, "(JDDZ)I"),
+    NATIVE(selectionRects, "(JII)[D"),
     NATIVE(elementsAt, "(JDDDI)[D"),
     NATIVE(catalogNew, "([Ljava/lang/Object;[Ljava/lang/String;[Ljava/lang/String;[I[[Ljava/lang/String;)J"),
     NATIVE(catalogFree, "(J)V"),

@@ -331,6 +331,70 @@ public sealed unsafe class MathLayout : IDisposable
     /// </remarks>
     public static void EmptyFontCache() => Native.mmlw_fonts_empty_cache();
 
+    /// <summary>Insertion line from the first baseline, y down. Offset counts UTF-16 units.</summary>
+    public readonly record struct Caret(int Element, int Offset, int Row, RectangleF Line);
+
+    /// <summary>Insertion positions in reading order with character links.</summary>
+    public IReadOnlyList<Caret> Carets
+    {
+        get
+        {
+            ThrowIfDisposed();
+            bool held = false;
+            try
+            {
+                layout.DangerousAddRef(ref held);
+                int count = checked((int)Native.mml_carets(layout.Boxes, null, 0));
+                var stops = new MMLCaret[count];
+                fixed (MMLCaret* data = stops) Native.mml_carets(layout.Boxes, data, (nuint)count);
+                return Array.ConvertAll(stops, stop => new Caret(checked((int)stop.Element), checked((int)stop.Offset),
+                    checked((int)stop.Row), Box(stop.Line)));
+            }
+            finally
+            {
+                if (held) layout.DangerousRelease();
+            }
+        }
+    }
+
+    /// <summary>Nearest index, preferring the left or right side at ties.</summary>
+    public int? NearestCaret(float x, float y, bool preferRight = false, float originX = 0, float originY = 0)
+    {
+        ThrowIfDisposed();
+        bool held = false;
+        try
+        {
+            layout.DangerousAddRef(ref held);
+            var point = new MMLPoint { X = (double)x - originX, Y = (double)originY - y };
+            nuint index = Native.mml_nearest_caret(layout.Boxes, point, preferRight);
+            return index == nuint.MaxValue ? null : checked((int)index);
+        }
+        finally
+        {
+            if (held) layout.DangerousRelease();
+        }
+    }
+
+    /// <summary>Highlights between two caret indices, from the first baseline.</summary>
+    public IReadOnlyList<RectangleF> SelectionRects(int anchor, int focus)
+    {
+        ThrowIfDisposed();
+        if (anchor < 0 || focus < 0) return Array.Empty<RectangleF>();
+        bool held = false;
+        try
+        {
+            layout.DangerousAddRef(ref held);
+            int count = checked((int)Native.mml_selection_rects(layout.Boxes, (nuint)anchor, (nuint)focus, null, 0));
+            var rects = new MMLRect[count];
+            fixed (MMLRect* data = rects) Native.mml_selection_rects(layout.Boxes, (nuint)anchor, (nuint)focus, data, (nuint)count);
+            return Array.ConvertAll(rects, Box);
+        }
+        finally
+        {
+            if (held) layout.DangerousRelease();
+        }
+    }
+
     /// <summary>
     /// The elements whose boxes are no farther than <paramref name="distance"/> from the point
     /// (<paramref name="x"/>, <paramref name="y"/>), in a drawing whose first row's baseline starts at

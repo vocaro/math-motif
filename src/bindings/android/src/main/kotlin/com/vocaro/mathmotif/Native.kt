@@ -12,7 +12,7 @@ import java.nio.ByteBuffer
 internal object Native {
     /** The version of the core's C interface that this package is written for: the header's `MML_ABI_VERSION`. */
     @JvmSynthetic
-    const val INTERFACE_VERSION = 12
+    const val INTERFACE_VERSION = 13
 
     init {
         System.loadLibrary("math_motif")
@@ -142,6 +142,10 @@ internal object Native {
      * The elements no farther than `distance` from a point, y upward: for each its row, its place among the
      * elements of that row, and how far it is. `count` is how many boxes there are.
      */
+    @JvmSynthetic @JvmStatic external fun carets(boxes: Long): DoubleArray
+    @JvmSynthetic @JvmStatic external fun nearestCaret(boxes: Long, x: Double, y: Double, preferRight: Boolean): Int
+    @JvmSynthetic @JvmStatic external fun selectionRects(boxes: Long, anchor: Int, focus: Int): DoubleArray
+
     @JvmSynthetic @JvmStatic external fun elementsAt(boxes: Long, x: Double, y: Double, distance: Double, count: Int): DoubleArray?
 
     /** A catalog that has only weak references to `vocabularies`: hold them while [read] uses it. */

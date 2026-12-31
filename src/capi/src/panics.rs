@@ -221,6 +221,9 @@ fn every_function_returns_from_a_panic() {
         let boxes = mml_layout_element_boxes(layout);
         tripped!(mml_element_boxes_free(boxes));
         let mut found = MMLFoundElement { row: 7, place: 7, distance: 7.0 };
+        assert_eq!(tripped!(mml_carets(boxes, null_mut(), 0)), 0);
+        assert_eq!(tripped!(mml_nearest_caret(boxes, MMLPoint { x: 0.0, y: 0.0 }, false)), usize::MAX);
+        assert_eq!(tripped!(mml_selection_rects(boxes, 0, 1, null_mut(), 0)), 0);
         assert_eq!((tripped!(mml_element_boxes_at(boxes, MMLPoint { x: 0.0, y: 0.0 }, f64::INFINITY, &mut found, 1)), found.row), (0, 7));
         assert_eq!(tripped!(mml_layout_face_count(layout)), 0);
         assert!(tripped!(mml_layout_face(layout, 0)).is_null());

@@ -19,6 +19,14 @@ import Testing
     /// What the file calls an element: its `id`, or its index.
     func name(_ element: MathLayout.Element) -> String { element.id ?? element.index.map { "#\($0)" } ?? "#" }
 
+    @Test @MainActor func insertionLines() throws {
+        let style = MathStyle(fontSize: 20, color: black, fontName: try ahem(), links: .characters)
+        let layout = try MathLayout(MathMLNode.parse(xml: Data("<math><mn>123</mn></math>".utf8)), style: style)
+        #expect(layout.carets.map { $0.offset } == [0, 1, 2, 3])
+        #expect(layout.nearestCaret(at: CGPoint(x: 17, y: 90), preferRight: true, baselineOrigin: CGPoint(x: 7, y: 90)) == 1)
+        #expect(layout.selectionRects(from: 3, to: 0).first?.width == 60)
+    }
+
     @Test @MainActor func sharedCases() throws {
         let font = try ahem()
         let fixture = try #require(Bundle.module.url(forResource: "shared-elements-at-point", withExtension: "tsv", subdirectory: "fixtures/formulas"))

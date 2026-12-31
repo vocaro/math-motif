@@ -43,6 +43,14 @@ class ElementsAtPointTests {
     }
 
     @Test
+    fun insertionLines() {
+        val layout = MathLayout(Support.math("<math><mn>123</mn></math>"), style(MathLinks.CHARACTERS))
+        assertEquals(listOf(0, 1, 2, 3), layout.carets.map { it.offset })
+        assertEquals(1, layout.nearestCaret(17f, 90f, true, 7f, 90f))
+        assertEquals(60f, layout.selectionRects(3, 0).single().width(), 0.01f)
+    }
+
+    @Test
     fun theOriginMayBeLeftOut() {
         val layout = MathLayout(Support.math("<math><mn id='a'>1</mn></math>"), style(MathLinks.OFF))
         val found = layout.elementsAt(10f, -5f).single()

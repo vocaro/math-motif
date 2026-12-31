@@ -53,10 +53,24 @@ public final class com/vocaro/mathmotif/MathLayout {
 	public static final fun emptyFontCache ()V
 	public final fun getAscent ()F
 	public final fun getAxisHeight ()F
+	public final fun getCarets ()Ljava/util/List;
 	public final fun getDescent ()F
 	public final fun getRows ()Ljava/util/List;
 	public final fun getWidestUnbreakableWidth ()F
 	public final fun getWidth ()F
+	public final fun nearestCaret (FF)Ljava/lang/Integer;
+	public final fun nearestCaret (FFZ)Ljava/lang/Integer;
+	public final fun nearestCaret (FFZF)Ljava/lang/Integer;
+	public final fun nearestCaret (FFZFF)Ljava/lang/Integer;
+	public static synthetic fun nearestCaret$default (Lcom/vocaro/mathmotif/MathLayout;FFZFFILjava/lang/Object;)Ljava/lang/Integer;
+	public final fun selectionRects (II)Ljava/util/List;
+}
+
+public final class com/vocaro/mathmotif/MathLayout$Caret {
+	public final fun getElement ()I
+	public final fun getLine ()Landroid/graphics/RectF;
+	public final fun getOffset ()I
+	public final fun getRow ()I
 }
 
 public final class com/vocaro/mathmotif/MathLayout$Companion {
