@@ -35,6 +35,42 @@ impl core::marker::Unpin for math_motif::display::Item
 impl core::marker::UnsafeUnpin for math_motif::display::Item
 impl core::panic::unwind_safe::RefUnwindSafe for math_motif::display::Item
 impl core::panic::unwind_safe::UnwindSafe for math_motif::display::Item
+#[non_exhaustive] pub struct math_motif::display::Caret
+pub math_motif::display::Caret::element: usize
+pub math_motif::display::Caret::line: math_motif::geometry::Rect
+pub math_motif::display::Caret::offset: usize
+pub math_motif::display::Caret::row: usize
+impl core::clone::Clone for math_motif::display::Caret
+pub fn math_motif::display::Caret::clone(&self) -> math_motif::display::Caret
+impl core::cmp::PartialEq for math_motif::display::Caret
+pub fn math_motif::display::Caret::eq(&self, &math_motif::display::Caret) -> bool
+impl core::fmt::Debug for math_motif::display::Caret
+pub fn math_motif::display::Caret::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_motif::display::Caret
+impl core::marker::StructuralPartialEq for math_motif::display::Caret
+impl core::marker::Freeze for math_motif::display::Caret
+impl core::marker::Send for math_motif::display::Caret
+impl core::marker::Sync for math_motif::display::Caret
+impl core::marker::Unpin for math_motif::display::Caret
+impl core::marker::UnsafeUnpin for math_motif::display::Caret
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::display::Caret
+impl core::panic::unwind_safe::UnwindSafe for math_motif::display::Caret
+pub struct math_motif::display::Carets
+impl math_motif::display::Carets
+pub fn math_motif::display::Carets::nearest(&self, math_motif::geometry::Point, bool) -> core::option::Option<usize>
+pub fn math_motif::display::Carets::selection(&self, usize, usize) -> alloc::vec::Vec<math_motif::geometry::Rect>
+pub fn math_motif::display::Carets::stops(&self) -> &[math_motif::display::Caret]
+impl core::clone::Clone for math_motif::display::Carets
+pub fn math_motif::display::Carets::clone(&self) -> math_motif::display::Carets
+impl core::default::Default for math_motif::display::Carets
+pub fn math_motif::display::Carets::default() -> math_motif::display::Carets
+impl core::marker::Freeze for math_motif::display::Carets
+impl core::marker::Send for math_motif::display::Carets
+impl core::marker::Sync for math_motif::display::Carets
+impl core::marker::Unpin for math_motif::display::Carets
+impl core::marker::UnsafeUnpin for math_motif::display::Carets
+impl core::panic::unwind_safe::RefUnwindSafe for math_motif::display::Carets
+impl core::panic::unwind_safe::UnwindSafe for math_motif::display::Carets
 #[repr(C)] pub struct math_motif::display::Color
 pub math_motif::display::Color::alpha: f64
 pub math_motif::display::Color::blue: f64
@@ -66,6 +102,8 @@ pub math_motif::display::DisplayList::fonts: alloc::vec::Vec<alloc::sync::Arc<ma
 pub math_motif::display::DisplayList::rows: alloc::vec::Vec<math_motif::display::Row>
 pub math_motif::display::DisplayList::widest_unbreakable_width: f64
 pub math_motif::display::DisplayList::width: f64
+impl math_motif::display::DisplayList
+pub fn math_motif::display::DisplayList::carets(&self, &math_motif::mathml::Node) -> math_motif::display::Carets
 impl math_motif::display::DisplayList
 pub fn math_motif::display::DisplayList::draw_commands(&self, math_motif::geometry::Point) -> alloc::vec::Vec<math_motif::display::DrawCommand<'_>>
 impl math_motif::display::DisplayList

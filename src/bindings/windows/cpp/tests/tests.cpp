@@ -320,6 +320,17 @@ TEST(every_element_has_its_box_with_links) {
 }
 
 // The cases that every package's tests share.
+TEST(insertion_lines) {
+  Style selected = linking(Links::characters);
+  selected.font_file = fonts_directory + "Ahem.ttf";
+  const Layout layout(math("<math><mn>123</mn></math>"), selected);
+  const auto stops = layout.carets();
+  CHECK_EQ(stops.size(), 4u);
+  CHECK_EQ(stops.at(1).offset, 1u);
+  CHECK(layout.nearest_caret(17, 90, true, 7, 90) == 1u);
+  CHECK_EQ(layout.selection_rects(3, 0).at(0).width, 60.0f);
+}
+
 TEST(shared_elements_at_a_point) {
   std::ifstream file(root + "/tests/fixtures/formulas/shared-elements-at-point.tsv", std::ios::binary);
   CHECK(static_cast<bool>(file));

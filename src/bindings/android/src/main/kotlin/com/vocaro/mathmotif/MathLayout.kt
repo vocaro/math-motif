@@ -252,6 +252,52 @@ public class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constr
         }
     }
 
+    /** An insertion line from the first baseline, y down. Offset counts UTF-16 units. */
+    public class Caret internal constructor(
+        public val element: Int,
+        public val offset: Int,
+        public val row: Int,
+        public val line: RectF,
+    )
+
+    /** Insertion lines in reading order with character links. */
+    public val carets: List<Caret>
+        get() {
+            val data = try {
+                Native.carets(boxes)
+            } finally {
+                Reference.reachabilityFence(this)
+            }
+            return List(data.size / 6) {
+                val i = it * 6
+                Caret(data[i].toInt(), data[i + 1].toInt(), data[i + 2].toInt(),
+                    RectF(data[i + 3].toFloat(), data[i + 4].toFloat(), data[i + 3].toFloat(), data[i + 5].toFloat()))
+            }
+        }
+
+    /** Nearest index, preferring the left or right side at ties. */
+    @JvmOverloads
+    public fun nearestCaret(x: Float, y: Float, preferRight: Boolean = false, originX: Float = 0f, originY: Float = 0f): Int? =
+        try {
+            Native.nearestCaret(boxes, x.toDouble() - originX, originY.toDouble() - y, preferRight).takeIf { it >= 0 }
+        } finally {
+            Reference.reachabilityFence(this)
+        }
+
+    /** Highlights between two caret indices, from the first baseline. */
+    public fun selectionRects(anchor: Int, focus: Int): List<RectF> {
+        if (anchor < 0 || focus < 0) return emptyList()
+        val data = try {
+            Native.selectionRects(boxes, anchor, focus)
+        } finally {
+            Reference.reachabilityFence(this)
+        }
+        return List(data.size / 4) {
+            val i = it * 4
+            RectF(data[i].toFloat(), data[i + 1].toFloat(), data[i + 2].toFloat(), data[i + 3].toFloat())
+        }
+    }
+
     /**
      * Draws every row at its origin from (`x`, `y`), the left end of the first row's baseline unless
      * that row is indented.

@@ -395,6 +395,32 @@ public final class MathLayout: @unchecked Sendable {
         public let distance: CGFloat
     }
 
+    /// An insertion line from the first baseline, y up. The offset counts UTF-16 units in the element.
+    public struct Caret: Equatable, Sendable {
+        public let element: Int
+        public let offset: Int
+        public let row: Int
+        public let line: CGRect
+    }
+
+    /// In reading order with character links, otherwise empty. Keep the index to extend a selection.
+    public var carets: [Caret] {
+        boxes?.carets.map {
+            Caret(element: $0.element, offset: $0.offset, row: $0.row,
+                  line: CGRect(x: $0.line.x, y: $0.line.y, width: 0, height: $0.line.height))
+        } ?? []
+    }
+
+    /// The index of the nearest insertion line. At a tie, prefer the left or right side.
+    public func nearestCaret(at point: CGPoint, preferRight: Bool = false, baselineOrigin: CGPoint = .zero) -> Int? {
+        boxes?.nearest(CGPoint(x: point.x - baselineOrigin.x, y: point.y - baselineOrigin.y), preferRight: preferRight)
+    }
+
+    /// Highlights between caret indices, relative to the first baseline, y up.
+    public func selectionRects(from anchor: Int, to focus: Int) -> [CGRect] {
+        boxes?.selection(anchor, focus) ?? []
+    }
+
     private let boxes: RustElementBoxes?
 
     /// Lays out `root`, usually a `math` element (whose `display="block"` also selects display

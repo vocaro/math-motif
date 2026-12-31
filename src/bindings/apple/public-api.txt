@@ -212,6 +212,14 @@ MathImageStretchDirection: conformsTo Swift.RawRepresentable
 MathImageStretchDirection: conformsTo Swift.Sendable
 MathImageStretchDirection: conformsTo Swift.SendableMetatype
 MathImageStretchDirection: public enum MathImageStretchDirection
+MathLayout.Caret.element: public let element: Int
+MathLayout.Caret.line: public let line: CGRect
+MathLayout.Caret.offset: public let offset: Int
+MathLayout.Caret.row: public let row: Int
+MathLayout.Caret: conformsTo Swift.Equatable
+MathLayout.Caret: conformsTo Swift.Sendable
+MathLayout.Caret: conformsTo Swift.SendableMetatype
+MathLayout.Caret: public struct Caret
 MathLayout.Element.frame: public let frame: CGRect
 MathLayout.Element.href: public let href: String?
 MathLayout.Element.id: public let id: String?
@@ -246,12 +254,15 @@ MathLayout.Row: conformsTo Swift.SendableMetatype
 MathLayout.Row: public struct Row
 MathLayout.ascent: public let ascent: CGFloat
 MathLayout.axisHeight: public let axisHeight: CGFloat
+MathLayout.carets: public var carets: [Caret] { get }
 MathLayout.descent: public let descent: CGFloat
 MathLayout.draw(in:baselineOrigin:): public func draw(in context: CGContext, baselineOrigin: CGPoint)
 MathLayout.elements(at:within:baselineOrigin:): public func elements(at point: CGPoint, within distance: CGFloat = 0, baselineOrigin: CGPoint = .zero) -> [FoundElement]
 MathLayout.emptyFontCache(): public static func emptyFontCache()
 MathLayout.init(_:style:maximumWidth:firstRowMaximumWidth:): public init(_ root: MathMLNode, style: MathStyle, maximumWidth: CGFloat = .infinity, firstRowMaximumWidth: CGFloat? = nil) throws
+MathLayout.nearestCaret(at:preferRight:baselineOrigin:): public func nearestCaret(at point: CGPoint, preferRight: Bool = false, baselineOrigin: CGPoint = .zero) -> Int?
 MathLayout.rows: public let rows: [Row]
+MathLayout.selectionRects(from:to:): public func selectionRects(from anchor: Int, to focus: Int) -> [CGRect]
 MathLayout.widestUnbreakableWidth: public let widestUnbreakableWidth: CGFloat
 MathLayout.width: public let width: CGFloat
 MathLayout: conformsTo Swift.Sendable

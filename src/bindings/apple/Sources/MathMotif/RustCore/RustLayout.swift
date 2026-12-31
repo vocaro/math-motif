@@ -16,6 +16,26 @@ final class RustElementBoxes: @unchecked Sendable {
 
     deinit { mml_element_boxes_free(boxes) }
 
+    var carets: [MMLCaret] {
+        let count = mml_carets(boxes, nil, 0)
+        return Array(unsafeUninitializedCapacity: count) { buffer, initialized in
+            initialized = mml_carets(boxes, buffer.baseAddress, count)
+        }
+    }
+
+    func nearest(_ point: CGPoint, preferRight: Bool) -> Int? {
+        let index = mml_nearest_caret(boxes, MMLPoint(x: point.x, y: point.y), preferRight)
+        return index == -1 ? nil : index
+    }
+
+    func selection(_ anchor: Int, _ focus: Int) -> [CGRect] {
+        let count = mml_selection_rects(boxes, anchor, focus, nil, 0)
+        let rects = Array<MMLRect>(unsafeUninitializedCapacity: count) { buffer, initialized in
+            initialized = mml_selection_rects(boxes, anchor, focus, buffer.baseAddress, count)
+        }
+        return rects.map { CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height) }
+    }
+
     /// What is no farther than `distance` from `point`, of which there are no more than `count` boxes.
     func at(_ point: CGPoint, within distance: CGFloat, count: Int) -> [MMLFoundElement] {
         Array(unsafeUninitializedCapacity: count) { found, initialized in

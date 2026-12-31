@@ -17,6 +17,8 @@ use crate::font::Face;
 use crate::geometry::{Affine, Path, Point, Rect};
 
 pub(crate) mod at_point;
+mod caret;
+pub use caret::{Caret, Carets};
 
 pub use at_point::FoundElement;
 
