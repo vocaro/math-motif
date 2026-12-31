@@ -304,13 +304,15 @@ def publish(version):
 
         prepared = prepare_archive(version, archive)
         check_api(previous, version)
+        # It fails for a fault that it finds, and when it could not measure.
+        run('qk', 'run', 'fuzz')
         landed = land(branch, prepared)
         run('git', 'fetch', 'origin', 'main')
         run('git', 'merge-base', '--is-ancestor', landed, 'origin/main')
         if run('git', 'diff', '--quiet', prepared, landed, '--', *BINARY_INPUTS, 'src/bindings/apple/Sources',
                check=False).returncode == 0:
             break
-        # Another change landed ahead of the release. Refresh the archive or repeat the Swift check at the new main.
+        # Another change landed ahead of the release. Refresh the archive and repeat the checks at the new main.
         print('The core or Swift package changed during landing; checking the new revision.', flush=True)
         switch_to_main()
         branch = release_branch(version)

@@ -108,10 +108,17 @@ if sys.argv[1] == 'admit':
         assert 'v' + os.environ['PREVIOUS'] in args
         with Path(os.environ['BUILD_LOG']).open('a') as log:
             print('semver-checks' if 'semver-checks' in args else 'diagnose-api-breaking-changes', file=log)
-        if os.environ.get('REJECT_API') in args:
+        if os.environ.get('REJECT') in args:
             sys.exit(1)
     else:
         run(*args)
+elif sys.argv[1] == 'run':
+    assert sys.argv[2:] == ['fuzz']
+    assert not git('status', '--porcelain')
+    with Path(os.environ['BUILD_LOG']).open('a') as log:
+        print('fuzz', file=log)
+    if os.environ.get('REJECT') == 'fuzz':
+        sys.exit(1)
 else:
     assert sys.argv[1] == 'land' and sys.argv[3:] == ['--wait', '--json']
     original = git('rev-parse', 'HEAD')
@@ -179,17 +186,18 @@ else:
             command('git', 'push', 'origin', 'main', '--tags')
 
             def exercise_rejection(check):
-                env['REJECT_API'] = check
+                env['REJECT'] = check
                 with self.assertRaises(subprocess.CalledProcessError):
                     command('python3', 'scripts/release.py', version)
                 self.assertFalse(integrated.exists())
                 self.assertFalse(publication.exists())
-                del env['REJECT_API']
+                del env['REJECT']
 
             exercise_rejection('semver-checks')
             exercise_rejection('diagnose-api-breaking-changes')
+            exercise_rejection('fuzz')
             checks = ['semver-checks', 'diagnose-api-breaking-changes']
-            expected_builds = ['build', 'semver-checks', *checks, *checks, 'build', *checks]
+            expected_builds = ['build', 'semver-checks', *checks, *checks, 'fuzz', *checks, 'fuzz', 'build', *checks, 'fuzz']
             try:
                 command('python3', 'scripts/release.py', version)
             except subprocess.CalledProcessError as error:
