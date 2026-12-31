@@ -347,7 +347,7 @@ Two steps are left to a person: accepting the Android SDK license, and one build
 
 ## Android builds
 
-The Android package needs the pinned Rust toolchain with the three Android targets `aarch64-linux-android`, `armv7-linux-androideabi` and `x86_64-linux-android`, the NDK, Gradle 9 and the SDK packages `platforms;android-36` and `build-tools;36.0.0`. `scripts/build-android.sh` links the core and [JNI layer](../src/bindings/android/src/main/jni) into `libmath_motif.so` for each ABI under `src/target/android/jni`. Gradle packages the results.
+The Android package needs the pinned Rust toolchain with the two Android targets `aarch64-linux-android` and `x86_64-linux-android`, the NDK, Gradle 9 and the SDK packages `platforms;android-36` and `build-tools;36.0.0`. `scripts/build-android.sh` links the core and [JNI layer](../src/bindings/android/src/main/jni) into `libmath_motif.so` for each ABI under `src/target/android/jni`. Gradle packages the results.
 
 ```sh
 ANDROID_NDK_HOME=/path/to/ndk scripts/build-android.sh
@@ -377,7 +377,7 @@ The tests lay out in the fonts of the Swift package's tests and read the core's 
 
 ### Android Maven publication
 
-The Android Maven coordinates are `com.vocaro:math-motif:VERSION`. The `com.vocaro` namespace corresponds to the publisher's verified vocaro.com domain. The release artifact workflow stages the `release` variant in the Gradle Maven repository, checks the AAR, POM, Kotlin sources, documentation and licenses, and builds and tests the native gallery through that versioned Maven dependency, as it is and [minified by R8](examples/native/README.md#android). A rule that is missing from [`consumer-rules.pro`](../src/bindings/android/consumer-rules.pro) fails the test of the minified app. The published AAR uses the normal Android backend defaults and all three native ABIs.
+The Android Maven coordinates are `com.vocaro:math-motif:VERSION`. The `com.vocaro` namespace corresponds to the publisher's verified vocaro.com domain. The release artifact workflow stages the `release` variant in the Gradle Maven repository, checks the AAR, POM, Kotlin sources, documentation and licenses, and builds and tests the native gallery through that versioned Maven dependency, as it is and [minified by R8](examples/native/README.md#android). A rule that is missing from [`consumer-rules.pro`](../src/bindings/android/consumer-rules.pro) fails the test of the minified app. The published AAR uses the normal Android backend defaults and both 64-bit ABIs.
 
 To reproduce the staging build locally, run the script that the release artifact workflow runs, with the NDK named in `ANDROID_NDK_HOME`:
 
@@ -385,56 +385,9 @@ To reproduce the staging build locally, run the script that the release artifact
 scripts/package-android.sh VERSION
 ```
 
-Replace `VERSION` with the intended numeric release version. The script builds the three ABIs with the default backends and both parsers, generates the matching Rust dependency notices, stages and checks both Maven publications, and writes the archive that a release carries to `dist/math-motif-android.zip`. The separate STIX companion project verifies the pinned font hash and stages an asset-only AAR, including its copyright, license and changelog. Its staging repository is shared with the main publication. To build the native gallery against this local repository, give Gradle the same `-PmathMotifVersion=VERSION` and `-PmathMotifRepository` with the absolute path to `src/bindings/android/build/maven-staging`. Add `-PmathMotifStixCompanion=true` to resolve and draw with the companion.
+Replace `VERSION` with the intended numeric release version. The script builds both ABIs with the default backends and both parsers, generates the matching Rust dependency notices, stages and checks both Maven publications, and writes the archive that a release carries to `dist/math-motif-android.zip`. The separate STIX companion project verifies the pinned font hash and stages an asset-only AAR, including its copyright, license and changelog. Its staging repository is shared with the main publication. To build the native gallery against this local repository, give Gradle the same `-PmathMotifVersion=VERSION` and `-PmathMotifRepository` with the absolute path to `src/bindings/android/build/maven-staging`. Add `-PmathMotifStixCompanion=true` to resolve and draw with the companion.
 
-#### Testing the 32-bit library before a release
-
-The platform gate runs the Rust tests and the package's tests for `arm64-v8a`, and the hosted workflows run them for `x86_64`. No emulator on the maintainer Mac or in a hosted workflow runs `armeabi-v7a`, so run both on a phone before you publish a release. The Rust tests cover the core and the C interface, and install nothing. The package's tests cover Kotlin and the JNI layer too, and need a phone that lets `adb` install an app.
-
-Turn on USB debugging in the phone's developer options, connect the phone, and find its serial number with `adb devices`. Then check that it runs 32-bit apps:
-
-```sh
-export ANDROID_SERIAL=SERIAL
-adb shell getprop ro.product.cpu.abilist32
-adb shell getprop ro.build.version.sdk
-```
-
-The first command must print `armeabi-v7a`. Many phones run 64-bit apps alone and print nothing: use another one. The second must print 31 or more for the package's tests.
-
-To run the Rust tests, with the NDK named in `ANDROID_NDK_HOME`:
-
-1. Fetch the fonts that the tests read, and run the tests. Cargo copies each test program to the phone and runs it there. Allow 20 minutes on a phone.
-
-   ```sh
-   scripts/fetch-test-fonts.sh src/target/test-fonts
-   MATHML_FONT_DIRECTORY="$PWD/src/target/test-fonts" scripts/android-cargo.sh test \
-     --manifest-path src/Cargo.toml --locked --target armv7-linux-androideabi --no-fail-fast
-   ```
-
-2. For a test that fails, run the same command with `--target aarch64-linux-android`. A failure in that run too is not about 32 bits. `shaping_matches_coretext` fails in both on a phone where the core finds no system font for a Chinese character.
-3. Remove what Cargo copied:
-
-   ```sh
-   adb shell rm -rf /data/local/tmp/math-motif
-   ```
-
-To run the package's tests:
-
-1. On a phone from Xiaomi, turn on **Install via USB** in the developer options, which the phone allows only with mobile data. It may also ask on the screen before each install.
-2. Build the release and its tests with `scripts/package-android.sh VERSION`, as above.
-3. Install the tests as a 32-bit app. The second command must print `primaryCpuAbi=armeabi-v7a`. Without `--abi` the phone takes the 64-bit library.
-
-   ```sh
-   adb install -r --abi armeabi-v7a src/bindings/android/build/outputs/apk/androidTest/release/math-motif-release-androidTest.apk
-   adb shell dumpsys package com.vocaro.mathmotif.test | grep primaryCpuAbi
-   ```
-
-4. Run the tests, then remove them from the phone. The run must end in `OK` and the number of tests. Do not publish the release after `FAILURES!!!` or a process that crashed: `adb logcat -d` has the details.
-
-   ```sh
-   adb shell am instrument -w -e requireFonts true com.vocaro.mathmotif.test/androidx.test.runner.AndroidJUnitRunner
-   adb uninstall com.vocaro.mathmotif.test
-   ```
+The platform gate tests the core and the Android package on `arm64-v8a`. The Android workflow tests them on `x86_64`. The release archive and the Maven bundle must contain exactly these two native libraries. Both target Android 12 (API 31) or later.
 
 For publication, register a [Central Portal namespace](https://central.sonatype.org/register/namespace/) for `com.vocaro`, create a [Central Portal API user token](https://central.sonatype.org/publish/publish-portal-api/), and generate a GPG signing key with its public key available as [Sonatype requires](https://central.sonatype.org/publish/requirements/gpg/). Configure the repository's `maven-central` GitHub environment for the `main` branch with these secrets:
 
@@ -1392,7 +1345,7 @@ This writes five PNGs to `doc/renderings/`. Each uses STIX Two Math at 28 points
 
 ## Releasing
 
-First [test the 32-bit Android library on a phone](#testing-the-32-bit-library-before-a-release), which no lane or workflow does. Next, read the repository's draft security advisories, which only its administrators see and no issue mentions:
+Read the repository's draft security advisories, which only its administrators see and no issue mentions:
 
 ```sh
 gh api repos/vocaro/math-motif/security-advisories -f state=draft -X GET --jq '.[] | "\(.ghsa_id) \(.severity) \(.summary)"'

@@ -97,7 +97,7 @@ jobs:
           directory: src/target/test-fonts
       - name: Build the production Android library and release probe
         run: |
-          rustup toolchain install "$TOOLCHAIN" --profile minimal --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+          rustup toolchain install "$TOOLCHAIN" --profile minimal --target aarch64-linux-android,x86_64-linux-android
           rustup default "$TOOLCHAIN"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "platforms;android-36" "build-tools;36.0.0"
           ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION" scripts/build-android.sh

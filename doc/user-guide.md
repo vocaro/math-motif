@@ -132,7 +132,7 @@ dependencies {
 }
 ```
 
-Both packages contain the Kotlin library and the native core for the ABIs `arm64-v8a`, `armeabi-v7a` and `x86_64`. A device or emulator that runs only 32-bit `x86` cannot load it. An app that R8 minifies needs no rules of its own for the package, which brings them. For an older release or a development build, [build from a checkout](developer-guide.md#android-builds).
+Both packages contain the Kotlin library and the native core for `arm64-v8a` and `x86_64`. The app must run in a 64-bit process, even on a device that can also run 32-bit apps. An app that R8 minifies needs no rules of its own for the package, which brings them. For an older release or a development build, [build from a checkout](developer-guide.md#android-builds).
 
 ### Drawing on a Canvas
 

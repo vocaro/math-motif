@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 SCRIPTS = Path(__file__).resolve().parents[1]
-ABIS = ('arm64-v8a', 'armeabi-v7a', 'x86_64')
+ABIS = ('arm64-v8a', 'x86_64')
 
 # A program that the script calls. It records its name and arguments, fails if the test names it in FAIL, and
 # otherwise does what the test gives it to do.
@@ -124,10 +124,12 @@ if 'assembleRelease' in arguments:
         self.assertIn('crate_licenses --target aarch64-linux-android --features mathml --features latex --features outline-ink --features encodings'
                       ' --output dist/android/licenses/RUST-CRATES.txt', self.tree.called())
 
-    def test_an_aar_without_every_abi_is_not_archived(self):
-        result = self.run_script('2.3.4', abis=ABIS[:2])
-        self.assertNotEqual(result.returncode, 0)
-        self.assertFalse((self.tree.root / 'dist/math-motif-android.zip').exists())
+    def test_only_the_two_64_bit_libraries_are_archived(self):
+        for abis in (ABIS[:1], ABIS[1:], (*ABIS, 'armeabi-v7a'), (*ABIS, 'x86')):
+            with self.subTest(abis=abis):
+                result = self.run_script('2.3.4', abis=abis)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse((self.tree.root / 'dist/math-motif-android.zip').exists())
 
     def test_a_step_that_fails_stops_the_script(self):
         for step, later in (('build-android', 'fetch-test-fonts'), ('crate_licenses', 'gradle'),
