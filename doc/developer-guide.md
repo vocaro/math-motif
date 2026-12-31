@@ -23,7 +23,7 @@ Start with [Contributing](../CONTRIBUTING.md) for the review process and [the us
 ## Requirements
 
 - [rustup](https://rustup.rs) with the pinned Rust 1.95 toolchain for the shared core.
-- Apple builds use macOS 27, Xcode 27 and Swift 6.2.
+- The Apple gate uses macOS 27 and Xcode 27. The [Swift package](../Package.swift) requires Swift 6.2 or later and supports iOS and iPadOS 17 or later and macOS 14 or later on arm64.
 - Android builds use Gradle, the Android SDK and NDK described in the [Android guide](#android-builds).
 - Windows builds use Visual Studio's C++ toolchain, CMake and .NET 10 as described in the [Windows guide](#windows-builds).
 
@@ -70,7 +70,7 @@ src/bindings/apple/tests/consumer/run.sh ios-simulator <UDID>   # a booted simul
 
 `MATH_MOTIF_VERSION` selects a release (by default the version in `src/core/Cargo.toml`), `MATH_MOTIF_PACKAGE_PATH` uses a checkout instead, and `DEVELOPER_DIR` selects the Xcode. The script prints the compiler, the package version, the binary's minimum OS and, for a run, the OS version.
 
-The manually dispatched [Apple consumer check](../.github/workflows/apple-consumer.yml) builds with Xcode 26.0.1 (Swift 6.2) and runs on macOS 15 and iOS 18.5, the oldest runtimes on GitHub's hosted runners. To check the minimum versions, run the script on a Mac with an iOS 17 simulator runtime, and run the `macos` binary on macOS 14: its path is in the script's output when `MATH_MOTIF_CONSUMER_BUILD` names a directory to keep.
+The script checks the binary's deployment target even when it only builds. Correctness and performance checks run on current, locally installed systems. Support at the declared minimums is assumed unless a bug report calls for testing on a specific older version.
 
 ## Running tests
 
