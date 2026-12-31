@@ -22,8 +22,13 @@ STANDIN = f'''#!{sys.executable}
 import os, subprocess, sys, time, urllib.request
 page = urllib.request.urlopen(sys.argv[-1]).read().decode()
 if 'end at once' in page: raise SystemExit('the stand-in ended')
-held = urllib.request.urlopen(sys.argv[-1] + 'alive')
-if 'crash the page' in page: held.close()
+if 'crash the page' in page:
+    # Only the child holds the connection. Exit without closing it or running Python cleanup.
+    child = "import os, sys, urllib.request; held = urllib.request.urlopen(sys.argv[1]); os._exit(17)"
+    completed = subprocess.run([sys.executable, '-c', child, sys.argv[-1] + 'alive'], timeout=10)
+    if completed.returncode != 17: raise SystemExit('the page failed to open its connection')
+else:
+    held = urllib.request.urlopen(sys.argv[-1] + 'alive')
 if 'report' in page.rpartition('</script>')[2]: urllib.request.urlopen(sys.argv[-1] + 'result', b'[1]')
 if 'stay' in page:
     helper = subprocess.Popen(['/bin/sleep', '600'])
@@ -40,11 +45,11 @@ class PageTests(unittest.TestCase):
         self.enterContext(mock.patch.object(compare, 'APPLICATIONS', {'firefox': self.folder}))
         self.enterContext(mock.patch.object(compare, 'EXECUTABLES', {'firefox': 'standin'}))
 
-    def fails(self, body, message, timeout=60):
+    def fails(self, body, message, timeout=60, limit=30):
         start = time.monotonic()
         with self.assertRaisesRegex(browser_page.PageError, message):
             browser_page.run('firefox', '', body, {}, timeout=timeout)
-        self.assertLess(time.monotonic() - start, 30)
+        self.assertLess(time.monotonic() - start, limit)
 
     def test_a_report_ends_the_run(self):
         self.assertEqual(browser_page.run('firefox', '', 'report', {}, timeout=60), [1])
@@ -53,7 +58,7 @@ class PageTests(unittest.TestCase):
         self.fails('end at once', '(?s)ended without a report.*the stand-in ended')
 
     def test_a_page_whose_process_dies_is_reported_while_the_browser_runs(self):
-        self.fails('crash the page', 'ended without a report')
+        self.fails('crash the page', '^firefox or its page ended without a report:', limit=5)
 
     def test_a_page_that_says_nothing_is_stopped_at_the_limit(self):
         self.fails('wait', 'reported nothing in 2 s', timeout=2)
