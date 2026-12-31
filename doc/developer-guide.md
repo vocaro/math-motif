@@ -1071,7 +1071,9 @@ python3 tools/externalvalidation/test_peers.py
 python3 tools/externalvalidation/test_browser_page.py
 ```
 
-The page tests use a stand-in browser. For a [manual Firefox crash check](https://github.com/vocaro/math-motif/issues/160#issuecomment-8209359104), start [`browsers.Browser('firefox', 60)`](../tools/externalvalidation/browsers.py) with its temporary profile. Let it open a Marionette session and finish its warmup before navigating to the test server's loopback URL. Verify the page's URL and marker, then confirm that the server is holding the page's `/alive` request open. A timeout before this point leaves the crash check untested. Firefox can log macOS sandbox warnings even when the page connects.
+The stand-in browser stays alive while a child process opens `/alive` and exits without cleanup. The test allows five seconds for the tool to detect the loss, including startup. A browser can keep the socket open in a separate network process after a renderer dies. In that case the timeout still applies. Closing a tab can also close the socket, so a lost connection alone cannot prove a crash.
+
+For a [manual Firefox crash check](https://github.com/vocaro/math-motif/issues/160#issuecomment-8209359104), start [`browsers.Browser('firefox', 60)`](../tools/externalvalidation/browsers.py) with its temporary profile. Let it open a Marionette session and finish its warmup before navigating to the test server's loopback URL. Verify the page's URL and marker, then confirm that the server is holding the page's `/alive` request open. A timeout before this point leaves the crash check untested. Firefox can log macOS sandbox warnings even when the page connects.
 
 Time detection from a confirmed page process crash until `browser_page.run` reports failure. Check that the browser itself stayed alive. Firefox 162.0.2 refuses WebDriver navigation to `about:crashcontent`, so a navigation error alone cannot verify crash detection.
 
