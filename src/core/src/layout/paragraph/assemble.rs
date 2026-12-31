@@ -25,6 +25,15 @@ impl Paragraph {
         Built { content: MathBox::new(width, 0.0, 0.0), left: 0.0, shifts: HashMap::new(), advance: width }
     }
 
+    /// Counts what assembling part of a row takes, and says whether it may be done: `count` parts against the
+    /// work on text where the paragraph has some, and otherwise `row_work` against that on rows.
+    fn may_take(&self, count: usize, row_work: usize, engine: &mut Engine) -> bool {
+        match &self.work {
+            Some(work) => work.consume(count),
+            None => engine.may_assemble(row_work),
+        }
+    }
+
     /// The width of the row between two stops, its box covering its ink, and how far that ink
     /// overhangs its left edge.
     pub(super) fn extent(&self, i: usize, j: usize, engine: &mut Engine) -> (f64, f64) {
@@ -118,7 +127,7 @@ impl Paragraph {
         let shift = start.head_advance - self.starts[i];
         let mut width = start.head_advance + self.ends[j] - self.starts[i] + end.tail_advance;
         let (first, last) = (start.at, end.at);
-        if self.work.as_ref().is_some_and(|work| !work.consume(last - first)) {
+        if !self.may_take(last - first, 16 * (last - first), engine) {
             return Self::overspent();
         }
         let heads = start.insert.map_or(&[][..], |insert| &self.inserts[insert].0);
@@ -274,10 +283,11 @@ impl Paragraph {
         // The spans whose boxes are in a wrapper already.
         let mut wrapped = vec![false; if marking { self.spans.len() } else { 0 }];
         for range in self.fragments.iter().filter(|range| range.first < last && range.end > earliest) {
-            if self.work.as_ref().is_some_and(|work| !work.consume(placements.len())) {
+            let inside: Vec<usize> = (0..placements.len()).filter(|&k| placements[k].2 >= range.first && placements[k].3 <= range.end).collect();
+            // What is in the wrapper is placed in it, and again when it is built.
+            if !self.may_take(placements.len(), placements.len() + 32 * inside.len(), engine) {
                 return Self::overspent();
             }
-            let inside: Vec<usize> = (0..placements.len()).filter(|&k| placements[k].2 >= range.first && placements[k].3 <= range.end).collect();
             let (Some(&initial), Some(&last_inside)) = (inside.first(), inside.last()) else { continue };
             let from = placements[initial].1;
             let to = inside.iter().map(|&k| placements[k].1 + placements[k].0.width).fold(from, f64::max);

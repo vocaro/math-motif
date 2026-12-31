@@ -13,6 +13,8 @@ use crate::layout::lines::IndentAlign;
 /// less, so the best is among the nearest, and the search stays linear in the formula however
 /// wide the line.
 const WINDOW: usize = 48;
+/// The same once assembling rows has taken much work, as many wrappers on a wide line do.
+const NARROW_WINDOW: usize = 4;
 
 impl Paragraph {
     /// Breaks the row into rows no wider than `limit`, the first no wider than `first`, and places
@@ -286,7 +288,8 @@ impl<'p> Search<'p> {
                 }
             }
             let mut reached = false;
-            let floor = i.max(low.saturating_sub(WINDOW));
+            let window = if engine.is_assembling_much() { NARROW_WINDOW } else { WINDOW };
+            let floor = i.max(low.saturating_sub(window));
             for j in (floor + 1..=low).rev() {
                 if self.reach(j, i, engine) {
                     reached = true;

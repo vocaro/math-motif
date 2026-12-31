@@ -24,7 +24,7 @@ pub enum Limit {
     TextLength,
     /// [`TABLE_WORK`].
     TableWork,
-    /// [`TEXT_WORK`].
+    /// [`TEXT_WORK`], or the like for rows without text.
     TextWork,
     /// [`EXTENT`].
     Extent,
@@ -178,6 +178,11 @@ pub const TABLE_WORK: usize = 200_000;
 /// UTF-16 units of text and parts of rows that breaking text into lines may shape and assemble in
 /// one pass.
 pub const TEXT_WORK: usize = 2_000_000;
+/// Parts of rows without text that breaking a formula into lines may assemble, in all the passes that
+/// fitting it to a line takes. A part placed in a row counts as 16, the time it takes against one that is
+/// only looked at for a wrapper, such as a background, that is built again for the row. All of it takes
+/// about two seconds.
+pub(crate) const ROW_WORK: usize = 200_000_000;
 /// Points a formula's width, ascent or descent may reach.
 pub const EXTENT: f64 = 50_000.0;
 /// Bytes of markup that `mathml::parse` and `latex::parse` read.

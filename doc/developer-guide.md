@@ -190,6 +190,31 @@ The `gate-macos-debug` lane runs the Swift tests and `gate-platform` the others.
 
 Two things keep the hook out of what is shipped. Every shipped library is a release build, and a release build with `test-hooks` does not compile. And `scripts/check_test_hooks.py` fails for a library, an archive or a folder that has the function's name or the message of its panic. The two lanes run it on the libraries that they build as the release does, the hosted Windows workflow on the DLL, and the packaging scripts on each package. The build of the panic tests runs it with `--present` on their own library, which shows that the check finds the hook where there is one.
 
+### Fuzzing
+
+The seeded tests in the suites, such as [`fuzz.rs`](../src/core/tests/fuzz.rs), try the same formulas in every run. The `fuzz` lane looks for new ones. It changes the shared fixtures with [libFuzzer](https://llvm.org/docs/LibFuzzer.html), under AddressSanitizer and with overflow checks, for ten minutes, and then runs the [tests of the C interface](#c-interface-tests) under AddressSanitizer:
+
+```sh
+qk run fuzz
+```
+
+[`src/fuzz`](../src/fuzz) is a workspace of its own with four targets, which run side by side:
+
+- `mathml` and `latex` parse bytes, check that each place in the source map can be cut out of the markup, read the formula aloud and lay it out on narrow lines in STIX Two Math.
+- `font` loads bytes as a font, reads its names, metrics and MATH table, and lays a formula out in it.
+- `ink` loads bytes as a font, and measures and copies the outlines of its glyphs, at its defaults and at a weight.
+
+The run fails for a crash, a fault that AddressSanitizer reports, an input that never returns, and an input over its budget of memory or CPU time, both in [`src/fuzz/src/lib.rs`](../src/fuzz/src/lib.rs). It makes each of these faults on purpose first, and exits 3 if one passes. A run goes on from the inputs that earlier runs on the same Mac found, in `src/target/fuzz` of the main checkout. The failing ones are in `failures` there.
+
+An input that fails may show a vulnerability. Report it as [SECURITY.md](../SECURITY.md) says, not in a public issue. To give one to its target again, or to fuzz one target for a time of your choice:
+
+```sh
+qk admit --here -- scripts/fuzz.py --replay src/target/fuzz/failures/latex/FILE latex
+qk admit --here -- scripts/fuzz.py --seconds 60 latex
+```
+
+A fault in the core gets a test in `src/core/tests` with the smallest markup or font that shows it. After a change of a dependency in `src/Cargo.lock`, give `src/fuzz/Cargo.lock` the same version, which `scripts/tests/test_fuzz.py` checks.
+
 ### Attribute pairs
 
 `tests/fixtures/formulas/mathml3-attributes.json` lists the presentation elements and attributes of MathML 3, chapter 3, as pairs of formulas. A row's `markup` is the body of a `math` element (or a whole `math` element), with `@` where the attribute in `set` goes. It is compared with one other formula:
@@ -1312,7 +1337,7 @@ MATHML_NATIVE_RENDERER="$(swift build --package-path tools/externalvalidation/re
   -s tools/externalvalidation -p 'test_*.py'
 ```
 
-The `external-debug` and `external-release` Queuekeeper lanes run the pinned subset, the font oracle and the bundled corpora in debug and release and keep their JSON reports ([bounds](#time-limits)). The normal `swift test` suite includes them as well. These Swift checks run on the maintainer Macs. Broader corpus/browser/fuzz jobs remain on demand, with no periodic scheduler.
+The `external-debug` and `external-release` Queuekeeper lanes run the pinned subset, the font oracle and the bundled corpora in debug and release and keep their JSON reports ([bounds](#time-limits)). The normal `swift test` suite includes them as well. These Swift checks run on the maintainer Macs. Broader corpus and browser jobs run on demand. [Fuzzing](#fuzzing) has a lane of its own.
 
 ## Gate bounds
 

@@ -566,6 +566,15 @@
         "tests/fixtures/**",
         "tools/layoutperformance/data/**"
       ]
+    },
+    "fuzz": {
+      "command": [
+        "python3",
+        "scripts/fuzz.py"
+      ],
+      "resource": "heavy",
+      "timeout": 3000,
+      "here": "Each run goes on from the inputs that earlier runs found, which stay on this Mac."
     }
   },
   "testLanes": {
@@ -624,6 +633,9 @@
         "src/bindings/android/",
         "src/bindings/windows/",
         "src/core/",
+        "src/capi/"
+      ],
+      "fuzz": [
         "src/capi/"
       ]
     },

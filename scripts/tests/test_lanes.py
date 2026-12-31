@@ -53,7 +53,9 @@ CHECKS_ONLY = {
     "scripts/release.py": RELEASE,
     "scripts/verify_nuget_package.py": RELEASE,
     "scripts/hooks/**": "the Git hooks of a clone",
+    "scripts/fuzz.py": "the fuzz lane's command, which the queue does not run",
     "scripts/tests/**": "the script tests, which the checks run",
+    "src/fuzz/**": "the fuzz targets, which the fuzz lane builds",
     "tools/biditext/**": "the generator of a test font, run by hand",
     "tools/mathvariation/**": "the generator of a test font, run by hand",
     "tools/rust/**": "the generators of the core's tables and of its license list, which "
@@ -87,7 +89,7 @@ STEP_RUNS = {
 # The same for the lanes whose commands are not the gate's.
 LANE_RUNS = {
     "docs": set(), "gate-platform": {"Kotlin", "C#", "C++", "Rust"},
-    "external-debug": {"Swift"}, "external-release": {"Swift"},
+    "external-debug": {"Swift"}, "external-release": {"Swift"}, "fuzz": {"Rust"},
 }
 # A file that a Rust source takes in when it is compiled.
 INCLUDED = re.compile(r'\binclude_(?:str|bytes)!\(\s*"([^"]+)"')
