@@ -600,6 +600,8 @@ pub(crate) struct Engine<'a> {
     apart: usize,
     /// The elements that those have laid out, counted against [`limits::REPEATED_NODES`].
     repeated: usize,
+    /// What rows without text have taken of [`limits::ROW_WORK`].
+    row_work: usize,
     /// Whether a table is trying widths for cells with alignment groups, which the tables in those
     /// cells then do not.
     searching: bool,
@@ -624,6 +626,7 @@ impl<'a> Engine<'a> {
             wrap: wrap::WrapState::default(),
             apart: 0,
             repeated: 0,
+            row_work: 0,
             searching: false,
             unbuilt: None,
             pass: Pass::default(),
@@ -672,11 +675,23 @@ impl<'a> Engine<'a> {
     /// The bound on work that the formula has gone past, if any. A layout apart that is refused can be
     /// done without, so what comes of the pass does not say so.
     pub(crate) fn exhausted(&self) -> Option<Limit> {
-        if self.pass.text_work.is_exhausted() {
+        if self.pass.text_work.is_exhausted() || self.row_work > limits::ROW_WORK {
             Some(Limit::TextWork)
         } else {
             (self.repeated > limits::REPEATED_NODES).then_some(Limit::RepeatedNodes)
         }
+    }
+
+    /// Counts `count` parts of a row without text against [`limits::ROW_WORK`], and says whether the row may
+    /// be assembled.
+    pub(crate) fn may_assemble(&mut self, count: usize) -> bool {
+        self.row_work = self.row_work.saturating_add(count);
+        self.row_work <= limits::ROW_WORK
+    }
+
+    /// Whether rows have taken so much of that work that fewer should be tried: a quarter.
+    pub(crate) fn is_assembling_much(&self) -> bool {
+        self.row_work > limits::ROW_WORK / 4
     }
 
     /// Whether the formula has taken so much of the work it may that what can be done without

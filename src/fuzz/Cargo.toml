@@ -1,0 +1,51 @@
+# The fuzz targets, one program for each kind of input. scripts/fuzz.py builds and runs them: they need
+# compiler flags that Cargo has no setting for. A workspace of its own, so that no build of the core or of
+# a package takes in the fuzzing engine.
+[package]
+name = "math-motif-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+math-motif = { path = "../core", default-features = false, features = ["latex", "mathml", "encodings", "outline-ink", "internals"] }
+libfuzzer-sys = "0.4.13"
+libc = "0.2"
+
+[[bin]]
+name = "mathml"
+path = "targets/mathml.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "latex"
+path = "targets/latex.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "ink"
+path = "targets/ink.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "font"
+path = "targets/font.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "faults"
+path = "targets/faults.rs"
+test = false
+doc = false
+
+# As fast as a release build, with the checks of a debug build.
+[profile.release]
+debug = "line-tables-only"
+debug-assertions = true
+overflow-checks = true
+
+[workspace]

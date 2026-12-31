@@ -21,7 +21,7 @@ CRATES = {
     'math-motif-c': 'src/capi/Cargo.toml',
     'math-motif-windows': 'src/bindings/windows/native/Cargo.toml',
 }
-VERSION_FILES = [*CRATES.values(), 'src/Cargo.lock',
+VERSION_FILES = [*CRATES.values(), 'src/Cargo.lock', 'src/fuzz/Cargo.lock',
                  'src/bindings/android/build.gradle.kts',
                  'src/bindings/android/font-stix/build.gradle.kts',
                  'doc/user-guide.md', 'doc/examples/native/windows-dotnet/Gallery.csproj',
@@ -90,6 +90,8 @@ def version_edits(root, previous, version, subjects):
         replace(path, rf'^(version = "){old}("$)')
     crate_names = '|'.join(re.escape(name) for name in CRATES)
     replace('src/Cargo.lock', rf'(^name = "(?:{crate_names})"\nversion = "){old}("$)', len(CRATES))
+    # The fuzz targets are a workspace of their own, which locks the core that they are built from.
+    replace('src/fuzz/Cargo.lock', rf'(^name = "math-motif"\nversion = "){old}("$)')
     for path in ('src/bindings/android/build.gradle.kts', 'src/bindings/android/font-stix/build.gradle.kts'):
         replace(path, rf'(mathMotifVersion"\)\.getOrElse\("){old}("\))')
     replace('doc/user-guide.md', rf'(from: "){old}("\))')

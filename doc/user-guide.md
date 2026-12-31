@@ -1433,7 +1433,7 @@ A formula past a bound is refused with the *limit exceeded* error, `MathLayoutEr
 | Text and attributes of those elements | 4 MiB per formula | `markupBytes` |
 | Width, ascent or descent | 50,000 layout units each | `extent` |
 | Grid positions and cell comparisons across all tables, including spans | 200,000 per formula | `tableWork` |
-| Text and row assembly during line breaking | 2,000,000 UTF-16 units and row parts per layout pass | `textWork` |
+| Text and row assembly during line breaking | 2,000,000 UTF-16 units and row parts per layout pass; for rows without text, 200,000,000 row parts in all passes, each part placed in a row counting as 16 | `textWork` |
 | Elements laid out again for table cells that wrap or stretch and for stretched operators, in all the passes that fit a formula to its width | 1,000,000 per formula | `repeatedNodes` |
 | Attribute names and values [passed down from `mstyle` and `math`](#defaults-from-mstyle-and-math), counted at each element that takes them | 4 MiB per formula | `markupBytes` |
 | Elements of a tree built from nodes, where a node under several parents counts once for each | 80,000 per formula | `nodes` |

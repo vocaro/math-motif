@@ -1651,6 +1651,24 @@ fn a_formula_fits_the_width_it_says_it_needs() {
     }
 }
 
+/// Groups that are each built again for every row that is tried. Many of them on a wide line lay out, and more
+/// than may be tried are refused.
+#[test]
+fn the_wrappers_built_again_for_rows_are_bounded() {
+    let Some(fonts) = common::fuzz::fonts() else { return };
+    let group = "<mrow mathbackground='red'><mi>a</mi><mo linebreak='goodbreak'>+</mo><mi>b</mi></mrow>";
+    let groups = |count: usize| parse(format!("<math>{}</math>", group.repeat(count)).as_bytes()).unwrap();
+    let style = style(20.0, false);
+    let formula = lines(&groups(200), &fonts, &style, 3_000.0, None).unwrap();
+    assert!(formula.rows.len() > 1 && formula.width <= 3_000.0);
+    // Many wrappers of a few parts, and one of many.
+    let bar = format!("<math><mover><mrow>{}</mrow><mo>&#xAF;</mo></mover></math>", "<mi>f</mi><mo>+</mo>".repeat(3_200));
+    for (formula, width) in [(groups(1_600), 40_000.0), (parse(bar.as_bytes()).unwrap(), 3_000.0)] {
+        let refused = lines(&formula, &fonts, &style, width, None);
+        assert_eq!(refused.map(|_| ()), Err(Error::LimitExceeded(Limit::TextWork)));
+    }
+}
+
 /// Tables in the scripts of operators that are cells: every level lays the ones in it out again.
 #[test]
 fn what_nested_tables_lay_out_again_is_bounded() {
