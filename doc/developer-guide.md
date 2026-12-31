@@ -198,6 +198,8 @@ The seeded tests in the suites, such as [`fuzz.rs`](../src/core/tests/fuzz.rs), 
 qk run fuzz
 ```
 
+[`scripts/release.py`](#releasing) runs the lane before it lands a release, and stops if it fails. Run it by hand after a change to a parser, line breaking or the loading of fonts.
+
 [`src/fuzz`](../src/fuzz) is a workspace of its own with four targets, which run side by side:
 
 - `mathml` and `latex` parse bytes, check that each place in the source map can be cut out of the markup, read the formula aloud and lay it out on narrow lines in STIX Two Math.
@@ -1366,6 +1368,8 @@ scripts/release.py VERSION
 ```
 
 For a minor or patch release, have [cargo-semver-checks](https://github.com/obi1kenobi/cargo-semver-checks) on the release Mac’s `PATH`. Before submitting the release branch, the command compares the Rust crate with its default features and the Swift library with the latest stable release tag. A failure of either check stops the release. A new major version allows the incompatible changes documented in the release notes.
+
+Every release is also [fuzzed](#fuzzing) before its branch is submitted, which takes about 15 minutes. A fault or a run that could not measure stops the release. A failing input may show a vulnerability, so follow [SECURITY.md](../SECURITY.md) with it.
 
 The command advances the tracked package versions and workspace lockfile together, adds a changelog section from the commits since the last release (or preserves an existing section for that version), and builds the Apple XCFramework with `scripts/package-release.sh VERSION`. It stores the versioned archive in `src/target/release/vVERSION/`, commits the version and checksum changes on a release branch, and lands them through Queuekeeper. It checks the landed commit against the archive's build inputs and refreshes the archive if another change to those inputs landed ahead of the release. It then waits for the Android, Linux, Windows, WebAssembly and release artifact workflow runs on the landed commit, and publishes nothing unless all of them pass within an hour. A push that changes none of the artifact workflow's paths does not start it, so the command dispatches it for the version being released. After that it publishes the GitHub release for that exact commit with the checked archive and release notes, and returns the checkout to `main`. If a command fails, correct the reported problem and rerun the same version from the clean release branch or `main`. After a hosted run fails, rerun it in GitHub Actions if the failure was by chance or a later push canceled it. Otherwise land a fix and release from `main`.
 

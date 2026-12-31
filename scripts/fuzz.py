@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fuzzes the Rust core, and runs the C interface's tests under AddressSanitizer, on a Mac.
 
-    qk run fuzz                                      all of it, as the scheduled run does
+    qk run fuzz                                      all of it, as a release does
     qk admit -- scripts/fuzz.py --seconds 60 latex   one target, for a minute
     qk admit --here -- scripts/fuzz.py --replay FILE latex   one input again
 
