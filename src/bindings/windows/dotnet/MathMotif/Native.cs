@@ -357,7 +357,7 @@ internal static unsafe class Native
     public static extern nuint mml_carets(MMLElementBoxes* boxes, MMLCaret* output, nuint capacity);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    public static extern nuint mml_nearest_caret(MMLElementBoxes* boxes, MMLPoint point, [MarshalAs(UnmanagedType.I1)] bool preferRight);
+    public static extern nuint mml_nearest_caret(MMLElementBoxes* boxes, MMLPoint point, byte preferRight);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern nuint mml_selection_rects(MMLElementBoxes* boxes, nuint anchor, nuint focus, MMLRect* output, nuint capacity);

@@ -366,7 +366,7 @@ public sealed unsafe class MathLayout : IDisposable
         {
             layout.DangerousAddRef(ref held);
             var point = new MMLPoint { X = (double)x - originX, Y = (double)originY - y };
-            nuint index = Native.mml_nearest_caret(layout.Boxes, point, preferRight);
+            nuint index = Native.mml_nearest_caret(layout.Boxes, point, preferRight ? (byte)1 : (byte)0);
             return index == nuint.MaxValue ? null : checked((int)index);
         }
         finally
