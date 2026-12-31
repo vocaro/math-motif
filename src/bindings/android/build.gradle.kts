@@ -11,6 +11,8 @@ plugins {
     id("org.jetbrains.kotlinx.binary-compatibility-validator") version "0.18.1" apply false
 }
 
+kotlin { explicitApi() }
+
 group = "com.vocaro"
 version = providers.gradleProperty("mathMotifVersion").getOrElse("2.0.1")
 

@@ -7,7 +7,7 @@ import android.util.SizeF
 import java.util.Locale
 
 /** A renderer-specific image operator stretch axis; it does not itself enable stretching. */
-enum class MathImageStretchDirection { HORIZONTAL, VERTICAL }
+public enum class MathImageStretchDirection { HORIZONTAL, VERTICAL }
 
 /**
  * An `mglyph` image and its intrinsic size in the layout's units, independent of its pixel dimensions.
@@ -27,26 +27,26 @@ enum class MathImageStretchDirection { HORIZONTAL, VERTICAL }
  * logical units, accepted and ignored as the italic correction is. It is not mirrored by RTL placement.
  * Source metrics apply only to a token containing exactly one image.
  */
-class MathImage private constructor(
+public class MathImage private constructor(
     bitmap: Bitmap,
     width: Float,
     height: Float,
-    val stretchDirection: MathImageStretchDirection?,
+    public val stretchDirection: MathImageStretchDirection?,
     italicCorrection: Float?,
     topAccentAttachment: Float?,
 ) {
     internal val drawingBitmap: Bitmap = snapshot(bitmap)
 
     /** An independent copy, which the caller may recycle without affecting drawing. */
-    val bitmap: Bitmap get() = snapshot(drawingBitmap)
+    public val bitmap: Bitmap get() = snapshot(drawingBitmap)
 
-    val logicalSize: SizeF = if (width.isFinite() && width > 0 && height.isFinite() && height > 0) {
+    public val logicalSize: SizeF = if (width.isFinite() && width > 0 && height.isFinite() && height > 0) {
         SizeF(width, height)
     } else {
         SizeF(bitmap.width.toFloat(), bitmap.height.toFloat())
     }
-    val italicCorrection: Float? = italicCorrection?.takeIf { it.isFinite() && it >= 0 && it <= logicalSize.width }
-    val topAccentAttachment: Float? = topAccentAttachment?.takeIf { it.isFinite() && it >= 0 && it <= logicalSize.width }
+    public val italicCorrection: Float? = italicCorrection?.takeIf { it.isFinite() && it >= 0 && it <= logicalSize.width }
+    public val topAccentAttachment: Float? = topAccentAttachment?.takeIf { it.isFinite() && it >= 0 && it <= logicalSize.width }
 
     private fun snapshot(source: Bitmap): Bitmap {
         val config = source.config ?: Bitmap.Config.ARGB_8888
@@ -60,7 +60,7 @@ class MathImage private constructor(
      * to one pixel per unit.
      */
     @JvmOverloads
-    constructor(
+    public constructor(
         bitmap: Bitmap,
         scale: Float = 1f,
         stretchDirection: MathImageStretchDirection? = null,
@@ -78,7 +78,7 @@ class MathImage private constructor(
      * dimension is nonpositive or nonfinite, both fall back to pixel dimensions.
      */
     @JvmOverloads
-    constructor(
+    public constructor(
         bitmap: Bitmap,
         logicalSize: SizeF,
         stretchDirection: MathImageStretchDirection? = null,
@@ -98,12 +98,12 @@ class MathImage private constructor(
  * A provider has no value to compare, so two are equal only when they are the same object: keep one
  * and reuse it, so that equal styles stay equal.
  */
-fun interface MathImageProvider {
-    fun image(source: String): MathImage?
+public fun interface MathImageProvider {
+    public fun image(source: String): MathImage?
 }
 
 /** What a layout tells of the elements that its drawing is of. A drawing is the same with each. */
-enum class MathLinks {
+public enum class MathLinks {
     /** Where the elements with an `id` or an `href` are: [MathLayout.Row.elements]. It has no links. */
     OFF,
 
@@ -142,7 +142,7 @@ enum class MathLinks {
  * "if". The nearest `xml:lang` or `lang` in the markup counts before it. `null`, and a language without
  * words, is English. See doc/user-guide.md#the-language-of-content-mathml.
  */
-data class MathStyle @JvmOverloads constructor(
+public data class MathStyle @JvmOverloads constructor(
     val fontSize: Float,
     val color: Int = Color.BLACK,
     val isDisplay: Boolean = false,

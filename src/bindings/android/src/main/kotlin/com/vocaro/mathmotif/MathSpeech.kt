@@ -13,28 +13,28 @@ import java.util.Collections
  * @property exceededLimit The bound on untrusted input that the formula is past, the first that was met,
  * when the reading leaves out some of it. `null` for a reading of the whole formula.
  */
-data class MathReading @JvmOverloads constructor(val text: String, val language: String, val exceededLimit: MathLimit? = null) {
-    companion object {
+public data class MathReading @JvmOverloads constructor(val text: String, val language: String, val exceededLimit: MathLimit? = null) {
+    public companion object {
         /** The built-in base languages, as BCP 47 tags. See [supportedLocales] for variants. */
         @JvmStatic
-        val languages: List<String> = Collections.unmodifiableList(listOf("en", "fr", "de", "es", "it"))
+        public val languages: List<String> = Collections.unmodifiableList(listOf("en", "fr", "de", "es", "it"))
 
         /** All built-in language and variant tags. */
         @JvmStatic
-        val supportedLocales: List<String>
+        public val supportedLocales: List<String>
             get() = MathVocabularyCatalog.standard.languages
     }
 }
 
 /** The four corners of an `mmultiscripts` base, independent of reading order. */
-enum class MathScriptPosition { RIGHT_SUBSCRIPT, RIGHT_SUPERSCRIPT, LEFT_SUBSCRIPT, LEFT_SUPERSCRIPT }
+public enum class MathScriptPosition { RIGHT_SUBSCRIPT, RIGHT_SUPERSCRIPT, LEFT_SUBSCRIPT, LEFT_SUPERSCRIPT }
 
 /**
  * The phrases a vocabulary composes: the parts that each is given, already read, then what `number`
  * and `flag` are. They are zero and false for the others. A part is empty where the formula leaves it
  * out or the bounds do.
  */
-enum class MathPhrase {
+public enum class MathPhrase {
     /** Any number of parts to join, such as a row's. Leave empty ones out. */
     JOIN,
 
@@ -152,7 +152,7 @@ enum class MathPhrase {
 }
 
 /** The words a vocabulary has one by one. */
-enum class MathWord {
+public enum class MathWord {
     // The symbols.
     PLUS, MINUS, PLUS_OR_MINUS, MINUS_OR_PLUS, TIMES, DIVIDED_BY, SLASH, EQUALS, NOT_EQUAL, LESS,
     GREATER, LESS_OR_EQUAL, GREATER_OR_EQUAL, APPROXIMATELY, EQUIVALENT, SIMILAR, PROPORTIONAL,
@@ -223,25 +223,25 @@ private val ACCENTS: List<MathWord> = MathWord.entries.let {
  * that [MathWord] says may be left out: a language that lacked another would otherwise borrow one in the
  * middle of a reading. doc/user-guide.md#custom-vocabularies says what a vocabulary must supply.
  */
-interface MathVocabulary {
+public interface MathVocabulary {
     /** BCP 47 tag of the language: a language, and perhaps a script, a region and variants. */
-    val language: String
+    public val language: String
 
     /**
      * Every [MathWord]. A vocabulary with one missing or empty is left out of a catalog, except for those from
      * [MathWord.PARALLEL] on: a symbol or accent of these without a word is read as it is written.
      */
-    val words: Map<MathWord, String>
+    public val words: Map<MathWord, String>
 
     /** The accents, of the words that begin with `ACCENT_`, that are said before their base. */
-    val accentsBefore: Set<MathWord>
+    public val accentsBefore: Set<MathWord>
         get() = emptySet()
 
     /**
      * Ordinals for the roots of indices: "4" to "fourth". An index without one is read by
      * [MathPhrase.ROOT]. A vocabulary with an empty ordinal is left out of a catalog.
      */
-    val ordinalRoots: Map<String, String>
+    public val ordinalRoots: Map<String, String>
         get() = emptyMap()
 
     /**
@@ -256,11 +256,11 @@ interface MathVocabulary {
      * An exception that it throws ends the reading, which throws it to its caller. No other phrase of
      * that reading is composed.
      */
-    fun compose(phrase: MathPhrase, parts: List<String>, number: Long, flag: Boolean): String
+    public fun compose(phrase: MathPhrase, parts: List<String>, number: Long, flag: Boolean): String
 }
 
 /** Inherits complete vocabulary and composition rules from an explicit base. */
-open class MathRegionalVocabulary(
+public open class MathRegionalVocabulary(
     final override val language: String,
     private val base: MathVocabulary,
     words: Map<MathWord, String> = emptyMap(),
@@ -276,7 +276,7 @@ open class MathRegionalVocabulary(
 }
 
 /** A complete built-in vocabulary, selected by its exact supported tag. */
-class MathBuiltInVocabulary(override val language: String) : MathVocabulary {
+public class MathBuiltInVocabulary(override val language: String) : MathVocabulary {
     private val data = requireNotNull(Native.builtinVocabulary(language)) { "Unknown built-in vocabulary: $language" }
     override val words: Map<MathWord, String> = Collections.unmodifiableMap(MathWord.entries.associateWith { data[it.ordinal] })
     override val accentsBefore: Set<MathWord> = Collections.unmodifiableSet(ACCENTS
@@ -329,7 +329,7 @@ internal class CatalogHandle(private val pointer: Long) {
  * A catalog with vocabularies of a host's owns native memory. [close] frees it at once. Without that,
  * it is freed soon after the garbage collector finds the catalog unused, so closing one is optional.
  */
-class MathVocabularyCatalog(vocabularies: List<MathVocabulary>) : Closeable {
+public class MathVocabularyCatalog(vocabularies: List<MathVocabulary>) : Closeable {
     /** Kept for the core's catalog, which has only weak references to them. */
     private val held: Array<Any> = vocabularies.toTypedArray()
 
@@ -338,7 +338,7 @@ class MathVocabularyCatalog(vocabularies: List<MathVocabulary>) : Closeable {
     private val owned: Owned?
 
     /** Actual voice tags of the selectable complete vocabularies, in registration order. */
-    val languages: List<String>
+    public val languages: List<String>
 
     init {
         val all = MathWord.entries
@@ -380,10 +380,10 @@ class MathVocabularyCatalog(vocabularies: List<MathVocabulary>) : Closeable {
         owned?.free()
     }
 
-    companion object {
+    public companion object {
         /** The built-in vocabularies alone. */
         @JvmStatic
-        val standard = MathVocabularyCatalog(emptyList())
+        public val standard: MathVocabularyCatalog = MathVocabularyCatalog(emptyList())
     }
 }
 

@@ -31,18 +31,18 @@ import java.util.Locale
  * marker after the displayed token content, appended `mglyph` children included, before an `ms`
  * token's closing quote.
  */
-class MathMLNode @JvmOverloads constructor(
-    val name: String,
+public class MathMLNode @JvmOverloads constructor(
+    public val name: String,
     attributes: Map<String, String> = emptyMap(),
     children: List<MathMLNode> = emptyList(),
-    val text: String = "",
-    val tokenTextOffset: Int? = null,
+    public val text: String = "",
+    public val tokenTextOffset: Int? = null,
 ) {
-    val attributes: Map<String, String> = Collections.unmodifiableMap(LinkedHashMap(attributes))
-    val children: List<MathMLNode> = Collections.unmodifiableList(ArrayList(children))
+    public val attributes: Map<String, String> = Collections.unmodifiableMap(LinkedHashMap(attributes))
+    public val children: List<MathMLNode> = Collections.unmodifiableList(ArrayList(children))
 
     /** This element with some of it replaced. */
-    fun copy(
+    public fun copy(
         name: String = this.name,
         attributes: Map<String, String> = this.attributes,
         children: List<MathMLNode> = this.children,
@@ -55,7 +55,7 @@ class MathMLNode @JvmOverloads constructor(
      * no `alttext`: "x squared plus 1", "start fraction a over b end fraction". Bounded like layout;
      * content past the bounds is left out.
      */
-    val accessibilityDescription: String
+    public val accessibilityDescription: String
         get() = MathSpeech.read(this, "en", MathVocabularyCatalog.standard).text
 
     /**
@@ -70,7 +70,7 @@ class MathMLNode @JvmOverloads constructor(
      * the vocabulary's [MathWord.BLANK].
      */
     @JvmOverloads
-    fun accessibilityDescription(
+    public fun accessibilityDescription(
         locale: Locale,
         vocabularies: MathVocabularyCatalog = MathVocabularyCatalog.standard,
         blanks: Map<String, String> = emptyMap(),
@@ -97,7 +97,7 @@ class MathMLNode @JvmOverloads constructor(
 
     override fun toString(): String = "MathMLNode(name=$name, attributes=$attributes, children=${children.size}, text=$text)"
 
-    companion object {
+    public companion object {
         /**
          * Parses a MathML document or fragment (`<math>…</math>`), for callers that have no DOM of
          * their own. Namespaces are resolved and dropped, so a prefixed `<m:math>` reads the same. Only
@@ -108,19 +108,19 @@ class MathMLNode @JvmOverloads constructor(
          */
         @JvmStatic
         @Throws(MathLayoutException::class)
-        fun parse(xml: ByteArray): MathMLNode = Tree.decode(Native.parse(xml))
+        public fun parse(xml: ByteArray): MathMLNode = Tree.decode(Native.parse(xml))
 
         /** Parses UTF-8 LaTeX math using the same layout and speech tree as MathML. */
         @JvmStatic
         @Throws(MathLayoutException::class)
-        fun parseLatex(latex: String): MathMLNode = Tree.decode(Native.parseLatex(latex.toByteArray(Charsets.UTF_8)))
+        public fun parseLatex(latex: String): MathMLNode = Tree.decode(Native.parseLatex(latex.toByteArray(Charsets.UTF_8)))
     }
 }
 
 /**
  * The engine's bounds on untrusted input. doc/user-guide.md#bounds-and-limitations has the number of each.
  */
-enum class MathLimit {
+public enum class MathLimit {
     /** Levels of elements, one in another. */
     DEPTH,
 
@@ -163,29 +163,29 @@ enum class MathLimit {
  * the markup. The others are not: the same markup may be laid out once the device's fonts, the package
  * or its build is another, so an app reports them as its own faults and not as the author's.
  */
-sealed class MathLayoutException(message: String) : Exception(message) {
+public sealed class MathLayoutException(message: String) : Exception(message) {
     /** An element the engine does not lay out; callers show `alttext` instead. */
-    class Unsupported(val element: String) : MathLayoutException("unsupported element: $element")
+    public class Unsupported(public val element: String) : MathLayoutException("unsupported element: $element")
 
     /** Deeper, larger or longer than one of the engine's bounds on untrusted input, which [limit] is. */
-    class LimitExceeded(val limit: MathLimit) : MathLayoutException("limit exceeded: $limit")
+    public class LimitExceeded(public val limit: MathLimit) : MathLayoutException("limit exceeded: $limit")
 
     /**
      * Markup that is not MathML the engine can read: an element with the wrong number of children, or
      * XML that does not parse.
      */
-    class InvalidMarkup(val reason: String) : MathLayoutException("invalid markup: $reason")
+    public class InvalidMarkup(public val reason: String) : MathLayoutException("invalid markup: $reason")
 
     /**
      * No font to lay out with: the engine cannot read the style's font or any math font of the system.
      */
-    class FontUnavailable : MathLayoutException("font unavailable")
+    public class FontUnavailable : MathLayoutException("font unavailable")
 
     /** A defect in the package. Nothing was laid out, and the package can still be used. */
-    class Internal : MathLayoutException("internal error")
+    public class Internal : MathLayoutException("internal error")
 
     /** The package was built without the parser for this input, which [format] names: "MathML" or "LaTeX". */
-    class ParserUnavailable(val format: String) : MathLayoutException("the package was built without the $format parser")
+    public class ParserUnavailable(public val format: String) : MathLayoutException("the package was built without the $format parser")
 }
 
 /** The core's bounds on untrusted input, as its header has them. */

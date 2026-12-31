@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -21,6 +22,11 @@ class ReleaseTests(unittest.TestCase):
                     release.version_tuple(invalid)
         self.assertEqual(release.version_tuple('1.2.3'), (1, 2, 3))
         self.assertEqual(release.release_notes('# Release notes\n\n## 1.2.3\n\n- Fixed.\n\n## 1.2.2\n- Earlier.\n', '1.2.3'), '- Fixed.')
+
+    def test_a_major_release_allows_breaking_changes(self):
+        with patch.object(release, 'run') as run:
+            release.check_api('2.0.1', '3.0.0')
+            run.assert_not_called()
 
     def test_archive_mismatch_blocks_publication(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -42,6 +48,7 @@ class ReleaseTests(unittest.TestCase):
             bare = root.parent / 'origin.git'
             bin_dir = root.parent / 'bin'
             bin_dir.mkdir()
+            (bin_dir / 'python3').symlink_to(sys.executable)
             publication = root.parent / 'publication.json'
             integrated = root.parent / 'integrated'
             build_log = root.parent / 'builds'
@@ -96,7 +103,15 @@ def git(*args):
     return subprocess.check_output(['git', *args], text=True).strip()
 
 if sys.argv[1] == 'admit':
-    run(*sys.argv[4:])
+    args = sys.argv[4:]
+    if args[0] in ('env', 'swift'):
+        assert 'v' + os.environ['PREVIOUS'] in args
+        with Path(os.environ['BUILD_LOG']).open('a') as log:
+            print('semver-checks' if 'semver-checks' in args else 'diagnose-api-breaking-changes', file=log)
+        if os.environ.get('REJECT_API') in args:
+            sys.exit(1)
+    else:
+        run(*args)
 else:
     assert sys.argv[1] == 'land' and sys.argv[3:] == ['--wait', '--json']
     original = git('rev-parse', 'HEAD')
@@ -163,11 +178,23 @@ else:
             command('git', 'remote', 'add', 'origin', str(bare))
             command('git', 'push', 'origin', 'main', '--tags')
 
+            def exercise_rejection(check):
+                env['REJECT_API'] = check
+                with self.assertRaises(subprocess.CalledProcessError):
+                    command('python3', 'scripts/release.py', version)
+                self.assertFalse(integrated.exists())
+                self.assertFalse(publication.exists())
+                del env['REJECT_API']
+
+            exercise_rejection('semver-checks')
+            exercise_rejection('diagnose-api-breaking-changes')
+            checks = ['semver-checks', 'diagnose-api-breaking-changes']
+            expected_builds = ['build', 'semver-checks', *checks, *checks, 'build', *checks]
             try:
                 command('python3', 'scripts/release.py', version)
             except subprocess.CalledProcessError as error:
                 self.fail(f'{error.stdout}\n{error.stderr}')
-            self.assertEqual(build_log.read_text().splitlines(), ['build', 'build'])
+            self.assertEqual(build_log.read_text().splitlines(), expected_builds)
             self.assertEqual(json.loads(publication.read_text())['tagName'], f'v{version}')
             self.assertEqual(command('git', 'branch', '--show-current'), 'main')
             self.assertEqual(command('git', 'status', '--porcelain'), '')
@@ -181,7 +208,7 @@ else:
                                                     f'name = "{name}"\nversion = "{previous}"')
             self.assertEqual(changed_lock, original_lock)
             command('python3', 'scripts/release.py', version)
-            self.assertEqual(build_log.read_text().splitlines(), ['build', 'build'])
+            self.assertEqual(build_log.read_text().splitlines(), expected_builds)
 
 
 class HostedRunTests(unittest.TestCase):
