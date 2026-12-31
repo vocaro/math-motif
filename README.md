@@ -78,6 +78,8 @@ layout.draw(canvas, 0f, layout.ascent)
 
 Extract the Windows SDK ZIP for your app's architecture (x64 or ARM64) from [GitHub Releases](https://github.com/vocaro/math-motif/releases). Add its `include/` directory to the compiler's include path, link `lib/math_motif_windows.dll.lib` and copy `bin/math_motif_windows.dll` beside the executable.
 
+With the 2.0.1 SDK, add `/DNOMINMAX` to the MSVC command line so the Windows headers leave `std::min` and `std::max` available.
+
 Call `draw_fraction` with a Direct2D render target between `BeginDraw` and `EndDraw`.
 
 ```cpp
