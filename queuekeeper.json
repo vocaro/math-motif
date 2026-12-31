@@ -531,6 +531,26 @@
       "resource": "heavy",
       "timeout": 5400
     },
+    "gate-windows": {
+      "command": [
+        "python3",
+        "scripts/windows_gate.py"
+      ],
+      "resource": "heavy",
+      "timeout": 3000,
+      "here": "Uses this Mac's locally authorized Windows 11 ARM64 guest in Parallels.",
+      "minimumTests": 1,
+      "inputs": [
+        "src/bindings/windows/**",
+        "src/capi/**",
+        "scripts/windows_gate.py",
+        "scripts/windows-tests.sh",
+        "scripts/build-windows.sh",
+        "scripts/build-panic-tests.sh",
+        "scripts/check_test_hooks.py",
+        "scripts/backend-options.sh"
+      ]
+    },
     "gate-platform": {
       "command": [
         "python3",
@@ -629,6 +649,10 @@
         "tools/externalvalidation/",
         "src/core/src/limits.rs"
       ],
+      "gate-windows": [
+        "src/bindings/windows/",
+        "src/capi/"
+      ],
       "gate-platform": [
         "src/bindings/android/",
         "src/bindings/windows/",
@@ -669,6 +693,7 @@
     "lanes": [
       "gate-checks",
       "gate-platform",
+      "gate-windows",
       "gate-queued"
     ],
     "unread": {
