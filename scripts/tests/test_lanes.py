@@ -41,7 +41,6 @@ CHECKS_ONLY = {
     "doc/examples/**": "the examples of the documents, which the hosted workflows build",
     "doc/user-guide.md": "scripts/tests/test_nuget_readme.py and scripts/tests/test_release.py read it",
     "scripts/attach-release-assets.sh": RELEASE,
-    "scripts/build-windows.sh": RELEASE,
     "scripts/dispatch-registry-publishers.sh": RELEASE,
     "scripts/maven_bundle.py": RELEASE,
     "scripts/nuget_consumer.sh": RELEASE,
@@ -88,6 +87,7 @@ STEP_RUNS = {
 }
 # The same for the lanes whose commands are not the gate's.
 LANE_RUNS = {
+    "gate-windows": {"C++", "C#", "Rust"},
     "docs": set(), "gate-platform": {"Kotlin", "C#", "C++", "Rust"},
     "external-debug": {"Swift"}, "external-release": {"Swift"}, "fuzz": {"Rust"},
 }
@@ -95,7 +95,8 @@ LANE_RUNS = {
 INCLUDED = re.compile(r'\binclude_(?:str|bytes)!\(\s*"([^"]+)"')
 # Where the platform gate's Android tests are, of which it leaves out the classes it names.
 ANDROID_TESTS = "src/bindings/android/src/androidTest/kotlin/com/vocaro/mathmotif/"
-EVERY_LANE = [CHECKS, "gate-platform", "gate-queued"]
+EVERY_LANE = [CHECKS, "gate-platform", "gate-windows", "gate-queued"]
+SHARED = [CHECKS, "gate-platform", "gate-queued"]
 # What lands without the gate: the Markdown documents under doc/ and these of the root, but those that
 # queue.unread.exclude names.
 PROSE = re.compile(r"(?:AGENTS|CONTRIBUTING)\.md|doc/.+\.md")
@@ -282,8 +283,15 @@ class LaneTests(unittest.TestCase):
             self.assertTrue(run, f"{lane} runs no tracked script")
             # A lane whose scripts name the workspace runs Cargo on it.
             builds = any("src/Cargo.toml" in (ROOT / script).read_text() for script in run)
+            # The additional VM check is scoped to the C and Windows trees. Core-only changes
+            # already use the Rust, portable and target checks in the other two lanes.
+            if lane == "gate-windows":
+                self.assertTrue(builds)
+                core_paths = [path for path in core if path.startswith("src/capi/")]
+            else:
+                core_paths = core
             built_by += [lane] if builds else []
-            self.assertEqual([path for path in run + (core if builds else []) if not self.matched(lane, path)], [],
+            self.assertEqual([path for path in run + (core_paths if builds else []) if not self.matched(lane, path)], [],
                              f"the {lane} lane runs these scripts or builds the core from these paths, and its "
                              "inputs in queuekeeper.json lack them")
         self.assertLessEqual({"gate-queued", "gate-platform"}, set(built_by))
@@ -355,6 +363,9 @@ class LaneTests(unittest.TestCase):
         self.assertIn("doc/supported-attributes.md", included)
         self.assertEqual(sorted(included - set(self.files)), [])
         runners = [lane for lane in self.queue if "Rust" in self.runs(lane)]
+        # The VM runs the binding and C tests. The core suites run in these two lanes.
+        self.assertEqual(runners, ["gate-platform", "gate-windows", "gate-queued"])
+        runners = [lane for lane in runners if "src/core/" in self.selects[lane]]
         self.assertEqual(runners, ["gate-platform", "gate-queued"])
         self.assertEqual({path: [lane for lane in runners if not self.matched(lane, path)] for path in included
                           if not all(self.matched(lane, path) for lane in runners)}, {},
@@ -393,6 +404,9 @@ class LaneTests(unittest.TestCase):
                 mock.patch.object(gate.signal, "signal"), mock.patch.object(gate, "report"):
             for lane in lanes:
                 command = self.lanes[lane]["command"]
+                if command == ["python3", "scripts/windows_gate.py"]:
+                    ran.append("windows")
+                    continue
                 if command == ["python3", "scripts/platform_gate.py"]:
                     ran.append("platform")
                     continue
@@ -412,6 +426,8 @@ class LaneTests(unittest.TestCase):
                 (("src/core/src/layout/mod.rs",), checks + ["platform"] + suites),
                 ((swift, android), checks + ["platform"] + suites),
                 ((android,), checks + ["platform"]),
+                (("src/bindings/windows/cpp/include/math_motif.hpp",), checks + ["platform", "windows"]),
+                (("src/capi/include/math_motif.h",), checks + ["platform", "windows"] + suites),
                 (("scripts/tests/test_release.py",), checks),
                 ((self.prose[0],), [])):
             with self.subTest(paths=paths):
@@ -427,27 +443,29 @@ class LaneTests(unittest.TestCase):
                 self.assertEqual(ran, ["gate tests", "documentation", "path case"])
 
     def test_a_change_runs_the_lanes_that_read_it(self):
-        both, apple, platform, checks = EVERY_LANE, [CHECKS, "gate-queued"], [CHECKS, "gate-platform"], [CHECKS]
+        both, apple, platform, checks = SHARED, [CHECKS, "gate-queued"], [CHECKS, "gate-platform"], [CHECKS]
+        windows = [CHECKS, "gate-platform", "gate-windows"]
         for path, expected in (
                 # The core, the C interface and the fixtures: every lane builds or links them.
                 ("src/core/src/layout/mod.rs", both), ("src/core/tests/layout.rs", both), ("src/Cargo.lock", both),
-                ("src/capi/include/math_motif.h", both), ("tests/fixtures/golden/speech.jsonl", both),
+                ("src/capi/include/math_motif.h", EVERY_LANE), ("tests/fixtures/golden/speech.jsonl", both),
                 ("scripts/gate.py", both), ("scripts/fetch-test-fonts.sh", both), (".gitignore", both),
                 # The document that a test of the core includes: every lane that builds the Rust tests.
                 ("doc/supported-attributes.md", both),
                 # Every lane's own command.
-                ("queuekeeper.json", both),
+                ("queuekeeper.json", EVERY_LANE),
                 # The Swift package, its tests and the validation tools: not the Android and Windows bindings.
                 ("Package.swift", apple), ("src/bindings/apple/Sources/MathMotif/MathBox.swift", apple),
                 ("tests/apple/MathMotifTests.swift", apple), ("tools/externalvalidation/compare.py", apple),
                 ("README.md", apple),
                 # The workspace's Windows crate, which the Rust tests and the Windows bindings both build.
-                ("src/bindings/windows/native/src/lib.rs", both),
+                ("src/bindings/windows/native/src/lib.rs", EVERY_LANE),
                 # The Android and Windows bindings: not the Swift suites.
                 ("src/bindings/android/src/main/kotlin/com/vocaro/mathmotif/Native.kt", platform),
                 ("src/bindings/android/src/main/jni/math_motif_jni.c", platform),
-                ("src/bindings/windows/dotnet/MathMotif/Native.cs", platform),
-                ("src/bindings/windows/cpp/include/math_motif.hpp", platform),
+                ("src/bindings/windows/dotnet/MathMotif/Native.cs", windows),
+                ("src/bindings/windows/cpp/include/math_motif.hpp", windows),
+                ("scripts/windows_gate.py", [CHECKS, "gate-windows"]),
                 ("scripts/platform_gate.py", platform), ("scripts/pins.py", platform), ("scripts/build-android.sh", platform),
                 ("doc/licenses/RUST-CRATES.txt", platform), ("LICENSE", platform),
                 ("tools/layoutperformance/data/formulas.tsv", platform),
@@ -472,9 +490,9 @@ class LaneTests(unittest.TestCase):
             if path.startswith(("src/bindings/apple/", "tests/apple/", "tools/externalvalidation/")):
                 self.assertEqual(lanes, apple, path)
             if path.startswith("src/bindings/windows/"):
-                self.assertEqual(lanes, both if path.startswith("src/bindings/windows/native/") else platform, path)
+                self.assertEqual(lanes, EVERY_LANE if path.startswith("src/bindings/windows/native/") else windows, path)
             if under(path, CORE):
-                self.assertEqual(lanes, both, path)
+                self.assertEqual(lanes, EVERY_LANE if path.startswith("src/capi/") else both, path)
             if not queue_config.unread(self.config, path):
                 self.assertIn(CHECKS, lanes, path)
 
@@ -486,7 +504,7 @@ class LaneTests(unittest.TestCase):
                           for key in excluded},
                          {"README.md": sorted([CHECKS, "gate-queued"]),
                           "CHANGELOG.md": [CHECKS],
-                          "doc/supported-attributes.md": sorted(EVERY_LANE),
+                          "doc/supported-attributes.md": sorted(SHARED),
                           "doc/user-guide.md": [CHECKS],
                           "doc/binding-parity.md": [CHECKS],
                           "doc/developer-guide.md": [CHECKS],

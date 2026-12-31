@@ -326,7 +326,7 @@ Run `qk docs check` for documentation changes. A landing of Markdown alone skips
 
 Maintainers run `qk run gate-platform` and `qk run gate` through [Queuekeeper](https://github.com/vocaro/queuekeeper). `qk run gate` and `qk run gate -- --serial` each run the script tests, documentation check and path-case check before the suites. The merge queue runs these checks once in `gate-checks` and selects `gate-queued` for the suites and `gate-platform` for the platform tests. Queuekeeper supplies the Python modules for [scripts/gate.py](../scripts/gate.py) and runs the [configured lanes](../queuekeeper.json), including iOS simulator tests, external validation and documentation checks. See [Gate bounds](#gate-bounds) for the timeout measurements.
 
-The merge queue runs each of the three lanes only for a change to a path that one of the lane's `inputs` in [queuekeeper.json](../queuekeeper.json) matches. `gate-checks` takes every path. `gate-queued` takes what the Swift package, the Rust workspace and the validation tools build or test, and `gate-platform` takes what the Android and Windows bindings build or test and what the Rust tests read when they are built for Android, so a change to the Android binding alone does not run the Swift suites. The core, the C interface, the fixtures and [supported-attributes.md](supported-attributes.md), which a test of the core includes, are inputs of both, and so is each script that both run. A change to documentation alone runs none of the three.
+The merge queue runs each of the four lanes only for a change to a path that one of the lane's `inputs` in [queuekeeper.json](../queuekeeper.json) matches. `gate-checks` takes every path. `gate-queued` takes what the Swift package, the Rust workspace and the validation tools build or test, and `gate-platform` takes what the Android and Windows bindings build or test and what the Rust tests read when they are built for Android, so a change to the Android binding alone does not run the Swift suites. The core, the C interface, the fixtures and [supported-attributes.md](supported-attributes.md), which a test of the core includes, are inputs of both, and so is each script that both run. A change to documentation alone runs none of the three. The `gate-windows` lane runs MSVC and the native Windows tests for changes under `src/bindings/windows/` and `src/capi/` and for changes to its build and gate scripts. A core-only or Android-only change does not start a VM. Changing the queue configuration selects every lane.
 
 An input is a glob of the whole path: `src/core/**` matches every file in the folder, and `src/core/` matches nothing. When you add a file outside the listed paths, add it to the `inputs` of every lane that builds or tests it. `scripts/tests/test_lanes.py` fails for a tracked path that no lane names, and prints the path. It has a list, with reasons, of the paths that only the checks read. It also fails for a file that a Rust source includes with `include_str!` or `include_bytes!` and that is not an input of both lanes that build the Rust tests. The same file fails for a test that no lane of the queue runs, Rust, Kotlin, C# and C++ tests included: `testLanes.selects` names the folders of each lane's tests, and `testLanes.skip` names the tests that are run by hand, with the reason.
 
@@ -434,6 +434,25 @@ dotnet run --project src/bindings/windows/dotnet/MathMotif.Tests
 ```
 
 On other systems the library has the C interface and every function for Windows but the three that draw. `mmlw_fonts_new_from_file`, `mmlw_node_parse` and `mmlw_node_parse_with_source` are there the functions that a Windows app calls, with the core in place of DirectWrite and the code pages. `mmlw_fonts_new` finds no installed font, so a style without a font file is refused with `FontUnavailable`. Neither package has code of its own for another system, except that C# refuses to draw with `PlatformNotSupportedException`. A C++ program that draws compiles there and does not link. A build there, as on a Mac, needs no options: `scripts/build-windows.sh` selects the Rust [glyph ink](#build-time-glyph-ink-selection) and [encodings](#build-time-encoding-selection) by default for any target but Windows. It refuses `MATH_MOTIF_INK=native` there, because without DirectWrite such a library could open no font. The same commands run the tests of both packages that need no font of the system's and draw nothing: parsing, layout in the test fonts, and the core's speech fixture. The crate's own tests are divided in the same way: [`portable.rs`](../src/bindings/windows/native/tests/portable.rs) runs on every system but Android, and [`windows.rs`](../src/bindings/windows/native/tests/windows.rs) on Windows. What DirectWrite and Direct2D do is tested on Windows alone, by GitHub's runners ([the workflow](../.github/workflows/windows.yml)).
+
+### Windows before landing
+
+On the maintainer Mac, run `qk run gate-windows` on a committed branch. The lane passes the Git archive of
+`HEAD` through the Parallels home share, checks its SHA-256 in Windows and unpacks it in a new directory.
+The guest reads no branch from a network remote. A dirty edit is outside the archive.
+
+Reserve a Windows 11 ARM64 guest for this lane. With the guest stopped, put its UUID alone in
+`~/.config/math-motif/windows-vm` on the Mac. Find the UUID with `prlctl list -a`. Keep the guest dedicated
+to trusted project commits, with Parallels Tools and the Mac home share available to `prlctl exec`.
+The lane holds a lock shared by checkouts, refuses a guest in use and requests a graceful shutdown
+of the one it starts. A missing guest, transfer failure or missing result blocks the landing.
+
+Install Git for Windows, Visual Studio with ARM64 MSVC and CMake, Python and .NET 10 in the guest.
+Keep Cargo in `C:\mm\cargo`, rustup in `C:\mm\rustup` with the workspace's pinned ARM64 MSVC toolchain,
+and the fonts from `scripts/fetch-test-fonts.sh` in `C:\mm\fonts`. The tests use a fresh source tree
+and the guest's dependency caches. They cover both Windows backends, the shipped Rust features, the
+Windows-only C++ and C# cases and the panic libraries. The guest executes ARM64 binaries. The x64
+MSVC target also gets the platform lane's type check.
 
 ### Windows platform services
 
