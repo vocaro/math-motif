@@ -248,6 +248,20 @@ def wait_for_hosted_runs(commit, version):
         time.sleep(HOSTED_INTERVAL)
 
 
+def check_api(previous, version):
+    """Check the source compatibility of a proposed patch or minor release."""
+    if version_tuple(version)[0] > version_tuple(previous)[0]:
+        return
+    baseline = f'v{previous}'
+    # Both commands need the release checkout and its tags. Swift uses the core just built for the archive.
+    # The checker makes a fresh dependency graph. Prefer crates that still build with the pinned Rust.
+    run('qk', 'admit', '--here', '--', 'env', 'CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback',
+        'cargo', 'semver-checks', '--manifest-path', 'src/core/Cargo.toml', '--default-features',
+        '--baseline-rev', baseline)
+    run('qk', 'admit', '--here', '--', 'swift', 'package', '--scratch-path', '.build/release-api',
+        'diagnose-api-breaking-changes', baseline, '--targets', 'MathMotif')
+
+
 def publish(version):
     requested = version_tuple(version)
     if not is_clean():
@@ -287,13 +301,15 @@ def publish(version):
         verify_versions(ROOT, version)
 
         prepared = prepare_archive(version, archive)
+        check_api(previous, version)
         landed = land(branch, prepared)
         run('git', 'fetch', 'origin', 'main')
         run('git', 'merge-base', '--is-ancestor', landed, 'origin/main')
-        if run('git', 'diff', '--quiet', prepared, landed, '--', *BINARY_INPUTS, check=False).returncode == 0:
+        if run('git', 'diff', '--quiet', prepared, landed, '--', *BINARY_INPUTS, 'src/bindings/apple/Sources',
+               check=False).returncode == 0:
             break
-        # Another change landed ahead of the release. Rebuild and gate the archive at the new main.
-        print('Binary build inputs changed during landing; refreshing the archive.', flush=True)
+        # Another change landed ahead of the release. Refresh the archive or repeat the Swift check at the new main.
+        print('The core or Swift package changed during landing; checking the new revision.', flush=True)
         switch_to_main()
         branch = release_branch(version)
 

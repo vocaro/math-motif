@@ -27,29 +27,29 @@ import java.util.Collections
  * either host width, never enlarge it. Percentages and unitless multiples use the finite host
  * `maximumWidth` as reference; absolute and font-relative lengths also work with an unbounded host.
  */
-class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
+public class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
     root: MathMLNode,
     style: MathStyle,
     maximumWidth: Float = Float.POSITIVE_INFINITY,
     firstRowMaximumWidth: Float? = null,
 ) {
     /** The width of the formula. */
-    val width: Float
+    public val width: Float
 
     /** Its height above the first row's baseline. */
-    val ascent: Float
+    public val ascent: Float
 
     /** Its height below the first row's baseline, down through the last row. */
-    val descent: Float
+    public val descent: Float
 
     /**
      * The lines of the formula, top to bottom. One, unless the markup forces a break or a host width
      * or `math maxwidth` requires one.
      */
-    val rows: List<Row>
+    public val rows: List<Row>
 
     /** How far the math axis is above the baseline, at the style's font size (the MATH table's AxisHeight). */
-    val axisHeight: Float
+    public val axisHeight: Float
 
     /**
      * The width of the widest unit that cannot break: the narrowest `maximumWidth` at which no row
@@ -59,7 +59,7 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
      * go, so that a formula laid out again at this width fits it. A smaller authored `maxwidth` must
      * also be removed or enlarged for that retry; this report does not override it.
      */
-    val widestUnbreakableWidth: Float
+    public val widestUnbreakableWidth: Float
 
     /**
      * One line of a formula. A row retains its drawing resources independently of its parent layout.
@@ -80,21 +80,21 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
      * @property links What each thing that the row draws is drawn for, in the order in which it is drawn:
      * empty unless [MathStyle.links] asks for it.
      */
-    class Row internal constructor(
-        val originX: Float,
-        val originY: Float,
-        val width: Float,
-        val ascent: Float,
-        val descent: Float,
+    public class Row internal constructor(
+        public val originX: Float,
+        public val originY: Float,
+        public val width: Float,
+        public val ascent: Float,
+        public val descent: Float,
         private val items: List<Drawing.Item>,
-        val elements: List<Element>,
-        val links: List<Link>,
+        public val elements: List<Element>,
+        public val links: List<Link>,
     ) {
         /**
          * Draws this row alone: what a host does to put an inline formula's rows on consecutive text
          * lines. The row's baseline starts at (`x`, `y`).
          */
-        fun draw(canvas: Canvas, x: Float, y: Float) {
+        public fun draw(canvas: Canvas, x: Float, y: Float) {
             val saved = canvas.save()
             try {
                 canvas.translate(x, y)
@@ -114,13 +114,18 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
      * @property index The element's place in document order, where the root is 0 and every element of the
      * tree counts; `null` without [MathStyle.links]. [MathSource.elementRange] has its markup.
      */
-    class Element internal constructor(val id: String?, val href: String?, private val box: RectF, val index: Int?) {
+    public class Element internal constructor(
+        public val id: String?,
+        public val href: String?,
+        private val box: RectF,
+        public val index: Int?,
+    ) {
         /**
          * The element's box from the left end of its row's baseline, y downward, as a row is from the
          * layout's: the box it was laid out in, made larger to cover what it draws. A copy, which the
          * host may change.
          */
-        val frame: RectF get() = RectF(box)
+        public val frame: RectF get() = RectF(box)
     }
 
     /**
@@ -132,12 +137,16 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
      * what draws no text, such as a rule, a radical sign and the quotation marks of an `ms`, and with
      * [MathLinks.ELEMENTS].
      */
-    class Link internal constructor(val element: Int, val text: MathTextRange?, private val box: RectF) {
+    public class Link internal constructor(
+        public val element: Int,
+        public val text: MathTextRange?,
+        private val box: RectF,
+    ) {
         /**
          * Its box from the left end of its row's baseline, y downward: for a glyph, its ink. A copy, which
          * the host may change.
          */
-        val frame: RectF get() = RectF(box)
+        public val frame: RectF get() = RectF(box)
     }
 
     /**
@@ -148,12 +157,16 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
      * baseline.
      * @property distance How far the point is from the box: 0 in it and on its edges.
      */
-    class FoundElement internal constructor(val row: Int, val element: Element, val distance: Float)
+    public class FoundElement internal constructor(
+        public val row: Int,
+        public val element: Element,
+        public val distance: Float,
+    )
 
     /** The core's `MMLElementBoxes`, zero without elements. */
     private val boxes: Long
 
-    companion object {
+    public companion object {
         /**
          * Lets go of the fonts that the package keeps for the next layout: the 16 math fonts that were used last,
          * and the fonts they fell back to. A layout keeps its own for as long as it lasts. The next layout reads its
@@ -161,7 +174,7 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
          * thread may call this, also while others lay out.
          */
         @JvmStatic
-        fun emptyFontCache() = Fonts.emptyCache()
+        public fun emptyFontCache(): Unit = Fonts.emptyCache()
     }
 
     init {
@@ -225,7 +238,7 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
      * number. An infinite `distance` finds them all. See doc/user-guide.md#elements-at-a-point.
      */
     @JvmOverloads
-    fun elementsAt(x: Float, y: Float, distance: Float = 0f, originX: Float = 0f, originY: Float = 0f): List<FoundElement> {
+    public fun elementsAt(x: Float, y: Float, distance: Float = 0f, originX: Float = 0f, originY: Float = 0f): List<FoundElement> {
         if (boxes == 0L) return emptyList()
         val found = try {
             // The core's y is upward.
@@ -243,7 +256,7 @@ class MathLayout @JvmOverloads @Throws(MathLayoutException::class) constructor(
      * Draws every row at its origin from (`x`, `y`), the left end of the first row's baseline unless
      * that row is indented.
      */
-    fun draw(canvas: Canvas, x: Float, y: Float) {
+    public fun draw(canvas: Canvas, x: Float, y: Float) {
         for (row in rows) row.draw(canvas, x + row.originX, y + row.originY)
     }
 }

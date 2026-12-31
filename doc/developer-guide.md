@@ -280,9 +280,10 @@ The public API of the Rust crate, the Swift package and the Android package is r
 
 To change the API deliberately:
 
-1. Record it with the package's command, and commit the record with the change.
-2. If a line of the record went away or changed, code that compiles against the last release may not compile against this one. Say so in the notes of the next version in [CHANGELOG.md](../CHANGELOG.md), which then has to be a new major version. Lines that are only added need no new major version, except a case of an enumeration that callers match in full, and a requirement that a protocol, trait or interface gains without a default.
-3. Change the tables of [Binding parity](#binding-parity) for a public name that is new, renamed or gone.
+1. In Kotlin, give a public declaration its visibility and type explicitly. The compiler enforces [explicit API mode](https://kotlinlang.org/docs/api-guidelines-simplicity.html#use-explicit-api-mode).
+2. Record it with the package's command, and commit the record with the change.
+3. If a line of the record went away or changed, code that compiles against the last release may not compile against this one. Say so in the notes of the next version in [CHANGELOG.md](../CHANGELOG.md), which then has to be a new major version. Lines that are only added need no new major version, except a case of an enumeration that callers match in full, and a requirement that a protocol, trait or interface gains without a default.
+4. Change the tables of [Binding parity](#binding-parity) for a public name that is new, renamed or gone.
 
 `check` in place of `update` compares, and for the Android package the task is `checkKotlinAbi`. None of the checks needs the network or a built core.
 
@@ -1385,6 +1386,8 @@ Then, from a clean checkout of `main` on a Mac with GitHub CLI authenticated and
 ```sh
 scripts/release.py VERSION
 ```
+
+For a minor or patch release, have [cargo-semver-checks](https://github.com/obi1kenobi/cargo-semver-checks) on the release Mac’s `PATH`. Before submitting the release branch, the command compares the Rust crate with its default features and the Swift library with the latest stable release tag. A failure of either check stops the release. A new major version allows the incompatible changes documented in the release notes.
 
 The command advances the tracked package versions and workspace lockfile together, adds a changelog section from the commits since the last release (or preserves an existing section for that version), and builds the Apple XCFramework with `scripts/package-release.sh VERSION`. It stores the versioned archive in `src/target/release/vVERSION/`, commits the version and checksum changes on a release branch, and lands them through Queuekeeper. It checks the landed commit against the archive's build inputs and refreshes the archive if another change to those inputs landed ahead of the release. It then waits for the Android, Linux, Windows, WebAssembly and release artifact workflow runs on the landed commit, and publishes nothing unless all of them pass within an hour. A push that changes none of the artifact workflow's paths does not start it, so the command dispatches it for the version being released. After that it publishes the GitHub release for that exact commit with the checked archive and release notes, and returns the checkout to `main`. If a command fails, correct the reported problem and rerun the same version from the clean release branch or `main`. After a hosted run fails, rerun it in GitHub Actions if the failure was by chance or a later push canceled it. Otherwise land a fix and release from `main`.
 
