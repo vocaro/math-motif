@@ -59,6 +59,7 @@ structures! {
     MMLContent: 136, 8 { glyphs: 0, rect: 0, path: 0, image: 0 }
     MMLCommand: 192, 8 { origin: 0, color: 16, kind: 48, content: 56 }
     MMLElement: 72, 8 { id: 0, href: 16, frame: 32, index: 64 }
+    MMLCaret: 56, 8 { element: 0, offset: 8, row: 16, line: 24 }
     MMLFoundElement: 24, 8 { row: 0, place: 8, distance: 16 }
     MMLLink: 88, 8 { command: 0, glyphs: 8, element: 24, has_text: 32, text: 40, frame: 56 }
     MMLOrdinal: 32, 8 { index: 0, name: 16 }
