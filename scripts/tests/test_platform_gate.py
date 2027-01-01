@@ -29,7 +29,9 @@ class PlatformGateTests(unittest.TestCase):
     def test_queue_requires_the_platform_gate(self):
         config = json.loads((gate.ROOT / 'queuekeeper.json').read_text())
         self.assertIn('gate-platform', config['queue']['lanes'])
-        self.assertTrue(config['lanes']['gate-platform']['here'])
+        lane = config['lanes']['gate-platform']
+        self.assertIn('platform-gate-tools', lane.get('labels', []))
+        self.assertNotIn('here', lane)
 
     def test_the_declared_toolchain_names_what_the_gate_uses(self):
         """A Mac is prepared and checked from the declaration, so a version that only the gate changes would leave

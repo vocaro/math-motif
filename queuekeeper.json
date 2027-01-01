@@ -558,7 +558,9 @@
       ],
       "resource": "heavy",
       "timeout": 3000,
-      "here": "Needs the platform-gate-tools toolchain, whose paths a lane gets only when its labels name the toolchain. Without them another Mac does not find Gradle. The lane can move once its labels name the toolchain and another Mac that passes `qk remote setup --check --toolchain platform-gate-tools` takes that label.",
+      "labels": [
+        "platform-gate-tools"
+      ],
       "minimumTests": 1,
       "inputs": [
         ".gitignore",
