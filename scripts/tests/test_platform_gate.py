@@ -196,9 +196,9 @@ class AndroidRustTests(unittest.TestCase):
             return pending.pop(0)
 
         @contextlib.contextmanager
-        def emulator(adb, binary):
-            events.append('emulator')
-            yield SERIAL
+        def emulator(adb, api):
+            events.append(f'emulator-{api}')
+            yield SERIAL if api == 35 else 'emulator-5582'
 
         with tempfile.TemporaryDirectory() as directory:
             scratch = Path(directory)
@@ -224,9 +224,9 @@ class AndroidRustTests(unittest.TestCase):
         return result, events, printed.getvalue()
 
     def test_the_tests_build_before_the_emulator_starts_and_run_on_it(self):
-        result, events, printed = self.android((0, ''), (0, ''), (0, ''), (0, ''), (0, ''), (0, RUST_LOG), (0, ''))
-        self.assertEqual(result, '474 Rust tests, 6 Android host tests and 61 Android instrumentation tests passed, none ignored or skipped')
-        (panics, _), (host, on_host), (package, _), (check, _), (build, building), started, (tests, testing), (gradle, instrumenting) = events
+        result, events, printed = self.android((0, ''), (0, ''), (0, ''), (0, ''), (0, ''), (0, RUST_LOG), (0, ''), (0, ''))
+        self.assertEqual(result, '474 Rust tests, 6 Android host tests and 122 Android instrumentation tests passed, none ignored or skipped')
+        (panics, _), (host, on_host), (package, _), (check, _), (build, building), started, (tests, testing), (gradle, instrumenting), minimum, (old, on_minimum) = events
         # The host tests need no device, and the panic tests among them a library of their own.
         self.assertEqual(panics, [str(gate.PANIC_TESTS), 'kotlin'])
         self.assertEqual((host[0], host[-1]), ('gradle', 'testDebugUnitTest'))
@@ -236,7 +236,9 @@ class AndroidRustTests(unittest.TestCase):
         # The library that is packaged has not their hook.
         self.assertEqual(check[1:], [str(gate.HOOK_CHECK), str(gate.ROOT / 'src/target/android/jni')])
         self.assertEqual(build, [str(part) for part in gate.rust_test_command('--no-run')])
-        self.assertEqual(started, 'emulator')
+        self.assertEqual((started, minimum), ('emulator-35', 'emulator-31'))
+        self.assertEqual(old, gradle)
+        self.assertEqual(on_minimum['ANDROID_SERIAL'], 'emulator-5582')
         self.assertEqual(tests[:2], [str(gate.ROOT / 'scripts/android-run.sh'), '--with-inputs'])
         self.assertEqual(tests[2:], [str(part) for part in gate.rust_test_command()])
         self.assertEqual(gradle[0], 'gradle')
@@ -246,15 +248,15 @@ class AndroidRustTests(unittest.TestCase):
         self.assertEqual(instrumenting['ANDROID_SERIAL'], SERIAL)
         self.assertEqual((building['RUSTFLAGS'], building['RUSTDOC']), ('-D warnings', '/toolchain/bin/rustdoc'))
         # The gate's own line counts the package's tests; Queuekeeper reads the Rust tests from Cargo's lines.
-        self.assertEqual(printed, 'Executed 67 tests\n')
-        self.assertEqual(counted(RUST_LOG + printed), (474 + 67, 0))
+        self.assertEqual(printed, 'Android API 35\nAndroid API 31\nExecuted 128 tests\n')
+        self.assertEqual(counted(RUST_LOG + printed), (474 + 128, 0))
 
     def test_tests_that_do_not_build_for_android_fail_before_an_emulator_starts(self):
         result, events, _ = self.android((0, ''), (0, ''), (0, ''), (0, ''), (101, 'error: function `is_of_a_name` is never used\n'))
         self.assertIsInstance(result, gate.Failed)
         self.assertEqual(str(result), 'the Rust tests did not build for Android')
         self.assertEqual(len(events), 5)
-        self.assertNotIn('emulator', events)
+        self.assertFalse(any(isinstance(event, str) for event in events))
 
     def test_host_tests_that_fail_stop_the_step_before_the_library_is_built(self):
         result, events, printed = self.android((0, ''), (1, 'ByteFormatTests > aLayoutIsReadAsItWasWritten FAILED\n'))
@@ -276,10 +278,10 @@ class AndroidRustTests(unittest.TestCase):
                 self.assertIsInstance(result, gate.Failed)
                 self.assertEqual(str(result), f'Rust tests: {message}')
                 # The package's tests do not run, and the gate counts none.
-                self.assertEqual([event if event == 'emulator' else Path(event[0][0]).name for event in events],
+                self.assertEqual([event if isinstance(event, str) else Path(event[0][0]).name for event in events],
                                  ['build-panic-tests.sh', 'gradle', 'build-android.sh', Path(sys.executable).name, 'android-cargo.sh',
-                                  'emulator', 'android-run.sh'])
-                self.assertEqual(printed, '')
+                                  'emulator-35', 'android-run.sh'])
+                self.assertEqual(printed, 'Android API 35\n')
 
     def test_a_missing_required_font_leaves_the_step_unmeasured(self):
         required = gate.TEST_ENVIRONMENT['MATHML_REQUIRE_FONTS'].split()
