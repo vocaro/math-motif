@@ -331,12 +331,16 @@ fn a_named_fonts_glyph_is_that_of_its_file() {
     assert!(files.iter().enumerate().all(|(index, file)| files[..index].iter().all(|other| other.1 != file.1)));
     for name in ["Arial", "ArialMT", "arial", "ARIALMT"] {
         for (variant, file) in [("normal", regular), ("bold", bold), ("italic", italic), ("bold-italic", bold_italic)] {
-            assert!(named(name, variant) == *file, "{name} {variant}");
+            let actual = named(name, variant);
+            let differences = actual.1.iter().zip(&file.1).filter(|(a, b)| a != b).count();
+            assert!(actual == *file, "{name} {variant}: width/ascent/descent {:?}, expected {:?}, {differences} pixels differ", actual.0, file.0);
         }
     }
     for name in ["Arial Bold", "Arial-BoldMT", "arial bold", "ARIAL-BOLDMT"] {
         for (variant, file) in [("normal", bold), ("bold", bold), ("italic", bold_italic), ("bold-italic", bold_italic)] {
-            assert!(named(name, variant) == *file, "{name} {variant}");
+            let actual = named(name, variant);
+            let differences = actual.1.iter().zip(&file.1).filter(|(a, b)| a != b).count();
+            assert!(actual == *file, "{name} {variant}: width/ascent/descent {:?}, expected {:?}, {differences} pixels differ", actual.0, file.0);
         }
     }
     // It is its `alt` for a font that is not installed, and a character that the font does not have.

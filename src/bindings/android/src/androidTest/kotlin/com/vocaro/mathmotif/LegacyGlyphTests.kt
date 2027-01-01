@@ -142,6 +142,19 @@ class LegacyGlyphTests {
                 Canvas(expected).drawText("O", 20f, 40f, paint)
                 val variant = listOf("normal", "italic", "bold", "bold-italic")[(if (bold) 2 else 0) + (if (italic) 1 else 0)]
                 val layout = layout("Roboto", index.toString(), variant)
+                val oracle = TextRunShaper.shapeTextRun("O", 0, 1, 0, 1, 0f, 0f, false, paint).getFont(0)
+                // Android 12 uses RobotoStatic for sans-serif. Draw the requested variable family
+                // from its file with explicit axes when the default is a different family.
+                if (FontTables.of(oracle)!!.names()!!.families.none { it == "Roboto" }) {
+                    val source = android.graphics.fonts.SystemFonts.getAvailableFonts().first {
+                        it.file?.name == "Roboto-Regular.ttf"
+                    }
+                    paint.typeface = Typeface.Builder(source.file!!)
+                        .setFontVariationSettings("'wght' ${if (bold) 700 else 400}, 'ital' ${if (italic) 1 else 0}, 'wdth' 100")
+                        .build()!!
+                    expected.eraseColor(Color.WHITE)
+                    Canvas(expected).drawText("O", 20f, 40f, paint)
+                }
                 assertTrue(variant, expected.sameAs(render(layout, 20f, 40f, 80, 80)))
                 pictures.add(render(layout, 20f, 40f, 80, 80))
                 assertEquals("the same face again", face, library.faceNamed("Roboto", bold, italic))
