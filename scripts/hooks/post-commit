@@ -1,0 +1,5 @@
+#!/bin/sh
+# Keep the session ID in this clone, keyed by the immutable commit that Queuekeeper receives.
+if [ -n "${CODEX_THREAD_ID:-}" ]; then
+    python3 scripts/platform_watch.py register || echo "Math Motif: platform watch will use a follow-up session" >&2
+fi

@@ -51,6 +51,7 @@ CHECKS_ONLY = {
     "scripts/package-windows-sdk.sh": RELEASE,
     "scripts/release.py": RELEASE,
     "scripts/verify_nuget_package.py": RELEASE,
+    "scripts/platform_watch.py": "the local Android and Windows failure dispatcher, covered by the script tests",
     "scripts/hooks/**": "the Git hooks of a clone",
     "scripts/fuzz.py": "the fuzz lane's command, which the queue does not run",
     "scripts/tests/**": "the script tests, which the checks run",
