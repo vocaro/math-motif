@@ -35,6 +35,18 @@ class GuestTests(unittest.TestCase):
         self.assertEqual([c.args for c in self.checked.call_args_list],
                          [('status', 'id'), ('start', 'id'), ('stop', 'id', '--noforce'), ('status', 'id')])
 
+    @patch('windows_gate.time.sleep')
+    def test_tools_can_lose_the_first_powershell_probe_after_boot(self, sleep):
+        self.checked.return_value = 'VM is stopped'
+        self.ready.side_effect = [
+            subprocess.CompletedProcess([], 255, b'PrlJob_GetResult: Invalid argument.'),
+            subprocess.CompletedProcess([], 0, b'READY\r\n'),
+        ]
+        with gate.started('id'):
+            self.assertEqual(self.ready.call_count, 2)
+            self.assertEqual(self.ready.call_args.args[2], 'powershell.exe')
+        sleep.assert_called_once_with(3)
+
     def test_a_failed_start_does_not_claim_the_machine(self):
         self.checked.side_effect = ['VM is stopped', gate.Unmeasured('busy')]
         with self.assertRaisesRegex(gate.Unmeasured, 'busy'), gate.started('id'):
@@ -59,12 +71,14 @@ class EvidenceTests(unittest.TestCase):
         rust = 'Running tests\\windows.rs (target/debug/windows.exe)\ntest result: ok. 9 passed; 0 failed; 0 ignored;\n'
         cpp = '1: 70 of 70 tests passed, 600 checks\n2: 4 of 4 tests passed, 8 checks\n'
         dotnet = '77 passed, 0 failed, 0 skipped (Windows only)\n'
-        evidence = {'library': '', 'msvc': '', 'cpp': cpp, 'dotnet': dotnet, 'panic': dotnet,
+        x64 = rust.replace('target/debug', 'target/x86_64-pc-windows-msvc/debug')
+        evidence = {'x-shipped': x64, 'x-defaults': x64, 'x-encodings': x64,
+                    'library': '', 'msvc': '', 'cpp': cpp, 'dotnet': dotnet, 'panic': dotnet,
                     'shipped': rust, 'defaults': rust, 'encodings': rust, 'cpp-rust': cpp, 'dotnet-rust': dotnet,
                     'complete': ''}
         log = ''.join(f'=== {name}\n{body}' for name, body in evidence.items())
-        self.assertEqual(gate.totals(log.replace('\n', '\r\n')), 3 * 9 + 2 * 74 + 3 * 77)
-        for old, new in [('9 passed;', '0 passed;'), ('0 skipped', '1 skipped'), ('4 of 4', '3 of 4'),
+        self.assertEqual(gate.totals(log.replace('\n', '\r\n')), 6 * 9 + 2 * 74 + 3 * 77)
+        for old, new in [('x86_64-pc-windows-msvc', 'aarch64-pc-windows-msvc'), ('9 passed;', '0 passed;'), ('0 skipped', '1 skipped'), ('4 of 4', '3 of 4'),
                          ('=== msvc', '=== clang'), ('=== complete', ''), ('windows.rs', 'portable.rs')]:
             with self.subTest(old=old), self.assertRaises(gate.Failed):
                 gate.totals(log.replace(old, new, 1))
