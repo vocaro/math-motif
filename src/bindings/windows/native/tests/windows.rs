@@ -303,6 +303,54 @@ fn a_character_the_font_lacks_is_the_systems() {
     unsafe { mmlw_fonts_free(fonts) };
 }
 
+/// Draw W from the exact file with DirectWrite's local loader, without asking Windows to match a name.
+/// DirectWrite can rasterize a local face and a private copy of its bytes differently.
+fn local_w(file: &std::path::Path) -> Vec<[u8; 4]> {
+    use std::mem::ManuallyDrop;
+    use windows::Win32::Graphics::DirectWrite::*;
+    use windows::core::HSTRING;
+    use windows_numerics::Vector2;
+
+    let started = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+    assert!(started.is_ok(), "{started:?}");
+    let mut bytes = vec![0; 4 * 60 * 60];
+    unsafe {
+        let factory = DWriteCreateFactory::<IDWriteFactory3>(DWRITE_FACTORY_TYPE_SHARED).unwrap();
+        let reference = factory.CreateFontFileReference(&HSTRING::from(file), None).unwrap();
+        let face = factory.CreateFontFace(DWRITE_FONT_FACE_TYPE_TRUETYPE, &[Some(reference)], 0, DWRITE_FONT_SIMULATIONS_NONE).unwrap();
+        let mut glyph = 0;
+        face.GetGlyphIndices(&u32::from('W'), 1, &mut glyph).unwrap();
+        assert_ne!(glyph, 0);
+        let imaging: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER).unwrap();
+        let bitmap = imaging.CreateBitmap(60, 60, &GUID_WICPixelFormat32bppPBGRA, WICBitmapCacheOnLoad).unwrap();
+        let direct: ID2D1Factory = D2D1CreateFactory(D2D1_FACTORY_TYPE_MULTI_THREADED, None).unwrap();
+        let properties = D2D1_RENDER_TARGET_PROPERTIES {
+            r#type: D2D1_RENDER_TARGET_TYPE_SOFTWARE,
+            pixelFormat: D2D1_PIXEL_FORMAT { format: DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED },
+            dpiX: 96.0,
+            dpiY: 96.0,
+            ..Default::default()
+        };
+        let target = direct.CreateWicBitmapRenderTarget(&bitmap, &properties).unwrap();
+        let brush = target.CreateSolidColorBrush(&D2D1_COLOR_F { r: 0.0, g: 0.0, b: 0.0, a: 1.0 }, None).unwrap();
+        let offset = DWRITE_GLYPH_OFFSET::default();
+        let mut run = DWRITE_GLYPH_RUN {
+            fontFace: ManuallyDrop::new(Some(face)),
+            fontEmSize: 20.0, glyphCount: 1, glyphIndices: &glyph, glyphAdvances: &0.0, glyphOffsets: &offset,
+            ..Default::default()
+        };
+        target.BeginDraw();
+        target.Clear(Some(&D2D1_COLOR_F { r: 1.0, g: 1.0, b: 1.0, a: 1.0 }));
+        target.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+        target.DrawGlyphRun(Vector2 { X: 10.0, Y: 40.0 }, &run, &brush, DWRITE_MEASURING_MODE_NATURAL);
+        ManuallyDrop::drop(&mut run.fontFace);
+        target.EndDraw(None, None).unwrap();
+        bitmap.CopyPixels(std::ptr::null(), 4 * 60, &mut bytes).unwrap();
+    }
+    unsafe { CoUninitialize() };
+    bytes.chunks_exact(4).map(|pixel| [pixel[0], pixel[1], pixel[2], pixel[3]]).collect()
+}
+
 /// Arial comes with Windows as a file for each style, and the letter that an `mglyph` draws is the one of the file
 /// opened by its path. The names are those of `MMLFallback.face_named`.
 #[test]
@@ -323,7 +371,10 @@ fn a_named_fonts_glyph_is_that_of_its_file() {
         unsafe { mmlw_fonts_free(fonts) };
         // A formula's own font answers to its name before any installed one.
         assert!((drawn.0.0 - letter.0.0).abs() < 0.01, "{file}");
-        drawn
+        assert!(drawn.1 == letter.1, "{file}: mglyph and literal W disagree in memory");
+        // Keep the metrics from the public file API. Compare the installed glyph pixel for pixel
+        // with the same file opened locally, as installed fonts are.
+        (drawn.0, local_w(&directory.join(file)))
     };
     let named = |name: &str, variant: &str| draw(&format!("<math><mtext mathvariant='{variant}'><mglyph fontfamily='{name}' index='87' alt='x'/></mtext></math>"), ahem);
     let files = ["arial.ttf", "arialbd.ttf", "ariali.ttf", "arialbi.ttf"].map(of_file);
