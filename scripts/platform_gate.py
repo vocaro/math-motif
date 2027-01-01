@@ -10,6 +10,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import uuid
 import xml.etree.ElementTree as ET
 
 from gate import (BUILD, CACHE, CARGO_ENVIRONMENT, Failed, HOOK_CHECK, PANIC_TESTS, ROOT, TEST_ENVIRONMENT, Unmeasured,
@@ -187,7 +188,9 @@ def adb_text(adb, serial, *arguments):
 def android_emulator(adb, api):
     # Queuekeeper has already admitted the platform lane. Keep the emulator in that admission.
     image = f'system-images;android-{api};{"google_apis" if api == 31 else "default"};arm64-v8a'
-    pool = ['qk', 'android', 'emulator-pool']
+    # The merge worker can run without an agent session. Give its reservation a unique owner.
+    owner = os.environ.get('QUEUEKEEPER_DEVICE_OWNER') or f'platform-gate-{uuid.uuid4().hex}'
+    pool = ['qk', 'android', 'emulator-pool', '--owner', owner]
     lease = subprocess.run([*pool, 'take', '--image', image, '--purpose', f'Math Motif gate API {api}',
                             '--boot-timeout', '180'], capture_output=True, text=True, timeout=1500)
     if lease.returncode:

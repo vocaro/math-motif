@@ -186,6 +186,21 @@ class AndroidRustTests(unittest.TestCase):
         self.assertEqual(settings, hosted)
         self.assertEqual(len(settings['MATHML_REQUIRE_FONTS'].split()), 6)
 
+    @mock.patch.dict(os.environ, {}, clear=True)
+    def test_queue_worker_releases_the_emulator_with_its_own_owner_on_failure(self):
+        lease = mock.Mock(returncode=0, stdout='{"avd":"MathMotif_Pixel_8_API_31_1","serial":"emulator-5554","port":5554}')
+        with mock.patch.object(gate.subprocess, 'run', return_value=lease) as take, \
+                mock.patch.object(gate, 'adb_text', side_effect=['31', 'arm64-v8a']), \
+                mock.patch.object(gate, 'required') as release:
+            with self.assertRaisesRegex(gate.Failed, 'instrumentation'), gate.android_emulator('adb', 31) as serial:
+                self.assertEqual(serial, 'emulator-5554')
+                raise gate.Failed('instrumentation')
+        command = take.call_args.args[0]
+        self.assertIn('--owner', command)
+        self.assertTrue(command[command.index('--owner') + 1])
+        self.assertEqual(release.call_args.args[0], command[:command.index('take')] +
+                         ['release', '--serial', 'emulator-5554', '--outcome', 'incomplete'])
+
     def android(self, *results, fonts=None):
         """Run the Android step with gate.run giving `results` in turn, a prepared host and an emulator that
         boots; return what the step did, what ran in order, and what it printed."""
