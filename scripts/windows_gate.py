@@ -31,13 +31,16 @@ BOUND = 1900
 def totals(output):
     """Check each test program. A successful transport can carry a partial log."""
     steps = re.split(r'^=== ([a-z-]+)\n', output.replace('\r', ''), flags=re.M)
-    names = ['library', 'msvc', 'cpp', 'dotnet', 'panic', 'shipped', 'defaults', 'encodings',
+    x64 = ['x-shipped', 'x-defaults', 'x-encodings']
+    names = x64 + ['library', 'msvc', 'cpp', 'dotnet', 'panic', 'shipped', 'defaults', 'encodings',
              'cpp-rust', 'dotnet-rust', 'complete']
     if steps[1::2] != names:
         raise Failed(f'incomplete Windows run: saw {steps[1::2]}')
     logs = dict(zip(steps[1::2], steps[2::2]))
     total = 0
-    for name in ('shipped', 'defaults', 'encodings'):
+    for name in [*x64, 'shipped', 'defaults', 'encodings']:
+        if name in x64 and r'x86_64-pc-windows-msvc' not in logs[name]:
+            raise Failed(f'{name}: missing the x64 test executable')
         native = re.search(r'Running tests[\\/]windows\.rs .*?^test result: ok\. ([1-9]\d*) passed;', logs[name], re.M | re.S)
         if not native:
             raise Failed(f'{name}: missing the native Windows test results')
@@ -86,7 +89,10 @@ def started(vm):
             # Starting the OS does not mean that Parallels Tools accepts commands yet.
             deadline = time.monotonic() + 120
             while time.monotonic() < deadline:
-                ready = control('exec', vm, 'cmd.exe', '/c', 'echo READY', timeout=15)
+                # cmd can answer before PowerShell and the shared archive directory are available.
+                # Only this read-only probe may be repeated. A lost reply to a build is ambiguous.
+                probe = r"if ((Test-Path 'C:\mm') -and (Test-Path '\\Mac\Home\.config\math-motif')) { 'READY' }"
+                ready = control('exec', vm, 'powershell.exe', '-NoProfile', '-NonInteractive', '-Command', probe, timeout=15)
                 if not ready.returncode and ready.stdout.strip() == b'READY':
                     yield
                     return

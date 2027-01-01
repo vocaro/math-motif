@@ -26,6 +26,13 @@ step() {
     shift
     "$@"
 }
+# Windows 11 on ARM runs x64 executables under emulation. Require the native integration
+# suite for each feature set before building the ARM64 packages.
+export MATH_MOTIF_TRACE_FONTS=1
+x64=(cargo test --manifest-path src/Cargo.toml --locked --target x86_64-pc-windows-msvc --package math-motif-windows --test windows)
+step x-shipped "${x64[@]}" --no-default-features --features latex,mathml
+step x-defaults "${x64[@]}"
+step x-encodings "${x64[@]}" --features rust-encodings
 step library bash scripts/build-windows.sh --target "$target"
 python scripts/check_test_hooks.py "$release/math_motif_windows.dll"
 bash scripts/build-panic-tests.sh windows "$target"
