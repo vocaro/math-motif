@@ -624,11 +624,20 @@ class SetupStopped(Exception):
     """A setup step failed; the message names it."""
 
 
-def prepare(command):
+BREW_CA = Path("/opt/homebrew/etc/ca-certificates/cert.pem")
+
+
+def prepare(command, *, pinned_download=False):
     """Run one setup step, streaming its output. A failure stops setup, naming the step."""
     command = [str(part) for part in command]
     print("$ " + " ".join(command), flush=True)
-    status = subprocess.run(command, cwd=ROOT).returncode
+    # uv's Python reads a static OpenSSL bundle that can lack the network's trusted
+    # issuer. Homebrew incorporates the Mac's trusted roots into its CA bundle.
+    env = None
+    if (pinned_download and sys.platform == "darwin" and "SSL_CERT_FILE" not in os.environ
+            and "SSL_CERT_DIR" not in os.environ and BREW_CA.is_file()):
+        env = {**os.environ, "SSL_CERT_FILE": str(BREW_CA)}
+    status = subprocess.run(command, cwd=ROOT, env=env).returncode
     if status:
         raise SetupStopped(f"`{' '.join(command)}` exited {status}")
 
@@ -700,10 +709,10 @@ def setup():
                 # regeneration goes to a scratch directory: the gate judges the bundle, not setup.
                 with tempfile.TemporaryDirectory() as scratch:
                     prepare([CORPUS / "bin/python", VALIDATION / "bundle_corpora.py", "--cache", SOURCES,
-                             "--download", "--output", scratch])
+                             "--download", "--output", scratch], pinned_download=True)
             # The tables that scripts/tests/test_generated_files.py regenerates from. This fetches the
             # missing ones and checks every one against its pin; one that differs stops setup and is kept.
-            prepare([sys.executable, ROOT / "tools/rust/mathml_core.py", "fetch"])
+            prepare([sys.executable, ROOT / "tools/rust/mathml_core.py", "fetch"], pinned_download=True)
             if not shutil.which("rustup"):
                 print("Install rustup (https://rustup.rs), then run setup again for the Rust core.")
                 return 3

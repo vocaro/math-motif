@@ -264,6 +264,24 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(locked, [True] * len(commands), "every step runs under the setup lock")
         return status, [command[:3] for command in commands], commands, output.getvalue()
 
+    def test_pinned_downloads_use_the_homebrew_ca_bundle_on_a_mac_without_an_override(self):
+        bundle = self.cache / "cert.pem"
+        bundle.parent.mkdir()
+        with mock.patch.object(gate, "BREW_CA", bundle), mock.patch.object(sys, "platform", "darwin"), \
+                mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(gate.subprocess, "run", return_value=mock.Mock(returncode=0)) as run:
+            gate.prepare(["python", "fetch"], pinned_download=True)
+            self.assertIsNone(run.call_args.kwargs.get("env"))
+            bundle.touch()
+            gate.prepare(["python", "fetch"], pinned_download=True)
+            self.assertEqual(run.call_args.kwargs["env"]["SSL_CERT_FILE"], str(bundle))
+            self.assertNotIn("SSL_CERT_FILE", os.environ)
+            gate.prepare(["uv", "venv"])
+            self.assertIsNone(run.call_args.kwargs.get("env"))
+            for key in ("SSL_CERT_FILE", "SSL_CERT_DIR"):
+                with mock.patch.dict(os.environ, {key: "custom"}):
+                    gate.prepare(["python", "fetch"], pinned_download=True)
+                    self.assertIsNone(run.call_args.kwargs.get("env"))
+
     def test_the_provision_lane_runs_setup(self):
         lanes = json.loads((gate.ROOT / "queuekeeper.json").read_text())["lanes"]
         self.assertEqual(lanes["provision"],
