@@ -6,15 +6,14 @@ import fcntl
 from pathlib import Path
 import re
 import shutil
-import socket
+import json
 import subprocess
 import sys
 import tempfile
-import time
 import xml.etree.ElementTree as ET
 
 from gate import (BUILD, CACHE, CARGO_ENVIRONMENT, Failed, HOOK_CHECK, PANIC_TESTS, ROOT, TEST_ENVIRONMENT, Unmeasured,
-                  counted_rust_tests, outcomes, report, run, status, stop, tree)
+                  counted_rust_tests, outcomes, report, run, status, tree)
 from pins import FEATURES, GRADLE, NDK, RUST
 
 WINDOWS = ROOT / 'src/bindings/windows'
@@ -179,54 +178,31 @@ def android_count(folder, serial=None):
     return passed
 
 
-def available_port():
-    for port in range(5580, 5680, 2):
-        with socket.socket() as console, socket.socket() as adb:
-            try:
-                console.bind(('127.0.0.1', port))
-                adb.bind(('127.0.0.1', port + 1))
-            except OSError:
-                continue
-            return port
-    raise Unmeasured('no free Android emulator port')
-
-
 def adb_text(adb, serial, *arguments):
     result = subprocess.run([adb, '-s', serial, *arguments], capture_output=True, text=True, timeout=15)
     return result.stdout.strip() if result.returncode == 0 else ''
 
 
 @contextlib.contextmanager
-def android_emulator(adb, emulator):
-    avd = os.environ.get('MATH_MOTIF_GATE_ANDROID_AVD', 'mathml-motif')
-    variants = required([emulator, '-list-avds'], timeout=30).splitlines()
-    if avd not in variants:
-        raise Unmeasured(f'create the API 35 arm64-v8a default AVD {avd}, or set MATH_MOTIF_GATE_ANDROID_AVD')
-    required([adb, 'start-server'], timeout=60)
-    port = available_port()
-    serial = f'emulator-{port}'
-    BUILD.mkdir(parents=True, exist_ok=True)
-    with (BUILD / 'android-emulator.log').open('w') as log:
-        process = subprocess.Popen([emulator, '-avd', avd, '-read-only', '-port', str(port), '-no-window',
-                                    '-no-audio', '-no-snapshot', '-no-boot-anim', '-gpu', 'swiftshader_indirect'],
-                                   stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
-        try:
-            deadline = time.monotonic() + 600
-            while time.monotonic() < deadline:
-                if process.poll() is not None:
-                    raise Unmeasured(f'emulator exited; see {log.name}')
-                if adb_text(adb, serial, 'shell', 'getprop', 'sys.boot_completed') == '1':
-                    break
-                time.sleep(2)
-            else:
-                raise Unmeasured(f'emulator did not boot; see {log.name}')
-            api = adb_text(adb, serial, 'shell', 'getprop', 'ro.build.version.sdk')
-            abi = adb_text(adb, serial, 'shell', 'getprop', 'ro.product.cpu.abi')
-            if (api, abi) != ('35', 'arm64-v8a'):
-                raise Unmeasured(f'emulator {serial} booted API {api}, ABI {abi}; expected API 35 arm64-v8a')
-            yield serial
-        finally:
-            stop(process)
+def android_emulator(adb, api):
+    # Queuekeeper has already admitted the platform lane. Keep the emulator in that admission.
+    image = f'system-images;android-{api};{"google_apis" if api == 31 else "default"};arm64-v8a'
+    pool = ['qk', 'android', 'emulator-pool']
+    lease = subprocess.run([*pool, 'take', '--image', image, '--purpose', f'Math Motif gate API {api}',
+                            '--boot-timeout', '180'], capture_output=True, text=True, timeout=1500)
+    if lease.returncode:
+        raise Unmeasured(f'API {api} emulator unavailable: {lease.stderr[-750:]}')
+    serial = json.loads(lease.stdout)['serial']
+    outcome = 'incomplete'
+    try:
+        actual = adb_text(adb, serial, 'shell', 'getprop', 'ro.build.version.sdk')
+        abi = adb_text(adb, serial, 'shell', 'getprop', 'ro.product.cpu.abi')
+        if (actual, abi) != (str(api), 'arm64-v8a'):
+            raise Unmeasured(f'emulator {serial} booted API {actual}, ABI {abi}; expected API {api} arm64-v8a')
+        yield serial
+        outcome = 'passed'
+    finally:
+        required([*pool, 'release', '--serial', serial, '--outcome', outcome], timeout=120)
 
 
 def rust_test_command(*arguments):
@@ -249,7 +225,7 @@ def rust_test_environment(ndk, adb):
 
 
 def android_tests():
-    sdk, adb, emulator, ndk = sdk_paths()
+    sdk, adb, _, ndk = sdk_paths()
     gradle = pinned_gradle()
     if any(not (FONTS / name).is_file() for name in TEST_ENVIRONMENT['MATHML_REQUIRE_FONTS'].split()):
         raise Unmeasured('run scripts/fetch-test-fonts.sh src/target/test-fonts before the gate')
@@ -274,24 +250,28 @@ def android_tests():
         # Before the emulator starts: tests that do not build for Android need none. An item that only
         # tests left out there use is unused in this build, which is an error.
         required(rust_test_command('--no-run'), rust, failure='the Rust tests did not build for Android')
-        with android_emulator(adb, emulator) as serial:
-            # adb reaches this emulator alone, for Cargo's runner as for Gradle. The device has the
-            # fixtures and the fonts and nothing else of the checkout, so a test that reads another file fails.
-            try:
-                command = [ROOT / 'scripts/android-run.sh', '--with-inputs', *rust_test_command()]
-                rust_count = counted_rust_tests(*run(command, timeout=BOUND,
-                                                     env={**rust, 'ANDROID_SERIAL': serial}))
-            except Failed as error:
-                raise Failed(f'Rust tests: {error}')
-            result = ANDROID / 'build/outputs/androidTest-results/connected'
-            shutil.rmtree(result, ignore_errors=True)
-            probes = ('com.vocaro.mathmotif.RenderingProbe,com.vocaro.mathmotif.PackageProbe,'
-                      'com.vocaro.mathmotif.FontComparisonProbe')
-            required([gradle, '--offline', '--no-daemon', '-p', ANDROID, 'connectedDebugAndroidTest',
-                      '-Pandroid.testInstrumentationRunnerArguments.requireFonts=true',
-                      f'-Pandroid.testInstrumentationRunnerArguments.notClass={probes}'],
-                     {**env, 'ANDROID_SERIAL': serial})
-            count = android_count(result, serial)
+        count = 0
+        for api in (35, 31):
+            print(f'Android API {api}', flush=True)
+            with android_emulator(adb, api) as serial:
+                if api == 35:
+                    # adb reaches this emulator alone, for Cargo's runner as for Gradle. The device has the
+                    # fixtures and the fonts and nothing else of the checkout, so a test that reads another file fails.
+                    try:
+                        command = [ROOT / 'scripts/android-run.sh', '--with-inputs', *rust_test_command()]
+                        rust_count = counted_rust_tests(*run(command, timeout=BOUND,
+                                                             env={**rust, 'ANDROID_SERIAL': serial}))
+                    except Failed as error:
+                        raise Failed(f'Rust tests: {error}')
+                result = ANDROID / 'build/outputs/androidTest-results/connected'
+                shutil.rmtree(result, ignore_errors=True)
+                probes = ('com.vocaro.mathmotif.RenderingProbe,com.vocaro.mathmotif.PackageProbe,'
+                          'com.vocaro.mathmotif.FontComparisonProbe')
+                required([gradle, '--offline', '--no-daemon', '-p', ANDROID, 'connectedDebugAndroidTest',
+                          '-Pandroid.testInstrumentationRunnerArguments.requireFonts=true',
+                          f'-Pandroid.testInstrumentationRunnerArguments.notClass={probes}'],
+                         {**env, 'ANDROID_SERIAL': serial})
+                count += android_count(result, serial)
     # Queuekeeper counts the Rust tests from the lines that each test binary printed above.
     print(f'Executed {host_count + count} tests')
     return (f'{rust_count} Rust tests, {host_count} Android host tests and {count} Android instrumentation tests passed, '

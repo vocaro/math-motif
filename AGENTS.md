@@ -16,6 +16,10 @@ The pool's simulators are `--device iPhone-17-Pro --runtime iOS-27-2`.
 
 The core is also packaged for Android (`src/bindings/android/`, Kotlin, with a JNI layer that `scripts/build-android.sh` builds) and for Windows (`src/bindings/windows/native`, the library apps load, with a C++ header and a C# library in `src/bindings/windows/`). [Android builds](doc/developer-guide.md#android-builds) and [Windows builds](doc/developer-guide.md#windows-builds) say how to build and test them. A change to what the Swift package offers belongs in all of them.
 
+## After landing
+
+Follow the Android and Windows push runs for the landed commit on main through completion. Check each failed job and its artifacts. If a newer push cancels the run, follow the replacement that includes the change. Record the failure and the responsible branch on the platform tracking issue, and carry a regression in the change through repair and verification. Check for an existing investigation before starting another. Run reproductions on the local Macs through Queuekeeper.
+
 ## Layout decisions
 
 Start from the specifications: MathML Core, then MathML 3 for what Core leaves out, and the font's MATH table. Follow them for what markup means and which attributes do what. For spacing, size and position, depart from them where drawings show a better result, and record the departure and its reason in the user guide.
