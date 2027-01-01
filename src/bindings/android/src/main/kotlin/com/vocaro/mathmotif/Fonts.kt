@@ -157,7 +157,7 @@ private class InstalledFace(val font: Font, val names: FontNames, width: Float, 
         font.style.slant == FontStyle.FONT_SLANT_ITALIC,
     )
 
-    /** Made once each, of which there are few: a weight is 700 or that of an installed face. */
+    /** Made once each, of which there are few: a weight is 400, 700 or that of an installed face. */
     private val instances = HashMap<FaceStyle, Font?>()
 
     /**
@@ -314,14 +314,17 @@ internal class FontLibrary {
         val found = installedFaces.filter { it.names.postScript.has(name) }
             .ifEmpty { installedFaces.filter { it.names.full.has(name) } }
             .ifEmpty { installedFaces.filter { it.names.family.has(name) || it.names.typographicFamily.has(name) } }
-        val named = found[FaceStyle.plainest(found.map { it.style }) ?: return null]
-        if (!bold && !italic) return named.font
+        // Android 12 can list Roboto at 300 and 500 but omit the regular instance between them.
+        val candidates = found.map { it to it.style } + found.flatMap { face -> face.variations(400f).map { face to it } }
+        val (named, base) = candidates[FaceStyle.plainest(candidates.map { it.second }) ?: return null]
+        val regular = if (base == named.style) named.font else named.instance(base) ?: return null
+        if (!bold && !italic) return regular
         val family = installedFaces.filter { it.names.families.any(named.names.families::contains) }
-        val weight = if (bold) FontStyle.FONT_WEIGHT_BOLD.toFloat() else named.style.weight
+        val weight = if (bold) FontStyle.FONT_WEIGHT_BOLD.toFloat() else base.weight
         // Those that Android lists come first, and are taken before an instance that is as near.
         val faces = family.map { it to it.style } + family.flatMap { face -> face.variations(weight).map { face to it } }
-        val (face, style) = FaceStyle.styled(faces.map { it.second }, named.style, bold, italic)?.let(faces::get) ?: return named.font
-        return (if (style == face.style) face.font else face.instance(style)) ?: named.font
+        val (face, style) = FaceStyle.styled(faces.map { it.second }, base, bold, italic)?.let(faces::get) ?: return regular
+        return (if (style == face.style) face.font else face.instance(style)) ?: regular
     }
 
     private fun face(font: Font): Face? {

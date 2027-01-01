@@ -129,6 +129,16 @@ jobs:
             mv src/target/android/jni "$RUNNER_TEMP/android-rust-jni"
             mv "$RUNNER_TEMP/android-native-jni" src/target/android/jni
 
+      - name: Preserve instrumentation failures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-failures-${{ matrix.api-level }}-${{ matrix.backend }}
+          path: |
+            src/bindings/android/build/reports/androidTests/connected/
+            src/bindings/android/build/outputs/androidTest-results/connected/
+            ${{ runner.temp }}/android-native-results/
+
       # Gradle calls a run of no tests a success, as when it does not find the emulator.
       - name: Count the package's tests
         run: |

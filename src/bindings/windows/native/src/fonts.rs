@@ -248,8 +248,28 @@ impl Listed {
             if font.GetSimulations() != DWRITE_FONT_SIMULATIONS_NONE {
                 return None;
             }
-            font.CreateFontFace().ok()?.cast().ok()
+            let face: IDWriteFontFace = font.CreateFontFace().ok()?.cast().ok()?;
+            if std::env::var_os("MATH_MOTIF_TRACE_FONTS").is_some() {
+                eprintln!("Selected {:?} from {:?}", values(&self.set, self.index, DWRITE_FONT_PROPERTY_ID_POSTSCRIPT_NAME), local_file(&face));
+            }
+            Some(face)
         }
+    }
+}
+
+fn local_file(face: &IDWriteFontFace) -> Option<String> {
+    unsafe {
+        let mut file: Option<IDWriteFontFile> = None;
+        let mut count = 1;
+        face.GetFiles(&mut count, Some(&mut file)).ok()?;
+        let file = file?;
+        let loader: IDWriteLocalFontFileLoader = file.GetLoader().ok()?.cast().ok()?;
+        let (mut key, mut size) = (std::ptr::null_mut(), 0);
+        file.GetReferenceKey(&mut key, &mut size).ok()?;
+        let length = loader.GetFilePathLengthFromKey(key, size).ok()? as usize;
+        let mut path = vec![0; length + 1];
+        loader.GetFilePathFromKey(key, size, &mut path).ok()?;
+        std::path::Path::new(&String::from_utf16(&path[..length]).ok()?).file_name()?.to_str().map(str::to_owned)
     }
 }
 
@@ -286,6 +306,8 @@ fn listed(set: &IDWriteFontSet, property: DWRITE_FONT_PROPERTY_ID, value: &str) 
     let wanted = DWRITE_FONT_PROPERTY { propertyId: property, propertyValue: PCWSTR(text.as_ptr()), localeName: w!("") };
     let Ok(found) = (unsafe { set.GetMatchingFonts2(&[wanted]) }) else { return Vec::new() };
     (0..unsafe { found.GetFontCount() })
+        // A simulated style can outrank a real face and then fail when opened.
+        .filter(|&index| unsafe { found.GetFontFaceReference(index).is_ok_and(|face| face.GetSimulations() == DWRITE_FONT_SIMULATIONS_NONE) })
         .filter(|&index| values(&found, index, property).iter().any(|known| is_same_name(known, value)))
         .map(|index| Listed { set: found.clone(), index, style: style(&found, index) })
         .collect()
