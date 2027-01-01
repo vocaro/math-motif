@@ -423,7 +423,7 @@ class LaneTests(unittest.TestCase):
         suites = ["parallel", *(name for suite in gate.SUITES.values() for name, _ in suite)]
         for paths, expected in (
                 ((swift,), checks + suites),
-                (("src/core/src/layout/mod.rs",), checks + ["platform"] + suites),
+                (("src/core/src/layout/mod.rs",), checks + ["platform", "windows"] + suites),
                 ((swift, android), checks + ["platform"] + suites),
                 ((android,), checks + ["platform"]),
                 (("src/bindings/windows/cpp/include/math_motif.hpp",), checks + ["platform", "windows"]),
@@ -447,8 +447,8 @@ class LaneTests(unittest.TestCase):
         windows = [CHECKS, "gate-platform", "gate-windows"]
         for path, expected in (
                 # The core, the C interface and the fixtures: every lane builds or links them.
-                ("src/core/src/layout/mod.rs", both), ("src/core/tests/layout.rs", both), ("src/Cargo.lock", both),
-                ("src/capi/include/math_motif.h", EVERY_LANE), ("tests/fixtures/golden/speech.jsonl", both),
+                ("src/core/src/layout/mod.rs", EVERY_LANE), ("src/core/tests/layout.rs", EVERY_LANE), ("src/Cargo.lock", EVERY_LANE),
+                ("src/capi/include/math_motif.h", EVERY_LANE), ("tests/fixtures/golden/speech.jsonl", EVERY_LANE),
                 ("scripts/gate.py", both), ("scripts/fetch-test-fonts.sh", both), (".gitignore", both),
                 # The document that a test of the core includes: every lane that builds the Rust tests.
                 ("doc/supported-attributes.md", both),
@@ -492,7 +492,7 @@ class LaneTests(unittest.TestCase):
             if path.startswith("src/bindings/windows/"):
                 self.assertEqual(lanes, EVERY_LANE if path.startswith("src/bindings/windows/native/") else windows, path)
             if under(path, CORE):
-                self.assertEqual(lanes, EVERY_LANE if path.startswith("src/capi/") else both, path)
+                self.assertEqual(lanes, EVERY_LANE, path)
             if not queue_config.unread(self.config, path):
                 self.assertIn(CHECKS, lanes, path)
 
